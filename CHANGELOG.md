@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### Apple Pay
+* [Changed] Apple Pay payment requests now include the `.emv` merchant capability when China UnionPay is enabled via `StripeAPI.additionalEnabledApplePayNetworks`.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
@@ -124,9 +127,6 @@ This major version introduces several breaking changes. Please see [MIGRATING.md
 * [Added] Added MoMo API bindings and PaymentSheet support for PaymentIntents.
 * [Added] Added GoPay API bindings and PaymentSheet support for PaymentIntents.
 * [Added] Added ShopeePay API bindings and PaymentSheet support for PaymentIntents.
-
-### Apple Pay
-* [Changed] Apple Pay payment requests now include the `.emv` merchant capability when China UnionPay is enabled via `StripeAPI.additionalEnabledApplePayNetworks`.
 
 ## 26.12.1 2026-09-28
 ### CryptoOnramp (Alpha)
