@@ -119,6 +119,7 @@ let package = Package(
                 "StripeCore",
                 "StripeUICore",
                 "StripeCameraCore",
+                "StripePaymentSheet",
                 .product(
                     name: "MediaPipeSPM",
                     package: "identity-ios-mediapipe",

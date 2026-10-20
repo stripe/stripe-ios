@@ -170,7 +170,7 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         associationToken: String
     ) -> Promise<StripeAPI.VerificationPageData> {
         postNetworkedIdentityAction(
-            "attach_document",
+            "reuse_document",
             parameters: ["identity_document_association_token": associationToken]
         )
     }
@@ -192,7 +192,6 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         _ action: String,
         parameters: [String: Any]
     ) -> Promise<StripeAPI.VerificationPageData> {
-        // #TODO - Networked Identity: Confirm the draft v8 action paths and VerificationPageData response before rollout.
         let resource = "identity/verification_pages/\(verificationSessionId)/networked_identity/\(action)"
         let formData = URLEncoder.queryString(from: parameters).data(using: .utf8)
         var request = apiClient.configuredRequest(
