@@ -27,7 +27,9 @@ extension PayWithLinkViewController {
                 country: context.elementsSession.countryCode,
                 defaultBillingDetails: context.configuration.defaultBillingDetails,
                 appearance: context.linkAppearance,
-                analyticsHelper: context.analyticsHelper.linkAnalytics
+                analyticsHelper: context.analyticsHelper.linkAnalytics,
+                authenticationContent: context.authenticationContent,
+                requestSurface: context.requestSurface
             )
             viewController.delegate = self
             viewController.view.backgroundColor = .clear
