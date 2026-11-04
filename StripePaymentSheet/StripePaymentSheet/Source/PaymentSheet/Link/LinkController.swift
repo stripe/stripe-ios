@@ -324,7 +324,8 @@ import UIKit
 
                 if let error = nativeLinkUnavailableError(
                     elementsSession: loadResult.elementsSession,
-                    configuration: paymentElementConfiguration
+                    configuration: paymentElementConfiguration,
+                    requestSurface: requestSurface
                 ) {
                     completion(.failure(error))
                     return
@@ -1374,7 +1375,8 @@ import UIKit
     /// Returns the error that prevents native Link from being used with the given session, if any.
     static func nativeLinkUnavailableError(
         elementsSession: STPElementsSession,
-        configuration: PaymentElementConfiguration
+        configuration: PaymentElementConfiguration,
+        requestSurface: LinkRequestSurface = .default
     ) -> IntegrationError? {
         // When Link is unavailable for the session (e.g. it's turned off in the merchant's payment method configuration),
         // the backend returns no funding sources and doesn't enable attestation either. Check this first so that we don't
@@ -1382,7 +1384,11 @@ import UIKit
         guard let linkFundingSources = elementsSession.linkFundingSources, !linkFundingSources.isEmpty else {
             return .linkUnavailable
         }
-        guard deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration) else {
+        // The playground override wins over Identity's exception, as it does over attestation.
+        let canUseNativeLink = PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride
+            ?? (requestSurface.skipsAttestation(for: elementsSession)
+                || deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration))
+        guard canUseNativeLink else {
             return .missingAppAttestation
         }
         return nil
