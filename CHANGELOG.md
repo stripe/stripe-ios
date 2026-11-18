@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### Identity
+* [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 270 KB smaller.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
