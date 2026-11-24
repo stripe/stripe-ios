@@ -46,6 +46,7 @@ This major version introduces several breaking changes. Please see [MIGRATING.md
 * [Changed] If you install with Swift Package Manager, StripeIdentity now requires the `Identity` package trait. See [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md#migrating-from-versions--2700).
 * [Added] Added an async version of `IdentityVerificationSheet.present(from:)`, allowing callers to await the verification result while preserving the existing completion-handler API.
 * [Changed] Migrated StripeIdentity's internal networking, verification flows, image scanning and uploading, and ML model loading from Promise/Future and completion-handler APIs to Swift concurrency.
+* [Fixed] Fixed an issue where Identity asked users to capture their document or selfie again after an image upload failed. The error screen now offers Try again, which uploads again only the images that failed.
 
 ### PaymentsUI
 * [Fixed] Fixed `STPPaymentCardTextField.cornerRadius` returning the previous value after it was set.
