@@ -5,6 +5,7 @@ PATCH
 
 ### Identity
 * [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
+* [Fixed] Fixed an issue where the selfie capture confirmation sound could cause the app to hang. ([#7737](https://github.com/stripe/stripe-ios/issues/7737))
 
 ## 27.1.0 2026-12-14
 ### StripeConnect
