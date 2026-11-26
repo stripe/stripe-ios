@@ -144,6 +144,8 @@ final class IdentityImageUploader {
             )
 
             return file
+        } catch let error as CancellationError {
+            throw error
         } catch {
             await self.logUploadError(error, stage: .imageUpload, fileName: fileName)
             throw error
