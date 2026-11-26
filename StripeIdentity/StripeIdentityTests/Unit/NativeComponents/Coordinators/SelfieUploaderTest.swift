@@ -15,6 +15,8 @@ import XCTest
 
 final class SelfieUploaderTest: XCTestCase {
     private var mockAPIClient: IdentityAPIClientTestMock!
+    // The image uploader holds the sheet controller weakly, so the test keeps it alive.
+    private var mockSheetController: VerificationSheetControllerMock!
     private var uploader: SelfieUploader!
     private let mockUploadMetrics = STPAPIClient.ImageUploadMetrics(timeToUpload: 0, fileSizeBytes: 0)
 
@@ -171,13 +173,14 @@ private extension SelfieUploaderTest {
     }
 
     func makeUploader(isTestMode: Bool) -> SelfieUploader {
+        mockSheetController = VerificationSheetControllerMock(
+            apiClient: mockAPIClient,
+            analyticsClient: .init(verificationSessionId: "")
+        )
         return SelfieUploader(
             imageUploader: IdentityImageUploader(
                 configuration: IdentityImageUploaderTest.mockConfig,
-                sheetController: VerificationSheetControllerMock(
-                    apiClient: mockAPIClient,
-                    analyticsClient: .init(verificationSessionId: "")
-                )
+                sheetController: mockSheetController
             ),
             isTestMode: isTestMode
         )

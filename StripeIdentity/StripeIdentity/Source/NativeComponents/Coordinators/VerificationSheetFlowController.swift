@@ -96,8 +96,8 @@ final class VerificationSheetFlowController: NSObject {
 
     private(set) var documentUploader: DocumentUploaderProtocol?
 
-    // Weak, because the uploader holds the sheet controller, which owns this controller. The selfie
-    // screen keeps it alive.
+    // Weak, so the selfie screen alone decides how long the uploader and its captured images live.
+    // This controller keeps it only to cancel its uploads when the sheet closes.
     private weak var selfieUploader: SelfieUploaderProtocol?
 
     init(

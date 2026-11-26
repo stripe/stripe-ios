@@ -216,10 +216,7 @@ final class VerificationSheetController: @MainActor VerificationSheetControllerP
     }
 
     func startLoadingMLModels(from verificationPage: StripeAPI.VerificationPage) {
-        mlModelLoader.startLoadingDocumentModels(
-            from: verificationPage.documentCapture,
-            with: self
-        )
+        mlModelLoader.startLoadingDocumentModels(from: verificationPage.documentCapture)
         if verificationPage.selfie != nil {
             mlModelLoader.startLoadingFaceModels(from: verificationPage)
         }

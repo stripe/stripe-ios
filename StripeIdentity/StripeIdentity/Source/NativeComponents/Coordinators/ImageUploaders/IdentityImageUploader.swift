@@ -32,7 +32,8 @@ final class IdentityImageUploader {
 
     let apiClient: IdentityAPIClient
     let analyticsClient: IdentityAnalyticsClient
-    let sheetController: VerificationSheetControllerProtocol
+    // Weak because the sheet controller owns the flow controller, which owns this uploader.
+    private weak var sheetController: VerificationSheetControllerProtocol?
     // Serial, so only one crop or resize holds a full-size image in memory at a time.
     private let imageProcessingQueue = DispatchQueue(label: "com.stripe.identity.image-processing")
 
@@ -134,14 +135,16 @@ final class IdentityImageUploader {
                 fileName: fileName
             )
 
-            await self.analyticsClient.logImageUpload(
-                timeToUpload: metrics.timeToUpload,
-                compressionQuality: jpegCompressionQuality,
-                fileId: file.id,
-                fileName: fileName,
-                fileSizeBytes: metrics.fileSizeBytes,
-                sheetController: self.sheetController
-            )
+            if let sheetController = self.sheetController {
+                await self.analyticsClient.logImageUpload(
+                    timeToUpload: metrics.timeToUpload,
+                    compressionQuality: jpegCompressionQuality,
+                    fileId: file.id,
+                    fileName: fileName,
+                    fileSizeBytes: metrics.fileSizeBytes,
+                    sheetController: sheetController
+                )
+            }
 
             return file
         } catch let error as CancellationError {
@@ -176,6 +179,7 @@ private extension IdentityImageUploader {
         filePath: StaticString = #filePath,
         line: UInt = #line
     ) {
+        guard let sheetController else { return }
         analyticsClient.logGenericError(
             error: error,
             additionalMetadata: [

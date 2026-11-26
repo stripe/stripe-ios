@@ -487,7 +487,7 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
             // When the selfie screen is released at the end of this scope
         }
 
-        // Then the flow controller does not keep the uploader, which holds the sheet controller
+        // Then the flow controller does not keep the uploader after its screen is gone
         XCTAssertNil(selfieUploader)
     }
 

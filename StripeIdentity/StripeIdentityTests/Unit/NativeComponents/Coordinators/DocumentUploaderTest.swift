@@ -23,6 +23,8 @@ final class DocumentUploaderTest: XCTestCase {
     var uploader: DocumentUploader!
     private var mockDelegate: MockDocumentUploaderDelegate!
     var mockAPIClient: IdentityAPIClientTestMock!
+    // The image uploader holds the sheet controller weakly, so the test keeps it alive.
+    private var mockSheetController: VerificationSheetControllerMock!
     var mockStripeFile: StripeFile!
     var mockUploadMetrics = STPAPIClient.ImageUploadMetrics(
         timeToUpload: 0,
@@ -600,13 +602,14 @@ private extension DocumentUploaderTest {
     }
 
     func makeUploader(isTestMode: Bool = false) -> DocumentUploader {
+        mockSheetController = VerificationSheetControllerMock(
+            apiClient: mockAPIClient,
+            analyticsClient: .init(verificationSessionId: "")
+        )
         return DocumentUploader(
             imageUploader: IdentityImageUploader(
                 configuration: mockConfig,
-                sheetController: VerificationSheetControllerMock(
-                    apiClient: mockAPIClient,
-                    analyticsClient: .init(verificationSessionId: "")
-                )
+                sheetController: mockSheetController
             ),
             isTestMode: isTestMode
         )
