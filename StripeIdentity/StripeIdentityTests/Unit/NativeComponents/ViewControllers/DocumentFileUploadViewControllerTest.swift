@@ -199,6 +199,33 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(mockDocumentUploader.uploadMethod, .fileUpload)
     }
 
+    func testFileLoadedAfterUploaderResetDoesNotUpload() async {
+        // Given a picked file that has not loaded yet
+        let vc = makeViewController()
+        vc.didTapSelect(for: .front, from: UIButton())
+        vc.selectFileFromSystem()
+        guard
+            let documentPicker = vc.test_presentedViewController as? UIDocumentPickerViewController
+        else {
+            return XCTFail("Expected UIDocumentPickerViewController")
+        }
+        vc.imageLoadingQueue.suspend()
+        vc.documentPicker(documentPicker, didPickDocumentsAt: [mockImageURL])
+
+        // When the uploader resets, as on Back or when the sheet closes, and then the file loads
+        mockDocumentUploader.reset()
+        vc.imageLoadingQueue.resume()
+        vc.imageLoadingQueue.sync {}
+        // ...and the main queue runs the work that the file load queued
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+
+        // Then no upload starts, and the file stops loading
+        XCTAssertNil(mockDocumentUploader.uploadedSide)
+        XCTAssertFalse(vc.isLoadingFrontImageFile)
+    }
+
     @MainActor
     func testContinueButton() async throws {
         let vc = makeViewController()

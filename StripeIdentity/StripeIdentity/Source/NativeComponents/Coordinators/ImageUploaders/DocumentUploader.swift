@@ -40,6 +40,10 @@ protocol DocumentUploaderProtocol: AnyObject {
     /// only the files that failed.
     @MainActor func retryFailedUploads(for side: DocumentSide) async
 
+    /// Changes when `reset` runs or a new upload of `side` starts. An image that was prepared
+    /// while this value changed is stale.
+    func uploadGeneration(for side: DocumentSide) -> Int
+
     func uploadImages(
         for side: DocumentSide,
         originalImage: CGImage,
@@ -132,6 +136,15 @@ final class DocumentUploader: DocumentUploaderProtocol {
         let result = await backUploadTask.result
         // A reset or a new capture replaced the upload during the wait, so there is nothing to save.
         return generation == backUploadGeneration ? result : nil
+    }
+
+    func uploadGeneration(for side: DocumentSide) -> Int {
+        switch side {
+        case .front:
+            return frontUploadGeneration
+        case .back:
+            return backUploadGeneration
+        }
     }
 
     /// Uploads a high and low resolution image for a specific side of the
