@@ -34,4 +34,10 @@ final class RetryableUpload<Value> {
     @MainActor func restart() {
         task = Task(operation: operation)
     }
+
+    /// Cancels the upload. A request that is still running stops, and the task fails with
+    /// `CancellationError`.
+    func cancel() {
+        task.cancel()
+    }
 }

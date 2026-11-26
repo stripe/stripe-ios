@@ -101,6 +101,10 @@ final class VerificationSheetFlowController: NSObject {
 
     private(set) var documentUploader: DocumentUploaderProtocol?
 
+    // Weak, because the uploader holds the sheet controller, which owns this controller. The selfie
+    // screen keeps it alive.
+    private weak var selfieUploader: SelfieUploaderProtocol?
+
     init(
         configuration: IdentityVerificationSheet.Configuration
     ) {
@@ -781,21 +785,23 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         switch faceScannerResult {
 
         case .success(let anyFaceScanner):
+            let selfieUploader = SelfieUploader(
+                imageUploader: IdentityImageUploader(
+                    configuration: .init(from: selfiePageConfig),
+                    sheetController: sheetController
+                ),
+                isTestMode: !staticContent.livemode,
+                mediaPipeCropSidePadding: selfiePageConfig.mediaPipeCropSidePadding,
+                mediaPipeCropTopPadding: selfiePageConfig.mediaPipeCropTopPadding,
+                mediaPipeCropBottomPadding: selfiePageConfig.mediaPipeCropBottomPadding
+            )
+            self.selfieUploader = selfieUploader
             return SelfieCaptureViewController(
                 apiConfig: selfiePageConfig,
                 enable3DFaceCapture: staticContent.enable3DFaceCapture,
                 sheetController: sheetController,
                 cameraSession: makeSelfieCaptureCameraSession(),
-                selfieUploader: SelfieUploader(
-                    imageUploader: IdentityImageUploader(
-                        configuration: .init(from: selfiePageConfig),
-                        sheetController: sheetController
-                    ),
-                    isTestMode: !staticContent.livemode,
-                    mediaPipeCropSidePadding: selfiePageConfig.mediaPipeCropSidePadding,
-                    mediaPipeCropTopPadding: selfiePageConfig.mediaPipeCropTopPadding,
-                    mediaPipeCropBottomPadding: selfiePageConfig.mediaPipeCropBottomPadding
-                ),
+                selfieUploader: selfieUploader,
                 anyFaceScanner: anyFaceScanner,
                 trainingConsent: trainingConsent
             )
@@ -882,6 +888,10 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
     func identityFlowNavigationControllerDidDismiss(
         _ navigationController: IdentityFlowNavigationController
     ) {
+        // The uploaders outlive the sheet, so stop their uploads.
+        documentUploader?.reset()
+        selfieUploader?.reset()
+
         // Only call DidDismissNativeView if the user did not dismiss a web view
         guard !isUsingWebView else {
             return

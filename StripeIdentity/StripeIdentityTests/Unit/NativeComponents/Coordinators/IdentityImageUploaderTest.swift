@@ -292,4 +292,25 @@ final class IdentityImageUploaderTest: XCTestCase {
             withValue: "imageUpload"
         )
     }
+
+    func testCancelledUploadLogsNoError() async throws {
+        // Given an upload request is in flight
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 1)
+        let uploadTask = Task {
+            try await uploader.uploadLowResImage(mockImage, fileName: "low-res")
+        }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+
+        // When the upload is cancelled
+        uploadTask.cancel()
+
+        // Then it throws CancellationError, and no error is logged
+        do {
+            _ = try await uploadTask.value
+            XCTFail("Expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertTrue(mockAnalyticsClient.loggedAnalyticPayloads(withEventName: "generic_error").isEmpty)
+    }
 }
