@@ -30,6 +30,8 @@ final class IdentityImageUploaderTest: XCTestCase {
     var mockAPIClient: IdentityAPIClientTestMock!
     var uploader: IdentityImageUploader!
     var mockAnalyticsClient: MockAnalyticsClientV2!
+    // The uploader holds the sheet controller weakly, so the test keeps it alive.
+    var mockSheetController: VerificationSheetControllerMock!
     var mockStripeFile: StripeFile!
     var mockUploadMetrics = STPAPIClient.ImageUploadMetrics(
         timeToUpload: 0,
@@ -44,15 +46,16 @@ final class IdentityImageUploaderTest: XCTestCase {
             ephemeralKeySecret: "EAK_123"
         )
         mockAnalyticsClient = MockAnalyticsClientV2()
+        mockSheetController = VerificationSheetControllerMock(
+            apiClient: mockAPIClient,
+            analyticsClient: IdentityAnalyticsClient(
+                verificationSessionId: "",
+                analyticsClient: mockAnalyticsClient
+            )
+        )
         uploader = IdentityImageUploader(
             configuration: IdentityImageUploaderTest.mockConfig,
-            sheetController: VerificationSheetControllerMock(
-                apiClient: mockAPIClient,
-                analyticsClient: IdentityAnalyticsClient(
-                    verificationSessionId: "",
-                    analyticsClient: mockAnalyticsClient
-                )
-            )
+            sheetController: mockSheetController
         )
     }
 
