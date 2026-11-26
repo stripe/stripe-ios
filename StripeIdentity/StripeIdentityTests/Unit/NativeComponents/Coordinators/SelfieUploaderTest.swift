@@ -128,6 +128,39 @@ final class SelfieUploaderTest: XCTestCase {
         XCTAssertEqual(fileData.bestHighResFile.id, "VS_123_face")
         XCTAssertEqual(fileData.firstLowResFile.id, "VS_123_face_first_full_frame")
     }
+
+    func testResetCancelsTheRunningUploads() async throws {
+        // Given selfie uploads that are still running
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
+        uploader.uploadImages(try makeFaceCaptureData())
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+
+        // When the uploader resets
+        uploader.reset()
+
+        // Then every upload request is cancelled
+        XCTAssertEqual(mockAPIClient.imageUpload.cancellationHistory.count, 6)
+    }
+
+    @MainActor
+    func testResetAfterTheUploadFinishedReturnsNoResult() async throws {
+        // Given a save that waits for the selfie uploads
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
+        uploader.uploadImages(try makeFaceCaptureData())
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+        let resultTask = Task { await uploader.uploadResult() }
+        await Task.yield()
+
+        // When the requests succeed, and the uploader resets before the result reaches the save
+        mockAPIClient.imageUpload.respondToRequests(
+            with: .success((file: try FileMock.identityDocument.make(), metrics: mockUploadMetrics))
+        )
+        uploader.reset()
+
+        // Then the save gets no result, because the reset discarded the capture
+        let result = await resultTask.value
+        XCTAssertNil(result)
+    }
 }
 
 private extension SelfieUploaderTest {

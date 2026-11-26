@@ -41,7 +41,8 @@ extension STPAPIClient {
 
     @_spi(InternalOnlyAPI) public static let defaultImageFileName = "image"
 
-    func data(
+    /// Encodes `image` as JPEG data, resized down to the maximum size for `purpose` if needed.
+    @_spi(InternalOnlyAPI) public func data(
         forUploadedImage image: UIImage,
         compressionQuality: CGFloat,
         purpose: String
@@ -107,6 +108,89 @@ extension STPAPIClient {
         ephemeralKeySecret: String? = nil,
         completion: @escaping (Result<FileAndUploadMetrics, Error>) -> Void
     ) {
+        let imageData = data(forUploadedImage: image, compressionQuality: compressionQuality, purpose: purpose)
+        let upload = imageUploadRequest(
+            imageData: imageData,
+            purpose: purpose,
+            fileName: fileName,
+            ownedBy: ownedBy,
+            ephemeralKeySecret: ephemeralKeySecret
+        )
+        var request = upload.request
+        request.stp_setMultipartForm(upload.body, boundary: upload.boundary)
+
+        let requestStartTime = Date()
+        sendRequest(
+            request: request,
+            completion: { (result: Result<StripeFile, Error>) in
+                let timeToUpload = Date().timeIntervalSince(requestStartTime)
+                completion(
+                    result.map {
+                        (
+                            file: $0,
+                            metrics: .init(
+                                timeToUpload: timeToUpload,
+                                fileSizeBytes: imageData.count
+                            )
+                        )
+                    }
+                )
+            }
+        )
+    }
+
+    /// Uploads JPEG data from `data(forUploadedImage:compressionQuality:purpose:)`.
+    ///
+    /// Cancelling the calling task cancels the upload and throws `CancellationError`.
+    @_spi(InternalOnlyAPI) public func uploadImageData(
+        _ imageData: Data,
+        purpose: String,
+        fileName: String = defaultImageFileName,
+        ownedBy: String? = nil,
+        ephemeralKeySecret: String? = nil
+    ) async throws -> FileAndUploadMetrics {
+        let upload = imageUploadRequest(
+            imageData: imageData,
+            purpose: purpose,
+            fileName: fileName,
+            ownedBy: ownedBy,
+            ephemeralKeySecret: ephemeralKeySecret
+        )
+        var request = upload.request
+        request.setValue("multipart/form-data; boundary=\(upload.boundary)", forHTTPHeaderField: "Content-Type")
+
+        let requestStartTime = Date()
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await urlSession.stp_performUploadTask(with: request, from: upload.body)
+        } catch let error as URLError where error.code == .cancelled && Task.isCancelled {
+            throw CancellationError()
+        }
+        let file: StripeFile = try Self.decodeResponse(
+            data: data,
+            error: nil,
+            response: response,
+            request: request,
+            includeRequestIDInDescription: shouldIncludeRequestIDInErrorDescription
+        ).get()
+        return (
+            file: file,
+            metrics: .init(
+                timeToUpload: Date().timeIntervalSince(requestStartTime),
+                fileSizeBytes: imageData.count
+            )
+        )
+    }
+
+    /// The upload request, without its body, and the multipart body for JPEG `imageData`.
+    private func imageUploadRequest(
+        imageData: Data,
+        purpose: String,
+        fileName: String,
+        ownedBy: String?,
+        ephemeralKeySecret: String?
+    ) -> (request: URLRequest, body: Data, boundary: String) {
         let purposePart = STPMultipartFormDataPart()
         purposePart.name = "purpose"
         // `unparsable` is not a valid purpose
@@ -120,11 +204,7 @@ extension STPAPIClient {
         imagePart.name = "file"
         imagePart.filename = "\(fileName).jpg"
         imagePart.contentType = "image/jpeg"
-        imagePart.data = self.data(
-            forUploadedImage: image,
-            compressionQuality: compressionQuality,
-            purpose: purpose
-        )
+        imagePart.data = imageData
 
         let ownedByPart: STPMultipartFormDataPart? = ownedBy?.data(using: .utf8).map { ownedByData in
             let part = STPMultipartFormDataPart()
@@ -145,26 +225,7 @@ extension STPAPIClient {
             using: ephemeralKeySecret
         )
         request.httpMethod = HTTPMethod.post.rawValue
-        request.stp_setMultipartForm(data, boundary: boundary)
-
-        let requestStartTime = Date()
-        sendRequest(
-            request: request,
-            completion: { (result: Result<StripeFile, Error>) in
-                let timeToUpload = Date().timeIntervalSince(requestStartTime)
-                completion(
-                    result.map {
-                        (
-                            file: $0,
-                            metrics: .init(
-                                timeToUpload: timeToUpload,
-                                fileSizeBytes: imagePart.data?.count ?? 0
-                            )
-                        )
-                    }
-                )
-            }
-        )
+        return (request, data, boundary)
     }
 
     /// Errors returned by `uploadFile`.

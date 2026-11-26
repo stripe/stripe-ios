@@ -118,14 +118,20 @@ final class DocumentUploader: DocumentUploaderProtocol {
         guard let frontUploadTask else {
             return nil
         }
-        return await frontUploadTask.result
+        let generation = frontUploadGeneration
+        let result = await frontUploadTask.result
+        // A reset or a new capture replaced the upload during the wait, so there is nothing to save.
+        return generation == frontUploadGeneration ? result : nil
     }
 
     @MainActor func backUploadResult() async -> Result<StripeAPI.VerificationPageDataDocumentFileData, Error>? {
         guard let backUploadTask else {
             return nil
         }
-        return await backUploadTask.result
+        let generation = backUploadGeneration
+        let result = await backUploadTask.result
+        // A reset or a new capture replaced the upload during the wait, so there is nothing to save.
+        return generation == backUploadGeneration ? result : nil
     }
 
     /// Uploads a high and low resolution image for a specific side of the
@@ -155,9 +161,11 @@ final class DocumentUploader: DocumentUploaderProtocol {
 
         switch side {
         case .front:
+            frontUpload?.cancel()
             frontUpload = upload
             setFrontUploadTask(Task { try await upload.result() })
         case .back:
+            backUpload?.cancel()
             backUpload = upload
             setBackUploadTask(Task { try await upload.result() })
         }
@@ -190,8 +198,10 @@ final class DocumentUploader: DocumentUploaderProtocol {
         }
     }
 
-    /// Resets the status of the uploader
+    /// Resets the status of the uploader, and cancels the uploads that are still running.
     func reset() {
+        frontUpload?.cancel()
+        backUpload?.cancel()
         frontUpload = nil
         backUpload = nil
         setFrontUploadTask(nil)
@@ -213,6 +223,11 @@ private struct SideUpload {
 
     @MainActor func failedFiles() async -> [RetryableUpload<StripeFile>] {
         await RetryableUpload.failed([highRes, lowRes])
+    }
+
+    func cancel() {
+        highRes.cancel()
+        lowRes?.cancel()
     }
 }
 

@@ -156,7 +156,7 @@ final class IdentityAPIClientTest: APIStubbedTestCase {
         stub { urlRequest in
             verifyHeaders(urlRequest: urlRequest)
 
-            guard let httpBody = urlRequest.ohhttpStubs_httpBody else {
+            guard let httpBody = urlRequest.httpBodyOrBodyStream ?? urlRequest.ohhttpStubs_httpBody else {
                 XCTFail("Expected an httpBody but found none")
                 return false
             }
