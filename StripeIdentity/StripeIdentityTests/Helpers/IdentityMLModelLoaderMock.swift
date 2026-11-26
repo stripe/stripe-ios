@@ -31,8 +31,7 @@ final class IdentityMLModelLoaderMock: IdentityMLModelLoaderProtocol {
     }
 
     func startLoadingDocumentModels(
-        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage,
-        with sheetController: StripeIdentity.VerificationSheetControllerProtocol
+        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage
     ) {
         didStartLoadingDocumentModels = true
     }
