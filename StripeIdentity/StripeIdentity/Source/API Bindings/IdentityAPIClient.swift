@@ -121,18 +121,23 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         purpose: String,
         fileName: String
     ) async throws -> STPAPIClient.FileAndUploadMetrics {
-        try await withCheckedThrowingContinuation { continuation in
-            imageEncodingQueue.async { [apiClient, verificationSessionId] in
-                apiClient.uploadImageAndGetMetrics(
-                    image,
-                    compressionQuality: compressionQuality,
-                    purpose: purpose,
-                    fileName: fileName,
-                    ownedBy: verificationSessionId,
-                    completion: { continuation.resume(with: $0) }
+        let imageData = await withCheckedContinuation { continuation in
+            imageEncodingQueue.async { [apiClient] in
+                continuation.resume(
+                    returning: apiClient.data(
+                        forUploadedImage: image,
+                        compressionQuality: compressionQuality,
+                        purpose: purpose
+                    )
                 )
             }
         }
+        return try await apiClient.uploadImageData(
+            imageData,
+            purpose: purpose,
+            fileName: fileName,
+            ownedBy: verificationSessionId
+        )
     }
 
     func verifyTestVerificationSession(simulateDelay: Bool) async throws -> StripeAPI.VerificationPageData {

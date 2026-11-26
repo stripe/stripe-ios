@@ -444,6 +444,53 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         XCTAssertTrue(mockDelegate.didDismissCalled)
     }
 
+    func testDismissingTheSheetCancelsTheRunningUploads() async throws {
+        // Given a document upload that is still running
+        let mockAPIClient = IdentityAPIClientTestMock()
+        mockSheetController.apiClient = mockAPIClient
+        let documentUploader = flowController.makeDocumentUploader(
+            staticContent: try VerificationPageMock.response200.make(),
+            sheetController: mockSheetController
+        )
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        documentUploader.uploadImages(
+            for: .front,
+            originalImage: try XCTUnwrap(CapturedImageMock.frontDriversLicense.image.cgImage),
+            documentScannerOutput: DocumentUploaderTest.mockDocumentScannerOutputLegacy,
+            exifMetadata: nil,
+            method: .autoCapture
+        )
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+
+        // When the user closes the sheet
+        flowController.identityFlowNavigationControllerDidDismiss(
+            IdentityFlowNavigationController(rootViewController: UIViewController(nibName: nil, bundle: nil))
+        )
+
+        // Then the upload requests are cancelled
+        XCTAssertEqual(mockAPIClient.imageUpload.cancellationHistory.count, 2)
+    }
+
+    func testReleasingTheSelfieScreenReleasesItsUploader() throws {
+        // Given a selfie screen made by the flow controller
+        weak var selfieUploader: SelfieUploaderProtocol?
+        try autoreleasepool {
+            let selfieViewController = try XCTUnwrap(
+                flowController.makeSelfieCaptureViewController(
+                    faceScannerResult: .success(AnyFaceScanner(FaceScannerMock())),
+                    staticContent: try VerificationPageMock.response200.make(),
+                    sheetController: mockSheetController
+                ) as? SelfieCaptureViewController
+            )
+            selfieUploader = selfieViewController.selfieUploader
+            XCTAssertNotNil(selfieUploader)
+            // When the selfie screen is released at the end of this scope
+        }
+
+        // Then the flow controller does not keep the uploader, which holds the sheet controller
+        XCTAssertNil(selfieUploader)
+    }
+
     func testCanPopToScreen() {
         let mockViewController = MockIdentityDataCollectingViewController(
             fields: Set(StripeAPI.VerificationPageFieldType.allCases).subtracting([

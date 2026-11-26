@@ -127,8 +127,10 @@ final class IdentityAPIClientTestMock: IdentityAPIClient {
 
 class AsyncMockAPIRequests<ParamsType, ResponseType> {
     private let lock = NSLock()
-    private var requests: [(params: ParamsType, continuation: CheckedContinuation<ResponseType, Error>)] = []
+    private var requests: [(id: UUID, params: ParamsType, continuation: CheckedContinuation<ResponseType, Error>)] = []
+    private var cancelledRequestIDs: Set<UUID> = []
     private var _requestHistory: [ParamsType] = []
+    private var _cancellationHistory: [ParamsType] = []
     private var requestCallbacks: [(() -> Void)] = []
 
     var requestHistory: [ParamsType] {
@@ -139,16 +141,46 @@ class AsyncMockAPIRequests<ParamsType, ResponseType> {
         return _requestHistory
     }
 
-    fileprivate func makeRequest(with params: ParamsType) async throws -> ResponseType {
-        return try await withCheckedThrowingContinuation { continuation in
-            let callbacks: [() -> Void]
-            lock.lock()
-            _requestHistory.append(params)
-            requests.append((params: params, continuation: continuation))
-            callbacks = requestCallbacks
+    /// The pending requests that were cancelled.
+    var cancellationHistory: [ParamsType] {
+        lock.lock()
+        defer {
             lock.unlock()
+        }
+        return _cancellationHistory
+    }
 
-            callbacks.forEach { $0() }
+    /// Like the real API client, a cancelled request throws `CancellationError`.
+    fileprivate func makeRequest(with params: ParamsType) async throws -> ResponseType {
+        let id = UUID()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let callbacks: [() -> Void]
+                lock.lock()
+                _requestHistory.append(params)
+                // The task can be cancelled before the request is added.
+                guard !cancelledRequestIDs.contains(id) else {
+                    _cancellationHistory.append(params)
+                    lock.unlock()
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                requests.append((id: id, params: params, continuation: continuation))
+                callbacks = requestCallbacks
+                lock.unlock()
+
+                callbacks.forEach { $0() }
+            }
+        } onCancel: {
+            lock.lock()
+            let request = requests.firstIndex { $0.id == id }.map { requests.remove(at: $0) }
+            if let request {
+                _cancellationHistory.append(request.params)
+            } else {
+                cancelledRequestIDs.insert(id)
+            }
+            lock.unlock()
+            request?.continuation.resume(throwing: CancellationError())
         }
     }
 
