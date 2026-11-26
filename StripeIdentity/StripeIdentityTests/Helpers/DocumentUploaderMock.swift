@@ -42,6 +42,11 @@ final class DocumentUploaderMock: DocumentUploaderProtocol {
     private(set) var uploadedDocumentScannerOutput: DocumentScannerOutput?
     private(set) var uploadMethod: StripeAPI.VerificationPageDataDocumentFileData.FileUploadMethod?
     private(set) var didReset = false
+    private var resetCount = 0
+
+    func uploadGeneration(for side: DocumentSide) -> Int {
+        resetCount
+    }
 
     func uploadImages(
         for side: DocumentSide,
@@ -58,5 +63,6 @@ final class DocumentUploaderMock: DocumentUploaderProtocol {
 
     func reset() {
         didReset = true
+        resetCount += 1
     }
 }
