@@ -188,7 +188,9 @@ struct CryptoOnrampExampleView: View {
             presenting: alert,
             actions: { _ in
                 if coordinator == nil {
-                    Button("Retry") { initializeCoordinator() }
+                    Button("Retry") {
+                        initializeCoordinator()
+                    }
                 } else {
                     Button("OK") {}
                 }

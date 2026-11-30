@@ -49,7 +49,7 @@ struct SeamlessSignInView: View {
     // MARK: - View
 
     var body: some View {
-        FoldAvoidingScrollView(prefersLargerRegion: true) { availableHeight in
+        FoldAvoidingScrollView(alignment: .bottom, prefersLargerRegion: true) { availableHeight in
             let isCompact = availableHeight < LayoutConstants.contentMaxWidth
             let buttonLayout = isCompact
                 ? AnyLayout(HStackLayout(spacing: 8))
@@ -57,6 +57,7 @@ struct SeamlessSignInView: View {
 
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
+                    .frame(maxHeight: isCompact ? nil : availableHeight / 4)
 
                 VStack(spacing: isCompact ? 12 : 20) {
                     Image(systemName: "person.circle")
