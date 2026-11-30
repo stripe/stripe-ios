@@ -275,6 +275,7 @@ final class PaymentSheetAPIMockTest: APIStubbedTestCase {
         var result: PaymentSheetResult?
         PaymentSheet.confirm(
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             authenticationContext: self,
             intent: .paymentIntent(paymentIntent),
             elementsSession: ._testValue(paymentMethodTypes: ["card", "paypal"]),

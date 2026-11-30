@@ -344,7 +344,8 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
                 saveForFutureUseCheckboxState: confirmParams.saveForFutureUseCheckboxState
             ),
             paymentIntent: STPFixtures.paymentIntent(paymentMethodTypes: ["card", "paypal"]),
-            configuration: PaymentSheet.Configuration._testValue_MostPermissive()
+            configuration: PaymentSheet.Configuration._testValue_MostPermissive(),
+            customerProvider: CustomerProvider(customer: nil)
         )
         let encoded = STPFormEncoder.dictionary(forObject: paymentIntentParams)
 
@@ -380,7 +381,7 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
             return PaymentSheetFormFactory(
                 intent: ._testValue(),
                 elementsSession: ._testCardValue(),
-                configuration: .paymentElement(configuration),
+                configuration: .paymentElement(configuration, customerProvider: CustomerProvider(customer: configuration.customer)),
                 paymentMethod: paymentMethodType
             ).make()
         }

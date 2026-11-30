@@ -752,7 +752,7 @@ class MobileSessionTests: XCTestCase {
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "link"],
             mobileSession: [
-                "payment_method_availability": ["payment_method_types": ["card"], "link_enabled": false] as [String: Any],
+                "payment_method_availability": availability(["card"], linkEnabled: false),
                 "log_messages": [message],
             ] as [String: Any]
         )
@@ -768,7 +768,7 @@ class MobileSessionTests: XCTestCase {
         // Given the server enables Link but local rules would disable it
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
         )
         var configuration = PaymentSheet.Configuration()
         configuration.cardBrandAcceptance = .allowed(brands: [.visa])
@@ -785,7 +785,7 @@ class MobileSessionTests: XCTestCase {
         // Given server-enabled Link with its button hidden by client configuration
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
         )
         var configuration = PaymentSheet.Configuration()
         configuration.link = .init(display: .never)
@@ -924,7 +924,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         // ...and the server returns a sidecar whose list differs from the local logic and includes the merchant's CPM
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": Self.serverPaymentMethodTypes, "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": Self.serverPaymentMethodTypes.map { ["type": $0] }, "link_enabled": false] as [String: Any],
         ])
         let configuration = makeConfiguration()
 
@@ -955,7 +955,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     func testLoad_flagOffIgnoresSidecar() async throws {
         // Given the flag is off and the server returns a sidecar anyway
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": Self.serverPaymentMethodTypes, "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": Self.serverPaymentMethodTypes.map { ["type": $0] }, "link_enabled": false] as [String: Any],
         ])
 
         // When PaymentSheet loads
@@ -974,7 +974,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         // Given the flag is on and the sidecar has the wrong shape
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": "cpmt_123", "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": "cpmt_123", "link_enabled": false] as [String: Any],
         ])
 
         // When PaymentSheet loads
