@@ -15,6 +15,7 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
 
     private var viewController: VerificationFlowWebViewController!
     private var result: IdentityVerificationSheet.VerificationFlowResult?
+    private var resultCount = 0
 
     override func setUp() {
         super.setUp()
@@ -59,6 +60,26 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
             return XCTFail("Expected `flowCompleted`")
         }
     }
+
+    func testEmbeddedWebFlowReportsCancellationOnlyOnceWhenClosed() {
+        let embeddedController = VerificationFlowWebViewController(
+            startUrl: VerifyWebURLHelper.startURL(fromToken: mockSecret.urlToken),
+            delegate: self,
+            isEmbedded: true
+        )
+        let webView = VerificationFlowWebView(initialURL: VerifyWebURLHelper.successURL)
+
+        embeddedController.viewDidDisappear(false)
+        XCTAssertNil(result)
+
+        embeddedController.verificationFlowWebViewDidClose(webView)
+        embeddedController.verificationFlowWebViewDidClose(webView)
+
+        XCTAssertEqual(resultCount, 1)
+        guard case .flowCanceled? = result else {
+            return XCTFail("Expected the embedded web flow to cancel")
+        }
+    }
 }
 
 extension VerificationFlowWebViewControllerTest: VerificationFlowWebViewControllerDelegate {
@@ -66,6 +87,7 @@ extension VerificationFlowWebViewControllerTest: VerificationFlowWebViewControll
         _ viewController: VerificationFlowWebViewController,
         didFinish result: IdentityVerificationSheet.VerificationFlowResult
     ) {
+        resultCount += 1
         self.result = result
     }
 }

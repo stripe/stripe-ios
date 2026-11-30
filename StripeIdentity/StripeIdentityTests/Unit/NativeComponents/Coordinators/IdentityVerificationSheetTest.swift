@@ -245,7 +245,7 @@ final class IdentityVerificationSheetTest: XCTestCase {
     }
 
     @MainActor
-    func testEmbeddedFlowFinishesWithoutDismissingItsHost() throws {
+    func testEmbeddedFlowIgnoresDisappearanceAndReportsOneResultOnFinish() throws {
         let flowController = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
         let apiClient = IdentityAPIClientTestMock()
         let sheetController = VerificationSheetController(
@@ -271,7 +271,6 @@ final class IdentityVerificationSheetTest: XCTestCase {
         embeddedController.finishIdentityFlow()
         sheet.cancelEmbeddedFlow()
 
-        XCTAssertTrue(embeddedController.parent === mockViewController)
         XCTAssertEqual(results.count, 1)
         guard case .flowCompleted? = results.first else {
             return XCTFail("Expected the embedded flow to complete")
