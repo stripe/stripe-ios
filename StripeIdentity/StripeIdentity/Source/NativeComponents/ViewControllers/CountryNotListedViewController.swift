@@ -78,7 +78,7 @@ final class CountryNotListedViewController: IdentityFlowViewController {
                 contentView: stack,
                 buttonText: countryNotListedContent.cancelButtonText,
                 didTapButton: { [weak self] in
-                    self?.dismiss(animated: true, completion: nil)
+                    self?.finishIdentityFlow()
                 }
             )
         )

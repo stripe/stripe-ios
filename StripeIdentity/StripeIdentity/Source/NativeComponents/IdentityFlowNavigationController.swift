@@ -28,6 +28,7 @@ protocol IdentityFlowNavigationControllerDelegate: AnyObject {
 final class IdentityFlowNavigationController: UINavigationController {
 
     weak var identityDelegate: IdentityFlowNavigationControllerDelegate?
+    var isEmbedded = false
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return [.portrait, .portraitUpsideDown]
@@ -63,9 +64,15 @@ final class IdentityFlowNavigationController: UINavigationController {
         // Only call delegate dismiss callback if the navigation controller
         // is disappeared because it was dismissed as opposed to presenting
         // another view controller.
-        if presentedViewController == nil {
+        if !isEmbedded, presentedViewController == nil {
             identityDelegate?.identityFlowNavigationControllerDidDismiss(self)
         }
+    }
+
+    func finishEmbeddedFlow() {
+        let delegate = identityDelegate
+        identityDelegate = nil
+        delegate?.identityFlowNavigationControllerDidDismiss(self)
     }
 
     @discardableResult
@@ -78,6 +85,18 @@ final class IdentityFlowNavigationController: UINavigationController {
         (self.topViewController as? IdentityDataCollecting)?.reset()
         (self.previousViewController as? IdentityDataCollecting)?.reset()
         return super.popViewController(animated: animated)
+    }
+}
+
+extension UIViewController {
+    func finishIdentityFlow() {
+        let identityNavigationController = (self as? IdentityFlowNavigationController)
+            ?? (navigationController as? IdentityFlowNavigationController)
+        if let identityNavigationController, identityNavigationController.isEmbedded {
+            identityNavigationController.finishEmbeddedFlow()
+        } else {
+            dismiss(animated: true)
+        }
     }
 }
 
