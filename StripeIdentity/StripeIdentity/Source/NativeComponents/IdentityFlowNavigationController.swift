@@ -28,7 +28,7 @@ protocol IdentityFlowNavigationControllerDelegate: AnyObject {
 final class IdentityFlowNavigationController: UINavigationController {
 
     weak var identityDelegate: IdentityFlowNavigationControllerDelegate?
-    var isEmbedded = false
+    private(set) var isEmbedded = false
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         return [.portrait, .portraitUpsideDown]
@@ -69,7 +69,16 @@ final class IdentityFlowNavigationController: UINavigationController {
         }
     }
 
-    func finishEmbeddedFlow() {
+    func configureForEmbedding() {
+        isEmbedded = true
+        modalPresentationStyle = .automatic
+        topViewController?.navigationItem.rightBarButtonItem = UIBarButtonItem(
+            systemItem: .close,
+            primaryAction: UIAction { [weak self] _ in self?.finishEmbeddedFlow() }
+        )
+    }
+
+    fileprivate func finishEmbeddedFlow() {
         let delegate = identityDelegate
         identityDelegate = nil
         delegate?.identityFlowNavigationControllerDidDismiss(self)
