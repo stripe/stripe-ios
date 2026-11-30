@@ -290,8 +290,7 @@ final public class IdentityVerificationSheet {
 
         hasStarted = true
         isEmbedded = true
-        navigationController.isEmbedded = true
-        navigationController.modalPresentationStyle = .automatic
+        navigationController.configureForEmbedding()
         self.completion = completion
         sheetController.analyticsClient.startTrackingTimeToScreen(from: nil, sheetController: sheetController)
         sheetController.analyticsClient.logSheetPresented(sheetController: sheetController)
