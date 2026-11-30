@@ -267,6 +267,8 @@ extension STPTestingAPIClient {
         }
         if automaticTax {
             sessionParameters["automatic_tax"] = ["enabled": true]
+            // Checkout rejects one-time-only sessions with automatic tax unless they create an invoice.
+            sessionParameters["invoice_creation"] = ["enabled": true]
         }
         if allowPromotionCodes {
             sessionParameters["allow_promotion_codes"] = true
