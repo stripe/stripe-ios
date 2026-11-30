@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ ang available";
+
 "%@ will no longer be saved to your wallet." = "Ang %@ ay hindi na ise-save sa iyong wallet.";
 
 "+ Add" = "+Magdagdag";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Lumikha ng account sa %@ para sa mas mabilis na pag-checkout sa buong web";
 
+"Currency not supported" = "Hindi suportado ang currency";
+
 "Debit or credit card" = "Debit o credit card";
 
 "Declarations" = "Mga Deklarasyon";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Mabilis at ligtas na pag-checkout";
 
+"Financial account · ...%@" = "Financial account · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Bawiin ang %@ kapag nagbayad ka sa unang pagkakataon gamit ang iyong bangko. <terms>Tingnan ang mga tuntunin</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Bawiin ang %@ kapag nagbayad ka gamit ang iyong bangko. <terms>Tingnan ang mga tuntunin</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Nauunawaan ko na mangongolekta ang Stripe ng Direct Debits sa ngalan ng  %@ at kinukumpirma ko na ako ang may-ari ng account at tanging taong kinakailangan na magpahintulot sa mga debit mula sa account na ito..";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Hindi sapat ang balanse";
 
 "Invoice payment for business buyers." = "Invoice payment para sa mga business buyer.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Walang %@ promo";
 
+"No code will be sent. Enter 000000 to continue." = "Walang ipapadalang code. Ilagay ang 000000 para magpatuloy.";
+
 "None of the payment methods in your %@ account work with this business." = "Wala sa mga pamamaraan sa pagbabayad sa iyong %@ account ang gumagana sa negosyong ito.";
 
 "Not you?" = "Hindi ikaw?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Magbayad nang mas mabilis kung saan tinatanggap ang %@.";
 
 "Pay faster everywhere Link is accepted." = "Magbayad nang mas mabilis kahit saan tinatanggap ang Link.";
+
+"Pay from" = "Magbayad mula sa";
 
 "Pay over time with %@" = "Magbayad ng over time gamit ang %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Subtotal";
 
+"Switch accounts" = "Lumipat ng account";
+
 "Tap to close" = "I-tap para isara";
 
 "Tap to expand" = "I-tap para i-expand";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Gamitin ang billing address para sa pagpapadala";
 
+"Use your saved information" = "Gamitin ang iyong naka-save na impormasyon";
+
 "Verify your phone number" = "I-verify ang iyong numero ng telepono";
 
 "Verifying your account…" = "Bine-verify ang iyong account…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "Ang iyong IBAN ay dapat magsimula sa dalawang letra na code ng bansa.";
 
 "Your address changes won't be saved." = "Hindi mase-save ang mga pagbabago sa iyong address.";
+
+"You’re in sandbox mode" = "Nasa sandbox mode ka";

@@ -1,7 +1,9 @@
 The next release's version bump will so far be:
-MAJOR
+PATCH
 
 ## X.Y.Z - changes pending release
+
+## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
 ### General
