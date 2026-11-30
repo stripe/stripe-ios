@@ -71,7 +71,6 @@ final class IdentityFlowNavigationController: UINavigationController {
 
     func configureForEmbedding() {
         isEmbedded = true
-        modalPresentationStyle = .automatic
         topViewController?.navigationItem.rightBarButtonItem = UIBarButtonItem(
             systemItem: .close,
             primaryAction: UIAction { [weak self] _ in self?.finishEmbeddedFlow() }
@@ -79,9 +78,7 @@ final class IdentityFlowNavigationController: UINavigationController {
     }
 
     fileprivate func finishEmbeddedFlow() {
-        let delegate = identityDelegate
-        identityDelegate = nil
-        delegate?.identityFlowNavigationControllerDidDismiss(self)
+        identityDelegate?.identityFlowNavigationControllerDidDismiss(self)
     }
 
     @discardableResult
