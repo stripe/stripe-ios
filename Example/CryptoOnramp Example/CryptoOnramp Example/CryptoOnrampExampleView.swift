@@ -27,6 +27,16 @@ struct CryptoOnrampExampleView: View {
 
     @Environment(\.isLoading) private var isLoading
 
+    private var livemodeBinding: Binding<Bool> {
+        Binding(get: {
+            configuration?.livemode ?? false
+        }, set: { livemode in
+            apiClient.clearAuthState()
+
+            initializeCoordinator(livemode: livemode)
+        })
+    }
+
     private var isPresentingAlert: Binding<Bool> {
         Binding(get: {
             alert != nil
@@ -75,10 +85,7 @@ struct CryptoOnrampExampleView: View {
                 if flowCoordinator.path.isEmpty {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
-                            Toggle(isOn: Binding(get: { configuration?.livemode ?? false }, set: { livemode in
-                                apiClient.clearAuthState()
-                                initializeCoordinator(livemode: livemode)
-                            })) {
+                            Toggle(isOn: livemodeBinding) {
                                 Label("Livemode", systemImage: "server.rack")
                             }
                             // Livemode is disabled on the simulator.
