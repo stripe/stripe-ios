@@ -317,47 +317,6 @@ extension STPTestingAPIClient {
         )
     }
 
-    // This helper is used by tests, which Periphery excludes from its scan.
-    // periphery:ignore
-    /// Creates legacy Checkout Sessions on the CI backend for tests that have not migrated yet.
-    func createLegacyCheckoutSession(
-        types: [String] = ["card"],
-        currency: String = "usd",
-        amount: Int? = nil,
-        merchantCountry: String? = "us",
-        customerID: String? = nil,
-        collectBillingAddress: Bool = false,
-        automaticTax: Bool = false,
-        customerEmailLocation: String? = nil,
-        returnURL: String? = nil,
-        useOneTimePrice: Bool = true,
-        additionalParameters: [String: Any] = [:]
-    ) async throws -> CreateCheckoutSessionResponse {
-        var mergedParameters: [String: Any] = [:]
-        if collectBillingAddress {
-            mergedParameters["billing_address_collection"] = "required"
-        }
-        if automaticTax {
-            mergedParameters["automatic_tax"] = ["enabled": true]
-        }
-        if let customerEmailLocation {
-            mergedParameters["customer_email"] = "test+location_\(customerEmailLocation)@example.com"
-        }
-        mergedParameters.merge(additionalParameters) { _, override in override }
-
-        let params: [String: Any?] = [
-            "account": merchantCountry,
-            "allowed_payment_method_types": types,
-            "currency": currency,
-            "amount": amount,
-            "customer": customerID,
-            "return_url": returnURL,
-            "use_one_time_price": useOneTimePrice ? true : nil,
-            "additional_parameters": mergedParameters.isEmpty ? nil : mergedParameters,
-        ]
-        return try await makeRequest(endpoint: "create_checkout_session_unified", params: params)
-    }
-
     // MARK: - Helpers
 
     fileprivate func makeRequest<ResponseType: Decodable>(
