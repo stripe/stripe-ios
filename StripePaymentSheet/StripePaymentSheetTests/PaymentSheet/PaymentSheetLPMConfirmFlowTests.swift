@@ -732,6 +732,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.KoreanCards.settingUp) { _ in }
     }
     func testSequraConfirmFlows() async throws {
+        throw XCTSkip("Temporarily disabled until test credentials are restored.")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                amount: 60000,
