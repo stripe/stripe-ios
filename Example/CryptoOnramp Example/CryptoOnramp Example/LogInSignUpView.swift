@@ -10,10 +10,10 @@ import SwiftUI
 @_spi(CryptoOnrampAlpha)
 import StripeCryptoOnramp
 
-/// The first screen in the example app flow, allowing a user to log in and sign up using the demo backend, and begin link authentication.
+/// The first screen in the example app flow, where the user enters their email to continue with Link.
 struct LogInSignUpView: View {
 
-    /// The coordinator used for link authentication.
+    /// The coordinator used for Link authentication.
     let coordinator: CryptoOnrampCoordinator?
 
     /// The flow coordinator used to advance to the next steps after authentication.
@@ -25,21 +25,20 @@ struct LogInSignUpView: View {
     /// Whether to use level 0 KYC collection mode from the KYC info screen.
     let isL0KYCModeEnabled: Bool
 
-    /// The OAuth scopes to request during Link authentication.
-    let selectedScopes: Set<OAuthScopes>
-
     /// Specifies an alert originating from this view to display by the parent.
     @Binding var alert: Alert?
 
     @Environment(\.isLoading) private var isLoading
 
     @State private var email: String = ""
-    @State private var password: String = ""
     @FocusState private var isEmailFieldFocused: Bool
-    @FocusState private var isPasswordFieldFocused: Bool
 
-    private var shouldDisableButtons: Bool {
-        isLoading.wrappedValue || email.isEmpty || password.isEmpty || coordinator == nil
+    private var normalizedEmail: String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isContinueDisabled: Bool {
+        isLoading.wrappedValue || normalizedEmail.isEmpty || coordinator == nil
     }
 
     private var kycInfoCollectionMode: KYCInfoView.CollectionMode {
@@ -51,9 +50,6 @@ struct LogInSignUpView: View {
     var body: some View {
         FoldAvoidingScrollView(prefersLargerRegion: true) { availableHeight in
             let isCompact = availableHeight < LayoutConstants.contentMaxWidth
-            let buttonLayout = isCompact
-                ? AnyLayout(HStackLayout(spacing: 8))
-                : AnyLayout(VStackLayout(spacing: 8))
 
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
@@ -71,44 +67,19 @@ struct LogInSignUpView: View {
                             .autocapitalization(.none)
                             .disableAutocorrection(true)
                             .focused($isEmailFieldFocused)
-                            .submitLabel(.next)
-                            .onSubmit {
-                                isPasswordFieldFocused = true
-                            }
-                    }
-
-                    FormField("Password") {
-                        SecureField("Enter password", text: $password)
-                            .font(.title3)
-                            .textFieldStyle(RoundedBorderTextFieldStyle())
-                            .textContentType(.password)
-                            .focused($isPasswordFieldFocused)
-                            .submitLabel(.done)
-                            .onSubmit {
-                                isPasswordFieldFocused = false
-                            }
+                            .submitLabel(.go)
+                            .onSubmit { continueWithLink() }
                     }
                 }
 
                 Spacer(minLength: isCompact ? 12 : 24)
 
-                buttonLayout {
-                    Button("Log In") {
-                        isEmailFieldFocused = false
-                        isPasswordFieldFocused = false
-                        logIn()
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
-
-                    Button("Sign Up") {
-                        isEmailFieldFocused = false
-                        isPasswordFieldFocused = false
-                        signUp()
-                    }
-                    .buttonStyle(PrimaryButtonStyle())
+                Button("Continue") {
+                    continueWithLink()
                 }
-                .disabled(shouldDisableButtons)
-                .opacity(shouldDisableButtons ? 0.5 : 1)
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(isContinueDisabled)
+                .opacity(isContinueDisabled ? 0.5 : 1)
             }
             .padding(.vertical, isCompact ? 12 : 16)
             .horizontallyCenteredContent()
@@ -118,88 +89,40 @@ struct LogInSignUpView: View {
 
     // MARK: - Actions
 
-    private func logIn() {
+    private func continueWithLink() {
+        guard let coordinator, !isContinueDisabled else { return }
+
+        let email = normalizedEmail
+        isEmailFieldFocused = false
         isLoading.wrappedValue = true
-        Task {
+        Task { @MainActor in
+            defer { isLoading.wrappedValue = false }
+
             do {
-                try await APIClient.shared.logIn(email: email, password: password, livemode: livemode)
-                await proceedToLinkAuthorization()
-            } catch {
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    alert = Alert(title: "Log In Failed", message: error.localizedDescription)
-                }
-            }
-        }
-    }
-
-    private func signUp() {
-        isLoading.wrappedValue = true
-        Task {
-            do {
-                try await APIClient.shared.signUp(email: email, password: password, livemode: livemode)
-                await proceedToLinkAuthorization()
-            } catch {
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    alert = Alert(title: "Sign Up Failed", message: error.localizedDescription)
-                }
-            }
-        }
-    }
-
-    private func proceedToLinkAuthorization() async {
-        guard let coordinator else { return }
-        let scopes = Array(selectedScopes)
-
-        do {
-            if try await coordinator.hasLinkAccount(with: email) {
-                // Create Link auth intent on demo backend using selected scopes
-                let createAuthIntentResponse = try await APIClient.shared.createAuthIntent(oauthScopes: scopes)
-
-                guard let navController = UIApplication.shared.findTopNavigationController() else {
-                    await MainActor.run {
-                        isLoading.wrappedValue = false
-                        alert = Alert(title: "Error", message: "Unable to find view controller to present from.")
-                    }
+                guard try await coordinator.hasLinkAccount(with: email) else {
+                    flowCoordinator.startForNewUser(email: email, kycInfoCollectionMode: kycInfoCollectionMode)
                     return
                 }
 
-                let authorizationResult = try await coordinator.authorize(linkAuthIntentId: createAuthIntentResponse.authIntentId, from: navController)
-
-                if case let .consented(cryptoCustomerId) = authorizationResult {
-                    try await APIClient.shared.saveUser(cryptoCustomerId: cryptoCustomerId)
+                guard let navController = UIApplication.shared.findTopNavigationController() else {
+                    alert = Alert(title: "Error", message: "Unable to find view controller to present from.")
+                    return
                 }
 
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    switch authorizationResult {
-                    case .consented:
-                        flowCoordinator.startForExistingUser(
-                            kycInfoCollectionMode: kycInfoCollectionMode,
-                            coordinator: coordinator
-                        )
-                    case .denied:
-                        alert = Alert(title: "Authorization Denied", message: "Authorization was denied.")
-                    case .canceled:
-                        break
-                    @unknown default:
-                        break
-                    }
-                }
-            } else {
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    flowCoordinator.startForNewUser(
-                        email: email,
-                        selectedScopes: scopes,
-                        kycInfoCollectionMode: kycInfoCollectionMode
+                switch try await coordinator.authorize(email: email, livemode: livemode, from: navController) {
+                case .consented:
+                    flowCoordinator.startForExistingUser(
+                        kycInfoCollectionMode: kycInfoCollectionMode,
+                        coordinator: coordinator
                     )
+                case .denied:
+                    alert = Alert(title: "Authorization Denied", message: "Authorization was denied.")
+                case .canceled:
+                    break
+                @unknown default:
+                    break
                 }
-            }
-        } catch {
-            await MainActor.run {
-                isLoading.wrappedValue = false
+            } catch {
                 alert = Alert(title: "Error", message: error.localizedDescription)
             }
         }
@@ -213,7 +136,6 @@ struct LogInSignUpView: View {
             flowCoordinator: .init(),
             livemode: false,
             isL0KYCModeEnabled: false,
-            selectedScopes: Set(OAuthScopes.requiredScopes),
             alert: .constant(nil)
         )
     }

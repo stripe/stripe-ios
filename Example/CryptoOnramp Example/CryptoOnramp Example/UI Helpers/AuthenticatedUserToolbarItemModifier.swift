@@ -17,17 +17,15 @@ extension View {
     /// - Parameters:
     ///   - isShown: Whether the toolbar item is shown.
     ///   - coordinator: The coordinator used to perform user-related actions.
-    ///   - flowCoordinator: The flow coordinator used to manipulate the navigation stack.
     /// - Returns: The modified view.
-    func authenticatedUserToolbar(isShown: Bool, coordinator: CryptoOnrampCoordinator, flowCoordinator: CryptoOnrampFlowCoordinator?) -> some View {
-        self.modifier(AuthenticatedUserToolbarItemModifier(isShown: isShown, coordinator: coordinator, flowCoordinator: flowCoordinator))
+    func authenticatedUserToolbar(isShown: Bool, coordinator: CryptoOnrampCoordinator) -> some View {
+        self.modifier(AuthenticatedUserToolbarItemModifier(isShown: isShown, coordinator: coordinator))
     }
 }
 
 private struct AuthenticatedUserToolbarItemModifier: ViewModifier {
     let isShown: Bool
     let coordinator: CryptoOnrampCoordinator
-    let flowCoordinator: CryptoOnrampFlowCoordinator?
 
     @Environment(\.isLoading) private var isLoading
     @State private var isPresentingUpdateAddress = false
@@ -145,28 +143,16 @@ private struct AuthenticatedUserToolbarItemModifier: ViewModifier {
 
     private func logOut() {
         isLoading.wrappedValue = true
+        APIClient.shared.clearAuthState()
 
-        // Note: We deliberately are not calling `APIClient.shared.clearAuthTokens()` here.
-        // Otherwise, exercising seamless sign-in functionality would be a bit awkward,
-        // given that you'd need to restart the app in a logged-in state to test the functionality.
-        // Therefore, logging out will take you back to the root view, which will display in
-        // the seamless sign-in state.
-
-        Task {
+        Task { @MainActor in
             do {
                 try await coordinator.logOut()
-
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    flowCoordinator?.path = []
-                }
             } catch {
-                await MainActor.run {
-                    isLoading.wrappedValue = false
-                    flowCoordinator?.path = []
-                    print("Log out failed. Still returning to root view. Error: \(error)")
-                }
+                print("Log out failed. Still returning to root view. Error: \(error)")
             }
+
+            isLoading.wrappedValue = false
         }
     }
 
