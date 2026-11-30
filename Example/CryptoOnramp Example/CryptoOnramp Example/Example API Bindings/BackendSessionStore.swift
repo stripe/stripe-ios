@@ -35,7 +35,7 @@ enum BackendSessionStore {
         var item = keychainItem
         item[kSecValueData] = data
         item[kSecAttrAccessible] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        
+
         if SecItemAdd(item as CFDictionary, nil) == errSecDuplicateItem {
             SecItemUpdate(keychainItem as CFDictionary, [kSecValueData: data] as CFDictionary)
         }
