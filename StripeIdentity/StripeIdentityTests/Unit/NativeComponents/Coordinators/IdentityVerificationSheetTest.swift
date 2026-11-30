@@ -243,6 +243,40 @@ final class IdentityVerificationSheetTest: XCTestCase {
         sheet.verificationSheetController(mockVerificationSheetController, didFinish: .flowCanceled)
         wait(for: [exp], timeout: 1)
     }
+
+    @MainActor
+    func testEmbeddedFlowFinishesWithoutDismissingItsHost() throws {
+        let flowController = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
+        let apiClient = IdentityAPIClientTestMock()
+        let sheetController = VerificationSheetController(
+            apiClient: apiClient,
+            flowController: flowController,
+            mlModelLoader: IdentityMLModelLoaderMock(),
+            analyticsClient: mockVerificationSheetController.analyticsClient
+        )
+        let sheet = IdentityVerificationSheet(
+            verificationSessionClientSecret: "",
+            verificationSheetController: sheetController,
+            analyticsClient: mockAnalyticsClientV1
+        )
+        var results: [IdentityVerificationSheet.VerificationFlowResult] = []
+        let embeddedController = try sheet.makeEmbeddedViewController { results.append($0) }
+        mockViewController.addChild(embeddedController)
+        embeddedController.didMove(toParent: mockViewController)
+
+        embeddedController.viewDidDisappear(false)
+        XCTAssertTrue(results.isEmpty)
+
+        sheetController.overrideTestModeReturnValue(result: .flowCompleted)
+        embeddedController.finishIdentityFlow()
+        sheet.cancelEmbeddedFlow()
+
+        XCTAssertTrue(embeddedController.parent === mockViewController)
+        XCTAssertEqual(results.count, 1)
+        guard case .flowCompleted? = results.first else {
+            return XCTFail("Expected the embedded flow to complete")
+        }
+    }
 }
 
 // MARK: - Helpers

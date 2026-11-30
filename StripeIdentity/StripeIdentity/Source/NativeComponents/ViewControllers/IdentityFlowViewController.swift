@@ -162,7 +162,7 @@ extension IdentityFlowViewController {
     }
 
     @objc fileprivate func didTapCancelButton() {
-        dismiss(animated: true, completion: nil)
+        finishIdentityFlow()
     }
 }
 
