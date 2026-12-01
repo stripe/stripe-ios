@@ -797,8 +797,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         isUsingWebView = true
         return VerificationFlowWebViewController(
             startUrl: url,
-            delegate: self,
-            isEmbedded: (navigationController as? IdentityFlowNavigationController)?.isEmbedded == true
+            delegate: self
         )
     }
 
