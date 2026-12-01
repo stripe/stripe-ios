@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Introduce el código enviado al %@";
 
+"Exit" = "Salir";
+
 "Exit without connecting?" = "¿Quieres salir sin conectar la cuenta?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "¡Vaya! El código no funcionó. Compruébalo y vuelve a intentarlo.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Tus cuentas se conectaron, pero no se pudieron guardar en Link.";
 
 "Your accounts were connected." = "Se conectaron tus cuentas.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Tu cuenta bancaria no se conectará y se perderá todo el progreso.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Tu cuenta bancaria no se conectará a %@ y se perderá todo el progreso.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Tu información bancaria se verificará mediante microdepósitos abonados en tu cuenta, normalmente en un plazo de 1 a 2 días hábiles. Solo se admiten cuentas corrientes.";
 

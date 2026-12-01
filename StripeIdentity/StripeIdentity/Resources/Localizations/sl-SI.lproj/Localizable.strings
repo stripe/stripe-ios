@@ -162,7 +162,7 @@
 
 "Select back %@ photo" = "Izberite fotografijo na zadnji strani %@";
 
-"Select back identity document photo" = "Izberite fotografijo osebnega dokumenta";
+"Select back identity document photo" = "Izberite fotografijo zadnje strani osebnega dokumenta";
 
 "Select front %@ photo" = "Izberite fotografijo na sprednji strani %@";
 
@@ -204,7 +204,7 @@
 
 "Uploading back %@ photo" = "Nalaganje fotografije %@ na zadnji strani";
 
-"Uploading back identity document photo" = "Nalaganje fotografije osebnega dokumenta";
+"Uploading back identity document photo" = "Nalaganje fotografije zadnje strani osebnega dokumenta";
 
 "Uploading front %@ photo" = "Nalaganje fotografije %@ na sprednji strani";
 

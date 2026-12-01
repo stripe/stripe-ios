@@ -57,6 +57,9 @@ class PayWithLinkViewControllerTests: XCTestCase {
 
     @MainActor
     func testAddingBankSendsTheRightIntentTokenForEachIntentType() async throws {
+        guard #available(iOS 26.0, *) else {
+            throw XCTSkip("This test's URLComponents request-body parsing requires iOS 26 or later.")
+        }
         let previousAccount = LinkAccountContext.shared.account
         defer { LinkAccountContext.shared.account = previousAccount }
         let checkoutSession = CheckoutTestHelpers.makeSession().makePublicSession()

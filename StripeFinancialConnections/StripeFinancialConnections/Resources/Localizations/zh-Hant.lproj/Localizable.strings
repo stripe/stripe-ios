@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "請輸入傳送至 %@ 的驗證碼";
 
+"Exit" = "退出";
+
 "Exit without connecting?" = "退出而不關聯？";
 
 "Hmm, that code didn’t work. Double check it and try again." = "呃，這個驗證碼無效。請再次檢查並重試。";
@@ -139,6 +141,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "您的帳戶已關聯，但無法儲存到 Link。";
 
 "Your accounts were connected." = "您的帳戶已關聯。";
+
+"Your bank account won’t be connected and all progress will be lost." = "您的銀行帳戶不會被關聯，且將會遺失所有進度。";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "您的銀行帳戶不會關聯至 %@，且將會遺失所有進度。";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "將透過向您的帳戶發送微存款來驗證您的銀行資訊，通常需要 1-2 個工作日。僅支援支票帳戶。";
 

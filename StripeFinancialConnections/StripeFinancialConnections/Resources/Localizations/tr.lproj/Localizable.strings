@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "%@ yoluyla gönderilen kodu girin";
 
+"Exit" = "Çıkış";
+
 "Exit without connecting?" = "Bağlantı kurulmadan çıkış yapılsın mı?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, bu kod çalışmıyor. İki kez kontrol edip tekrar deneyin.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Hesaplarınız bağlandı, ancak Link'e kaydedilemedi.";
 
 "Your accounts were connected." = "Hesaplarınız bağlandı.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Banka hesabınız bağlanmayacak ve tüm ilerlemeler kaybolacaktır.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Banka hesabınız %@’a bağlanmayacak ve tüm ilerlemeler kaybolacaktır.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Banka bilgileriniz, hesabınıza yapılacak mikro ödemeler aracılığıyla doğrulanacaktır. Bu işlem genellikle 1-2 iş günü sürer. Yalnızca cari hesaplar desteklenir.";
 
