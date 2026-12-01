@@ -63,6 +63,13 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         XCTAssertEqual(exposure?["assignment_group"] as? String, "control")
     }
 
+    func testUpdateSkipsLinkPreselectionExperiment() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(isUpdate: true)
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertNil(exposure)
+        XCTAssertEqual(selectedLPM, "none")
+    }
+
     func testUnavailableLastUsedMethodReachesLinkPreselection() async throws {
         let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(lastUsedMethod: .stripeId("pm_unavailable"))
         XCTAssertTrue(loadResult.preselectLink)
@@ -101,7 +108,8 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         assignment: String = "treatment",
         lastUsedMethod: CustomerPaymentOption? = nil,
         savedMethodTypes: [STPPaymentMethodType] = [],
-        integrationShape: PaymentSheetLoader.IntegrationShape = .flowController
+        integrationShape: PaymentSheetLoader.IntegrationShape = .flowController,
+        isUpdate: Bool = false
     ) async throws -> (PaymentSheetLoader.LoadResult, [String: Any]?, String?) {
         // Given a Link-enabled session with an experiment assignment
         let configuration = configuration(apiClient: stubbedAPIClient())
@@ -143,7 +151,8 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
             mode: .paymentIntentClientSecret("pi_12345_secret_54321"),
             configuration: config,
             analyticsHelper: analyticsHelper,
-            integrationShape: integrationShape
+            integrationShape: integrationShape,
+            isUpdate: isUpdate
         )
 
         // Then only the fallback logs exposure and the load analytic reflects the selection
