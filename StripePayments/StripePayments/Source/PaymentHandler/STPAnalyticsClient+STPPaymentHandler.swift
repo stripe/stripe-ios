@@ -53,7 +53,7 @@ extension STPPaymentHandler {
             intentID: setupIntentID,
             actionID: actionID,
             status: nil,
-            paymentMethodType: confirmParams.paymentMethodType?.identifier,
+            paymentMethodType: confirmParams.analyticsPaymentMethodType,
             paymentMethodID: confirmParams.paymentMethodID,
             duration: nil,
             error: nil
@@ -68,7 +68,7 @@ extension STPPaymentHandler {
             intentID: paymentIntentID,
             actionID: actionID,
             status: nil,
-            paymentMethodType: paymentParams.paymentMethodType?.identifier,
+            paymentMethodType: paymentParams.analyticsPaymentMethodType,
             paymentMethodID: paymentParams.paymentMethodId,
             duration: nil,
             error: nil
@@ -85,7 +85,7 @@ extension STPPaymentHandler {
             intentID: paymentIntentID,
             actionID: actionID,
             status: status,
-            paymentMethodType: paymentParams.paymentMethodType?.identifier,
+            paymentMethodType: paymentParams.analyticsPaymentMethodType,
             paymentMethodID: paymentParams.paymentMethodId,
             duration: startTime.map { Date().timeIntervalSince($0) },
             error: error
@@ -101,7 +101,7 @@ extension STPPaymentHandler {
             intentID: setupIntentID,
             actionID: actionID,
             status: status,
-            paymentMethodType: confirmParams.paymentMethodType?.identifier,
+            paymentMethodType: confirmParams.analyticsPaymentMethodType,
             paymentMethodID: confirmParams.paymentMethodID,
             duration: startTime.map { Date().timeIntervalSince($0) },
             error: error
