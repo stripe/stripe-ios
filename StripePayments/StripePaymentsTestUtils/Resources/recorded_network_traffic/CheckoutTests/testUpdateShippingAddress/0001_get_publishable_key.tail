@@ -5,11 +5,11 @@ application/json
 Server: Google Frontend
 Content-Type: application/json; charset=utf-8
 x-powered-by: Express
-x-cloud-trace-context: 51aed698a5bca4c2ead5cd6c22c0bd94
+x-cloud-trace-context: b04036d94cb5cd2349a9802cc9ff7627
 Via: 1.1 google
-Date: Mon, 09 Nov 2026 23:44:47 GMT
+Date: Mon, 30 Nov 2026 19:56:55 GMT
+Alt-Svc: h3=":443"; ma=2592000
 Content-Length: 129
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
 Etag: W/"81-JcspoLP/Y5qIex01y5ElS8mdBC4"
 
 {

@@ -561,7 +561,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         guard case .failed(let error, let response) = result else {
             return XCTFail("Expected confirmation to fail, got \(result)")
         }
-        XCTAssertTrue(error.nonGenericDescription.contains("not_started"))
+        XCTAssertTrue(String(reflecting: error).contains("not_started"))
         XCTAssertEqual(response?.status, .open)
         XCTAssertEqual(response?.paymentStatus, .noPaymentRequired)
         let events = STPAnalyticsClient.sharedClient._testLogHistory.filter { $0["event"] as? String == "unexpected_error.checkout_elements" }
@@ -667,6 +667,10 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         let poller = TestCheckoutSessionPoller(outcome: .succeeded(CheckoutConfirmationStubbedTests.pollResponse()))
         var responseJSON = makeConfirmedSessionJSON(status: "open", paymentStatus: "unpaid")
         responseJSON["payment_response"] = ["status": "requires_action"]
+        let previousHistory = STPAnalyticsClient.sharedClient._testLogHistory
+        STPAnalyticsClient.sharedClient._testLogHistory = []
+        defer { STPAnalyticsClient.sharedClient._testLogHistory = previousHistory }
+        STPAssertTestUtil.shouldSuppressNextSTPAlert = true
 
         // When the Checkout Session is confirmed
         let result = await confirmCheckoutSession(
@@ -679,10 +683,16 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         guard case .failed(let error, let response) = result else {
             return XCTFail("Expected confirmation to fail, got \(result)")
         }
-        XCTAssertTrue(error.nonGenericDescription.contains("without a supported Intent"))
+        XCTAssertTrue(String(reflecting: error).contains("without a supported Intent"))
         XCTAssertEqual(response?.status, .open)
         XCTAssertEqual(response?.paymentStatus, .unpaid)
         XCTAssertTrue(poller.checkoutSessionIds.isEmpty)
+
+        // ...and logs the unexpected error once
+        let events = STPAnalyticsClient.sharedClient._testLogHistory.filter { $0["event"] as? String == "unexpected_error.checkout_elements" }
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?["error_code"] as? String, "confirm_requires_action_without_intent")
+        XCTAssertFalse(STPAssertTestUtil.shouldSuppressNextSTPAlert)
     }
 
     // MARK: - Payment Method
@@ -961,7 +971,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         XCTAssertThrowsError(
             try checkout.makeExpressCheckoutConfirmationFlow(.link, presentationWindow: nil)
         ) { error in
-            XCTAssertTrue(error.nonGenericDescription.contains("Could not find a presenting view controller"))
+            XCTAssertTrue(String(reflecting: error).contains("Could not find a presenting view controller"))
         }
 
         // ...and logs the unexpected error once

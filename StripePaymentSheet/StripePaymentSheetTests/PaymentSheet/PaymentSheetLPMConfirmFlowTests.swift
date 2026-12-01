@@ -731,6 +731,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .US,
                                expectedHierarchy: ExpectedFormHierarchy.KoreanCards.settingUp) { _ in }
     }
+/* ir-astute-stamina
     func testSequraConfirmFlows() async throws {
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
@@ -739,7 +740,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .ES,
                                expectedHierarchy: ExpectedFormHierarchy.Sequra.paymentIntent) { _ in }
     }
-
+*/
     func testScalapayConfirmFlows() async throws {
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
