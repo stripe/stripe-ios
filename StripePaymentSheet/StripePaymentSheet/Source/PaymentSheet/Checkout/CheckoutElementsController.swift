@@ -54,6 +54,7 @@ public final class CheckoutElementsController: ObservableObject {
     let clientSecret: String
     let apiClient: STPAPIClient
     let analyticsHelper: CheckoutElementsControllerAnalyticsHelper
+    let experimentAnalyticsHelper: ExperimentAnalyticsHelper
     lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(apiClient: apiClient)
     var effectiveMerchantDisplayName: String {
         configuration.merchantDisplayName ?? session.businessName ?? Bundle.displayName ?? ""
@@ -93,7 +94,14 @@ public final class CheckoutElementsController: ObservableObject {
     // MARK: - Initialization
 
     /// Initializes a CheckoutElementsController instance
-    public init(configuration: Configuration) async throws {
+    public convenience init(configuration: Configuration) async throws {
+        try await self.init(
+            configuration: configuration,
+            experimentAnalyticsHelper: ExperimentAnalyticsHelper(integrationShape: .checkoutElements)
+        )
+    }
+
+    init(configuration: Configuration, experimentAnalyticsHelper: ExperimentAnalyticsHelper) async throws {
         // TODO(MOBILESDK-5054): Own the analytics session in the surface's analytics helper and pass it to other consumers
         // instead of using a singleton.
         AnalyticsHelper.shared.generateSessionID()
@@ -103,6 +111,7 @@ public final class CheckoutElementsController: ObservableObject {
             checkoutSessionId: clientSecret.contains("_secret_") ? Self.extractSessionId(from: clientSecret) : ""
         )
         self.analyticsHelper = analyticsHelper
+        self.experimentAnalyticsHelper = experimentAnalyticsHelper
         let configurationParams = configuration.checkoutAnalyticsPayload
         let startedAction = analyticsHelper.logStarted(.initialize, additionalParams: configurationParams)
         guard !clientSecret.isEmpty else {
@@ -139,7 +148,8 @@ public final class CheckoutElementsController: ObservableObject {
             // 4. Resolve Link before evaluating experiments that depend on its login state.
             await CheckoutElementsControllerLoader.loadLink(
                 session: self.session,
-                configuration: configuration
+                configuration: configuration,
+                analyticsHelper: experimentAnalyticsHelper
             )
 
             // 5. The session and Link account are now finalized - do post-session-change stuff.
@@ -275,7 +285,8 @@ public final class CheckoutElementsController: ObservableObject {
                 sessionWithUpdatedEmail.localState.email = email
                 await CheckoutElementsControllerLoader.loadLink(
                     session: sessionWithUpdatedEmail,
-                    configuration: self.configuration
+                    configuration: self.configuration,
+                    analyticsHelper: self.experimentAnalyticsHelper
                 )
                 try await self.performUnqueuedUpdate(mutateLocalState: { localState in
                     localState.email = email
