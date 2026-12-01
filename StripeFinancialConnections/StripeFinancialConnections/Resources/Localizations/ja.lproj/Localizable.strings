@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "%@ に送信されたコードを入力してください";
 
+"Exit" = "終了する";
+
 "Exit without connecting?" = "連結せずに終了しますか？";
 
 "Hmm, that code didn’t work. Double check it and try again." = "そのコードは一致しませんでした。再度確認してから、もう一度お試しください。";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "口座は連結されましたが、Link に保存できませんでした。";
 
 "Your accounts were connected." = "口座が連結されました。";
+
+"Your bank account won’t be connected and all progress will be lost." = "銀行口座は連携されず、進行状況はすべて失われます。";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "銀行口座は %@ に連携されず、進行状況はすべて失われます。";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "通常 1 ～ 2 営業日以内に、お取引口座に少額入金を行うことで銀行情報を確認します。当座預金口座のみをご使用いただけます。";
 

@@ -249,6 +249,11 @@ import Foundation
     case paymentSheetStripeBalanceFinancialAccountsLoadFailed = "mc_stripe_balance_financial_accounts_load_failed"
     case paymentSheetStripeBalanceCheckoutSessionUnsupported = "mc_stripe_balance_checkout_session_unsupported"
 
+    // MARK: - PaymentSheet instant debits featured institutions
+    case paymentSheetFeaturedInstitutionsShown = "mc_instant_debits_featured_institutions_shown"
+    case paymentSheetFeaturedInstitutionsInsufficient = "mc_instant_debits_featured_institutions_insufficient"
+    case paymentSheetFeaturedInstitutionsLoadFailed = "mc_instant_debits_featured_institutions_load_failed"
+
     // MARK: - v1/elements/session
     case paymentSheetElementsSessionLoadFailed = "mc_elements_session_load_failed"
     case paymentSheetElementsSessionCustomerDeserializeFailed = "mc_elements_session_customer_deserialize_failed"
@@ -293,6 +298,7 @@ import Foundation
 
     // MARK: - Unexpected errors
     // ⚠️ Errors with the "unexpected_error" prefix should **never happen** and indicate a problem with the SDK or the Stripe backend and will trigger an assertion + cerberus alert.
+    // Don't use them for failures that merchant configuration, device state, or the network can cause; return or throw a specific error instead.
     case unexpectedPaymentSheetFormFactoryError = "unexpected_error.paymentsheet.formfactory"
     case unexpectedStripeUICoreAddressSpecProvider = "unexpected_error.stripeuicore.addressspecprovider"
     case unexpectedStripeUICoreBSBNumberProvider = "unexpected_error.stripeuicore.bsbnumberprovider"

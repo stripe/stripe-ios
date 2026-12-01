@@ -195,6 +195,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
             intent: loadResult.intent,
             elementsSession: loadResult.elementsSession,
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             paymentMethodOrientation: loadResult.paymentMethodOrientation,
             previousCustomerInput: previousConfirmParams,
             paymentMethodTypes: loadResult.paymentMethodTypes,
@@ -561,7 +562,9 @@ extension PaymentSheetViewController: SavedPaymentOptionsViewControllerDelegate 
             paymentMethod: paymentMethod,
             with: updateParams,
             elementsSession: elementsSession,
-            apiClient: configuration.apiClient
+            apiClient: configuration.apiClient,
+            // PaymentSheet doesn't support Checkout Sessions
+            checkoutSavedPaymentMethodUpdater: nil
         )
     }
 
@@ -602,7 +605,9 @@ extension PaymentSheetViewController: SavedPaymentOptionsViewControllerDelegate 
         loadResult.customerProvider.detach(
             paymentMethod: paymentMethod,
             elementsSession: elementsSession,
-            apiClient: configuration.apiClient
+            apiClient: configuration.apiClient,
+            // PaymentSheet doesn't support Checkout Sessions
+            checkoutSavedPaymentMethodUpdater: nil
         )
         analyticsHelper.logSavedPaymentMethodRemoved(paymentMethod: paymentMethod)
 

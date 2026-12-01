@@ -8,11 +8,11 @@
 
 "Auto" = "Auto";
 
-"Back %@ photo successfully uploaded" = "Vissza %@ fotó sikeresen feltöltve";
+"Back %@ photo successfully uploaded" = "Hátlapi %@ fénykép sikeresen feltöltve";
 
-"Back identity document photo successfully uploaded" = "Vissza azonosító dokumentum fénykép sikeresen feltöltve";
+"Back identity document photo successfully uploaded" = "Hátlapi azonosító dokumentum fénykép sikeresen feltöltve";
 
-"Back of %@" = "%@ vissza";
+"Back of %@" = "Hátlapi %@";
 
 "Back of ID not detected" = "Az igazolvány hátlapja nem észlelhető";
 
@@ -160,9 +160,9 @@
 
 "Select a location to upload the front of your identity document from" = "Válassza ki, hogy honnan szeretné feltölteni a személyazonosító okmányának előlapját";
 
-"Select back %@ photo" = "Válassza vissza %@ fénykép";
+"Select back %@ photo" = "Hátlapi %@ fénykép kiválasztása";
 
-"Select back identity document photo" = "Válassza vissza azonosító dokumentum fénykép";
+"Select back identity document photo" = "Hátlapi azonosító dokumentum fénykép kiválasztása";
 
 "Select front %@ photo" = "Válassza elülső %@ fénykép";
 

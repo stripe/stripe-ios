@@ -8,7 +8,7 @@ import OHHTTPStubsSwift
 @testable @_spi(InternalOnlyAPI) import StripeCore
 import StripeCoreTestUtils
 @testable @_spi(InternalOnlyAPI) import StripePayments
-@testable @_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 @testable @_spi(InternalOnlyAPI) import StripePaymentsTestUtils
 import UIKit
 import XCTest
@@ -561,11 +561,12 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         guard case .failed(let error, let response) = result else {
             return XCTFail("Expected confirmation to fail, got \(result)")
         }
-        XCTAssertTrue(error.nonGenericDescription.contains("not_started"))
+        XCTAssertTrue(String(reflecting: error).contains("not_started"))
         XCTAssertEqual(response?.status, .open)
         XCTAssertEqual(response?.paymentStatus, .noPaymentRequired)
         let events = STPAnalyticsClient.sharedClient._testLogHistory.filter { $0["event"] as? String == "unexpected_error.checkout_elements" }
         XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?["error_code"] as? String, "confirm_poll_not_started")
         XCTAssertTrue((events.first?["error_message"] as? String)?.contains("not_started") == true)
         XCTAssertFalse(STPAssertTestUtil.shouldSuppressNextSTPAlert)
         XCTAssertTrue(STPAssertTestUtil.lastAssertMessage.contains("not_started"))
@@ -666,6 +667,10 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         let poller = TestCheckoutSessionPoller(outcome: .succeeded(CheckoutConfirmationStubbedTests.pollResponse()))
         var responseJSON = makeConfirmedSessionJSON(status: "open", paymentStatus: "unpaid")
         responseJSON["payment_response"] = ["status": "requires_action"]
+        let previousHistory = STPAnalyticsClient.sharedClient._testLogHistory
+        STPAnalyticsClient.sharedClient._testLogHistory = []
+        defer { STPAnalyticsClient.sharedClient._testLogHistory = previousHistory }
+        STPAssertTestUtil.shouldSuppressNextSTPAlert = true
 
         // When the Checkout Session is confirmed
         let result = await confirmCheckoutSession(
@@ -678,10 +683,16 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         guard case .failed(let error, let response) = result else {
             return XCTFail("Expected confirmation to fail, got \(result)")
         }
-        XCTAssertTrue(error.nonGenericDescription.contains("without a supported Intent"))
+        XCTAssertTrue(String(reflecting: error).contains("without a supported Intent"))
         XCTAssertEqual(response?.status, .open)
         XCTAssertEqual(response?.paymentStatus, .unpaid)
         XCTAssertTrue(poller.checkoutSessionIds.isEmpty)
+
+        // ...and logs the unexpected error once
+        let events = STPAnalyticsClient.sharedClient._testLogHistory.filter { $0["event"] as? String == "unexpected_error.checkout_elements" }
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?["error_code"] as? String, "confirm_requires_action_without_intent")
+        XCTAssertFalse(STPAssertTestUtil.shouldSuppressNextSTPAlert)
     }
 
     // MARK: - Payment Method
@@ -908,6 +919,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         } else {
             XCTFail("Expected a Link wallet confirmation option")
         }
+        XCTAssertFalse(parameters.canContinueWithoutLink)
         XCTAssertIdentical(parameters.configuration.apiClient, checkout.configuration.apiClient)
         XCTAssertEqual(parameters.configuration.returnURL, "stripe-ios-test://custom-return")
         XCTAssertEqual(parameters.configuration.merchantDisplayName, "Test ECE Merchant")
@@ -949,14 +961,24 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
     func testExpressCheckoutLinkRequiresPresentingViewController() async throws {
         // Given an initialized Checkout controller
         let checkout = try await makeCheckout()
+        let previousHistory = STPAnalyticsClient.sharedClient._testLogHistory
+        STPAnalyticsClient.sharedClient._testLogHistory = []
+        defer { STPAnalyticsClient.sharedClient._testLogHistory = previousHistory }
+        STPAssertTestUtil.shouldSuppressNextSTPAlert = true
 
         // When ECE cannot resolve a view controller from its presentation window
         // Then constructing the Link confirmation flow throws
         XCTAssertThrowsError(
             try checkout.makeExpressCheckoutConfirmationFlow(.link, presentationWindow: nil)
         ) { error in
-            XCTAssertTrue(error.nonGenericDescription.contains("Could not find a presenting view controller"))
+            XCTAssertTrue(String(reflecting: error).contains("Could not find a presenting view controller"))
         }
+
+        // ...and logs the unexpected error once
+        let events = STPAnalyticsClient.sharedClient._testLogHistory.filter { $0["event"] as? String == "unexpected_error.checkout_elements" }
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events.first?["error_code"] as? String, "express_checkout_element_link_presenting_view_controller_unavailable")
+        XCTAssertFalse(STPAssertTestUtil.shouldSuppressNextSTPAlert)
     }
 
     func testLinkWalletDeclineThenCloseReturnsCanceledAndCommitsSession() async throws {
@@ -997,6 +1019,10 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         let content = try XCTUnwrap(sheet.contentStack.first as? PayWithLinkViewController.BaseViewController)
         let wallet = try XCTUnwrap(content.coordinator as? PayWithLinkViewController)
 
+        // Then Express Checkout hides alternate-payment actions but keeps the close button
+        XCTAssertFalse(content.context.canContinueWithoutLink)
+        XCTAssertFalse(content.navigationBar.closeButtonRight.isHidden)
+
         // When a payment attempt fails, the wallet stays open for another attempt
         var declinedResponse = makeConfirmedSessionJSON(paymentResponseStatus: "requires_payment_method", status: "open", paymentStatus: "unpaid")
         declinedResponse["customer_email"] = "after-decline@example.com"
@@ -1034,7 +1060,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
             wallet.finish(withResult: retryResult, deferredIntentConfirmationType: nil)
         } else {
             // ...and the customer closes the wallet without retrying
-            wallet.cancel(shouldReturnToPaymentSheet: false)
+            content.navigationBar.closeButtonRight.sendActions(for: .touchUpInside)
         }
         try await waitUntil { finalCheckoutResult != nil }
         await confirmation.value
@@ -1107,6 +1133,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         let configuration = checkout.getPaymentElement().embeddedPaymentElement.configuration
         let flow = CheckoutElementsController.CheckoutConfirmationFlow.link(.init(
             confirmOption: CheckoutTestHelpers.makeLinkConfirmOption(),
+            canContinueWithoutLink: true,
             configuration: configuration,
             returnURL: checkout.configuration.returnURL,
             nativeSheetPresentation: checkout.getPaymentElement().embeddedPaymentElement.nativeSheetPresentation,
@@ -1140,6 +1167,7 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         let configuration = checkout.getPaymentElement().embeddedPaymentElement.configuration
         let flow = CheckoutElementsController.CheckoutConfirmationFlow.link(.init(
             confirmOption: CheckoutTestHelpers.makeLinkConfirmOption(),
+            canContinueWithoutLink: true,
             configuration: configuration,
             returnURL: checkout.configuration.returnURL,
             nativeSheetPresentation: checkout.getPaymentElement().embeddedPaymentElement.nativeSheetPresentation,

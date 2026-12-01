@@ -13,11 +13,12 @@
 @testable@_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
+@MainActor
 final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
     var apiClient: STPAPIClient!
     lazy var paymentHandler = STPPaymentHandler(apiClient: apiClient)
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         apiClient = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
     }
 
@@ -58,7 +59,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         // 1. For client-side confirmation, we set the PMO SFU value of the IntentConfiguration on /confirm
         // 2. For server-side confirmation, we set `shouldSavePaymentMethod` to `true` if PMO SFU is set.
         // Note - we don't send shouldSavePM = true to the server b/c then it will write PMO SFU, and we want to test that our own /confirm call sets PMO SFU.
-        let clientSecret = try await STPTestingAPIClient.shared.fetchPaymentIntent(types: ["card"], currency: "USD", amount: 100, shouldSavePM: false, customerID: nil)
+        let clientSecret = try await STPTestingAPIClient.shared.fetchPaymentIntent(types: ["card"], currency: "USD", amount: 100, shouldSavePM: false, customerID: nil, otherParams: ["capture_method": "automatic"])
 
         // Given an IntentConfiguration that sets PMO SFU on card...
         let intentConfig = PaymentSheet.IntentConfiguration(
@@ -80,6 +81,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         _ = await PaymentSheet.routeDeferredIntentConfirmation(
             confirmType: .new(params: examplePaymentMethodParams, paymentOptions: .init(), paymentMethod: nil, saveForFutureUseCheckboxState: .hidden, shouldSetAsDefaultPM: nil),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: paymentHandler,
@@ -291,6 +293,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         let result = await PaymentSheet.routeDeferredIntentConfirmation(
             confirmType: .saved(testPaymentMethod, paymentOptions: nil, clientAttributionMetadata: nil, radarOptions: nil),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: STPPaymentHandler(apiClient: apiClient),
@@ -361,6 +364,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
                 shouldSetAsDefaultPM: false
             ),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: STPPaymentHandler(apiClient: apiClient),
@@ -402,6 +406,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         let result = await PaymentSheet.routeDeferredIntentConfirmation(
             confirmType: .saved(testPaymentMethod, paymentOptions: nil, clientAttributionMetadata: nil, radarOptions: nil),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: STPPaymentHandler(apiClient: apiClient),
@@ -444,6 +449,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         let result = await PaymentSheet.routeDeferredIntentConfirmation(
             confirmType: .saved(testPaymentMethod, paymentOptions: nil, clientAttributionMetadata: nil, radarOptions: nil),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: STPPaymentHandler(apiClient: apiClient),
@@ -490,6 +496,7 @@ final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
         _ = await PaymentSheet.routeDeferredIntentConfirmation(
             confirmType: .saved(testPaymentMethod, paymentOptions: nil, clientAttributionMetadata: nil, radarOptions: nil),
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             intentConfig: intentConfig,
             authenticationContext: TestAuthenticationContext(),
             paymentHandler: STPPaymentHandler(apiClient: apiClient),

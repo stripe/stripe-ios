@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Ievadiet kodu, kas nosūtīts uz %@";
 
+"Exit" = "Iziet";
+
 "Exit without connecting?" = "Iziet bez savienošanas?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Šis kods nav derīgs. Vēlreiz pārbaudiet to un mēģiniet vēlreiz.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Jūsu konti tika savienoti, bet tos nevarēja saglabāt Link.";
 
 "Your accounts were connected." = "Jūsu konti tika savienoti.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Jūsu bankas konts netiks savienots, un viss progress tiks zaudēts.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Jūsu bankas konts netiks savienots ar %@, un viss progress tiks zaudēts.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Jūsu bankas informācija tiks verificēta ar mikrodepozītiem jūsu kontā, parasti 1–2 darba dienu laikā. Tiek atbalstīti tikai norēķinu konti.";
 

@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ disponibbli";
+
 "%@ will no longer be saved to your wallet." = "%@ mhux se jibqa' ssejvjat fil-kartiera tiegħek.";
 
 "+ Add" = "+ Żid";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Oħloq kont ma’ %@ għal checkout aktar malajr fuq il-web";
 
+"Currency not supported" = "Munita mhux aċċettata";
+
 "Debit or credit card" = "Karta tad-debitu jew tal-kreditu";
 
 "Declarations" = "Dikjarazzjonijiet";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Ħlas għax-xirja veloċi u sigur";
 
+"Financial account · ...%@" = "Kont finanzjarju · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Ikseb %@ lura meta tħallas bil-bank għall-ewwel darba. <terms>Aqra r-regoli</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Ikseb %@ lura meta tħallas bil-bank. <terms>Aqra r-regoli</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Jiena nifhem li Stripe se tkun qed tiġbor id-Debiti Diretti f'isem %@ u nikkonferma li jiena d-detentur tal-kont u l-unika persuna meħtieġa biex tawtorizza d-debiti minn dan il-kont.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Bilanċ insuffiċjenti";
 
 "Invoice payment for business buyers." = "Ħlas ta' Fattura għal xerrejja ta' negozji.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "L-ebda offerta %@";
 
+"No code will be sent. Enter 000000 to continue." = "Mhu se jintbagħat l-ebda kodiċi. Daħħal 000000 biex tkompli.";
+
 "None of the payment methods in your %@ account work with this business." = "L-ebda mill-metodi tal-pagament fil-kont %@ tiegħek ma jaħdmu ma' dan in-negozju.";
 
 "Not you?" = "Mhux l-indirizz tal-email tiegħek?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Ħallas aktar malajr kullimkien fejn %@ huwa aċċettat.";
 
 "Pay faster everywhere Link is accepted." = "Ħallas aktar malajr kullimkien fejn Link huwa aċċettat.";
+
+"Pay from" = "Ħallas minn";
 
 "Pay over time with %@" = "Ħallas bin-nifs grazzi għal %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Subtotal";
 
+"Switch accounts" = "Biddel il-kont";
+
 "Tap to close" = "Agħfas biex tagħlaq";
 
 "Tap to expand" = "Agħfas biex tkabbar";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Uża l-indirizz tal-ħlas għall-kunsinna";
 
+"Use your saved information" = "Uża l-informazzjoni salvata tiegħek";
+
 "Verify your phone number" = "Ivverifika n-numru telefoniku tiegħek";
 
 "Verifying your account…" = "Qed nivverifikaw il-kont tiegħek…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "L-IBAN tiegħek għandu jibda b'kodiċi tal-pajjiż magħmul minn żewġ ittri.";
 
 "Your address changes won't be saved." = "Il-bidliet fl-indirizz tiegħek mhux se jiġu ssejvjati.";
+
+"You’re in sandbox mode" = "Int qiegħed fil-modalità sandbox";

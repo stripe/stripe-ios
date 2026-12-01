@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "请输入发送至 %@ 的验证码";
 
+"Exit" = "退出";
+
 "Exit without connecting?" = "退出而不关联？";
 
 "Hmm, that code didn’t work. Double check it and try again." = "呃，这个验证码无效。请再次检查并重试。";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "您的账户已关联，但无法保存到 Link。";
 
 "Your accounts were connected." = "您的账户已关联。";
+
+"Your bank account won’t be connected and all progress will be lost." = "您的银行账户将无法绑定，所有进度都将丢失。";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "您的银行账户将不会绑定到 %@，并且所有进度都将丢失。";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "将通过向您的账户发送微存款来验证您的银行信息，通常需要 1-2 个工作日。仅支持支票账户。";
 

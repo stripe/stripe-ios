@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ διαθέσιμα";
+
 "%@ will no longer be saved to your wallet." = "Το %@ δεν θα είναι πλέον αποθηκευμένο στο πορτοφόλι.";
 
 "+ Add" = "+ Προσθήκη";
@@ -62,7 +64,7 @@
 
 "By continuing to Klarna, you allow %@ to charge your Klarna account for future payments in accordance with their terms and Klarna's terms. You can change this at any time in your Klarna app or by reaching out to %@." = "Αν συνεχίσετε στην Klarna, επιτρέπετε στην %1$@ να χρεώνει τον λογαριασμό σας στην Klarna για μελλοντικές πληρωμές σύμφωνα με τους όρους της και τους όρους της Klarna. Μπορείτε να αλλάξετε αυτήν την επιλογή οποιαδήποτε στιγμή στην εφαρμογή Klarna ή επικοινωνώντας με την %2$@.";
 
-"By continuing to PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Εάν συνεχίσετε στο PayPal, επιτρέπετε στην %@ να χρεώσει τον λογαριασμό σας PayPal για μελλοντικές πληρωμές σύμφωνα με τους όρους της.";
+"By continuing to PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Συνεχίζοντας στο PayPal, επιτρέπετε στο %@ να χρεώνει τον λογαριασμό σας στο PayPal για μελλοντικές πληρωμές σύμφωνα με τους όρους τους.";
 
 "By continuing to Revolut Pay, you allow %@ to charge your Revolut Pay account for future payments in accordance with their terms." = "Αν συνεχίσετε στο Revolut Pay, επιτρέπετε στην %@ να χρεώνει τον λογαριασμό σας Revolut Pay για μελλοντικές πληρωμές σύμφωνα με τους όρους της.";
 
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Δημιουργήστε λογαριασμό με το %@ για ταχύτερη ολοκλήρωση αγοράς σε όλο το διαδίκτυο";
 
+"Currency not supported" = "Το νόμισμα δεν υποστηρίζεται";
+
 "Debit or credit card" = "Χρεωστική ή πιστωτική κάρτα";
 
 "Declarations" = "Δηλώσεις";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Γρήγορο, ασφαλές ταμείο";
 
+"Financial account · ...%@" = "Χρηματοοικονομικός λογαριασμός · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Λάβετε επιστροφή %@ όταν πληρώσετε για πρώτη φορά με την τράπεζά σας. <terms>Δείτε τους όρους</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Λάβετε επιστροφή %@ όταν πληρώσετε με την τράπεζά σας. <terms>Δείτε τους όρους</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Κατανοώ ότι η Stripe θα εισπράττει άμεσες χρεώσεις εκ μέρους της %@ και επιβεβαιώνω ότι είμαι ο δικαιούχος του λογαριασμού και το μόνο άτομο που απαιτείται για την έγκριση των χρεώσεων από αυτόν τον λογαριασμό.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Ανεπαρκές υπόλοιπο";
 
 "Invoice payment for business buyers." = "Πληρωμή τιμολογίου για επιχειρήσεις-αγοραστές.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Χωρίς προώθηση %@";
 
+"No code will be sent. Enter 000000 to continue." = "Δεν θα σταλεί κωδικός. Εισαγάγετε 000000 για να συνεχίσετε.";
+
 "None of the payment methods in your %@ account work with this business." = "Καμία από τις μεθόδους πληρωμής στον %@ λογαριασμό σας δεν λειτουργεί με αυτήν την επιχείρηση.";
 
 "Not you?" = "Δεν είστε εσείς;";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Πληρώστε ταχύτερα οπουδήποτε γίνεται δεκτό το %@.";
 
 "Pay faster everywhere Link is accepted." = "Πληρώστε γρηγορότερα όπου γίνεται δεκτό το Link.";
+
+"Pay from" = "Πληρωμή από";
 
 "Pay over time with %@" = "Πληρωμή σταδιακά με %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Μερικό σύνολο";
 
+"Switch accounts" = "Αλλαγή λογαριασμών";
+
 "Tap to close" = "Πατήστε για κλείσιμο";
 
 "Tap to expand" = "Πατήστε για ανάπτυξη";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Χρήση διεύθυνσης χρέωσης για αποστολή";
 
+"Use your saved information" = "Χρησιμοποιήστε τα αποθηκευμένα στοιχεία σας";
+
 "Verify your phone number" = "Επαλήθευση του αριθμού τηλεφώνου σας";
 
 "Verifying your account…" = "Επαλήθευση του λογαριασμού σας…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "Ο κωδικός IBAN σας πρέπει να αρχίζει με έναν διψήφιο κωδικό χώρας.";
 
 "Your address changes won't be saved." = "Οι αλλαγές στη διεύθυνσή σας δεν θα αποθηκευτούν";
+
+"You’re in sandbox mode" = "Βρίσκεστε σε λειτουργία θυρίδας";

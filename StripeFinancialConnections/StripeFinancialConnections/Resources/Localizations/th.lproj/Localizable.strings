@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "ป้อนรหัสที่ส่งไปยัง %@";
 
+"Exit" = "ออก";
+
 "Exit without connecting?" = "ออกโดยไม่เชื่อมโยงใช่ไหม";
 
 "Hmm, that code didn’t work. Double check it and try again." = "รหัสไม่ถูกต้อง โปรดตรวจสอบแล้วลองอีกครั้ง";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "บัญชีของคุณเชื่อมโยงแล้วแต่ไม่สามารถบันทึกไปยัง Link ได้";
 
 "Your accounts were connected." = "เชื่อมโยงบัญชีแล้ว";
+
+"Your bank account won’t be connected and all progress will be lost." = "ระบบจะไม่เชื่อมโยงบัญชีธนาคารของคุณ และความคืบหน้าทั้งหมดจะหายไป";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "บัญชีธนาคารของคุณไม่เชื่อมโยงกับ %@ และความคืบหน้าทั้งหมดจะหายไป";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "ข้อมูลธนาคารของคุณจะได้รับการยืนยันด้วยเงินฝากจำนวนเล็กน้อยในบัญชี โดยปกติแล้วขั้นตอนนี้ใช้เวลา 1-2 วันทำการ ระบบรองรับเฉพาะบัญชีกระแสรายวันเท่านั้น";
 

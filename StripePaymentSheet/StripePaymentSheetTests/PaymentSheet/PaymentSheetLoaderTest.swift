@@ -150,7 +150,11 @@ final class PaymentSheetLoaderTest: STPNetworkStubbingTestCase {
             // Typical auto pm payment config
             .init(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic), confirmHandler: confirmHandler),
             // Payment config with explicit PM types
-            .init(mode: .payment(amount: 1000, currency: "USD"), paymentMethodTypes: ["card"], confirmHandler: confirmHandler),
+            .init(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic), paymentMethodTypes: ["card"], confirmHandler: confirmHandler),
+            // Payment config with allowed PM types
+            .init(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic), allowedPaymentMethodTypes: ["card", "cashapp"], confirmHandler: confirmHandler),
+            // Payment config with excluded PM types
+            .init(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic), excludedPaymentMethodTypes: ["cashapp"], confirmHandler: confirmHandler),
             // Typical auto pm setup config
             .init(mode: .setup(currency: "USD"), confirmHandler: confirmHandler),
             // Setup config with explicit PM types
@@ -911,8 +915,7 @@ final class PaymentSheetLoaderTest: STPNetworkStubbingTestCase {
             loadExpectation.fulfill()
             switch result {
             case .success(let (loadResult, _)):
-                // Ensure the v1/elements/sessions endpoint returns successfully and didn't fallback
-                // fallback would mean pm types is only cards
+                // Ensure the v1/elements/sessions endpoint returns successfully with more than just cards
                 XCTAssertTrue(loadResult.paymentMethodTypes.count > 1)
             case .failure(let error):
                 // If this test fails with "received unknown parameter" we may have added a new PM type (eg "foopay") without updating the v1/elements/sessions endpoint to parse it

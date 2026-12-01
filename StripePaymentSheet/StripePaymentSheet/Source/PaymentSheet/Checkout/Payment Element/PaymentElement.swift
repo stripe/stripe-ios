@@ -12,8 +12,8 @@ import UIKit
 
 /// PaymentElement collects the customer's payment method, either in an embeddable view or presented in a sheet.
 @MainActor
-@_spi(InternalOnlyAPI)
 @_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 public final class PaymentElement {
     // MARK: - Public Properties
 
@@ -92,7 +92,7 @@ public final class PaymentElement {
             analyticsHelper: flowControllerInitParameters.analyticsHelper
         )
         self.paymentSheetFlowController.checkout = checkout
-        self.paymentSheetFlowController.viewController.checkoutBillingAddressUpdater = checkout
+        self.paymentSheetFlowController.viewController.checkout = checkout
         // Reading paymentOption preloads its image into the cache before initialization completes.
         _ = self.paymentSheetFlowController.paymentOption
 
@@ -135,10 +135,13 @@ public final class PaymentElement {
         } else {
             false
         }
-        stpAssert(
-            paymentSheetFlowController.paymentOption?.label == embeddedPaymentElement.paymentOption?.label || flowControllerDefaultsToApplePay,
-            "Payment Element assumes that the FlowController's payment option is the same as the Embedded's on first load!"
-        )
+        if paymentSheetFlowController.paymentOption?.label != embeddedPaymentElement.paymentOption?.label && !flowControllerDefaultsToApplePay {
+            logUnexpectedCheckoutElementsErrorAndAssert(
+                .paymentElementInitialPaymentOptionMismatch,
+                message: "Payment Element assumes that the FlowController's payment option is the same as the Embedded's on first load!",
+                apiClient: checkout.apiClient
+            )
+        }
         checkout.dangerouslySetPaymentOptionDirectly(
             embeddedPaymentElement.paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init)
         )
@@ -213,16 +216,16 @@ extension PaymentElement {
 // MARK: - EmbeddedPaymentElementDelegate
 
 // Note: The EPE delegate methods just get forwarded to the PaymentElementUIView delegate
-extension PaymentElement: EmbeddedPaymentElementDelegate {
-    public func embeddedPaymentElementDidUpdateHeight(embeddedPaymentElement: EmbeddedPaymentElement) {
+@_spi(InternalOnlyAPI) extension PaymentElement: EmbeddedPaymentElementDelegate {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementDidUpdateHeight(embeddedPaymentElement: EmbeddedPaymentElement) {
         uiView.embeddedPaymentElementDidUpdateHeight()
     }
 
-    public func embeddedPaymentElementWillPresent(embeddedPaymentElement: EmbeddedPaymentElement) {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementWillPresent(embeddedPaymentElement: EmbeddedPaymentElement) {
         uiView.embeddedPaymentElementWillPresent()
     }
 
-    public func embeddedPaymentElementDidUpdatePaymentOption(embeddedPaymentElement: EmbeddedPaymentElement) {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementDidUpdatePaymentOption(embeddedPaymentElement: EmbeddedPaymentElement) {
         guard !isSuppressingPaymentOptionUpdates else {
             return
         }

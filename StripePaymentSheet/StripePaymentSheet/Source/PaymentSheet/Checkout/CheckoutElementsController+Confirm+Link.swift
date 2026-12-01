@@ -26,6 +26,8 @@ extension CheckoutElementsController {
         parameters: LinkConfirmationParameters
     ) async -> InternalConfirmResult {
         let elementsSession = checkoutSession.elementsSession
+        // Derive the customer from the same session snapshot as the rest of this confirmation.
+        let customerProvider = CustomerProvider(checkoutSession: checkoutSession)
         let configuration = parameters.configuration
         let confirmationChallenge = parameters.confirmationChallenge
         let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(
@@ -57,10 +59,9 @@ extension CheckoutElementsController {
                     if let latestSessionResponse {
                         return .completed(latestSessionResponse)
                     }
-                    let error = CheckoutError.unknown(
-                        debugDescription: "Link completed Checkout confirmation without returning the confirmed session."
-                    )
-                    stpAssertionFailure(error.nonGenericDescription)
+                    let message = "Link completed Checkout confirmation without returning the confirmed session."
+                    logUnexpectedCheckoutElementsErrorAndAssert(.linkCompletedWithoutSession, message: message, apiClient: configuration.apiClient)
+                    let error = CheckoutError.unknown(debugDescription: message)
                     return .failed(error)
                 case .canceled:
                     return .canceled(sessionResponse: latestSessionResponse)
@@ -145,7 +146,11 @@ extension CheckoutElementsController {
                 Task { @MainActor in
                     guard case .link(let confirmOption) = linkPaymentOption else {
                         let error = PaymentSheetError.confirmingWithInvalidPaymentOption
-                        stpAssertionFailure("Link returned an unsupported Checkout confirmation option.")
+                        logUnexpectedCheckoutElementsErrorAndAssert(
+                            .linkUnsupportedPaymentOption,
+                            message: "Link returned an unsupported Checkout confirmation option.",
+                            apiClient: configuration.apiClient
+                        )
                         linkCompletion(.failed(error: error), nil)
                         return
                     }
@@ -153,6 +158,7 @@ extension CheckoutElementsController {
                         checkoutSession: checkoutSession,
                         parameters: LinkConfirmationParameters(
                             confirmOption: confirmOption,
+                            canContinueWithoutLink: parameters.canContinueWithoutLink,
                             configuration: configuration,
                             returnURL: parameters.returnURL,
                             nativeSheetPresentation: parameters.nativeSheetPresentation,
@@ -173,6 +179,7 @@ extension CheckoutElementsController {
             PaymentSheet.confirmLinkPaymentOption(
                 confirmOption: parameters.confirmOption,
                 configuration: configuration,
+                customerProvider: customerProvider,
                 paymentHandler: parameters.paymentHandler,
                 nativeSheetPresentation: parameters.nativeSheetPresentation,
                 authenticationContext: parameters.authenticationContext,
@@ -181,6 +188,7 @@ extension CheckoutElementsController {
                 // Link controllers still require PaymentSheet analytics; keep that coupling on this typed path.
                 analyticsHelper: parameters.analyticsHelper,
                 confirmationChallenge: confirmationChallenge,
+                canContinueWithoutLink: parameters.canContinueWithoutLink,
                 clientAttributionMetadata: clientAttributionMetadata,
                 isSettingUp: isSettingUp,
                 setAllowRedisplay: setAllowRedisplay,

@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Masukkan kod yang dihantar ke %@";
 
+"Exit" = "Keluar";
+
 "Exit without connecting?" = "Keluar tanpa membuat sambungan?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, kod tersebut tidak betul. Semak sekali lagi dan cuba semula.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Akaun anda telah dihubungkan, tetapi tidak dapat disimpan pada Link.";
 
 "Your accounts were connected." = "Akaun anda telah dihubungkan.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Akaun bank anda tidak akan disambungkan dan semua kemajuan akan hilang.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Akaun bank anda tidak akan disambungkan kepada %@ dan semua kemajuan akan hilang.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Maklumat bank anda akan ditentusahkan melalui deposit mikro kepada akaun anda, yang biasanya mengambil masa 1 – 2 hari bekerja. Hanya akaun semasa disokong.";
 

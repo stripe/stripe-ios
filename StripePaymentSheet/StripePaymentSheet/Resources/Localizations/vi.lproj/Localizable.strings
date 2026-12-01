@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ khả dụng";
+
 "%@ will no longer be saved to your wallet." = "%@ sẽ không còn được lưu vào ví của bạn nữa.";
 
 "+ Add" = "+ Thêm";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Tạo tài khoản bằng %@ để thanh toán nhanh hơn trên web";
 
+"Currency not supported" = "Đơn vị tiền tệ không được hỗ trợ";
+
 "Debit or credit card" = "Thẻ ghi nợ hoặc thẻ tín dụng";
 
 "Declarations" = "Tuyên bố";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Thanh toán nhanh chóng, an toàn";
 
+"Financial account · ...%@" = "Tài khoản tài chính · …%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Được hoàn %@ khi thanh toán lần đầu tiên với ngân hàng. <terms>Xem điều khoản</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Được hoàn %@ khi thanh toán bằng ngân hàng.<terms>Xem điều khoản</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Tôi hiểu rằng Stripe sẽ thu Ghi nợ Trực tiếp thay mặt %@ và tôi xác nhận rằng tôi là chủ tài khoản và là người duy nhất cần có để ủy quyền ghi nợ từ tài khoản này.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Số dư không đủ";
 
 "Invoice payment for business buyers." = "Thanh toán hóa đơn cho người mua là doanh nghiệp.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Không có khuyến mại %@";
 
+"No code will be sent. Enter 000000 to continue." = "Sẽ không có mã nào được gửi. Nhập 000000 để tiếp tục.";
+
 "None of the payment methods in your %@ account work with this business." = "Không có phương thức thanh toán nào trong tài khoản %@ của bạn hoạt động với doanh nghiệp này.";
 
 "Not you?" = "Đây không phải là bạn?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Thanh toán nhanh hơn ở mọi nơi chấp nhận %@.";
 
 "Pay faster everywhere Link is accepted." = "Thanh toán nhanh hơn ở mọi nơi chấp nhận Link.";
+
+"Pay from" = "Thanh toán từ";
 
 "Pay over time with %@" = "Trả dần bằng %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Tổng con";
 
+"Switch accounts" = "Chuyển tài khoản";
+
 "Tap to close" = "Nhấp chạm vào để đóng";
 
 "Tap to expand" = "Nhấp chạm vào để mở rộng";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Sử dụng địa chỉ thanh toán cho việc giao hàng";
 
+"Use your saved information" = "Sử dụng thông tin đã lưu của bạn";
+
 "Verify your phone number" = "Xác minh số điện thoại của bạn";
 
 "Verifying your account…" = "Đang xác thực tài khoản của bạn…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "IBAN của quý vị phải bắt đầu bằng mã quốc gia gồm hai chữ cái.";
 
 "Your address changes won't be saved." = "Các thay đổi địa chỉ của bạn sẽ không được lưu.";
+
+"You’re in sandbox mode" = "Bạn đang ở chế độ hộp cát";

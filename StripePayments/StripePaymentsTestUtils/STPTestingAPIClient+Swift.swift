@@ -32,7 +32,7 @@ extension STPTestingAPIClient {
         var params = [String: Any]()
         params["amount"] = amount ?? 5050
         params["currency"] = currency
-        params["payment_method_types"] = types
+        params["allowed_payment_method_types"] = types
         params["confirm"] = confirm
         if let paymentMethodID {
             params["payment_method"] = paymentMethodID
@@ -107,7 +107,7 @@ extension STPTestingAPIClient {
         otherParams: [String: Any] = [:]
     ) async throws -> String {
         var params = [String: Any]()
-        params["payment_method_types"] = types
+        params["allowed_payment_method_types"] = types
         params["confirm"] = confirm
         if let paymentMethodID {
             params["payment_method"] = paymentMethodID
@@ -149,6 +149,8 @@ extension STPTestingAPIClient {
         let params = [
             "customer_id": customerID,
             "account": merchantCountry,
+            // Create the ephemeral key with the SDK's API version
+            "version": STPAPIClient.apiVersion,
         ]
         return try await makeRequest(endpoint: "create_ephemeral_key", params: params)
     }
@@ -265,6 +267,8 @@ extension STPTestingAPIClient {
         }
         if automaticTax {
             sessionParameters["automatic_tax"] = ["enabled": true]
+            // Checkout rejects one-time-only sessions with automatic tax unless they create an invoice.
+            sessionParameters["invoice_creation"] = ["enabled": true]
         }
         if allowPromotionCodes {
             sessionParameters["allow_promotion_codes"] = true
@@ -311,47 +315,6 @@ extension STPTestingAPIClient {
             clientSecret: checkoutSession.clientSecret,
             publishableKey: publishableKeyResponse.publishableKey
         )
-    }
-
-    // This helper is used by tests, which Periphery excludes from its scan.
-    // periphery:ignore
-    /// Creates legacy Checkout Sessions on the CI backend for tests that have not migrated yet.
-    func createLegacyCheckoutSession(
-        types: [String] = ["card"],
-        currency: String = "usd",
-        amount: Int? = nil,
-        merchantCountry: String? = "us",
-        customerID: String? = nil,
-        collectBillingAddress: Bool = false,
-        automaticTax: Bool = false,
-        customerEmailLocation: String? = nil,
-        returnURL: String? = nil,
-        useOneTimePrice: Bool = true,
-        additionalParameters: [String: Any] = [:]
-    ) async throws -> CreateCheckoutSessionResponse {
-        var mergedParameters: [String: Any] = [:]
-        if collectBillingAddress {
-            mergedParameters["billing_address_collection"] = "required"
-        }
-        if automaticTax {
-            mergedParameters["automatic_tax"] = ["enabled": true]
-        }
-        if let customerEmailLocation {
-            mergedParameters["customer_email"] = "test+location_\(customerEmailLocation)@example.com"
-        }
-        mergedParameters.merge(additionalParameters) { _, override in override }
-
-        let params: [String: Any?] = [
-            "account": merchantCountry,
-            "allowed_payment_method_types": types,
-            "currency": currency,
-            "amount": amount,
-            "customer": customerID,
-            "return_url": returnURL,
-            "use_one_time_price": useOneTimePrice ? true : nil,
-            "additional_parameters": mergedParameters.isEmpty ? nil : mergedParameters,
-        ]
-        return try await makeRequest(endpoint: "create_checkout_session_unified", params: params)
     }
 
     // MARK: - Helpers

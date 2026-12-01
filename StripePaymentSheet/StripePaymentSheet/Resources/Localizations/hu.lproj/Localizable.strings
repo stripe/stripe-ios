@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ elérhető";
+
 "%@ will no longer be saved to your wallet." = "A(z) %@ a továbbiakban nem lesz mentve a pénztárcájában.";
 
 "+ Add" = "+ Hozzáadás";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Hozzon létre egy számlát a következővel: %@ a gyorsabb fizetéshez az interneten";
 
+"Currency not supported" = "Nem támogatott pénznem";
+
 "Debit or credit card" = "Betéti vagy hitelkártya";
 
 "Declarations" = "Nyilatkozatok";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Gyors és biztonságos fizetés";
 
+"Financial account · ...%@" = "Pénzügyi számla · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Kapjon vissza %@ összeget, amikor először fizet bankjával. <terms>Olvassa el a feltételeket</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Kapjon vissza %@ összeget, amikor bankjával fizet. <terms>Olvassa el a feltételeket</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Tudomásul veszem, hogy a Stripe beszedéseket végez a(z) %@ nevében, és megerősítem, hogy én vagyok a számla tulajdonosa és az egyetlen személy, aki a terheléseket engedélyezheti erről a számláról.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Elégtelen egyenleg";
 
 "Invoice payment for business buyers." = "Számlafizetés vállalkozói vásárlók számára.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Nincs %@ promóció";
 
+"No code will be sent. Enter 000000 to continue." = "Nem küldünk kódot. A folytatáshoz adja meg a 000000 számsort.";
+
 "None of the payment methods in your %@ account work with this business." = "A(z) %@ számláján lévő fizetési módok egyike sem működik ezzel a vállalkozással.";
 
 "Not you?" = "Nem Ön az?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Gyorsabban fizethet mindenhol, ahol a(z) %@ elfogadott.";
 
 "Pay faster everywhere Link is accepted." = "Gyorsabban fizethet mindenhol, ahol a Linket elfogadják.";
+
+"Pay from" = "Fizetés innen";
 
 "Pay over time with %@" = "Fizessen később a következővel: %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Részösszeg";
 
+"Switch accounts" = "Számlák közötti váltás";
+
 "Tap to close" = "Koppintson a bezáráshoz";
 
 "Tap to expand" = "Koppintson a kinyitáshoz";
@@ -364,7 +378,7 @@
 
 "The provided verification code is incorrect." = "A megadott ellenőrző kód hibás.";
 
-"This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>." = "Ez egy nemzetközi vásárlás, amely nem tartalmazza a 3,5%-os IOF díjat. A folytatással Ön tudomásul veszi és elfogadja <terms>az Ebanx feltételeit<terms>.";
+"This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>." = "Ez egy nemzetközi vásárlás, amely nem tartalmazza a 3,5%-os IOF díjat. A folytatással Ön tudomásul veszi és elfogadja <terms>az Ebanx feltételeit</terms>.";
 
 "This is your default" = "Ez az alapértelmezett";
 
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Számlázási cím használata a szállításhoz";
 
+"Use your saved information" = "Használja mentett adatait";
+
 "Verify your phone number" = "Erősítse meg telefonszámát";
 
 "Verifying your account…" = "Számlája ellenőrzése…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "Az IBAN-számának egy kétbetűs országkóddal kell kezdődnie.";
 
 "Your address changes won't be saved." = "A cím módosításai nem lesznek mentve.";
+
+"You’re in sandbox mode" = "Ön tesztkörnyezet módban van";

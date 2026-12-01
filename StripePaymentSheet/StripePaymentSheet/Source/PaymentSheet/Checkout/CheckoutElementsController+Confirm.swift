@@ -59,6 +59,7 @@ extension CheckoutElementsController {
 
         // TODO: Lots of stuff in here because current Link code nominally requires it but it may not all really be necessary.
         let confirmOption: PaymentSheet.LinkConfirmOption
+        let canContinueWithoutLink: Bool
         let configuration: PaymentElementConfiguration
         let returnURL: String
         let nativeSheetPresentation: SheetImplementationResolver?
@@ -157,7 +158,8 @@ extension CheckoutElementsController {
 
         guard let paymentElement else {
             logUnexpectedCheckoutElementsErrorAndAssert(
-                "Checkout Session has a payment option without a PaymentElement.",
+                .paymentOptionWithoutPaymentElement,
+                message: "Checkout Session has a payment option without a PaymentElement.",
                 apiClient: apiClient
             )
             return nil
@@ -171,7 +173,8 @@ extension CheckoutElementsController {
         if paymentElement.paymentOptionSourceOfTruthIsFlowController {
             guard let resolvedPaymentOption = paymentElement.paymentSheetFlowController.internalPaymentOption else {
                 logUnexpectedCheckoutElementsErrorAndAssert(
-                    "Checkout Session payment option and FlowController payment option are out of sync.",
+                    .flowControllerPaymentOptionOutOfSync,
+                    message: "Checkout Session payment option and FlowController payment option are out of sync.",
                     apiClient: apiClient
                 )
                 return nil
@@ -183,7 +186,8 @@ extension CheckoutElementsController {
         } else {
             guard let resolvedPaymentOption = paymentElement.embeddedPaymentElement._paymentOption else {
                 logUnexpectedCheckoutElementsErrorAndAssert(
-                    "Checkout Session payment option and EmbeddedPaymentElement payment option are out of sync.",
+                    .embeddedPaymentElementPaymentOptionOutOfSync,
+                    message: "Checkout Session payment option and EmbeddedPaymentElement payment option are out of sync.",
                     apiClient: apiClient
                 )
                 return nil
@@ -204,6 +208,12 @@ extension CheckoutElementsController {
             guard let paymentElementConfiguration = self.configuration.paymentElement,
                   paymentElementConfiguration.applePayConfiguration.display != .never,
                   let merchantId = self.configuration.applePayMerchantId else {
+                // PaymentElement only offers Apple Pay when its configuration allows it.
+                logUnexpectedCheckoutElementsErrorAndAssert(
+                    .paymentElementApplePayUnavailable,
+                    message: "Checkout Session payment option is Apple Pay, but Payment Element's configuration doesn't allow Apple Pay.",
+                    apiClient: apiClient
+                )
                 return nil
             }
             return .applePay(.init(
@@ -230,6 +240,7 @@ extension CheckoutElementsController {
             : paymentElement.embeddedPaymentElement.analyticsHelper
             return .link(.init(
                 confirmOption: confirmOption,
+                canContinueWithoutLink: true,
                 configuration: configuration,
                 returnURL: self.configuration.returnURL,
                 nativeSheetPresentation: nativeSheetPresentation,
@@ -582,7 +593,9 @@ extension CheckoutElementsController {
                 let error: Error = result.2 ?? PaymentSheetError.errorHandlingNextAction
                 return .failed(error, sessionResponse: response)
             @unknown default:
-                let error = CheckoutError.unknown(debugDescription: "PaymentHandler returned an unknown action status for a PaymentIntent.")
+                let message = "PaymentHandler returned an unknown action status for a PaymentIntent."
+                logUnexpectedCheckoutElementsErrorAndAssert(.paymentHandlerUnknownActionStatus, message: message, apiClient: apiClient)
+                let error = CheckoutError.unknown(debugDescription: message)
                 return .failed(error, sessionResponse: response)
             }
         } else if let setupIntent = response.paymentResponse?.setupIntent {
@@ -600,11 +613,15 @@ extension CheckoutElementsController {
                 let error: Error = result.2 ?? PaymentSheetError.errorHandlingNextAction
                 return .failed(error, sessionResponse: response)
             @unknown default:
-                let error = CheckoutError.unknown(debugDescription: "PaymentHandler returned an unknown action status for a SetupIntent.")
+                let message = "PaymentHandler returned an unknown action status for a SetupIntent."
+                logUnexpectedCheckoutElementsErrorAndAssert(.paymentHandlerUnknownActionStatus, message: message, apiClient: apiClient)
+                let error = CheckoutError.unknown(debugDescription: message)
                 return .failed(error, sessionResponse: response)
             }
         } else {
-            let error = CheckoutError.unknown(debugDescription: "CheckoutClient requires an action without a supported Intent.")
+            let message = "CheckoutClient requires an action without a supported Intent."
+            logUnexpectedCheckoutElementsErrorAndAssert(.confirmRequiresActionWithoutIntent, message: message, apiClient: apiClient)
+            let error = CheckoutError.unknown(debugDescription: message)
             return .failed(error, sessionResponse: response)
         }
 
@@ -636,14 +653,7 @@ extension CheckoutElementsController {
             case .notStarted(let pollResponse):
                 let message = "Checkout Session confirmation unexpectedly reported not_started after an accepted /confirm."
                 let error = CheckoutError.unknown(debugDescription: message)
-                STPAnalyticsClient.sharedClient.log(
-                    analytic: ErrorAnalytic(
-                        event: .unexpectedCheckoutElementsError,
-                        error: error,
-                        additionalNonPIIParams: ["error_message": message]
-                    ),
-                    apiClient: apiClient
-                )
+                logUnexpectedCheckoutElementsErrorAndAssert(.confirmPollNotStarted, message: message, apiClient: apiClient)
                 return .failed(error, sessionResponse: applyingPollResponse(pollResponse, to: response))
             }
         case .complete:

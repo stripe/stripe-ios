@@ -520,7 +520,7 @@ final class PaymentSheetGDPRConfirmFlowTests: STPNetworkStubbingTestCase {
         _ = PaymentSheet(mode: .deferredIntent(ic), configuration: PaymentSheet.Configuration())
 
         // Make the form
-        let formFactory = PaymentSheetFormFactory(intent: intent, elementsSession: elementsSession, configuration: .paymentElement(configuration), paymentMethod: paymentMethodType)
+        let formFactory = PaymentSheetFormFactory(intent: intent, elementsSession: elementsSession, configuration: .paymentElement(configuration, customerProvider: CustomerProvider(customer: configuration.customer)), paymentMethod: paymentMethodType)
         let paymentMethodForm = formFactory.make()
         let view = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 1000))
         view.addAndPinSubview(paymentMethodForm.view)
@@ -547,6 +547,7 @@ final class PaymentSheetGDPRConfirmFlowTests: STPNetworkStubbingTestCase {
         // Confirm the intent with the form details
         PaymentSheet.confirm(
             configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
             authenticationContext: self,
             intent: intent,
             elementsSession: elementsSession,
@@ -668,12 +669,15 @@ extension PaymentSheetGDPRConfirmFlowTests {
             }()
             return .paymentIntent(paymentIntent)
         case .paymentIntent_deferredIntent_csc:
-            let deferredCSC = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1099, currency: currency)) { _, _ in
+            // Deferred PaymentIntents are created with the same capture method as their IntentConfiguration, because
+            // PaymentIntents use `automatic_async` by default on the SDK's API version.
+            let deferredCSC = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1099, currency: currency, captureMethod: .automatic)) { _, _ in
                 let clientSecret = try await STPTestingAPIClient.shared.fetchPaymentIntent(
                     types: paymentMethodTypes,
                     currency: currency,
                     merchantCountry: merchantCountry.rawValue,
-                    customerID: customerID
+                    customerID: customerID,
+                    otherParams: ["capture_method": "automatic"]
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -689,7 +693,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
                     shouldSavePM: shouldSavePM,
                     customerID: customerID,
                     confirm: true,
-                    otherParams: self.paramsForServerSideConfirmation
+                    otherParams: self.paramsForServerSideConfirmation.merging(["capture_method": "automatic"]) { _, b in b }
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -717,7 +721,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
                     currency: currency,
                     merchantCountry: merchantCountry.rawValue,
                     customerID: customerID,
-                    otherParams: ["setup_future_usage": "off_session"]
+                    otherParams: ["setup_future_usage": "off_session", "capture_method": "automatic"]
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -727,6 +731,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
             let deferredSSC = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1099, currency: currency, setupFutureUsage: .offSession, captureMethod: .automatic)) { paymentMethod, shouldSavePM in
                 let otherParams = [
                     "setup_future_usage": "off_session",
+                    "capture_method": "automatic",
                 ].merging(self.paramsForServerSideConfirmation) { _, b in b }
 
                 let clientSecret = try await STPTestingAPIClient.shared.fetchPaymentIntent(
@@ -765,7 +770,8 @@ extension PaymentSheetGDPRConfirmFlowTests {
                     currency: currency,
                     merchantCountry: merchantCountry.rawValue,
                     customerID: customerID,
-                    paymentMethodOptions: ["card": ["setup_future_usage": "off_session"]]
+                    paymentMethodOptions: ["card": ["setup_future_usage": "off_session"]],
+                    otherParams: ["capture_method": "automatic"]
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -782,7 +788,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
                     customerID: customerID,
                     confirm: true,
                     paymentMethodOptions: ["card": ["setup_future_usage": "off_session"]],
-                    otherParams: self.paramsForServerSideConfirmation
+                    otherParams: self.paramsForServerSideConfirmation.merging(["capture_method": "automatic"]) { _, b in b }
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -811,7 +817,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
                     merchantCountry: merchantCountry.rawValue,
                     customerID: customerID,
                     paymentMethodOptions: ["card": ["setup_future_usage": "none"]],
-                    otherParams: ["setup_future_usage": "off_session"]
+                    otherParams: ["setup_future_usage": "off_session", "capture_method": "automatic"]
                 )
                 clientSecretCallback(clientSecret)
                 return clientSecret
@@ -821,6 +827,7 @@ extension PaymentSheetGDPRConfirmFlowTests {
             let deferredSSC = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1099, currency: currency, setupFutureUsage: .offSession, captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.card: .none]))) { paymentMethod, shouldSavePM in
                 let otherParams = [
                     "setup_future_usage": "off_session",
+                    "capture_method": "automatic",
                 ].merging(self.paramsForServerSideConfirmation) { _, b in b }
 
                 let clientSecret = try await STPTestingAPIClient.shared.fetchPaymentIntent(
