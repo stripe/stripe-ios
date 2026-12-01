@@ -38,7 +38,7 @@ extension URLSession {
     func stp_performUploadTask(
         with request: URLRequest,
         from body: Data,
-        delegate: URLSessionTaskDelegate
+        delegate: URLSessionTaskDelegate? = nil
     ) async throws -> (Data, URLResponse) {
         var retryCount = StripeAPI.maxRetries
         while true {

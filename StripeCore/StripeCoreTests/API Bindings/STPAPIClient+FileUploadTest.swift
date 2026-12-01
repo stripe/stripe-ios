@@ -380,6 +380,76 @@ final class STPAPIClient_FileUploadTest: APIStubbedTestCase {
         await fulfillment(of: [retried], timeout: 1.6)
     }
 
+    func testUploadImageDataSendsTheImageAndOwnerAndReturnsMetrics() async throws {
+        let imageData = Self.testData
+        let stubDescriptor = stub(condition: { $0.url?.host == "uploads.stripe.com" }) { request in
+            XCTAssertEqual(request.url?.path, "/v1/files")
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer ek_test")
+            let boundary = request.value(forHTTPHeaderField: "Content-Type")?.components(separatedBy: "boundary=").last ?? ""
+            var expectedRequestBody = Data(("--\(boundary)\r\nContent-Disposition: form-data; name=\"purpose\"\r\n\r\nidentity_document\r\n"
+                + "--\(boundary)\r\nContent-Disposition: form-data; name=\"owned_by\"\r\n\r\nvs_test\r\n"
+                + "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"front.jpg\"\r\n"
+                + "Content-Type: image/jpeg\r\n\r\n").utf8)
+            expectedRequestBody.append(imageData)
+            expectedRequestBody.append(Data("\r\n--\(boundary)--\r\n".utf8))
+            XCTAssertEqual(request.httpBodyOrBodyStream ?? request.ohhttpStubs_httpBody, expectedRequestBody)
+            return self.makeSuccessResponse()
+        }
+        defer { HTTPStubs.removeStub(stubDescriptor) }
+
+        let (file, metrics) = try await stubbedAPIClient().uploadImageData(
+            imageData,
+            purpose: "identity_document",
+            fileName: "front",
+            ownedBy: "vs_test",
+            ephemeralKeySecret: "ek_test"
+        )
+
+        XCTAssertEqual(file.id, "file_test")
+        XCTAssertEqual(metrics.fileSizeBytes, imageData.count)
+    }
+
+    func testCancelingImageDataUploadThrowsCancellationError() async throws {
+        let requested = expectation(description: "Upload reached the server")
+        stub(condition: { $0.url?.host == "uploads.stripe.com" }) { _ in
+            requested.fulfill()
+            let response = self.makeSuccessResponse()
+            response.responseTime = 10
+            return response
+        }
+        let apiClient = stubbedAPIClient()
+        let uploadTask = Task {
+            try await apiClient.uploadImageData(Self.testData, purpose: "identity_document", ephemeralKeySecret: "ek_test")
+        }
+        await fulfillment(of: [requested], timeout: 2)
+
+        uploadTask.cancel()
+
+        do {
+            _ = try await uploadTask.value
+            XCTFail("Expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "Unexpected error: \(error)")
+        }
+    }
+
+    func testImageDataUploadCancelledByTheSystemThrowsURLError() async throws {
+        // Given the request is cancelled outside the calling task
+        stub(condition: { $0.url?.host == "uploads.stripe.com" }) { _ in
+            HTTPStubsResponse(error: URLError(.cancelled) as NSError)
+        }
+
+        // When the upload runs
+        do {
+            _ = try await stubbedAPIClient().uploadImageData(Self.testData, purpose: "identity_document", ephemeralKeySecret: "ek_test")
+            XCTFail("Expected an error")
+        } catch {
+            // Then the error is not reported as a cancellation of the caller
+            XCTAssertEqual((error as? URLError)?.code, .cancelled, "Unexpected error: \(error)")
+        }
+    }
+
     private func makeSuccessResponse() -> HTTPStubsResponse {
         HTTPStubsResponse(jsonObject: ["id": "file_test", "created": 1_700_000_000, "purpose": "crypto_onramp_kyc_document", "size": 16, "type": "pdf"], statusCode: 200, headers: ["Content-Type": "application/json"])
     }
