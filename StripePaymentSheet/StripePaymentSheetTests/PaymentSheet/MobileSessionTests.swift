@@ -53,13 +53,13 @@ class MobileSessionTests: XCTestCase {
 
         // When it's encoded, with a fixed environment since that depends on the test host
         var config = MobileSession.Config(configuration: configuration)
-        config.environment = .init(hasFinancialConnectionsSdk: true, deviceSupportsNativeLink: true)
+        config.environment = .init(hasFinancialConnectionsSdk: true, deviceSupportsNativeLink: true, displayLanguage: "fr")
         let header = try MobileSession.encodeHeaderValue(config)
 
         // Then it matches the golden JSON, which is the spec's fully populated iOS example
         XCTAssertEqual(
             header,
-            #"{"environment":{"device_supports_native_link":true,"has_financial_connections_sdk":true},"payment_element_config":{"allows_delayed_payment_methods":true,"billing_details_collection":{"address":"full","attach_defaults_to_payment_method":true,"email":"always","name":"always","phone":"never"},"card_brand_acceptance":{"brands":["amex"],"filter":"disallowed"},"default_billing_details":{"email":true},"has_return_url":true,"link":{"display_mode":"wallet_button_hidden"},"payment_method_order":["card","external_paypal"]},"spec_hash":"f718567f"}"#
+            #"{"environment":{"device_supports_native_link":true,"display_language":"fr","has_financial_connections_sdk":true},"payment_element_config":{"allows_delayed_payment_methods":true,"billing_details_collection":{"address":"full","attach_defaults_to_payment_method":true,"email":"always","name":"always","phone":"never"},"card_brand_acceptance":{"brands":["amex"],"filter":"disallowed"},"default_billing_details":{"email":true},"has_return_url":true,"link":{"display_mode":"wallet_button_hidden"},"payment_method_order":["card","external_paypal"]},"spec_hash":"fd6d44ab"}"#
         )
         // ...and never contains customer values
         XCTAssertFalse(header.contains("jane"))
@@ -72,13 +72,13 @@ class MobileSessionTests: XCTestCase {
 
         // When it's encoded, with a fixed environment since that depends on the test host
         var config = MobileSession.Config(configuration: configuration)
-        config.environment = .init(hasFinancialConnectionsSdk: false, deviceSupportsNativeLink: false)
+        config.environment = .init(hasFinancialConnectionsSdk: false, deviceSupportsNativeLink: false, displayLanguage: "en")
         let header = try MobileSession.encodeHeaderValue(config)
 
         // Then it matches the golden JSON, with every field present
         XCTAssertEqual(
             header,
-            #"{"environment":{"device_supports_native_link":false,"has_financial_connections_sdk":false},"payment_element_config":{"allows_delayed_payment_methods":false,"billing_details_collection":{"address":"automatic","attach_defaults_to_payment_method":false,"email":"automatic","name":"automatic","phone":"automatic"},"card_brand_acceptance":{"brands":[],"filter":"all"},"default_billing_details":{"email":false},"has_return_url":false,"link":{"display_mode":"automatic"},"payment_method_order":[]},"spec_hash":"f718567f"}"#
+            #"{"environment":{"device_supports_native_link":false,"display_language":"en","has_financial_connections_sdk":false},"payment_element_config":{"allows_delayed_payment_methods":false,"billing_details_collection":{"address":"automatic","attach_defaults_to_payment_method":false,"email":"automatic","name":"automatic","phone":"automatic"},"card_brand_acceptance":{"brands":[],"filter":"all"},"default_billing_details":{"email":false},"has_return_url":false,"link":{"display_mode":"automatic"},"payment_method_order":[]},"spec_hash":"fd6d44ab"}"#
         )
     }
 
@@ -156,10 +156,10 @@ class MobileSessionTests: XCTestCase {
     func testSidecar_present() {
         // Given the flag is on and the response has a sidecar
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_method_types": ["card", "klarna"], "link_enabled": true] as [String: Any]])
+        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", "klarna"]), "link_enabled": true] as [String: Any]])
 
         // Then it's decoded
-        XCTAssertEqual(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethodTypes, ["card", "klarna"])
+        XCTAssertEqual(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods.map(\.type), ["card", "klarna"])
         XCTAssertEqual(elementsSession.mobileSession?.paymentMethodAvailability?.linkEnabled, true)
         XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
     }
@@ -187,12 +187,31 @@ class MobileSessionTests: XCTestCase {
     func testSidecar_malformed() {
         // Given the flag is on and the sidecar has the wrong shape
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_method_types": "card"]])
+        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_methods": "card"]])
 
         // Then the elements session still loads, without server availability
         XCTAssertNil(elementsSession.mobileSession)
         // ...and an error is logged
         XCTAssertTrue(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
+    }
+
+    func testSidecar_dropsAndReportsEntryThatDoesNotDecode() {
+        // Given the flag is on and the sidecar's second payment method entry has no type
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let paymentMethods: [[String: Any]] = [["type": "card"], ["display": "not an object"], ["type": "klarna"]]
+        let elementsSession = makeElementsSession(
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethods, "link_enabled": true] as [String: Any]]
+        )
+
+        // Then the rest of the session decodes, without that entry
+        XCTAssertEqual(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods.map(\.type), ["card", "klarna"])
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
+        // ...and the dropped entry is logged with its array and index
+        let dropped = STPAnalyticsClient.sharedClient._testLogHistory
+            .filter { $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue }
+        XCTAssertEqual(dropped.count, 1)
+        XCTAssertEqual(dropped.first?["key"] as? String, "payment_method_availability.payment_methods")
+        XCTAssertEqual(dropped.first?["index"] as? Int, 1)
     }
 
     func testSidecar_notAnObject() {
@@ -207,7 +226,7 @@ class MobileSessionTests: XCTestCase {
 
     func testSidecar_flagOff() {
         // Given the flag is off and the response has a sidecar
-        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]])
+        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any]])
 
         // Then it isn't decoded
         XCTAssertNil(elementsSession.mobileSession)
@@ -223,7 +242,7 @@ class MobileSessionTests: XCTestCase {
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "klarna"],
             externalPaymentMethodTypes: ["external_paypal"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["external_paypal", "klarna", "card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["external_paypal", "klarna", "card"]), "link_enabled": true] as [String: Any]]
         )
 
         // When filtering
@@ -246,7 +265,7 @@ class MobileSessionTests: XCTestCase {
         let linkEnabled = localLinkEnabled(paymentMethodTypes: ["card", "klarna"], configuration: configuration)
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "klarna"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card", "klarna"], "link_enabled": linkEnabled] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", "klarna"]), "link_enabled": linkEnabled] as [String: Any]]
         )
 
         // When filtering
@@ -269,7 +288,7 @@ class MobileSessionTests: XCTestCase {
         let localLinkEnabled = PaymentSheet.linkDisabledReasons(elementsSession: STPElementsSession.decodedObject(fromAPIResponse: json)!, configuration: configuration).isEmpty
         // ...and the server puts the bank option last
         let serverPaymentMethodTypes = ["card", "klarna", "affirm", "cashapp", "instant_debits"]
-        json["mobile_session"] = ["payment_method_availability": ["payment_method_types": serverPaymentMethodTypes, "link_enabled": localLinkEnabled] as [String: Any]]
+        json["mobile_session"] = ["payment_method_availability": ["payment_methods": paymentMethodEntries(serverPaymentMethodTypes), "link_enabled": localLinkEnabled] as [String: Any]]
         let elementsSession = STPElementsSession.decodedObject(fromAPIResponse: json)!
 
         // When filtering
@@ -287,7 +306,7 @@ class MobileSessionTests: XCTestCase {
         let localLinkEnabled = localLinkEnabled(paymentMethodTypes: ["card", "klarna"], configuration: configuration)
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "klarna"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card", "klarna"], "link_enabled": !localLinkEnabled] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", "klarna"]), "link_enabled": !localLinkEnabled] as [String: Any]]
         )
 
         // When filtering
@@ -311,7 +330,7 @@ class MobileSessionTests: XCTestCase {
         // Then Link is enabled exactly when the server enables it
         for linkEnabled in [true, false] {
             let elementsSession = makeElementsSession(
-                mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": linkEnabled] as [String: Any]]
+                mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": linkEnabled] as [String: Any]]
             )
             XCTAssertEqual(PaymentSheet.isLinkEnabled(elementsSession: elementsSession, configuration: configuration), linkEnabled, "link_enabled: \(linkEnabled)")
         }
@@ -323,7 +342,7 @@ class MobileSessionTests: XCTestCase {
         let configuration = makeConfiguration()
         let localLinkEnabled = localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration)
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": !localLinkEnabled] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": !localLinkEnabled] as [String: Any]]
         )
 
         // When the flag is off
@@ -337,7 +356,7 @@ class MobileSessionTests: XCTestCase {
         // Given the flag is on and the server returns synthetic types
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card", "instant_debits", "link_card_brand"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", "instant_debits", "link_card_brand"]), "link_enabled": true] as [String: Any]]
         )
 
         // Then they map to their PaymentMethodType cases
@@ -355,7 +374,7 @@ class MobileSessionTests: XCTestCase {
             STPAnalyticsClient.sharedClient._testLogHistory = []
             STPAssertTestUtil.shouldSuppressNextSTPAlert = true
             let elementsSession = makeElementsSession(
-                mobileSession: ["payment_method_availability": ["payment_method_types": ["card", unrenderableType], "link_enabled": true] as [String: Any]]
+                mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", unrenderableType]), "link_enabled": true] as [String: Any]]
             )
 
             // When filtering
@@ -383,7 +402,7 @@ class MobileSessionTests: XCTestCase {
         })
         let elementsSession = makeElementsSession(
             customPaymentMethodTypes: ["cpmt_123"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card", "cpmt_123"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card", "cpmt_123"]), "link_enabled": true] as [String: Any]]
         )
 
         // When filtering
@@ -420,7 +439,7 @@ class MobileSessionTests: XCTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "klarna"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["klarna"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["klarna"]), "link_enabled": true] as [String: Any]]
         )
 
         // When the flag is off at filtering time
@@ -443,7 +462,7 @@ class MobileSessionTests: XCTestCase {
         let elementsSession = makeElementsSession(
             unactivatedPaymentMethodTypes: ["klarna"],
             mobileSession: [
-                "payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any],
+                "payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any],
                 "log_messages": logMessages,
             ] as [String: Any]
         )
@@ -460,7 +479,7 @@ class MobileSessionTests: XCTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
             unactivatedPaymentMethodTypes: ["klarna"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any]]
         )
 
         // When the session is loaded
@@ -475,7 +494,7 @@ class MobileSessionTests: XCTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "wechat_pay"],
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any]]
         )
 
         // When filtering with logging on
@@ -512,7 +531,7 @@ class MobileSessionTests: XCTestCase {
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "link"],
             mobileSession: [
-                "payment_method_availability": ["payment_method_types": ["card"], "link_enabled": false] as [String: Any],
+                "payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": false] as [String: Any],
                 "log_messages": [message],
             ] as [String: Any]
         )
@@ -528,7 +547,7 @@ class MobileSessionTests: XCTestCase {
         // Given the server enables Link but local rules would disable it
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any]]
         )
         var configuration = PaymentSheet.Configuration()
         configuration.cardBrandAcceptance = .allowed(brands: [.visa])
@@ -545,7 +564,7 @@ class MobileSessionTests: XCTestCase {
         // Given server-enabled Link with its button hidden by client configuration
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": ["payment_method_types": ["card"], "link_enabled": true] as [String: Any]]
+            mobileSession: ["payment_method_availability": ["payment_methods": paymentMethodEntries(["card"]), "link_enabled": true] as [String: Any]]
         )
         var configuration = PaymentSheet.Configuration()
         configuration.link = .init(display: .never)
@@ -665,7 +684,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         // ...and the server returns a sidecar whose list differs from the local logic and includes the merchant's CPM
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": Self.serverPaymentMethodTypes, "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": paymentMethodEntries(Self.serverPaymentMethodTypes), "link_enabled": false] as [String: Any],
         ])
         let configuration = makeConfiguration()
 
@@ -696,7 +715,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     func testLoad_flagOffIgnoresSidecar() async throws {
         // Given the flag is off and the server returns a sidecar anyway
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": Self.serverPaymentMethodTypes, "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": paymentMethodEntries(Self.serverPaymentMethodTypes), "link_enabled": false] as [String: Any],
         ])
 
         // When PaymentSheet loads
@@ -715,7 +734,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         // Given the flag is on and the sidecar has the wrong shape
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_method_types": "cpmt_123", "link_enabled": false] as [String: Any],
+            "payment_method_availability": ["payment_methods": "cpmt_123", "link_enabled": false] as [String: Any],
         ])
 
         // When PaymentSheet loads
@@ -789,4 +808,9 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     private final class SentHeaders {
         var values: [String?] = []
     }
+}
+
+/// The `payment_methods` JSON for natively rendered payment methods of `types`.
+private func paymentMethodEntries(_ types: [String]) -> [[String: Any]] {
+    types.map { ["type": $0] }
 }

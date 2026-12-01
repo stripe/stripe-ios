@@ -125,7 +125,7 @@ extension PaymentSheet {
                 return locallyFilteredPaymentMethodTypes(from: intent, elementsSession: elementsSession, configuration: configuration, logAvailability: logAvailability)
             }
             // The server already applied `paymentMethodOrder`, so use its list as-is.
-            let availablePaymentMethodTypes = paymentMethodTypes(fromServerAvailability: serverPaymentMethodAvailability.paymentMethodTypes, elementsSession: elementsSession, configuration: configuration)
+            let availablePaymentMethodTypes = paymentMethodTypes(fromServerAvailability: serverPaymentMethodAvailability.paymentMethods.map(\.type), elementsSession: elementsSession, configuration: configuration)
 
             // Shadow the local logic so we can find where it disagrees with the server before deleting it.
             // This runs once per load, so it also covers Link, whose `isLinkEnabled` is called too often to compare there.
