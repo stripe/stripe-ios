@@ -2,11 +2,13 @@ GET
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/publishable_key\?merchant=BR$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Age: 0
+Date: Tue, 01 Dec 2026 19:20:09 GMT
 Content-Length: 130
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:12:25 GMT
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "publishable_key" : "pk_test_51NnifYAAYNo78uxtG7V4j08xPQl026Zv62elrbCuWDncoMZ66WBOctuXHSn9McbzQmzPsfaroEImZljghMrkofVF00LW2AVgXj"

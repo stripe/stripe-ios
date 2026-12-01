@@ -1,23 +1,23 @@
 GET
-https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_VfPRwQLWXYBI6A&type=card$
+https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_VjPJZQyIXZxpBr&type=card$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=6tz7RK6VvH7P99VR6TvTX7PFj2FRuMwcNhj9LXOi11RP4a8K_wjPJw5pZeFpgZQHnDq9C2c9wk-7yRWt; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=6tz7RK6VvH7P99VR6TvTX7PFj2FRuMwcNhj9LXOi11RP4a8K_wjPJw5pZeFpgZQHnDq9C2c9wk-7yRWt&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-10-28.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp&t=1"
+stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 x-stripe-routing-context-priority-tier: api-testmode
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=6tz7RK6VvH7P99VR6TvTX7PFj2FRuMwcNhj9LXOi11RP4a8K_wjPJw5pZeFpgZQHnDq9C2c9wk-7yRWt&t=1"}],"include_subdomains":true}
-request-id: req_qLVxuW6li3t8RD
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp&t=1"}],"include_subdomains":true}
+request-id: req_cIQUFxEjPQwVXz
 Content-Length: 1413
 Vary: Origin
-Date: Sat, 21 Nov 2026 03:06:16 GMT
+Date: Tue, 01 Dec 2026 19:13:49 GMT
 stripe-version: 2020-08-27
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
@@ -30,7 +30,7 @@ Content-Type: application/json
   "data" : [
     {
       "object" : "payment_method",
-      "id" : "pm_1Ue4d1FY0qyl6XeWXdU8J3ih",
+      "id" : "pm_1UhwUpFY0qyl6XeWDWq3T0TO",
       "billing_details" : {
         "email" : null,
         "phone" : null,
@@ -73,10 +73,10 @@ Content-Type: application/json
         "country" : "US"
       },
       "livemode" : false,
-      "created" : 1795230375,
+      "created" : 1796152427,
       "allow_redisplay" : "always",
       "shared_payment_granted_token" : null,
-      "customer" : "cus_VfPRwQLWXYBI6A",
+      "customer" : "cus_VjPJZQyIXZxpBr",
       "type" : "card",
       "customer_account" : null
     }

@@ -1,23 +1,23 @@
 GET
-https:\/\/api\.stripe\.com\/v1\/elements\/sessions\?customer_session_client_secret=cuss_secret_VfPmVC2daKcw9Xgx6yu1aj4kpbLRi3ox4u32ioqk9tX657m&deferred_intent%5Bamount%5D=1099&deferred_intent%5Bcapture_method%5D=automatic&deferred_intent%5Bcurrency%5D=eur&deferred_intent%5Bmode%5D=payment&locale=.*&mobile_app_id=.*&type=deferred_intent$
+https:\/\/api\.stripe\.com\/v1\/elements\/sessions\?customer_session_client_secret=cuss_secret_VjPfA2GOBUBrHtNvs97I2ne43sk48Q5Z8VLi5D8jfNn7u6z&deferred_intent%5Bamount%5D=1099&deferred_intent%5Bcapture_method%5D=automatic&deferred_intent%5Bcurrency%5D=eur&deferred_intent%5Bmode%5D=payment&locale=.*&mobile_app_id=.*&type=deferred_intent$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=_jKrxSoKUnicY0zUmdCNU___ZYpemsxlBui5H2wxEDwX7n2ABrDMnf-F6WitN2c9IvVlVttAs0x6p-qw; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=ukoYXs9GuQMEbvKkEDAr4B0hNtL6VR-gquLFGcfIG3odVSWSBpFHOn262G-D-ZZqml38NrmIbRF1o86o; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=_jKrxSoKUnicY0zUmdCNU___ZYpemsxlBui5H2wxEDwX7n2ABrDMnf-F6WitN2c9IvVlVttAs0x6p-qw&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-10-28.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=ukoYXs9GuQMEbvKkEDAr4B0hNtL6VR-gquLFGcfIG3odVSWSBpFHOn262G-D-ZZqml38NrmIbRF1o86o&t=1"
+stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 x-stripe-routing-context-priority-tier: api-testmode
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=_jKrxSoKUnicY0zUmdCNU___ZYpemsxlBui5H2wxEDwX7n2ABrDMnf-F6WitN2c9IvVlVttAs0x6p-qw&t=1"}],"include_subdomains":true}
-request-id: req_T2i3K51TbHCjsQ
-Content-Length: 56720
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=ukoYXs9GuQMEbvKkEDAr4B0hNtL6VR-gquLFGcfIG3odVSWSBpFHOn262G-D-ZZqml38NrmIbRF1o86o&t=1"}],"include_subdomains":true}
+request-id: req_SPG1RqKAaJ5C1V
+Content-Length: 57327
 Vary: Origin
-Date: Sat, 21 Nov 2026 03:27:17 GMT
+Date: Tue, 01 Dec 2026 19:35:33 GMT
 stripe-version: 2020-08-27
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
@@ -58,6 +58,7 @@ Content-Type: application/json
     "elements_disable_express_checkout_button_amazon_pay" : false,
     "elements_enable_link_pmm_spm_in_custom_checkout" : false,
     "elements_easel_disable_appearance_api" : false,
+    "ece_billing_details_events_preview" : false,
     "restrict_taxid_selection_to_buyer_address" : false,
     "checkout_blik_code_consumption" : false,
     "enable_afterpay_clearpay_cbt_afterpay_rails" : false,
@@ -136,6 +137,7 @@ Content-Type: application/json
     "checkout_agent_lpt_steering_optimizations_enabled" : false,
     "elements_enable_ebanx_non_sfu_recurring_tax_id_collection" : false,
     "avoid_redundant_billing_details_for_klarna" : false,
+    "elements_ae_skip_shipping_name_billing_prefill" : false,
     "checkout_blik_recurring_payments_label" : false,
     "elements_enable_pay_by_bank_sepa_setup_branding" : false,
     "elements_link_only_ece_holdback_observe" : false,
@@ -179,6 +181,7 @@ Content-Type: application/json
     "elements_enable_installments_on_deferred_intents" : true,
     "elements_sepa_debit_instant_microdeposits" : false,
     "link_enable_ewpi_ptm_card_brand_filtering" : false,
+    "elements_send_paypal_order_client_secret" : false,
     "elements_ece_send_on_behalf_of" : true,
     "elements_enable_stripe_balance" : false,
     "elements_mobile_featured_institutions_killswitch" : false,
@@ -208,12 +211,13 @@ Content-Type: application/json
     "enable_unavailable_payment_method_guacamole" : false,
     "elements_enable_payment_element_custom_payment_methods_byof" : false,
     "link_ulm_signup_continuation" : true,
+    "checkout_synapse_lpa_require_us_merchant_of_record" : false,
     "ocs_mobile_should_use_autocomplete_proxy_endpoints" : true,
     "elements_enable_nme_for_us_bank_account_skip_verification" : true,
     "elements_payment_method_preselect" : false,
     "ocs_buyer_xp_elements_remove_wallets_redirect_text" : false,
     "elements_easel_enable_elements_inspector" : true,
-    "elements_enable_ebanx_recurring_tax_id_collection" : false,
+    "elements_enable_ebanx_recurring_tax_id_collection" : true,
     "apple_pay_pe_killswitch" : false,
     "paypal_phone_number_support_in_ece" : false,
     "elements_enable_pay_by_bank_multi_country_bank_selector_rollout_countries" : false,
@@ -257,10 +261,10 @@ Content-Type: application/json
   },
   "merchant_logo_url" : null,
   "merchant_of_record_country" : "GB",
-  "session_id" : "elements_session_1hgY4C61zAx",
+  "session_id" : "elements_session_1DMEMjvnNYo",
   "card_installments_enabled" : false,
   "account_id" : "acct_1KmkHbGoesj9fw9Q",
-  "config_id" : "7b2489ac-9966-40cd-811e-d2f9ce83f1f0",
+  "config_id" : "fee1e9e6-9638-49d3-89a4-0aa48fdd1156",
   "merchant_currency" : "gbp",
   "merchant_id" : "acct_1KmkHbGoesj9fw9Q",
   "sepa_debit_info" : {
@@ -288,7 +292,7 @@ Content-Type: application/json
   "google_pay_preference" : "enabled",
   "merchant_country" : "GB",
   "experiments_data" : {
-    "arb_id" : "53e496e3-9766-4e31-b0a4-1db7ba5df21a",
+    "arb_id" : "31f0314b-3199-4c86-bed7-82145e0649c6",
     "experiment_metadata" : {
       "seed" : "",
       "semi_dominant_payment_methods" : [
@@ -342,9 +346,10 @@ Content-Type: application/json
       "link_ulm_in_ece_hab_guac_aa" : "control",
       "link_dl_pe_inline_entrypoint_v2" : "control",
       "link_pe_hide_signup_email" : "control",
-      "ff_elements_ae_hidden_name_integration_error_eff" : "treatment",
+      "ff_elements_ae_hidden_name_integration_error_eff" : "control",
       "ff_elements_block_amex_for_indian_off_session_eff" : "control",
       "ff_elements_habanero_dedupe_pm_mandate_eff" : "treatment",
+      "ff_elements_india_card_international_transactions_reminder_eff" : "control",
       "ff_elements_disable_link_cookie_login_for_spm_eff" : "control",
       "ff_elements_fpx_luxe_eff" : "control",
       "ff_elements_compound_fieldset_errors_eff" : "treatment",
@@ -367,7 +372,7 @@ Content-Type: application/json
       "elements_instant_debits_returning_user_bank_add_incentive_steerage_ui_phase_2" : "control",
       "link_ce_conversion_ncdv_aa" : "control",
       "ff_elements_ewcs_gpay_billing_tax_android_eff" : "control",
-      "ff_elements_habanero_generic_decline_recovery_eff" : "control",
+      "ff_elements_habanero_generic_decline_recovery_eff" : "treatment",
       "link_pe_signup_copy_aa" : "control",
       "link_signup_element_show_email" : "control",
       "link_sign_up_form_container" : "control",
@@ -384,6 +389,7 @@ Content-Type: application/json
       "link_pe_signup_green_logo" : "control",
       "pmme_financing_as_low_as" : "control",
       "elements_hcaptcha_init_timeout" : "control",
+      "ocs_mobile_embedded_link_inline_otp" : "control",
       "ff_elements_payment_element_billing_name_change_event_eff" : "control",
       "elements_card_brand_icons" : "control",
       "ff_elements_ewcs_ece_save_payment_method_eff" : "control",
@@ -400,6 +406,7 @@ Content-Type: application/json
       "ocs_mobile_preselect_link" : "control",
       "link_ce_conversion_unrecognized_post_entry_aa" : "control",
       "ff_elements_pe_billing_address_form_migration_eff" : "control",
+      "ocs_mobile_embedded_link_card_form_step_up" : "control",
       "ff_elements_currency_card_brand_blocking_fe_eff" : "control",
       "ff_elements_ewcs_integration_error_fatal_reclassification_eff" : "control",
       "ff_elements_pmme_session_on_behalf_of_eff" : "control",
@@ -433,6 +440,7 @@ Content-Type: application/json
       "ff_elements_skeleton_loader_delay_eff" : "treatment",
       "ff_elements_preserve_billing_address_on_async_update_eff" : "control",
       "link_ce_conversion_unrecognized_aa" : "control",
+      "ff_elements_ece_currency_change_wallets_eff" : "control",
       "ff_elements_closed_accordion_validation_eff" : "control",
       "ff_elements_p24_luxe_eff" : "treatment",
       "ff_elements_territory_countries_eff" : "control",
@@ -459,6 +467,7 @@ Content-Type: application/json
     "link_wanderlust_in_elements_enabled" : false,
     "link_use_current_authentication_level_for_is_verified" : true,
     "link_crypto_onramp_elements_logout_disabled" : false,
+    "link_mobile_disable_embedded_inline_otp" : true,
     "link_no_code_default_values_identification" : true,
     "link_pay_button_element_enabled" : true,
     "link_route_india_card_to_passthrough" : true,
@@ -482,6 +491,7 @@ Content-Type: application/json
     "link_elements_pageload_sign_up_disabled" : false,
     "link_disable_pe_signup_prompt" : false,
     "link_elements_is_crypto_onramp" : false,
+    "link_mobile_embedded_inline_otp_force_dialog" : false,
     "link_no_code_default_values_usage" : true,
     "link_popup_webview_option" : "shared",
     "link_email_verification_login_enabled" : false,
@@ -1298,7 +1308,7 @@ Content-Type: application/json
           },
           "branch_code" : ""
         },
-        "id" : "pm_1Ue4xJGoesj9fw9QaMOxHpuO",
+        "id" : "pm_1UhwppGoesj9fw9QoAXGwBwG",
         "billing_details" : {
           "email" : "email@email.com",
           "phone" : "555-555-5555",
@@ -1314,10 +1324,10 @@ Content-Type: application/json
           }
         },
         "livemode" : false,
-        "created" : 1795231634,
+        "created" : 1796153729,
         "allow_redisplay" : "unspecified",
         "shared_payment_granted_token" : null,
-        "customer" : "cus_VfPmbVPkWiebAD",
+        "customer" : "cus_VjPfuRR3xqCB5b",
         "type" : "sepa_debit",
         "customer_account" : null
       }
@@ -1337,7 +1347,7 @@ Content-Type: application/json
             },
             "branch_code" : ""
           },
-          "id" : "pm_1Ue4xJGoesj9fw9QaMOxHpuO",
+          "id" : "pm_1UhwppGoesj9fw9QoAXGwBwG",
           "billing_details" : {
             "email" : "email@email.com",
             "phone" : "555-555-5555",
@@ -1353,16 +1363,16 @@ Content-Type: application/json
             }
           },
           "livemode" : false,
-          "created" : 1795231634,
+          "created" : 1796153729,
           "allow_redisplay" : "unspecified",
           "shared_payment_granted_token" : null,
-          "customer" : "cus_VfPmbVPkWiebAD",
+          "customer" : "cus_VjPfuRR3xqCB5b",
           "type" : "sepa_debit",
           "customer_account" : null
         },
         "link_payment_details" : null,
         "is_link_origin" : false,
-        "deduplication_key" : "ec1f70f26b4c23f598e30af888b75cb71ded9e46f259b98833eabfa88bd3adea"
+        "deduplication_key" : "95fcf369fcfcf257d43373dd45dd6ac3fa2697b0beaead4704b48f6d824c811d"
       }
     ],
     "card_art" : [
@@ -1371,8 +1381,8 @@ Content-Type: application/json
     "default_payment_method" : null,
     "customer_session" : {
       "object" : "customer_session",
-      "api_key_expiry" : 1795235236,
-      "id" : "cuss_1Ue4xJGoesj9fw9QOZqv2CQb",
+      "api_key_expiry" : 1796157333,
+      "id" : "cuss_1UhwppGoesj9fw9Qs8FFv7Nu",
       "livemode" : false,
       "components" : {
         "payment_element" : {
@@ -1419,8 +1429,8 @@ Content-Type: application/json
           }
         }
       },
-      "customer" : "cus_VfPmbVPkWiebAD",
-      "api_key" : "ek_test_YWNjdF8xS21rSGJHb2VzajlmdzlRLG9sZWM2RFhmTjBoVkhmWmw2aDAxcmVBTzV0VU1waGw_001r8KElyF"
+      "customer" : "cus_VjPfuRR3xqCB5b",
+      "api_key" : "ek_test_YWNjdF8xS21rSGJHb2VzajlmdzlRLHcxSWVUZ1VwU3phZERoUTd3OWNaME9aT090UFNScmw_00Sge049uf"
     }
   },
   "klarna_express_config" : {

@@ -2,16 +2,17 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/create_checkout_session$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
-Content-Length: 2828
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:01:11 GMT
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:08:52 GMT
+Content-Encoding: br
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "billing_address_collection" : null,
-  "id" : "cs_test_a00WyVqSHm24PbdK5bYUXMBkjO0rdAIs2LZp6ZtBw7jcCRoDwB0qXdLtFP",
-  "client_secret" : "cs_test_a00WyVqSHm24PbdK5bYUXMBkjO0rdAIs2LZp6ZtBw7jcCRoDwB0qXdLtFP_secret_04XVp3L1SILuxDBEk5xIWrdr5",
+  "id" : "cs_test_a00Sg5djsKAHx0VAz5jQgT0Mw6UfNQ1TC7Y1WiKQio1zXH1zjWYglU8nqR",
+  "client_secret" : "cs_test_a00Sg5djsKAHx0VAz5jQgT0Mw6UfNQ1TC7Y1WiKQio1zXH1zjWYglU8nqR_secret_198n03BRnn2fX6yxLvNXQnSQi",
   "discounts" : [
 
   ],
@@ -21,14 +22,14 @@ Date: Sat, 21 Nov 2026 03:01:11 GMT
     "submit" : null,
     "after_submit" : null
   },
-  "customer" : "cus_VfPM5xgdjdASDJ",
+  "customer" : "cus_VjPEumBNCrB7Es",
   "metadata" : {
 
   },
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1795230071,
+  "created" : 1796152132,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "card"
@@ -37,13 +38,13 @@ Date: Sat, 21 Nov 2026 03:01:11 GMT
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VfPMoq1h",
+      "key" : "checkout_item_VjPEZC2y",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1Ue4Y7Lu5o3P18Zp6uYVsCs7",
+            "price" : "price_1UhwQ4Lu5o3P18ZpM5Sq91qw",
             "tax_rates" : null
           }
         ],
@@ -156,6 +157,6 @@ Date: Sat, 21 Nov 2026 03:01:11 GMT
   },
   "livemode" : false,
   "customer_email" : null,
-  "expires_at" : 1795316471,
+  "expires_at" : 1796238532,
   "marketing_attributions" : null
 }

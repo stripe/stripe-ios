@@ -2,13 +2,14 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_ephemeral_key$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:12:20 GMT
 Content-Length: 152
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:04:45 GMT
+Cache-Control: public, max-age=0, must-revalidate
 
 {
-  "customer" : "cus_VfPQANn9rv7Bpp",
-  "ephemeral_key_secret" : "ek_test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLEkycUtOZWZYb0lJbnVSeTMxOTBoRlhzaW5oWVY5N2g_00TdnZuL04"
+  "customer" : "cus_VjPI8lLNrHFsuo",
+  "ephemeral_key_secret" : "ek_test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLFBUanZRSzZZdnZRQTg3TlBnRHMxbzloZ1U3cDdTYVA_00yVa2gL3b"
 }

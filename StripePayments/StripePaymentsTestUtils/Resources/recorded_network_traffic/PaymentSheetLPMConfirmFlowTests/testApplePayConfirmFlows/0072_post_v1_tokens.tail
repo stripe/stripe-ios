@@ -3,25 +3,25 @@ https:\/\/api\.stripe\.com\/v1\/tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=Xs5mDCqqPP0Y8lB377LK3dwJ1s6YHQcnWxYTcfXifzlnR6gYWICC-kdok0vREXPlSmAiZpg9Wb02YovO; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=Xs5mDCqqPP0Y8lB377LK3dwJ1s6YHQcnWxYTcfXifzlnR6gYWICC-kdok0vREXPlSmAiZpg9Wb02YovO&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-10-28.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ&t=1"
+stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=Xs5mDCqqPP0Y8lB377LK3dwJ1s6YHQcnWxYTcfXifzlnR6gYWICC-kdok0vREXPlSmAiZpg9Wb02YovO&t=1"}],"include_subdomains":true}
-request-id: req_Y9rTP2RCthRvdf
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ&t=1"}],"include_subdomains":true}
+request-id: req_KEYNCFwX0Zl1kT
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 963
 Vary: Origin
-Date: Sat, 21 Nov 2026 03:10:31 GMT
-original-request: req_Y9rTP2RCthRvdf
+Date: Tue, 01 Dec 2026 19:18:10 GMT
+original-request: req_KEYNCFwX0Zl1kT
 stripe-version: 2020-08-27
-idempotency-key: f3bced07-49a8-4f66-8e92-25732b1826ec
+idempotency-key: e9e92b7d-a78f-4adb-a41c-d72324b63d7b
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -30,7 +30,7 @@ X-Stripe-Mock-Request: card\[name]=Jane%20Doe&guid=.*&muid=.*&payment_user_agent
 
 {
   "object" : "token",
-  "id" : "tok_1Ue4h9FY0qyl6XeWLo8WRAKT",
+  "id" : "tok_1UhwZ4FY0qyl6XeWOlm8Bw0S",
   "card" : {
     "address_line1_check" : null,
     "dynamic_last4" : "4242",
@@ -51,7 +51,7 @@ X-Stripe-Mock-Request: card\[name]=Jane%20Doe&guid=.*&muid=.*&payment_user_agent
     },
     "name" : "Jane Doe",
     "funding" : "credit",
-    "id" : "card_1Ue4h9FY0qyl6XeW73fsIl3s",
+    "id" : "card_1UhwZ4FY0qyl6XeWrsAjvP07",
     "email" : null,
     "tokenization_method" : "apple_pay",
     "phone" : null,
@@ -67,7 +67,7 @@ X-Stripe-Mock-Request: card\[name]=Jane%20Doe&guid=.*&muid=.*&payment_user_agent
   },
   "client_ip" : "136.24.137.206",
   "livemode" : false,
-  "created" : 1795230631,
+  "created" : 1796152690,
   "used" : false,
   "type" : "card"
 }

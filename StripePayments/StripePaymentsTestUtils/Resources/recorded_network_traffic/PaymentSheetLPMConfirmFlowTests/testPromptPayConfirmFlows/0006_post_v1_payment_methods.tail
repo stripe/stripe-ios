@@ -3,25 +3,25 @@ https:\/\/api\.stripe\.com\/v1\/payment_methods$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=QhothjnBrugZj7lq7taa8YDdfgPUZvSWKBx6B9Xialebnmh4ugGrUqNmL6YIQ1q8ECSR6a8R_LmfxYTc; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=QhothjnBrugZj7lq7taa8YDdfgPUZvSWKBx6B9Xialebnmh4ugGrUqNmL6YIQ1q8ECSR6a8R_LmfxYTc&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-10-28.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn&t=1"
+stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=QhothjnBrugZj7lq7taa8YDdfgPUZvSWKBx6B9Xialebnmh4ugGrUqNmL6YIQ1q8ECSR6a8R_LmfxYTc&t=1"}],"include_subdomains":true}
-request-id: req_HxBXpQ8LTXs1kk
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn&t=1"}],"include_subdomains":true}
+request-id: req_5m3YLk8CKL3ZL8
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 551
 Vary: Origin
-Date: Sat, 21 Nov 2026 03:23:32 GMT
-original-request: req_HxBXpQ8LTXs1kk
+Date: Tue, 01 Dec 2026 19:31:41 GMT
+original-request: req_5m3YLk8CKL3ZL8
 stripe-version: 2020-08-27
-idempotency-key: af25a599-4bde-4cea-ace1-e7b65aa8bc3c
+idempotency-key: d506281b-7ddb-4e28-8d7a-1dd72ab7d8ae
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -33,7 +33,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details%5Bemail%5D=fo
   "promptpay" : {
 
   },
-  "id" : "pm_1Ue4tkBgCYKNuUnnoxsGvH67",
+  "id" : "pm_1Uhwm9BgCYKNuUnnVyyCilFh",
   "billing_details" : {
     "email" : "foo@bar.com",
     "phone" : null,
@@ -49,7 +49,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details%5Bemail%5D=fo
     }
   },
   "livemode" : false,
-  "created" : 1795231412,
+  "created" : 1796153501,
   "allow_redisplay" : "unspecified",
   "shared_payment_granted_token" : null,
   "customer" : null,

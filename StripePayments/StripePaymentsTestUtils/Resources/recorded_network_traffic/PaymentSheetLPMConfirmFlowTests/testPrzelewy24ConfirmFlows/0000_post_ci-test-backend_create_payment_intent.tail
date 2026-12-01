@@ -2,15 +2,16 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_payment_intent$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:31:47 GMT
 Content-Length: 217
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:23:37 GMT
+Cache-Control: public, max-age=0, must-revalidate
 
 {
-  "secret" : "pi_3Ue4tpFY0qyl6XeW0q9Aqfiu_secret_dOQB8Yf5qxkEo4dIWu63uCO87",
+  "secret" : "pi_3UhwmFFY0qyl6XeW0ubL0ti3_secret_hZGjS9OlWqIXphcXj9w88UpnK",
   "status" : "requires_payment_method",
   "publishable_key" : "pk_test_ErsyMEOTudSjQR8hh0VrQr5X008sBXGOu6",
-  "intent" : "pi_3Ue4tpFY0qyl6XeW0q9Aqfiu"
+  "intent" : "pi_3UhwmFFY0qyl6XeW0ubL0ti3"
 }

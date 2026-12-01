@@ -2,11 +2,12 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/create_customer$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:08:51 GMT
 Content-Length: 588
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:01:10 GMT
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "description" : null,
@@ -30,7 +31,7 @@ Date: Sat, 21 Nov 2026 03:01:10 GMT
   "balance" : 0,
   "name" : null,
   "tax_exempt" : "none",
-  "id" : "cus_VfPM5xgdjdASDJ",
+  "id" : "cus_VjPEumBNCrB7Es",
   "delinquent" : false,
   "email" : "test@example.com",
   "preferred_locales" : [
@@ -38,7 +39,7 @@ Date: Sat, 21 Nov 2026 03:01:10 GMT
   ],
   "phone" : null,
   "next_invoice_sequence" : 1,
-  "invoice_prefix" : "UU1RRMIG",
+  "invoice_prefix" : "XNOUQHV9",
   "address" : null,
-  "created" : 1795230070
+  "created" : 1796152131
 }

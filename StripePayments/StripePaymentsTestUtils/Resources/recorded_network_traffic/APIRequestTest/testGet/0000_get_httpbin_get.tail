@@ -2,25 +2,28 @@ GET
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/httpbin\/get\?$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
-Content-Length: 618
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 02:58:59 GMT
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:04:27 GMT
+Content-Length: 655
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "args" : {
 
   },
   "headers" : {
-    "Accept" : "*\/*",
     "Accept-Encoding" : "gzip, deflate, br",
+    "Accept" : "*\/*",
+    "Content-Type" : "",
     "Host" : "stripe-mobile-example-ci-backends.vercelapp.stripe.dev",
+    "Content-Length" : "0",
     "User-Agent" : "xctest\/25435 CFNetwork\/3860.500.112 Darwin\/27.2.0",
-    "X-Stripe-User-Agent" : "{\"vendor_identifier\":\"4F70A834-ED86-460E-9887-CDA4917E5D6E\",\"lang\":\"objective-c\",\"bindings_version\":\"26.16.1\",\"type\":\"arm64\",\"os_version\":\"26.4.1\",\"model\":\"iPhone\"}",
     "Accept-Language" : "en-US,en;q=0.9",
+    "X-Stripe-User-Agent" : "{\"bindings_version\":\"26.16.1\",\"type\":\"arm64\",\"model\":\"iPhone\",\"lang\":\"objective-c\",\"os_version\":\"26.4.1\",\"vendor_identifier\":\"0F1C4339-4D11-4E8B-982B-33C44F562ECF\"}",
     "Stripe-Version" : "2020-08-27"
   },
-  "origin" : "169.254.169.126",
-  "url" : "http:\/\/stripe-mobile-example-ci-backends.vercelapp.stripe.dev\/httpbin\/get"
+  "origin" : "136.24.137.206",
+  "url" : "https:\/\/stripe-mobile-example-ci-backends.vercelapp.stripe.dev\/httpbin\/get"
 }

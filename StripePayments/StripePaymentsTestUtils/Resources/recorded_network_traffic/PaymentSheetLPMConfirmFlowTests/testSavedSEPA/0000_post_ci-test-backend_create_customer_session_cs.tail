@@ -2,13 +2,14 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_customer_session_cs$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:35:29 GMT
 Content-Length: 131
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:27:13 GMT
+Cache-Control: public, max-age=0, must-revalidate
 
 {
-  "customer_session_client_secret" : "cuss_secret_VfPmVC2daKcw9Xgx6yu1aj4kpbLRi3ox4u32ioqk9tX657m",
-  "customer" : "cus_VfPmbVPkWiebAD"
+  "customer_session_client_secret" : "cuss_secret_VjPfA2GOBUBrHtNvs97I2ne43sk48Q5Z8VLi5D8jfNn7u6z",
+  "customer" : "cus_VjPfuRR3xqCB5b"
 }

@@ -2,16 +2,17 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/create_checkout_session$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
-Content-Length: 2798
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:33:23 GMT
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 19:41:45 GMT
+Content-Encoding: br
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "billing_address_collection" : null,
-  "id" : "cs_test_a09atJIoo4Da6QfN3CQpoavcKfdINVvIJXBsYKBmFefNE6KbKsNzbVBbNz",
-  "client_secret" : "cs_test_a09atJIoo4Da6QfN3CQpoavcKfdINVvIJXBsYKBmFefNE6KbKsNzbVBbNz_secret_If5ouwjEYO4HjNDWFKJH8fIVI",
+  "id" : "cs_test_a0b7OZuFLkocQuFlIrxW6usFgdduHpyJWGDm3uGtmvPquTTayQwBET2kE7",
+  "client_secret" : "cs_test_a0b7OZuFLkocQuFlIrxW6usFgdduHpyJWGDm3uGtmvPquTTayQwBET2kE7_secret_Y7aJr69TZQY9ChaaEbFNc9WFZ",
   "discounts" : [
 
   ],
@@ -28,7 +29,7 @@ Date: Sat, 21 Nov 2026 03:33:23 GMT
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1795232002,
+  "created" : 1796154105,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "card"
@@ -37,13 +38,13 @@ Date: Sat, 21 Nov 2026 03:33:23 GMT
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VfPt3bnV",
+      "key" : "checkout_item_VjPl6Pc2",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1Ue53GK8p6Sx2i8aPOsU3Tcp",
+            "price" : "price_1UhwvtK8p6Sx2i8aYX7dnLVJ",
             "tax_rates" : null
           }
         ],
@@ -152,6 +153,6 @@ Date: Sat, 21 Nov 2026 03:33:23 GMT
   },
   "livemode" : false,
   "customer_email" : "test+location_DE@example.com",
-  "expires_at" : 1795318402,
+  "expires_at" : 1796240505,
   "marketing_attributions" : null
 }
