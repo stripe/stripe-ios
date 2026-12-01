@@ -14,7 +14,7 @@ import StripeCryptoOnramp
 ///
 /// `KYCInfoView` uses the selected residence to configure national ID collection, prefill the editable address country,
 /// determine the local source currency, and preserve the existing EU-specific flow. Raw values match the values returned
-/// by `v1/customer_info` in `kyc_region`.
+/// in the customer's `kyc_region` field by `GET /customers/:customer_id`.
 enum KYCResidence: String, CaseIterable, Hashable, Identifiable {
 
     /// Describes a national ID field associated with a KYC residence in the example app.
