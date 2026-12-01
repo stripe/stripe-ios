@@ -109,6 +109,8 @@ struct SeamlessSignInView: View {
                 await MainActor.run {
                     isLoading.wrappedValue = false
 
+                    guard APIClient.shared.sessionRejectionError == nil else { return }
+
                     if let error = error as? CryptoOnrampCoordinator.Error, case let .seamlessSignInTokenInvalid(reason) = error {
                         alert = Alert(
                             title: "Sign-in failed.",

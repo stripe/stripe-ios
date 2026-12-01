@@ -207,10 +207,17 @@ struct CryptoOnrampExampleView: View {
 
             initializeCoordinator()
         }
-        .onChange(of: apiClient.backendSession == nil) { needsSignIn in
-            if needsSignIn {
+        .onReceive(apiClient.$backendSession.dropFirst()) { session in
+            if session == nil {
                 seamlessSignInEmail = nil
                 flowCoordinator.path = []
+
+                if let error = apiClient.sessionRejectionError {
+                    alert = Alert(
+                        title: "Sign in again",
+                        message: "Enter your email to continue.\n\n\(error.localizedDescription)"
+                    )
+                }
             }
         }
     }

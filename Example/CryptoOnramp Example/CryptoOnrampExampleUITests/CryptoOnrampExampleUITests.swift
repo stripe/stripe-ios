@@ -140,6 +140,7 @@ final class CryptoOnrampExistingUserUITests: CryptoOnrampExampleUITestCase {
         app.images["person.fill"].firstMatch.tap()
         app.buttons["Log out"].firstMatch.tap()
         XCTAssertTrue(app.textFields["Enter email address"].waitForExistence(timeout: .networkTimeout))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Logging out manually without error should return to the email screen silently")
     }
 }
 

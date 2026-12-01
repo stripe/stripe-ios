@@ -201,6 +201,8 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
             }
             advanceToNextStep()
         } catch {
+            guard APIClient.shared.sessionRejectionError == nil else { return }
+
             presentAlert(
                 title: "Unable to determine KYC and identity verification statuses",
                 message: error.localizedDescription

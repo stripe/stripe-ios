@@ -15,6 +15,8 @@ final class APIClient: ObservableObject {
 
     @Published private(set) var backendSession: BackendSession?
 
+    private(set) var sessionRejectionError: APIError?
+
     private let session: URLSession
     private let baseURL = URL(string: "https://crypto-onramp-backend.vercelapp.stripe.dev")
     private let jsonDecoder: JSONDecoder
@@ -73,11 +75,13 @@ final class APIClient: ObservableObject {
     }
 
     func setBackendSession(_ backendSession: BackendSession) {
+        sessionRejectionError = nil
         self.backendSession = backendSession
         BackendSessionStore.save(backendSession)
     }
 
-    func clearAuthState() {
+    func clearAuthState(sessionRejectionError: APIError? = nil) {
+        self.sessionRejectionError = sessionRejectionError
         backendSession = nil
         BackendSessionStore.remove()
     }
@@ -162,16 +166,19 @@ final class APIClient: ObservableObject {
 
         guard (200...299).contains(httpResponse.statusCode) else {
             if let apiErrorBody = try? jsonDecoder.decode(APIErrorBody.self, from: data) {
-                let error = apiErrorBody.error
-                if error.requiresLinkAuthorization, let bearerToken, bearerToken == backendSession?.sessionToken {
-                    clearAuthState()
+                let backendError = apiErrorBody.error
+                let error = APIError.httpError(
+                    status: httpResponse.statusCode,
+                    message: backendError.message,
+                    code: backendError.code
+                )
+
+                // An earlier request can fail after the user signs in to a new session.
+                if backendError.requiresLinkAuthorization, let bearerToken, bearerToken == backendSession?.sessionToken {
+                    clearAuthState(sessionRejectionError: error)
                 }
 
-                throw APIError.httpError(
-                    status: httpResponse.statusCode,
-                    message: error.message,
-                    code: error.code
-                )
+                throw error
             } else {
                 let message = String(data: data, encoding: .utf8) ?? "Unknown error"
                 throw APIError.httpError(status: httpResponse.statusCode, message: message, code: nil)
