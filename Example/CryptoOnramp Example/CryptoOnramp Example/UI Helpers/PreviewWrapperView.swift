@@ -33,8 +33,11 @@ struct PreviewWrapperView<Content: View>: View {
             }
         }
         .onAppear {
-            STPAPIClient.shared.setUpPublishableKey(livemode: false)
             Task {
+                guard let configuration = try? await APIClient.shared.fetchConfiguration(livemode: false) else { return }
+
+                STPAPIClient.shared.publishableKey = configuration.publishableKey
+
                 let coordinator = try? await CryptoOnrampCoordinator.create()
 
                 await MainActor.run {

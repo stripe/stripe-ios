@@ -10,10 +10,10 @@ import Foundation
 /// Represents progressively stronger customer verification completeness.
 enum KYCLevel: String, Identifiable {
 
-    /// No information has been collected aside from email and phone, which are required for demo account creation.
+    /// Only the email and phone number required for Link registration have been collected.
     case none
 
-    /// Name and address (plus email and phone, which are already required for demo account creation).
+    /// Name and address, in addition to the email and phone number provided to Link.
     case level0
 
     /// Level 0 fields + date of birth and id number (e.g. SSN).
