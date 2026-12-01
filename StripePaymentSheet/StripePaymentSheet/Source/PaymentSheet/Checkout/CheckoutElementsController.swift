@@ -147,14 +147,23 @@ public final class CheckoutElementsController: ObservableObject {
             try await applyDefaults(shippingAddress: normalizedDefaultShippingAddress)
 
             // 4. Resolve Link before evaluating experiments that depend on its login state.
+            let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
+                configuration: configuration,
+                session: self.session
+            )
             await CheckoutElementsControllerLoader.loadLink(
                 session: self.session,
                 configuration: configuration,
+                paymentElementConfiguration: paymentElementConfiguration,
                 analyticsHelper: experimentAnalyticsHelper
             )
 
             // 5. The session and Link account are now finalized - do post-session-change stuff.
-            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: false)
+            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(
+                checkout: self,
+                flowControllerConfiguration: paymentElementConfiguration,
+                isUpdate: false
+            )
             confirmationChallenge = handleSessionChangeResult.confirmationChallenge
             CheckoutElementsControllerLoader.logStripeBalanceUnsupportedIfNeeded(checkout: self)
 
@@ -284,9 +293,14 @@ public final class CheckoutElementsController: ObservableObject {
                 // the new email's Link account instead of the one looked up for the previous email.
                 var sessionWithUpdatedEmail = self.session
                 sessionWithUpdatedEmail.localState.email = email
+                let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
+                    configuration: self.configuration,
+                    session: sessionWithUpdatedEmail
+                )
                 await CheckoutElementsControllerLoader.loadLink(
                     session: sessionWithUpdatedEmail,
                     configuration: self.configuration,
+                    paymentElementConfiguration: paymentElementConfiguration,
                     analyticsHelper: self.experimentAnalyticsHelper
                 )
                 try await self.performUnqueuedUpdate(mutateLocalState: { localState in
@@ -641,7 +655,15 @@ extension CheckoutElementsController {
     /// Call this after committing a 'normal' session update; not for initialization or confirmation.
     func updateForSessionChange() {
         guard sessionIsOpen else { return }
-        let result = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: true)
+        let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
+            configuration: configuration,
+            session: session
+        )
+        let result = CheckoutElementsControllerLoader.handleSessionChange(
+            checkout: self,
+            flowControllerConfiguration: paymentElementConfiguration,
+            isUpdate: true
+        )
         CheckoutElementsControllerLoader.logLinkAvailability(
             session: session,
             configuration: configuration,

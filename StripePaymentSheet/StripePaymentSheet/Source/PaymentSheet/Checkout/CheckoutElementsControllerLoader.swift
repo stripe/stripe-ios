@@ -49,14 +49,12 @@ enum CheckoutElementsControllerLoader {
     static func loadLink(
         session: CheckoutElementsController.Session,
         configuration: CheckoutElementsController.Configuration,
+        paymentElementConfiguration: PaymentSheet.Configuration?,
         analyticsHelper: ExperimentAnalyticsHelper
     ) async {
         // Link lookup logs analytics and FC experiment dimensions using these session settings.
         PaymentSheetLoader.applyFinancialConnectionsSettings(elementsSession: session.elementsSession)
         STPAnalyticsClient.sendAnalyticsToRStripe = session.elementsSession.isAnalyticsToRStripeEnabled
-        let paymentElementConfiguration = configuration.paymentElement.map {
-            makeFlowControllerConfiguration(paymentElementConfiguration: $0, configuration: configuration, session: session)
-        }
         let paymentElementUsesLink = paymentElementConfiguration.map {
             PaymentSheet.isLinkEnabled(elementsSession: session.elementsSession, configuration: $0)
         } ?? false
@@ -115,12 +113,16 @@ enum CheckoutElementsControllerLoader {
     /// - Apply Financial Connections settings
     /// - Set analytics to R
     /// - Create a confirmation challenge from the current session settings.
-    /// - If PaymentElement is configured, also derive FC/Embedded configurations and layouts, filter
+    /// - If PaymentElement is configured, also derive the Embedded configuration and layouts, filter
     ///   available and saved payment methods, update analytics context, and start a shared promotions
     ///   fetch in the background.
     ///
     /// - Returns: the challenge and FC/Embedded initialization parameters so the caller can create or update PaymentElement.
-    static func handleSessionChange(checkout: CheckoutElementsController, isUpdate: Bool) -> (
+    static func handleSessionChange(
+        checkout: CheckoutElementsController,
+        flowControllerConfiguration: PaymentSheet.Configuration?,
+        isUpdate: Bool
+    ) -> (
         confirmationChallenge: ConfirmationChallenge,
         paymentElement: PaymentElementInitializationParameters?
     ) {
@@ -132,14 +134,10 @@ enum CheckoutElementsControllerLoader {
             elementsSession: elementsSession,
             stripeAttest: checkout.apiClient.stripeAttest
         )
-        guard let paymentElementConfiguration = checkout.configuration.paymentElement else {
+        guard let paymentElementConfiguration = checkout.configuration.paymentElement,
+              let fcConfiguration = flowControllerConfiguration else {
             return (confirmationChallenge: confirmationChallenge, paymentElement: nil)
         }
-        let fcConfiguration = makeFlowControllerConfiguration(
-            paymentElementConfiguration: paymentElementConfiguration,
-            configuration: checkout.configuration,
-            session: session
-        )
         let embeddedConfiguration = makeEmbeddedConfiguration(
             paymentElementConfiguration: paymentElementConfiguration,
             configuration: checkout.configuration,
@@ -239,11 +237,13 @@ enum CheckoutElementsControllerLoader {
         )
     }
 
-    private static func makeFlowControllerConfiguration(
-        paymentElementConfiguration: PaymentElement.Configuration,
+    static func makeFlowControllerConfiguration(
         configuration: CheckoutElementsController.Configuration,
         session: CheckoutElementsController.Session
-    ) -> PaymentSheet.Configuration {
+    ) -> PaymentSheet.Configuration? {
+        guard let paymentElementConfiguration = configuration.paymentElement else {
+            return nil
+        }
         var paymentSheetConfiguration = paymentElementConfiguration.makeFlowControllerConfiguration(
             apiClient: configuration.apiClient,
             returnURL: configuration.returnURL,
