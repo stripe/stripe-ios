@@ -460,7 +460,7 @@ public class STPBankAccountCollector: NSObject {
         linkAccountSession: LinkAccountSession,
         completion: @escaping STPCollectBankAccountForPaymentCompletionBlock
     ) {
-        STPAPIClient.shared.attachLinkAccountSession(
+        apiClient.attachLinkAccountSession(
             paymentIntentID: paymentIntentID,
             linkAccountSessionID: linkAccountSession.stripeID,
             clientSecret: clientSecret
@@ -881,7 +881,7 @@ public class STPBankAccountCollector: NSObject {
         linkAccountSession: LinkAccountSession,
         completion: @escaping STPCollectBankAccountForSetupCompletionBlock
     ) {
-        STPAPIClient.shared.attachLinkAccountSession(
+        apiClient.attachLinkAccountSession(
             setupIntentID: setupIntentID,
             linkAccountSessionID: linkAccountSession.stripeID,
             clientSecret: clientSecret
