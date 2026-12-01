@@ -19,7 +19,7 @@ import XCTest
 class PaymentSheetSnapshotTests: STPSnapshotTestCase {
 
     private let backendCheckoutUrl = URL(
-        string: "https://stp-mobile-test-backends-764603794666.us-central1.run.app/playground/checkout"
+        string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/checkout"
     )!
 
     var paymentSheet: PaymentSheet!

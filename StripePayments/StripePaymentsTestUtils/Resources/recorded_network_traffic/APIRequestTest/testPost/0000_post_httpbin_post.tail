@@ -1,5 +1,5 @@
 POST
-https:\/\/stp-mobile-test-backends-764603794666\.us-central1\.run\.app\/httpbin\/post$
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/httpbin\/post$
 200
 application/json
 Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
@@ -20,7 +20,7 @@ X-Stripe-Mock-Request: foo=bar
     "Accept" : "*\/*",
     "Accept-Encoding" : "gzip, deflate, br",
     "Content-Type" : "application\/x-www-form-urlencoded",
-    "Host" : "stp-mobile-test-backends-764603794666.us-central1.run.app",
+    "Host" : "stripe-mobile-example-ci-backends.vercelapp.stripe.dev",
     "Content-Length" : "7",
     "User-Agent" : "xctest\/25435 CFNetwork\/3860.500.112 Darwin\/27.2.0",
     "Accept-Language" : "en-US,en;q=0.9",
@@ -33,5 +33,5 @@ X-Stripe-Mock-Request: foo=bar
   "files" : {
 
   },
-  "url" : "http:\/\/stp-mobile-test-backends-764603794666.us-central1.run.app\/httpbin\/post"
+  "url" : "http:\/\/stripe-mobile-example-ci-backends.vercelapp.stripe.dev\/httpbin\/post"
 }

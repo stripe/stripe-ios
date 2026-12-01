@@ -7,7 +7,7 @@ import Foundation
 
 enum LinkControllerDemoBackendClient {
 
-    static let baseURL = URL(string: "https://stp-mobile-test-backends-764603794666.us-central1.run.app/link-controller-preview-demo")!
+    static let baseURL = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/link-controller-preview-demo")!
 
     // MARK: - Config
 

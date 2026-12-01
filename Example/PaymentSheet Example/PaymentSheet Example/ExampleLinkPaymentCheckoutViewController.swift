@@ -15,7 +15,7 @@ class ExampleLinkPaymentCheckoutViewController: UIViewController {
     @IBOutlet weak var paymentMethodImage: UIImageView!
     @IBOutlet weak var deferredSwitch: UISwitch!
     var instantBankPaymentsController: InstantBankPaymentsController!
-    static let baseEndpoint = "https://stp-mobile-test-backends-764603794666.us-central1.run.app/playground"
+    static let baseEndpoint = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground"
     var backendCheckoutUrl: String {
         "\(ExampleLinkPaymentCheckoutViewController.baseEndpoint)/checkout"
     }

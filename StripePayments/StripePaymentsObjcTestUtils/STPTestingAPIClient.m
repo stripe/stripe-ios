@@ -9,7 +9,7 @@
 #import "STPTestingAPIClient.h"
 @import StripeCore;
 
-static NSString * const STPTestingBackendURL = @"https://stp-mobile-test-backends-764603794666.us-central1.run.app/ci-test-backend/";
+static NSString * const STPTestingBackendURL = @"https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/ci-test-backend/";
 
 NS_ASSUME_NONNULL_BEGIN
 

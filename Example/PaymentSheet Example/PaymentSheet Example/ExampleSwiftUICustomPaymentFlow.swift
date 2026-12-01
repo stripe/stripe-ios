@@ -73,7 +73,7 @@ struct FlowControllerView: View {
 }
 
 class MyCustomBackendModel: ObservableObject {
-    let backendCheckoutUrl = URL(string: "https://stp-mobile-test-backends-764603794666.us-central1.run.app/payment-sheet/checkout")!  // An example backend endpoint
+    let backendCheckoutUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/payment-sheet/checkout")!  // An example backend endpoint
     @Published var paymentSheetFlowController: PaymentSheet.FlowController?
     @Published var paymentResult: PaymentSheetResult?
 

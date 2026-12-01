@@ -57,7 +57,7 @@ struct ExampleSwiftUICustomerSheet: View {
 
 class MyBackendCustomerSheetModel: ObservableObject {
     // An example backend endpoint
-    let backendCheckoutUrl = URL(string: "https://stp-mobile-test-backends-764603794666.us-central1.run.app/playground")!
+    let backendCheckoutUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground")!
 
     @Published var customerSheet: CustomerSheet?
     @Published var customerSheetStatusViewModel: CustomerSheetStatusViewModel?
