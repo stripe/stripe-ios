@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Εισαγάγετε τον κωδικό που έχει σταλεί στο %@";
 
+"Exit" = "Έξοδος";
+
 "Exit without connecting?" = "Έξοδος χωρίς σύνδεση;";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Χμμ, αυτός ο κωδικός δε λειτουργεί. Επανελέγξτε τον και δοκιμάστε ξανά.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Οι λογαριασμοί σας συνδέθηκαν, αλλά δεν ήταν δυνατή η αποθήκευσή τους στο Link.";
 
 "Your accounts were connected." = "Οι λογαριασμοί σας συνδέθηκαν.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Ο τραπεζικός λογαριασμός σας δεν θα συνδεθεί και όλη η πρόοδος θα χαθεί.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Ο τραπεζικός λογαριασμός σας δεν θα συνδεθεί με το %@ και όλη η πρόοδος θα χαθεί.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Τα τραπεζικά σας στοιχεία θα επαληθευτούν μέσω μικροκαταθέσεων στον λογαριασμό σας, συνήθως εντός 1-2 εργάσιμων ημερών. Υποστηρίζονται μόνο τρεχούμενοι λογαριασμοί.";
 

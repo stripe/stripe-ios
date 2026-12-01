@@ -1,3 +1,5 @@
+"%@ available" = "%@ 可用";
+
 "+ Add" = "+ 添加";
 
 "Accept" = "接受";
@@ -110,6 +112,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "透過 %@ 建立帳戶，在各個網上平台享受更快捷的結帳體驗";
 
+"Currency not supported" = "不支援的貨幣";
+
 "Debit or credit card" = "簽帳卡或信用卡";
 
 "Default" = "預設";
@@ -132,6 +136,8 @@
 
 "FPX Bank" = "FPX Bank";
 
+"Financial account · ...%@" = "金融帳戶 · …%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "透過您的銀行首次支付時獲得 %@ 的返現。<terms>查看條款</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "透過您的銀行支付時獲得 %@ 的返現。<terms>查看條款</terms>";
@@ -141,6 +147,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "我理解 Stripe 將代表 %@ 收取直接扣款，且確認我是該開戶人，且是唯一一個需要授權該帳戶扣款的人。";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "餘額不足";
 
 "Invoice payment for business buyers." = "商家買家的帳單支付。";
 
@@ -178,6 +186,8 @@
 
 "No %@ promo" = "無 %@ 促銷";
 
+"No code will be sent. Enter 000000 to continue." = "系統將不會傳送任何驗證碼。請輸入 000000 以繼續操作。";
+
 "None of the payment methods in your %@ account work with this business." = "您的 %@ 帳戶中沒有任何支付方式適用於此商家。";
 
 "Not you?" = "不是您本人？";
@@ -201,6 +211,8 @@
 "Pay faster at %@ and thousands of businesses." = "在 %@ 及數千商家那裡更快支付。";
 
 "Pay faster everywhere %@ is accepted." = "在任何接受 %@ 的地方享受更快捷的支付體驗。";
+
+"Pay from" = "支付來源";
 
 "Pay over time with %@" = "用 %@ 慢慢支付";
 
@@ -286,6 +298,8 @@
 
 "Stripe will deposit $0.01 to your account in 1-2 business days. Then you’ll get an email with instructions to complete payment to %@." = "Stripe 會在 1-2 個工作日向您的帳戶存入 0.01 美元。然後您會收到一封郵件，指導您完成向 %@ 的付款。";
 
+"Switch accounts" = "切換帳戶";
+
 "Tap to close" = "點擊以關閉";
 
 "Tap to expand" = "點擊以展開";
@@ -316,6 +330,8 @@
 
 "Update payment method" = "更新支付方式";
 
+"Use your saved information" = "使用您儲存的資訊";
+
 "Verify your phone number" = "驗證您的電話號碼";
 
 "Verifying your account…" = "正在驗證您的帳戶…";
@@ -329,3 +345,5 @@
 "Your IBAN should start with a two-letter country code." = "您的 IBAN 應以兩個字母的國家代碼開頭。";
 
 "Your address changes won't be saved." = "您的地址變更將不會儲存。";
+
+"You’re in sandbox mode" = "您目前處於沙箱模式";

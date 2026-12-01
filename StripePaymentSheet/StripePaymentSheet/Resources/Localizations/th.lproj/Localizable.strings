@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "มี %@ พร้อมใช้งาน";
+
 "%@ will no longer be saved to your wallet." = "%@ จะไม่ได้รับการบันทึกลงในกระเป๋าเงินของคุณอีกต่อไป";
 
 "+ Add" = "+ เพิ่ม";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "สร้างบัญชีด้วย %@ เพื่อการชำระเงินบนเว็บที่รวดเร็วขึ้น";
 
+"Currency not supported" = "ไม่รองรับสกุลเงิน";
+
 "Debit or credit card" = "บัตรเดบิตหรือบัตรเครดิต";
 
 "Declarations" = "การประกาศ";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "การชำระเงินที่รวดเร็วและปลอดภัย";
 
+"Financial account · ...%@" = "บัญชีการเงิน · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "รับคืน %@ เมื่อชำระครั้งแรกผ่านธนาคาร <terms>ดูข้อกำหนด</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "รับคืน %@ เมื่อชำระผ่านธนาคาร <terms>ดูข้อกำหนด</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "ฉันเข้าใจว่า Stripe จะดำเนินการหักบัญชีอัตโนมัติในนามของ %@ และยืนยันว่าฉันเป็นเจ้าของบัญชีและเป็นบุคคลเดียวเท่านั้นที่อนุญาตให้หักเงินจากบัญชีนี้ได้";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "ยอดคงเหลือไม่พอ";
 
 "Invoice payment for business buyers." = "การชำระเงินตามใบแจ้งหนี้สำหรับผู้ซื้อที่เป็นธุรกิจ";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "ไม่มีโปรโมชัน %@";
 
+"No code will be sent. Enter 000000 to continue." = "ระบบจะไม่ส่งรหัส ให้ป้อน 000000 เพื่อดำเนินการต่อ";
+
 "None of the payment methods in your %@ account work with this business." = "ไม่มีวิธีการชำระเงินใดในบัญชี %@ ของคุณที่ใช้กับธุรกิจนี้ได้";
 
 "Not you?" = "หากไม่ใช่คุณ";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "ชำระเงินได้รวดเร็วขึ้นในทุกที่ที่รองรับ %@";
 
 "Pay faster everywhere Link is accepted." = "ชำระเงินได้รวดเร็วขึ้นในทุกที่ที่รองรับ Link";
+
+"Pay from" = "ชำระเงินจาก";
 
 "Pay over time with %@" = "ทยอยชำระเงินด้วย Affirm%@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "ยอดรวมย่อย";
 
+"Switch accounts" = "เปลี่ยนบัญชี";
+
 "Tap to close" = "แตะเพื่อปิด";
 
 "Tap to expand" = "แตะเพื่อขยาย";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "ใช้ที่อยู่เรียกเก็บเงินสำหรับการจัดส่ง";
 
+"Use your saved information" = "ใช้ข้อมูลที่คุณบันทึกไว้";
+
 "Verify your phone number" = "ยืนยันหมายเลขโทรศัพท์ของคุณ";
 
 "Verifying your account…" = "กำลังยืนยันบัญชีของคุณ…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "IBAN ควรเริ่มต้นด้วยรหัสประเทศ 2 ตัวอักษร";
 
 "Your address changes won't be saved." = "การเปลี่ยนแปลงที่อยู่ของคุณจะไม่ได้รับการบันทึก";
+
+"You’re in sandbox mode" = "คุณอยู่ในโหมดแซนด์บ็อกซ์";

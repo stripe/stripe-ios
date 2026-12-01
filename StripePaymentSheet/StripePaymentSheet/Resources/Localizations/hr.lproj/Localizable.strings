@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ dostupno";
+
 "%@ will no longer be saved to your wallet." = "%@ se više neće spremiti u vaš novčanik.";
 
 "+ Add" = "+ Dodaj";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Izradite račun upotrebljavajući %@ za brže izvršavanje plaćanja na mreži";
 
+"Currency not supported" = "Valuta nije podržana";
+
 "Debit or credit card" = "Debitna ili kreditna kartica";
 
 "Declarations" = "Deklaracije";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Brzo i sigurno izvršenje plaćanja";
 
+"Financial account · ...%@" = "Financijski račun · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Dobit ćete %@ povrat kada prvi put platite bankovnim prijenosom. <terms>Pogledajte uvjete</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Dobit ćete %@ povrat ako platite bankovnim prijenosom. <terms>Pogledajte uvjete</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Razumijem da će Stripe naplaćivati izravna terećenja u ime %@ i potvrđujem da sam vlasnik računa i jedina osoba koja mora autorizirati terećenja s ovog računa.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Nedovoljni saldo";
 
 "Invoice payment for business buyers." = "Plaćanje fakture za poslovne kupce.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Nema %@ promotivnih pronuda";
 
+"No code will be sent. Enter 000000 to continue." = "Kôd neće biti poslan. Upišite 000000 kako biste nastavili.";
+
 "None of the payment methods in your %@ account work with this business." = "Nijedan od načina plaćanja na vašem računu %@ ne radi s ovim poduzećem.";
 
 "Not you?" = "To niste vi?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Plaćajte brže svugdje gdje se prihvaća %@.";
 
 "Pay faster everywhere Link is accepted." = "Plaćajte brže svugdje gdje je Link prihvaćen.";
+
+"Pay from" = "Platite s";
 
 "Pay over time with %@" = "Platite u ratama koristeći %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Međuzbroj";
 
+"Switch accounts" = "Promijeni račune";
+
 "Tap to close" = "Dodirnite za zatvaranje";
 
 "Tap to expand" = "Dodirnite za proširivanje";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Upotrijebite adresu naplate za dostavu";
 
+"Use your saved information" = "Upotrijebite svoje spremljene podatke";
+
 "Verify your phone number" = "Potvrdite svoj telefonski broj";
 
 "Verifying your account…" = "Autentifikacija računa…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "Vaš bi IBAN trebao započeti s kodom države od dva slova.";
 
 "Your address changes won't be saved." = "Promjene vaše adrese neće biti spremljene.";
+
+"You’re in sandbox mode" = "Nalazite se u načinu rada sigurnosnog okruženja";
