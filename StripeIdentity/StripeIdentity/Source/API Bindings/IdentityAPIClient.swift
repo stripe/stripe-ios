@@ -7,7 +7,8 @@
 //
 
 import Foundation
-@_spi(InternalOnlyAPI) import StripeCore
+// STPAPIClient isn't marked Sendable, and uploadImage captures it on imageEncodingQueue.
+@preconcurrency @_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 protocol IdentityAPIClient: AnyObject {
@@ -128,7 +129,7 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
                     purpose: purpose,
                     fileName: fileName,
                     ownedBy: verificationSessionId,
-                    completion: continuation.resume(with:)
+                    completion: { continuation.resume(with: $0) }
                 )
             }
         }
