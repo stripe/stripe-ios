@@ -1068,33 +1068,22 @@ struct PaymentView: View {
                    shouldFetchCustomerInfoForRecovery(forErrorCode: code) {
                     fallbackAlert = Alert(title: fallbackErrorTitle, message: message)
 
-                    do {
-                        let customerInfo = try await APIClient.shared.fetchCustomerInfo()
-                        let recoveryLevels = recoveryLevels(
-                            forErrorCode: code,
-                            customerInfo: customerInfo
-                        )
+                    if let customerInfo = try? await APIClient.shared.fetchCustomerInfo(),
+                       let recoveryLevels = recoveryLevels(forErrorCode: code, customerInfo: customerInfo) {
+                        await MainActor.run {
+                            isLoading.wrappedValue = false
+                            kycRecoveryLevels = recoveryLevels
+                        }
 
-                        await MainActor.run {
-                            isLoading.wrappedValue = false
-                            if let recoveryLevels {
-                                // Display the step-up flow.
-                                kycRecoveryLevels = recoveryLevels
-                            } else {
-                                alert = fallbackAlert
-                            }
-                        }
-                    } catch {
-                        await MainActor.run {
-                            isLoading.wrappedValue = false
-                            alert = fallbackAlert
-                        }
+                        return
                     }
-                    return
                 }
 
                 await MainActor.run {
                     isLoading.wrappedValue = false
+
+                    guard APIClient.shared.sessionRejectionError == nil else { return }
+
                     alert = fallbackAlert
                 }
             }

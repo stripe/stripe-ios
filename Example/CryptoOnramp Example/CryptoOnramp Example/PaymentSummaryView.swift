@@ -260,6 +260,9 @@ struct PaymentSummaryView: View {
             } catch {
                 await MainActor.run {
                     isLoading.wrappedValue = false
+
+                    guard APIClient.shared.sessionRejectionError == nil else { return }
+
                     alert = Alert(title: "Checkout failed", message: error.localizedDescription)
                 }
             }

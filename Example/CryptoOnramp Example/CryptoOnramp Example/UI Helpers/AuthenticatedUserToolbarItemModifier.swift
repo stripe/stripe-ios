@@ -132,6 +132,9 @@ private struct AuthenticatedUserToolbarItemModifier: ViewModifier {
                 await MainActor.run {
                     isLoading.wrappedValue = false
                     customerInformationTextToCopy = nil
+
+                    guard APIClient.shared.sessionRejectionError == nil else { return }
+
                     alert = Alert(
                         title: "Failed to fetch customer information",
                         message: error.localizedDescription
