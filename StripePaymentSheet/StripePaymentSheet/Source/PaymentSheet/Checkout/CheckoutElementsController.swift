@@ -101,6 +101,7 @@ public final class CheckoutElementsController: ObservableObject {
         )
     }
 
+    /// Allows injecting experiment analytics for testing.
     init(configuration: Configuration, experimentAnalyticsHelper: ExperimentAnalyticsHelper) async throws {
         // TODO(MOBILESDK-5054): Own the analytics session in the surface's analytics helper and pass it to other consumers
         // instead of using a singleton.
