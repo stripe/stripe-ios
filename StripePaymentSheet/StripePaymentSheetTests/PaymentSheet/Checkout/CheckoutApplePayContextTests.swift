@@ -611,6 +611,51 @@ final class CheckoutApplePayContextTests: XCTestCase {
         }
     }
 
+    func testDismissAfterFailedPaymentRestoresTaxRegion() async {
+        // Given a shipping-taxed session whose tax region is the merchant's shipping address A
+        APIStubbedTestCase.stubAllOutgoingRequests()
+        stub(condition: isPath("/v1/tokens")) { _ in
+            HTTPStubsResponse(jsonObject: self.tokenJSON(), statusCode: 200, headers: nil)
+        }
+        let addressA = CheckoutElementsController.Address(country: "US", postalCode: "10001")
+        let updater = MockCheckoutSessionWalletUpdater(
+            sessionToReturn: CheckoutTestHelpers.makeSession().makePublicSession(),
+            currentTaxRegion: addressA
+        )
+        let (context, controller) = makeShippingContext(
+            allowedCountries: ["US"],
+            automaticTaxAddressSource: "shipping",
+            checkoutWalletUpdater: updater
+        )
+        let resultTask = Task { await context.presentApplePay() }
+        await Task.yield()
+
+        // ...and the customer picks wallet address B, which becomes the tax region
+        let didUpdateShipping = expectation(description: "Shipping contact update completes")
+        context.paymentAuthorizationController(
+            controller,
+            didSelectShippingContact: makeShippingContact(country: "US", postalCode: "94107")
+        ) { _ in didUpdateShipping.fulfill() }
+        await fulfillment(of: [didUpdateShipping], timeout: 5)
+        XCTAssertEqual(updater.currentTaxRegion?.postalCode, "94107")
+
+        // When the payment fails and the customer dismisses the sheet
+        let didFailAuthorization = expectation(description: "Authorization fails")
+        context.paymentAuthorizationController(controller, didAuthorizePayment: STPFixtures.simulatorApplePayPayment()) { result in
+            XCTAssertEqual(result.status, .failure)
+            didFailAuthorization.fulfill()
+        }
+        await fulfillment(of: [didFailAuthorization], timeout: 5)
+        context.paymentAuthorizationControllerDidFinish(controller)
+        let result = await resultTask.value
+
+        // Then Checkout reports the failure and restores A, as it does when the customer cancels without paying
+        guard case .failed = result.paymentSheetResult else {
+            return XCTFail("Expected a failed result, got \(result.paymentSheetResult)")
+        }
+        XCTAssertEqual(updater.currentTaxRegion, addressA, "Tax region was left at the wallet's address")
+    }
+
     // MARK: - makePaymentRequest billing/shipping contact fields
 
     func testMakePaymentRequest_billingTaxRequiresPostalAddress() {

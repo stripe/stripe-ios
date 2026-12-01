@@ -61,6 +61,31 @@ class EmbeddedPaymentElementTest: XCTestCase {
 
     // MARK: - `update` tests
 
+    func testUpdateRestoresSelectionWhenPaymentMethodBecomesAvailableAgain() async throws {
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: nil)
+        // Given Cash App Pay selected in a USD payment
+        let sut = try await EmbeddedPaymentElement.create(intentConfiguration: paymentIntentConfig, configuration: configuration)
+        sut.delegate = self
+        sut.presentingViewController = UIViewController()
+        sut.view.autosizeHeight(width: 320)
+        sut.embeddedPaymentMethodsView.didTap(rowButton: sut.embeddedPaymentMethodsView.getRowButton(accessibilityIdentifier: "Cash App Pay"))
+        XCTAssertEqual(sut.paymentOption?.label, "Cash App Pay")
+
+        // When the currency changes to one Cash App Pay doesn't support, then back to USD
+        let eurIntentConfig = EmbeddedPaymentElement.IntentConfiguration(mode: .payment(amount: 1000, currency: "EUR", captureMethod: .automatic), paymentMethodTypes: ["card"]) { _, _ in
+            XCTFail("eurIntentConfig confirm handler should not be called.")
+            return ""
+        }
+        let toEURResult = await sut.update(intentConfiguration: eurIntentConfig)
+        XCTAssertEqual(toEURResult, .succeeded)
+        XCTAssertNil(sut.paymentOption, "Precondition: Cash App Pay is unavailable in EUR")
+        let backToUSDResult = await sut.update(intentConfiguration: paymentIntentConfig)
+        XCTAssertEqual(backToUSDResult, .succeeded)
+
+        // Then Cash App Pay is selected again
+        XCTAssertEqual(sut.paymentOption?.label, "Cash App Pay", "The selection wasn't restored after the currency round trip")
+    }
+
     func testUpdate() async throws {
         STPAnalyticsClient.sharedClient._testLogHistory = []
         CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: nil)
