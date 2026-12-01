@@ -5,14 +5,14 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:14:09 GMT
+Date: Tue, 01 Dec 2026 20:54:54 GMT
 Content-Encoding: br
 Cache-Control: public, max-age=0, must-revalidate
 
 {
   "billing_address_collection" : null,
-  "id" : "cs_test_a0OKMUWwMoBNiuqGOqw6FOdO8yjNKKwCYTf1zhYyHrazB9OO2fcpZLWRcF",
-  "client_secret" : "cs_test_a0OKMUWwMoBNiuqGOqw6FOdO8yjNKKwCYTf1zhYyHrazB9OO2fcpZLWRcF_secret_fPWdTOh4dWC9Olty6cENcRaoK",
+  "id" : "cs_test_a0hCCSgkDOmYmbgjQlc92SdEacCP2m5WkMhL7CD1nKCV109WpiGs1ZtsJD",
+  "client_secret" : "cs_test_a0hCCSgkDOmYmbgjQlc92SdEacCP2m5WkMhL7CD1nKCV109WpiGs1ZtsJD_secret_9SKsu554rIilEUznAAfZ6es1P",
   "discounts" : [
 
   ],
@@ -29,7 +29,7 @@ Cache-Control: public, max-age=0, must-revalidate
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1796152449,
+  "created" : 1796158494,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "affirm"
@@ -38,13 +38,13 @@ Cache-Control: public, max-age=0, must-revalidate
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VjPJOVH6",
+      "key" : "checkout_item_VjQwDLxF",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1UhwVBLu5o3P18ZpBBrPwPjw",
+            "price" : "price_1Uhy4gLu5o3P18ZpCiJWo7jT",
             "tax_rates" : null
           }
         ],
@@ -157,6 +157,6 @@ Cache-Control: public, max-age=0, must-revalidate
   },
   "livemode" : false,
   "customer_email" : null,
-  "expires_at" : 1796238849,
+  "expires_at" : 1796244894,
   "marketing_attributions" : null
 }

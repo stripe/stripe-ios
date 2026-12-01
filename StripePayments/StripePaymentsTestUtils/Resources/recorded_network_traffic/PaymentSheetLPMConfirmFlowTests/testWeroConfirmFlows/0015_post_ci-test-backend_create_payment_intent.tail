@@ -5,13 +5,13 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:41:12 GMT
+Date: Tue, 01 Dec 2026 21:24:50 GMT
 Content-Length: 274
 Cache-Control: public, max-age=0, must-revalidate
 
 {
-  "secret" : "pi_3UhwvLAlz2yHYCNZ1PMe4xX6_secret_lxPOOQI6GnrDLeOKY4lxmAevU",
+  "secret" : "pi_3UhyXeAlz2yHYCNZ0D9Yhmpq_secret_gO32LrvDb7TR9H8UB2HIsgl9s",
   "status" : "requires_action",
   "publishable_key" : "pk_test_51PSnNaAlz2yHYCNZgjajit4L8Hl1rDDPPCj9XhHNZWRSi4vwHhrHIbTgstLJptPSzwQVl1HlyqhwWRs1rBJHag8W00sM0SOXIL",
-  "intent" : "pi_3UhwvLAlz2yHYCNZ1PMe4xX6"
+  "intent" : "pi_3UhyXeAlz2yHYCNZ0D9Yhmpq"
 }

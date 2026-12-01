@@ -16,11 +16,11 @@ Priority: u=4,i
 Content-Length: 1310
 Via: 1.1 22011d39f6bad9938e524ec7601f0724.cloudfront.net (CloudFront)
 Vary: accept, accept-encoding
-Date: Tue, 01 Dec 2026 19:09:16 GMT
-Age: 84362
+Date: Tue, 01 Dec 2026 20:49:21 GMT
+Age: 90367
 Etag: "cfh5kitNRLYWhxiKfwcutxJ2VQI7V4lueYBcHeb1reDQ:72ec7e2607d4d4921f19ddacd8d9057c"
 Content-Type: image/png
-cf-ray: a63462a1ab00ced9-SJC
+cf-ray: a634f53aada66142-SJC
 Last-Modified: Wed, 13 May 2026 23:23:12 GMT
 cf-resized: internal=ok/m q=0 n=238+0 c=0+5 v=2026.11.7 l=1310 f=false c2=0 wv=2026.11.4
 

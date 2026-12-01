@@ -3,25 +3,24 @@ https:\/\/api\.stripe\.com\/v1\/confirmation_tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=0zLg3ZAv_uXkj1Gbf_ivx_W0D0rdI0uJqh_CgfGEU-4oSwj6TE0YKwuFPnXD7hu0ue__DUXmgMBY5aqc; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=0zLg3ZAv_uXkj1Gbf_ivx_W0D0rdI0uJqh_CgfGEU-4oSwj6TE0YKwuFPnXD7hu0ue__DUXmgMBY5aqc&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=0zLg3ZAv_uXkj1Gbf_ivx_W0D0rdI0uJqh_CgfGEU-4oSwj6TE0YKwuFPnXD7hu0ue__DUXmgMBY5aqc&t=1"}],"include_subdomains":true}
-request-id: req_kW879MH6Ufj1AJ
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt&t=1"}],"include_subdomains":true}
+request-id: req_XHC6pcJLMYFE0R
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 1383
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:06:35 GMT
-original-request: req_kW879MH6Ufj1AJ
-stripe-version: 2020-08-27
-idempotency-key: 52131775-a447-414d-8311-1302e234423e
+Date: Tue, 01 Dec 2026 20:46:07 GMT
+original-request: req_XHC6pcJLMYFE0R
+stripe-version: 2026-09-30.endive
+idempotency-key: 24baef99-5a2b-4f3d-ad61-bcebea5482c8
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -29,11 +28,11 @@ Content-Type: application/json
 X-Stripe-Mock-Request: payment_method_data\[allow_redisplay]=unspecified&payment_method_data\[card]\[cvc]=123&payment_method_data\[card]\[exp_month]=12&payment_method_data\[card]\[exp_year]=2030&payment_method_data\[card]\[number]=4000000000000002&payment_method_data\[guid]=.*&payment_method_data\[muid]=.*&payment_method_data\[payment_user_agent]=.*&payment_method_data\[sid]=.*&payment_method_data\[type]=card&return_url=https%3A\/\/example\.com\/return
 
 {
-  "id" : "ctoken_1UhwNrFY0qyl6XeWuYgzmPRO",
+  "id" : "ctoken_1UhxwBFY0qyl6XeWrfdTLM3G",
   "setup_intent" : null,
   "livemode" : false,
   "shipping" : null,
-  "expires_at" : 1796195195,
+  "expires_at" : 1796201167,
   "return_url" : "https:\/\/example.com\/return",
   "setup_future_usage" : null,
   "object" : "confirmation_token",
@@ -83,7 +82,7 @@ X-Stripe-Mock-Request: payment_method_data\[allow_redisplay]=unspecified&payment
     "type" : "card",
     "customer_account" : null
   },
-  "created" : 1796151995,
+  "created" : 1796157967,
   "payment_intent" : null,
   "use_stripe_sdk" : true,
   "payment_method_options" : null

@@ -3,25 +3,24 @@ https:\/\/api\.stripe\.com\/v1\/payment_methods$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=aI_J_ytfs7EC87-K6iLUxKaMdGhh4K_aJCsjjnRBgoOjqj6kGaVcy-XWyhGI7EUXIALMI9R7TqAxJkLI; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=aI_J_ytfs7EC87-K6iLUxKaMdGhh4K_aJCsjjnRBgoOjqj6kGaVcy-XWyhGI7EUXIALMI9R7TqAxJkLI&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=fdUboAFLpTZ9-KLPsbem1qDuPi3SOjY-dYe3dSnoSFbS1MMFqGfReZtZfyNoBMNxNA4VUx7Pliyk3VPn&t=1"}],"include_subdomains":true}
-request-id: req_HY4xGDvK8OwFJD
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=aI_J_ytfs7EC87-K6iLUxKaMdGhh4K_aJCsjjnRBgoOjqj6kGaVcy-XWyhGI7EUXIALMI9R7TqAxJkLI&t=1"}],"include_subdomains":true}
+request-id: req_HrXEQ4m17B7Bwx
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 532
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:41:09 GMT
-original-request: req_HY4xGDvK8OwFJD
-stripe-version: 2020-08-27
-idempotency-key: 68ec66ba-bd2d-4d9f-bbe3-ee07543ca2c1
+Date: Tue, 01 Dec 2026 21:24:47 GMT
+original-request: req_HrXEQ4m17B7Bwx
+stripe-version: 2026-09-30.endive
+idempotency-key: 473c364e-13eb-49df-8995-b30afd01620e
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -33,7 +32,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[address]\[co
   "wero" : {
 
   },
-  "id" : "pm_1UhwvJAlz2yHYCNZhrsv3LiH",
+  "id" : "pm_1UhyXbAlz2yHYCNZJ3qmWVAW",
   "billing_details" : {
     "email" : null,
     "phone" : null,
@@ -49,7 +48,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[address]\[co
     }
   },
   "livemode" : false,
-  "created" : 1796154069,
+  "created" : 1796160287,
   "allow_redisplay" : "unspecified",
   "shared_payment_granted_token" : null,
   "customer" : null,

@@ -3,37 +3,36 @@ https:\/\/api\.stripe\.com\/v1\/confirmation_tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=_MoHyF_Heb4GU4qfAkUGcbXJdjOgPOuyNAVeOavVyVis9e_kxKf3jagwiUVeoNt0xAyqkcDTHzT1LkXh; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=6HryEnU-5TqcAAWtAvdboV1AAJgc4Sl06Tx6prhCo1VrlJKcINjXP8P2dE8zRpd4fqlxfpdz_rS6jBl2; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=_MoHyF_Heb4GU4qfAkUGcbXJdjOgPOuyNAVeOavVyVis9e_kxKf3jagwiUVeoNt0xAyqkcDTHzT1LkXh&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=6HryEnU-5TqcAAWtAvdboV1AAJgc4Sl06Tx6prhCo1VrlJKcINjXP8P2dE8zRpd4fqlxfpdz_rS6jBl2&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=_MoHyF_Heb4GU4qfAkUGcbXJdjOgPOuyNAVeOavVyVis9e_kxKf3jagwiUVeoNt0xAyqkcDTHzT1LkXh&t=1"}],"include_subdomains":true}
-request-id: req_miOsxXNagkeOiV
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=6HryEnU-5TqcAAWtAvdboV1AAJgc4Sl06Tx6prhCo1VrlJKcINjXP8P2dE8zRpd4fqlxfpdz_rS6jBl2&t=1"}],"include_subdomains":true}
+request-id: req_pbTsDKnoMWEn1s
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 942
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:18:33 GMT
-original-request: req_miOsxXNagkeOiV
-stripe-version: 2020-08-27
-idempotency-key: 26ac71a3-5816-4fa5-9472-1bfde470cbf3
+Date: Tue, 01 Dec 2026 20:59:32 GMT
+original-request: req_pbTsDKnoMWEn1s
+stripe-version: 2026-09-30.endive
+idempotency-key: 54425ce8-fa1f-4a2c-9499-16f70a0de7bb
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
 Content-Type: application/json
-X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[capture_method]=automatic&client_context\[currency]=AUD&client_context\[mode]=payment&client_context\[payment_method_types]\[0]=au_becs_debit&mandate_data\[customer_acceptance]\[online]\[infer_from_client]=true&mandate_data\[customer_acceptance]\[type]=online&payment_method_data\[allow_redisplay]=unspecified&payment_method_data\[au_becs_debit%5Baccount_number%5D]=000123456&payment_method_data\[au_becs_debit%5Bbsb_number%5D]=000000&payment_method_data\[billing_details%5Bemail%5D]=example%40link\.com&payment_method_data\[billing_details%5Bname%5D]=Tester%20McTesterface&payment_method_data\[client_attribution_metadata]\[client_session_id]=.*&payment_method_data\[client_attribution_metadata]\[elements_session_config_id]=.*&payment_method_data\[client_attribution_metadata]\[merchant_integration_source]=elements&payment_method_data\[client_attribution_metadata]\[merchant_integration_subtype]=mobile&payment_method_data\[client_attribution_metadata]\[merchant_integration_version]=.*&payment_method_data\[client_attribution_metadata]\[payment_intent_creation_flow]=deferred&payment_method_data\[client_attribution_metadata]\[payment_method_selection_flow]=merchant_specified&payment_method_data\[guid]=.*&payment_method_data\[muid]=.*&payment_method_data\[payment_user_agent]=.*&payment_method_data\[sid]=.*&payment_method_data\[type]=au_becs_debit&return_url=https%3A\/\/foo\.com
+X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[allowed_payment_method_types]\[0]=au_becs_debit&client_context\[capture_method]=automatic&client_context\[currency]=AUD&client_context\[mode]=payment&mandate_data\[customer_acceptance]\[online]\[infer_from_client]=true&mandate_data\[customer_acceptance]\[type]=online&payment_method_data\[allow_redisplay]=unspecified&payment_method_data\[au_becs_debit%5Baccount_number%5D]=000123456&payment_method_data\[au_becs_debit%5Bbsb_number%5D]=000000&payment_method_data\[billing_details%5Bemail%5D]=example%40link\.com&payment_method_data\[billing_details%5Bname%5D]=Tester%20McTesterface&payment_method_data\[client_attribution_metadata]\[client_session_id]=.*&payment_method_data\[client_attribution_metadata]\[elements_session_config_id]=.*&payment_method_data\[client_attribution_metadata]\[merchant_integration_source]=elements&payment_method_data\[client_attribution_metadata]\[merchant_integration_subtype]=mobile&payment_method_data\[client_attribution_metadata]\[merchant_integration_version]=.*&payment_method_data\[client_attribution_metadata]\[payment_intent_creation_flow]=deferred&payment_method_data\[client_attribution_metadata]\[payment_method_selection_flow]=merchant_specified&payment_method_data\[guid]=.*&payment_method_data\[muid]=.*&payment_method_data\[payment_user_agent]=.*&payment_method_data\[sid]=.*&payment_method_data\[type]=au_becs_debit&return_url=https%3A\/\/foo\.com
 
 {
-  "id" : "ctoken_1UhwZRF7QokQdxByR1FvEL2F",
+  "id" : "ctoken_1Uhy9AF7QokQdxByzps2pZpY",
   "setup_intent" : null,
   "livemode" : false,
   "shipping" : null,
-  "expires_at" : 1796195913,
+  "expires_at" : 1796201972,
   "return_url" : "https:\/\/foo.com",
   "setup_future_usage" : null,
   "object" : "confirmation_token",
@@ -62,7 +61,7 @@ X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client
     "type" : "au_becs_debit",
     "customer_account" : null
   },
-  "created" : 1796152713,
+  "created" : 1796158772,
   "payment_intent" : null,
   "use_stripe_sdk" : true,
   "payment_method_options" : null

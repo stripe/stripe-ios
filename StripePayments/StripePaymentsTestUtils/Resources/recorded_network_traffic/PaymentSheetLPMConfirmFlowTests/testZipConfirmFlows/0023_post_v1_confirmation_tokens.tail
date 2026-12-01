@@ -3,37 +3,36 @@ https:\/\/api\.stripe\.com\/v1\/confirmation_tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=b8FQl-DifX50jBISIh9aO2J7KEKZhXcuF3MY7-kkKWbdv_qYdkxyYzyVWBpEwYwfFt0YnvW3oVuW2jpK; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=b8FQl-DifX50jBISIh9aO2J7KEKZhXcuF3MY7-kkKWbdv_qYdkxyYzyVWBpEwYwfFt0YnvW3oVuW2jpK&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=h7TDvZ4W8QJsioZPipp9Y-YDF_Kan2-40Msh3myoXDeGAosHZ0lsuptJjR37i_wfKIck4jjvMkYFWGjp&t=1"}],"include_subdomains":true}
-request-id: req_IA3Py34R2wb40v
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=b8FQl-DifX50jBISIh9aO2J7KEKZhXcuF3MY7-kkKWbdv_qYdkxyYzyVWBpEwYwfFt0YnvW3oVuW2jpK&t=1"}],"include_subdomains":true}
+request-id: req_6H7EmpgTl1APCx
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 793
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:41:23 GMT
-original-request: req_IA3Py34R2wb40v
-stripe-version: 2020-08-27
-idempotency-key: 1affd7a5-9b7d-421c-a734-bd06000a3adc
+Date: Tue, 01 Dec 2026 21:25:02 GMT
+original-request: req_6H7EmpgTl1APCx
+stripe-version: 2026-09-30.endive
+idempotency-key: fb509f13-9045-4789-8fb8-f2a9e3bd5677
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
 Content-Type: application/json
-X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[capture_method]=automatic&client_context\[currency]=AUD&client_context\[mode]=payment&client_context\[payment_method_types]\[0]=zip&payment_method_data\[allow_redisplay]=unspecified&payment_method_data\[client_attribution_metadata]\[client_session_id]=.*&payment_method_data\[client_attribution_metadata]\[elements_session_config_id]=.*&payment_method_data\[client_attribution_metadata]\[merchant_integration_source]=elements&payment_method_data\[client_attribution_metadata]\[merchant_integration_subtype]=mobile&payment_method_data\[client_attribution_metadata]\[merchant_integration_version]=.*&payment_method_data\[client_attribution_metadata]\[payment_intent_creation_flow]=deferred&payment_method_data\[client_attribution_metadata]\[payment_method_selection_flow]=merchant_specified&payment_method_data\[guid]=.*&payment_method_data\[muid]=.*&payment_method_data\[payment_user_agent]=.*&payment_method_data\[sid]=.*&payment_method_data\[type]=zip&return_url=https%3A\/\/foo\.com
+X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[allowed_payment_method_types]\[0]=zip&client_context\[capture_method]=automatic&client_context\[currency]=AUD&client_context\[mode]=payment&payment_method_data\[allow_redisplay]=unspecified&payment_method_data\[client_attribution_metadata]\[client_session_id]=.*&payment_method_data\[client_attribution_metadata]\[elements_session_config_id]=.*&payment_method_data\[client_attribution_metadata]\[merchant_integration_source]=elements&payment_method_data\[client_attribution_metadata]\[merchant_integration_subtype]=mobile&payment_method_data\[client_attribution_metadata]\[merchant_integration_version]=.*&payment_method_data\[client_attribution_metadata]\[payment_intent_creation_flow]=deferred&payment_method_data\[client_attribution_metadata]\[payment_method_selection_flow]=merchant_specified&payment_method_data\[guid]=.*&payment_method_data\[muid]=.*&payment_method_data\[payment_user_agent]=.*&payment_method_data\[sid]=.*&payment_method_data\[type]=zip&return_url=https%3A\/\/foo\.com
 
 {
-  "id" : "ctoken_1UhwvXF7QokQdxByw8RX5V5A",
+  "id" : "ctoken_1UhyXqF7QokQdxByqJ8HXaZM",
   "setup_intent" : null,
   "livemode" : false,
   "shipping" : null,
-  "expires_at" : 1796197283,
+  "expires_at" : 1796203502,
   "return_url" : "https:\/\/foo.com",
   "setup_future_usage" : null,
   "object" : "confirmation_token",
@@ -60,7 +59,7 @@ X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client
     },
     "customer_account" : null
   },
-  "created" : 1796154083,
+  "created" : 1796160302,
   "payment_intent" : null,
   "use_stripe_sdk" : true,
   "payment_method_options" : null

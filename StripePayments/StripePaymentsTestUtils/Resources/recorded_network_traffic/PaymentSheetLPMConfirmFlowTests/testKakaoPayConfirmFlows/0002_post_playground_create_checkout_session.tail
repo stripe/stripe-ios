@@ -5,14 +5,14 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:24:24 GMT
+Date: Tue, 01 Dec 2026 21:05:55 GMT
 Content-Encoding: br
 Cache-Control: public, max-age=0, must-revalidate
 
 {
   "billing_address_collection" : null,
-  "id" : "cs_test_a0IDsvqG18GhR4zFgVGz9iXDOEbj7BisAAhfV62ijuKqq6oQ4ZL8K3RBMG",
-  "client_secret" : "cs_test_a0IDsvqG18GhR4zFgVGz9iXDOEbj7BisAAhfV62ijuKqq6oQ4ZL8K3RBMG_secret_wAbsXAu6dxFQsT8fl9eTisvul",
+  "id" : "cs_test_a0JQXIbo4cLs1D26N4gPvrn6SFpzJilcP3Uxf7BzKidcIAkcohvbHT8gmm",
+  "client_secret" : "cs_test_a0JQXIbo4cLs1D26N4gPvrn6SFpzJilcP3Uxf7BzKidcIAkcohvbHT8gmm_secret_RsGpgJjLHT7nmdkW4dwkZLfTn",
   "discounts" : [
 
   ],
@@ -29,7 +29,7 @@ Cache-Control: public, max-age=0, must-revalidate
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1796153064,
+  "created" : 1796159155,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "kakao_pay"
@@ -38,13 +38,13 @@ Cache-Control: public, max-age=0, must-revalidate
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VjPU8PuM",
+      "key" : "checkout_item_VjR7dWdE",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1Uhwf6Lu5o3P18Zp2YYichZd",
+            "price" : "price_1UhyFLLu5o3P18ZpGs690U1z",
             "tax_rates" : null
           }
         ],
@@ -157,6 +157,6 @@ Cache-Control: public, max-age=0, must-revalidate
   },
   "livemode" : false,
   "customer_email" : null,
-  "expires_at" : 1796239464,
+  "expires_at" : 1796245555,
   "marketing_attributions" : null
 }

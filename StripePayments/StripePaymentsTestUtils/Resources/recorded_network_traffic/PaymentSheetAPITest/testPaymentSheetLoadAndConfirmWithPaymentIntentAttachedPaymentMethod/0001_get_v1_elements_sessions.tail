@@ -1,24 +1,23 @@
 GET
-https:\/\/api\.stripe\.com\/v1\/elements\/sessions\?client_secret=pi_3UhwRSFY0qyl6XeW1xwLleFi_secret_NCXSoTLWoqVAiJq7loxW6ju4L&expand%5B0%5D=payment_method_preference\.payment_intent\.payment_method&locale=.*&mobile_app_id=.*&type=payment_intent$
+https:\/\/api\.stripe\.com\/v1\/elements\/sessions\?client_secret=pi_3Uhyo8FY0qyl6XeW1AK1qI8V_secret_K6HlxKLvovIQCK4zpTkZgSNKz&expand%5B0%5D=payment_method_preference\.payment_intent\.payment_method&locale=.*&mobile_app_id=.*&type=payment_intent$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=d2JTET4GTsvPHGb_xKYDlEXpoGgp99k7cEGX7DEDuzt2YSYl3xC22CH1SF8jDnxKTiaQJKMjSs7mA7Q6; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=LpjWc4x1gwYzno6Lej-hihIpCz1N-fGFySN_dXiHeQaVSViLfOboxd7ryU76sFkyUJW9WDsLfnURAVM2; report-to csp
 Server: nginx
-Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=d2JTET4GTsvPHGb_xKYDlEXpoGgp99k7cEGX7DEDuzt2YSYl3xC22CH1SF8jDnxKTiaQJKMjSs7mA7Q6&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
 x-wc: 3c3
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=LpjWc4x1gwYzno6Lej-hihIpCz1N-fGFySN_dXiHeQaVSViLfOboxd7ryU76sFkyUJW9WDsLfnURAVM2&t=1"
+Cache-Control: no-cache, no-store
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 x-stripe-routing-context-priority-tier: api-testmode
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=d2JTET4GTsvPHGb_xKYDlEXpoGgp99k7cEGX7DEDuzt2YSYl3xC22CH1SF8jDnxKTiaQJKMjSs7mA7Q6&t=1"}],"include_subdomains":true}
-request-id: req_Tfp3EOBT7IS9Or
-Content-Length: 28645
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=LpjWc4x1gwYzno6Lej-hihIpCz1N-fGFySN_dXiHeQaVSViLfOboxd7ryU76sFkyUJW9WDsLfnURAVM2&t=1"}],"include_subdomains":true}
+request-id: req_pf2XPpXHoheA3Z
+Content-Length: 32268
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:10:18 GMT
-stripe-version: 2020-08-27
+Date: Tue, 01 Dec 2026 21:41:53 GMT
+stripe-version: 2026-09-30.endive
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -29,29 +28,35 @@ Content-Type: application/json
     "country_code" : "US",
     "object" : "payment_method_preference",
     "payment_intent" : {
-      "payment_method_configuration_details" : null,
+      "payment_method_configuration_details" : {
+        "id" : "pmc_1JwXxwFY0qyl6XeWe0tY6hZ0",
+        "parent" : null
+      },
       "canceled_at" : null,
       "source" : null,
       "amount" : 1050,
-      "capture_method" : "automatic",
+      "capture_method" : "automatic_async",
       "livemode" : false,
       "shipping" : null,
-      "status" : "requires_confirmation",
+      "payment_method_options" : {
+        "us_bank_account" : {
+          "verification_method" : "automatic"
+        }
+      },
       "object" : "payment_intent",
       "currency" : "usd",
       "last_payment_error" : null,
       "amount_subtotal" : 1050,
-      "automatic_payment_methods" : null,
+      "automatic_payment_methods" : {
+        "enabled" : true,
+        "allow_redirects" : "always"
+      },
       "cancellation_reason" : null,
       "next_action" : null,
-      "total_details" : {
-        "amount_discount" : 0,
-        "amount_tip" : null,
-        "amount_tax" : 0
-      },
+      "status" : "requires_confirmation",
       "payment_method" : {
         "object" : "payment_method",
-        "id" : "pm_1UhwRSFY0qyl6XeWUuJHJ8b0",
+        "id" : "pm_1Uhyo8FY0qyl6XeWQGmLUJ97",
         "billing_details" : {
           "email" : null,
           "phone" : null,
@@ -93,14 +98,19 @@ Content-Type: application/json
           "country" : "US"
         },
         "livemode" : false,
-        "created" : 1796152218,
+        "created" : 1796161312,
         "allow_redisplay" : "unspecified",
         "type" : "card",
         "customer" : null,
         "customer_account" : null
       },
-      "client_secret" : "pi_3UhwRSFY0qyl6XeW1xwLleFi_secret_NCXSoTLWoqVAiJq7loxW6ju4L",
-      "id" : "pi_3UhwRSFY0qyl6XeW1xwLleFi",
+      "client_secret" : "pi_3Uhyo8FY0qyl6XeW1AK1qI8V_secret_K6HlxKLvovIQCK4zpTkZgSNKz",
+      "total_details" : {
+        "amount_discount" : 0,
+        "amount_tip" : null,
+        "amount_tax" : 0
+      },
+      "id" : "pi_3Uhyo8FY0qyl6XeW1AK1qI8V",
       "allowed_payment_method_types" : null,
       "confirmation_method" : "automatic",
       "amount_details" : {
@@ -112,14 +122,24 @@ Content-Type: application/json
       "processing" : null,
       "receipt_email" : null,
       "payment_method_types" : [
-        "card"
+        "card",
+        "alipay",
+        "us_bank_account",
+        "cashapp",
+        "amazon_pay",
+        "crypto"
       ],
       "setup_future_usage" : null,
-      "created" : 1796152218,
+      "created" : 1796161312,
       "description" : null
     },
     "ordered_payment_method_types" : [
-      "card"
+      "card",
+      "cashapp",
+      "us_bank_account",
+      "alipay",
+      "amazon_pay",
+      "crypto"
     ],
     "type" : "payment_intent"
   },
@@ -174,7 +194,6 @@ Content-Type: application/json
     "enable_instant_debits_billing_address_force_collection_for_iat" : false,
     "financial_connections_enable_ca_accounts" : false,
     "link_enable_link_session_key_klarna" : true,
-    "elements_enable_link_ulm_saved_card_full_billing_recollection" : false,
     "ocs_buyer_xp_elements_link_opt_in_on_payment_select" : true,
     "elements_easel_disable_address_fill" : false,
     "ocs_buyer_xp_elements_remove_redirect_lpm_content" : false,
@@ -204,7 +223,7 @@ Content-Type: application/json
     "link_klarna_dual_enablement_refactor" : false,
     "link_auth_partner_enable_ppac_deferred_flow_signal" : false,
     "elements_easel_disable_position_customization" : false,
-    "elements_link_pe_inline_recollection_guacamole" : false,
+    "elements_link_pe_inline_recollection_guacamole" : true,
     "link_enable_link_session_key_confirm_and_start_verification" : true,
     "elements_enable_link_takeover_in_habanero" : true,
     "link_ulm_screen_height_updates" : true,
@@ -294,6 +313,7 @@ Content-Type: application/json
     "enable_unavailable_payment_method_guacamole" : false,
     "elements_enable_payment_element_custom_payment_methods_byof" : false,
     "link_ulm_signup_continuation" : true,
+    "checkout_synapse_lpa_require_us_merchant_of_record" : false,
     "ocs_mobile_should_use_autocomplete_proxy_endpoints" : true,
     "elements_enable_nme_for_us_bank_account_skip_verification" : true,
     "elements_payment_method_preselect" : false,
@@ -343,10 +363,10 @@ Content-Type: application/json
   },
   "merchant_logo_url" : null,
   "merchant_of_record_country" : "US",
-  "session_id" : "elements_session_0KzpYSS1Jsu",
+  "session_id" : "elements_session_0nFZ4hF9jLM",
   "card_installments_enabled" : false,
   "account_id" : "acct_1G6m1pFY0qyl6XeW",
-  "config_id" : "d62aa59f-a2f7-4afe-97a2-23f58698faba",
+  "config_id" : "2debb7eb-b551-417e-a0cc-e7f6df2a5e6a",
   "merchant_currency" : "usd",
   "merchant_id" : "acct_1G6m1pFY0qyl6XeW",
   "card_brand_choice" : {
@@ -365,12 +385,12 @@ Content-Type: application/json
   "custom_payment_method_data" : null,
   "meta_pay_signed_container_context" : null,
   "apple_pay_preference" : "enabled",
-  "payment_method_configuration_id" : null,
+  "payment_method_configuration_id" : "pmc_1JwXxwFY0qyl6XeWe0tY6hZ0",
   "managed_payments_enabled" : false,
   "google_pay_preference" : "enabled",
   "merchant_country" : "US",
   "experiments_data" : {
-    "arb_id" : "27dd8aab-bf53-4d94-8325-9a42057bbe24",
+    "arb_id" : "28559a74-240e-44ed-918a-a6e46e2fd280",
     "experiment_metadata" : {
       "seed" : "",
       "semi_dominant_payment_methods" : [
@@ -449,12 +469,14 @@ Content-Type: application/json
       "ff_link_ulm_modal_in_modal" : "control",
       "elements_instant_debits_returning_user_bank_add_incentive_steerage_ui_phase_2" : "control",
       "link_ce_conversion_ncdv_aa" : "control",
+      "ff_elements_habanero_inline_billing_error_eff" : "control",
       "ff_elements_ewcs_gpay_billing_tax_android_eff" : "control",
       "ff_elements_habanero_generic_decline_recovery_eff" : "treatment",
+      "ff_elements_link_ulm_saved_card_full_billing_recollection_eff" : "control",
       "link_pe_signup_copy_aa" : "control",
-      "link_signup_element_show_email" : "control",
       "link_sign_up_form_container" : "control",
       "ff_elements_pe_prefer_merchant_default_country_eff" : "treatment",
+      "link_signup_element_show_email" : "control",
       "link_pe_signup_toggle" : "control",
       "br_card_lpa_elements_synapse_lpa_fields" : "control",
       "ff_elements_payment_element_remount_hydration_eff" : "control",
@@ -483,6 +505,8 @@ Content-Type: application/json
       "ocs_mobile_preselect_link" : "control",
       "link_ce_conversion_unrecognized_post_entry_aa" : "control",
       "ff_elements_pe_billing_address_form_migration_eff" : "control",
+      "ocs_mobile_embedded_link_card_form_step_up" : "control",
+      "ff_checkout_habanero_clear_shipping_mount_eff" : "control",
       "ff_elements_currency_card_brand_blocking_fe_eff" : "control",
       "ff_elements_ewcs_integration_error_fatal_reclassification_eff" : "control",
       "ff_elements_pmme_session_on_behalf_of_eff" : "control",
@@ -556,6 +580,7 @@ Content-Type: application/json
         "link_not_specified_in_payment_method_types"
       ],
       "payment_element_passthrough_mode" : [
+        "automatic_payment_methods_enabled",
         "link_not_enabled_on_payment_config",
         "not_gated_into_enable_m2_passthrough_mode"
       ]
@@ -612,10 +637,86 @@ Content-Type: application/json
   "payment_method_specs" : [
     {
       "async" : false,
+      "fields" : [
+
+      ],
+      "type" : "alipay",
+      "selector_icon" : {
+        "light_theme_png" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-alipay@3x-d216a94882c3c5422274faaec75a3c81.png",
+        "light_theme_svg" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/alipay-22c167d415e209c71b2ac68b7fbc9f43.svg"
+      }
+    },
+    {
+      "async" : false,
+      "fields" : [
+
+      ],
+      "selector_icon" : {
+        "light_theme_png" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-amazonpay_light@3x-46eb8b8a4a252b78d7b4c3b96d4ed7ae.png",
+        "light_theme_svg" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-amazonpay_light-22cdec0f5f5609554a34fa62fa583f23.svg"
+      },
+      "type" : "amazon_pay",
+      "next_action_spec" : {
+        "confirm_response_status_specs" : {
+          "requires_action" : {
+            "type" : "redirect_to_url"
+          }
+        },
+        "post_confirm_handling_pi_status_specs" : {
+          "requires_action" : {
+            "type" : "canceled"
+          },
+          "succeeded" : {
+            "type" : "finished"
+          }
+        }
+      }
+    },
+    {
+      "async" : false,
       "type" : "card",
       "fields" : [
 
       ]
+    },
+    {
+      "async" : false,
+      "fields" : [
+
+      ],
+      "type" : "cashapp",
+      "selector_icon" : {
+        "light_theme_png" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-cashapp@3x-a89c5d8d0651cae2a511bb49a6be1cfc.png",
+        "light_theme_svg" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-cashapp-981164a833e417d28a8ac2684fda2324.svg"
+      }
+    },
+    {
+      "async" : false,
+      "fields" : [
+
+      ],
+      "selector_icon" : {
+        "dark_theme_png" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-crypto_dark@3x-8f7b0e91b45cb56de550af37d41aac1d.png",
+        "dark_theme_svg" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-crypto_dark-f19bb5c5400c6cde94dd53b7f1ce7217.svg",
+        "light_theme_png" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-crypto@3x-94c06c199e78e6d9ff9290210912bd5e.png",
+        "light_theme_svg" : "https:\/\/js.stripe.com\/v3\/fingerprinted\/img\/payment-methods\/icon-pm-crypto-15fd4ffeafd1b13e40688c8a06d79ba4.svg"
+      },
+      "type" : "crypto",
+      "next_action_spec" : {
+        "confirm_response_status_specs" : {
+          "requires_action" : {
+            "type" : "redirect_to_url"
+          }
+        },
+        "post_confirm_handling_pi_status_specs" : {
+          "requires_action" : {
+            "type" : "canceled"
+          },
+          "succeeded" : {
+            "type" : "finished"
+          }
+        }
+      }
     }
   ],
   "paypal_express_config" : {
@@ -637,7 +738,11 @@ Content-Type: application/json
   },
   "order" : null,
   "unactivated_payment_method_types" : [
-
+    "cashapp",
+    "us_bank_account",
+    "alipay",
+    "amazon_pay",
+    "crypto"
   ],
   "unverified_payment_methods_on_domain" : [
     "apple_pay"
@@ -666,7 +771,12 @@ Content-Type: application/json
   "ordered_payment_method_types_and_wallets" : [
     "card",
     "apple_pay",
-    "google_pay"
+    "cashapp",
+    "us_bank_account",
+    "alipay",
+    "google_pay",
+    "amazon_pay",
+    "crypto"
   ],
   "customer_error" : null
 }

@@ -3,33 +3,32 @@ https:\/\/api\.stripe\.com\/v1\/confirmation_tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=LD6DkJINYaTcamg_aaWXVWIH5U5ywTii2PNuJqUT6X0R8rfed3w6hINMRqRwhWw9IxfMVqPIzyzazIpC; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=LD6DkJINYaTcamg_aaWXVWIH5U5ywTii2PNuJqUT6X0R8rfed3w6hINMRqRwhWw9IxfMVqPIzyzazIpC&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=-7fTWSYujhInEqOh2GtL2lD7K81uf-uCT7IeSsAmwvHcAJZwCw1bq-bb2UYpvE7ZK4IaG2v0cENprCwZ&t=1"}],"include_subdomains":true}
-request-id: req_E8rexpbiQDXiGQ
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=LD6DkJINYaTcamg_aaWXVWIH5U5ywTii2PNuJqUT6X0R8rfed3w6hINMRqRwhWw9IxfMVqPIzyzazIpC&t=1"}],"include_subdomains":true}
+request-id: req_z9MFHdoZXRmYj9
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 1757
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:18:00 GMT
-original-request: req_E8rexpbiQDXiGQ
-stripe-version: 2020-08-27
-idempotency-key: f3725cec-1361-48c4-a57f-cc7831d445a0
+Date: Tue, 01 Dec 2026 20:58:57 GMT
+original-request: req_z9MFHdoZXRmYj9
+stripe-version: 2026-09-30.endive
+idempotency-key: 54e713a9-eeef-4ac8-8b76-8d898d7747bc
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
 Content-Type: application/json
-X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[capture_method]=automatic&client_context\[currency]=USD&client_context\[mode]=payment&client_context\[payment_method_types]\[0]=card&client_context\[setup_future_usage]=off_session&payment_method=pm_1UhwYuFY0qyl6XeWMZYSOGbd&return_url=https%3A\/\/foo\.com&setup_future_usage=off_session&shipping\[address]\[city]=San%20Francisco&shipping\[address]\[country]=US&shipping\[address]\[line1]=510%20Townsend%20St&shipping\[address]\[postal_code]=94103&shipping\[address]\[state]=CA&shipping\[name]=Jane%20Doe
+X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[allowed_payment_method_types]\[0]=card&client_context\[capture_method]=automatic&client_context\[currency]=USD&client_context\[mode]=payment&client_context\[setup_future_usage]=off_session&payment_method=pm_1Uhy8aFY0qyl6XeWZiamPIqv&return_url=https%3A\/\/foo\.com&setup_future_usage=off_session&shipping\[address]\[city]=San%20Francisco&shipping\[address]\[country]=US&shipping\[address]\[line1]=510%20Townsend%20St&shipping\[address]\[postal_code]=94103&shipping\[address]\[state]=CA&shipping\[name]=Jane%20Doe
 
 {
-  "id" : "ctoken_1UhwYuFY0qyl6XeWi4NdU2s9",
+  "id" : "ctoken_1Uhy8bFY0qyl6XeWE0ZdCri7",
   "setup_intent" : null,
   "livemode" : false,
   "shipping" : {
@@ -44,7 +43,7 @@ X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client
     "name" : "Jane Doe",
     "phone" : null
   },
-  "expires_at" : 1796195880,
+  "expires_at" : 1796201937,
   "return_url" : "https:\/\/foo.com",
   "setup_future_usage" : "off_session",
   "object" : "confirmation_token",
@@ -100,7 +99,7 @@ X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client
     "type" : "card",
     "customer_account" : null
   },
-  "created" : 1796152680,
+  "created" : 1796158737,
   "payment_intent" : null,
   "use_stripe_sdk" : true,
   "payment_method_options" : null

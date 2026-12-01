@@ -5,8 +5,8 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:04:27 GMT
-Content-Length: 655
+Date: Tue, 01 Dec 2026 20:46:02 GMT
+Content-Length: 661
 Cache-Control: public, max-age=0, must-revalidate
 
 {
@@ -20,9 +20,9 @@ Cache-Control: public, max-age=0, must-revalidate
     "Host" : "stripe-mobile-example-ci-backends.vercelapp.stripe.dev",
     "Content-Length" : "0",
     "User-Agent" : "xctest\/25435 CFNetwork\/3860.500.112 Darwin\/27.2.0",
+    "X-Stripe-User-Agent" : "{\"model\":\"iPhone\",\"os_version\":\"26.4.1\",\"lang\":\"objective-c\",\"bindings_version\":\"27.0.0\",\"vendor_identifier\":\"BB5FE1B2-BD15-409B-9695-2748C6A80B6F\",\"type\":\"arm64\"}",
     "Accept-Language" : "en-US,en;q=0.9",
-    "X-Stripe-User-Agent" : "{\"bindings_version\":\"26.16.1\",\"type\":\"arm64\",\"model\":\"iPhone\",\"lang\":\"objective-c\",\"os_version\":\"26.4.1\",\"vendor_identifier\":\"0F1C4339-4D11-4E8B-982B-33C44F562ECF\"}",
-    "Stripe-Version" : "2020-08-27"
+    "Stripe-Version" : "2026-09-30.endive"
   },
   "origin" : "136.24.137.206",
   "url" : "https:\/\/stripe-mobile-example-ci-backends.vercelapp.stripe.dev\/httpbin\/get"

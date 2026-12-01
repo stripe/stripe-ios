@@ -3,30 +3,29 @@ https:\/\/api\.stripe\.com\/v1\/consumers\/sessions\/lookup$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=svXeRngAUzIhJ96iaShYyC75zdc_03tl8H7zUlNWgMGnf_T0W_hDflhLtC_-Bcpj1OjsvAa8KiAI_ey0; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=svXeRngAUzIhJ96iaShYyC75zdc_03tl8H7zUlNWgMGnf_T0W_hDflhLtC_-Bcpj1OjsvAa8KiAI_ey0&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=svXeRngAUzIhJ96iaShYyC75zdc_03tl8H7zUlNWgMGnf_T0W_hDflhLtC_-Bcpj1OjsvAa8KiAI_ey0&t=1"}],"include_subdomains":true}
-request-id: req_1tav8vuk0b8rbh
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"}],"include_subdomains":true}
+request-id: req_sVCD7dn7LzOvAO
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 11641
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:08:57 GMT
-original-request: req_1tav8vuk0b8rbh
-stripe-version: 2020-08-27
-idempotency-key: a07e7f3b-f0d8-4727-b994-dc32858bc72c
+Date: Tue, 01 Dec 2026 20:48:57 GMT
+original-request: req_sVCD7dn7LzOvAO
+stripe-version: 2026-09-30.endive
+idempotency-key: ae150d9c-61e8-4985-a5ce-88ea3661dd7c
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
 Content-Type: application/json
-X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_email&request_surface=ios_payment_element&session_id=elements_session_1siz3WthO8c
+X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_email&request_surface=ios_payment_element&session_id=elements_session_1p18vB6jS4I
 
 {
   "link_modal_settings" : {
@@ -55,151 +54,151 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
     {
       "response_id" : "",
       "experiment_name" : "lae_dl_otp",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_pe_improved_change_pm_ui",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_pe_improved_change_pm_ui_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ulm_prominent_branding",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ulm_add_card_nickname",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "guacamole_resend_otp_v2",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "lae_resend_otp",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "guacamole_returning_green_pay_button",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_lae_resend_otp",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_inline_otp_spacing_v2",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "wanderlust_benchmarking",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_lae_inline_resend_otp",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_lae_inline_resend_otp_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_legacy_pe_accelerated_partial_cookie",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_legacy_pe_accelerated_partial_cookie_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_legacy_cookie_pay_another_way",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_legacy_cookie_pay_another_way_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_pe_ulm_cookied_alt_pms_preference",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_inline_otp_spacing",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ece_recognized_user_uprank_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ece_recognized_user_uprank",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_pe_ulm_guest_checkout_options",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ulm_failed_payment_recovery",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_ulm_failed_payment_recovery_aa",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     },
     {
       "response_id" : "",
       "experiment_name" : "link_dl_pe_green_secure_click_btn",
-      "event_id" : "162b1c07-5c59-4e22-b1d1-43350920d9ed",
+      "event_id" : "d8ee13d8-5a60-461e-a0d9-8ba3b6a1e8cc",
       "variant" : "control"
     }
   ],
@@ -236,7 +235,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
   "avatar" : null,
   "sms_outage_message" : null,
   "consumer_session" : {
-    "link_session_key" : "lsk_3TjfyB0IzgjXg0cfDog0u4lI7ZG3jE97UgzV7fmbgVe89czA1bDajg0O27lu2WR8kP72p4225wN9hI2A0bqsakV9zF1gvea23JT1yPccea1T3hl5t2f8D9oYcwa8Dy8ux7Gf7n52W1bLgdP11NAfD81tgffS3jV2GMbnKgjN9u6dpfcGl7GUc9k3tofiwaue1x39Dhax60iY0cR7nxe8ydTU1EmaCS8Sf75L9F6cGzeBK6iN45FbI02GQdoAcTl3iRbQvdqrcdu8dZ0cn8gfdcD4tD5hifgSald1YH6onbOC4iecXX93D4MEfYT8ul6ki127aRw0QtfCOcYe1bd1nB7qd0S1cWFcdl5ii3RN31cfiBe9B7I45gPfhQ1Tb0kGf4y1vo7bubgN3N94Mbg5TaRF1fn1C6",
+    "link_session_key" : "lsk_e2TcoKc43evM77QeVP8Dv2U786N34J5Tx5Zp9Sdgqa2Cm6URda25hsd8P8MC0eS8HPaNQ8wLfTm9eI62p8AQbNF6HlefbgiM58pgDL8uA7Oy4kb9U1foY7NW0Y60eFaZIe9V4Mq1rbgHza1BcyGbEJeSOdTT8ykav1bOa8Lrh1UfV3czk6Pi5Lm958bmhe0g1lO6SraWr4qA8DxeiA0396ML6HXamS8qUdPJfR3boLh2k8dFgb14sBg3Fh2G19TgllficdJ59mE7zx6g007V3Dr9HIcrt1gefKy326al76dz4CJ62h5GEcZc0sA8UqdJneXZbWt6WI3jPa1Fgnb6sA28j0aw4IGgWi5QSflA7xH3ol97993C0r3dmWfS9d3KfcHgHrcMIcsn19CeGN2BJ1sm5FI2Fo",
     "mobile_fallback_webview_params" : {
       "webview_requirement_type" : "notrequired",
       "webview_open_url" : null
@@ -258,7 +257,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
     ],
     "available_verification_factors" : [
       {
-        "id" : "casvf_r9Rb4od3NKB8DBbYxOxoWveMZrqRzsMKcqtuzH80ekNBF2041Z5qDTpdX2uU96TSdVfam1RHCtqFoeRwjkr1DyTD6081rM7wSg2LD9zHHDTVhdt7H0YNbBbHw9dwpY9K3Mj1kHa4JqJ3zhc-AO0Mw2g3VNoWzjj2CSX_pua0-iLoChMECnAKL2yaMj3ea-v_koFxlOI61rg8-6sCDR-l_3h0",
+        "id" : "casvf_mG8v0Gme4y0OWgBvMeNXRrulRU5eR3lCxf-sR8q7GPGerAmfoQ5H_yRbvV6jcRI9HPXbQ2Xo2JxNjDNr06K3p8yd5m1ese8zcRGyXPxVe5zTU5gT1e7E7zolhbxZccA8H3HvdJ-viOwGQJgG-rG-FhcpEysvmOhW7YZb0004M3kHmlASye3Z_F4mznb6NKvfGxLrMYHy-9WvTvCKrrU0SvzT",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -266,7 +265,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "SMS"
       },
       {
-        "id" : "casvf_gpDwHAXD-uAhI3HZR5eUZ34gqMH3Y2I7NJs0AfcbQiVfHuRlHq2qKHG_xT8wteeiQlAOPhULCS2G4C-ecnlAhNM0Oeucxpkyrvx9Eh-NfUf62Vivn9g1K_W3FZCxkIuAEOkMAUoSR5fi9r6BVrIxg1xzkUxzwxe-l2VKEXheimNM1bLfnqWLLodZyjNagWArdRbC24A37dXqLfyOjN8c-HYg",
+        "id" : "casvf_twmZPJ68R3xvVxtzCPjH5650BSqSGjnLuq1i4qaQwJRxzIu_mtTlzZG7oBnd6E54LhDbD-7ZQtn3Oq68OHHJfu0Zp5bpwh1TN7g1zoiUzSTYJ6jUKhGyvubUuszDNzdy5ghvvo2_iK7BoGPcd5-EqC--DM4RozY-HFdgPhEI4ioLn8h1phjMoU3g9q3kor4E2DzaZiBQyDn68fleTFV-jw0f",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -274,7 +273,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "EMAIL"
       },
       {
-        "id" : "casvf_HZI1haUdu60UNYvuFym5J0ojaI2AlE95ZDNGKAcbSyMvjYBv1VQvG1MxtbS8AvQ4GqlCmAlx-E8uITOb_hpt4bc9wUZAlDvPsAoKV0_A1ZZuxq8I2TxxtPoqgZiJnyLvuHJvhWMHCeAip9Zr9opsvIYVzclotc2HLgPS-zaTq82cmJKUI7mQKso_Pcb_o9pS0rcR0kub453DO6aHoweDY79a",
+        "id" : "casvf_9mGmqGZrqQPY67_sPqKrHzMYZS5MLa4ORk4EsLwHeWel4DR80HdO3BmDBwoQvwXXafh66w9U6yCLy9zYXHVyL7V6XJa1pIlK7xb1UuCi2630sDC3q9qspVGOvc5VoxMU3GhXum4Ps3o8iSaCztSWoRHpKQo1W4s3Hog0HdtUUUr-k7v53m__0O8BQw2y0D4pNJu7c_coOMZamRE2KimHbDyJ",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -282,7 +281,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "PHONE_MATCH"
       },
       {
-        "id" : "casvf_iM9DYAp9UW59DEv3-eb1H8aOWhhx1D3V9YfyEdMKCIegYTRcR0CtUtNEOnrLEk3eXk2_oRXLVUHE_8LCehNF1wke4j22bSOw2oGSgeyF9y3GCoJ3hL8jqFkeMOiUcCXlpzGM4gOyott-Ph51owAqKtuF4pNULdn9b9jMYahFtxM24FZ3rhjfab759Sw7YKMvKnxB6PLFpGTBoaROffhsJPUg",
+        "id" : "casvf_NJ0WoE0s_yPOkaS-D9nBhqvKsy5DlB1QHfq9VOVu_4mj5EHulL2oVu3M-xin_Hvgbfxe13ij83DU9uzLkhzskX9wtI3ORmwX_7_vCzTK7ondga0npp6lGWDisqEMKwGKJE5WVAhP6UIYCgpze8AvVFx5ZhCzbpYXPEQ5rXS39bG6_ZeAodQHTaeKVqU19pjdOlb5RRVv8tuvC2uYqFE_uqF1",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -290,7 +289,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "PHONE_BY_LINK"
       },
       {
-        "id" : "casvf_AC_XrpIem8FMVqEiatxBx1fnWt06lHsV6tYK_2pu8mNp0kZkrmSx6Yq7viHmx1vAPxj7VaD1L4LdcpEOeKy3LYXBn-Ni-gMGS4_EclGbnmgnwQ-PZRcaSN3_3sHymW3KRBZi7pBf_rY047jEyy4x0Qa_LfVYTjmtbvj72BXaM6We860dgDGJrbE_myCSZgsL-hinDmBVApZINMPmoQ0HyQ0Z",
+        "id" : "casvf_VS5sYToJ8l7rhq13RFPNkS521tTvD-qsDBXmioOEhzGecQE-1WtoFKELD3dNVmsGenwZyijSwr-Yv_qRTq2etPoRL3r4tR9OOhsnTzt3-sBRXkBITJ_WYX47KB1pcSqozHB_UaXi_SlOuaMtsqUgY_qDARIcWzWQB2PxooWjTH_pF1GZ0aHX8gwA_4gKX_qOFeCEki3yPLRUuxn2Yw1NRODm",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -298,7 +297,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "EMAIL_BY_LINK"
       },
       {
-        "id" : "casvf_tGn2C-Kv46Yjs7jmfuUeDqiUAve9a1DWXh-r0tGa0adMBSoq4VG5nmcfR4CmAgGWD_p6wAgoApfpfBRO8zUG21pW2PF5d2BnIQEkkQscCyNp8Z2E0bryGBwgTaZc3i6Sj9fq9Y6FiUTF92Rnv_XFu2SG4dfMcK4wM3-nXteb1nlrB8Jvr67Rpuyi-rOeD0SQKJ6nLWXq2adehT9vuFHKrV3F",
+        "id" : "casvf_x9kl9VADe5KvprouTimxFmZO57fCgkXD9y7cyiQYYaq8a9LR_C7xHryjBgg8X66K6TzvggHY2H8MXZMHgo2UH0idX98p5dETYLoZFTwPcECh983m77Avwb1M_hCE20X_ZVoP6Kb8YxbZI5bz0ekDYeXwwJRgbQYG-DTDuSFV1TJrDQHTRSOwMw0Aj5a73FjxYLlYxDgoHfYhjEFmVUfzp5UM",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -306,7 +305,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "SNA"
       },
       {
-        "id" : "casvf_kKZ9BK7K6fwBQIjjylzGBU1HWpfWeGlTyFGp35JqBLUj-5Avj5TxfVsv0FJaIPi3YwqaGEnyuWhQFhAHVIo7PwCJyB9_SrOoVGMNmQ1i-Od-ufuWTa_yq-SARO5yLudC1iv9bSSz9pbZ-YkH1_30TOesNp43Y4PAOAYQKt5gAg3_YMEO-nP_qspPRBDqnSaba4celNRnDUa7zfDS6z8cbWNe",
+        "id" : "casvf_HsgiYl-GTtmWUyARy07G8EqEGXT10sfxLv_Og0moubumSnAsg1qb3kI9RcdmdNH1Gi-dedMiliDe4fQeoL32nuP80yvtCddXkIPO0dXP7Aqbo4H5XoAmHSuPCD8f3c46ZIY5kr142ZpTh252bpQW1d9KZ4BYULZZxHIe3Xg0VyAtvx0ekqaVf97KcOr2NjfV5fIW3HnqNO_lZQOtbhFLLkFc",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -314,7 +313,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
         "type" : "LINK_AUTH_TOKEN"
       },
       {
-        "id" : "casvf_QWos2rjBSAo9lfpT3hLfB99_ZOKzz_m1kj8L77INn-NXvXYfG7fTUoJeEICfrix3MB0anQc1UOgnklp9m2exYAvODAV74RZtEIbmtf-eYcWpDj5UI7eAaeO7plmFxn24yGeq2LW1RGSRMgXGqRln2F5vefFc1LkOQE3E8HGARNqTTwaky8kg0lPsGfaLk24KiazY7z4SmXnPLDh6KNeFqcSs",
+        "id" : "casvf_xQYa1UouBSTiFvd71oHWUwL_YGGPhSXpcYeH7phxXl3RLNtuhU4LcR_WWOGE-YCNvtFzJhRusIem9IbnnolC203k6SVdrH5QZxWX48I7nTNiC6MVJpNmNo5OFVAPc5fQWOcEO70dgSYcV7ByOUFQ78vIrgSWMO2m_7-KtiPU8gIQHvHAVnBa_0DjcmrvxMXWXUjw9nFCg6yHDIp3I5UUT7do",
         "identifier_last_verified_at" : null,
         "provides_further_verification" : true,
         "temporarily_disabled" : false,
@@ -323,7 +322,7 @@ X-Stripe-Mock-Request: email_address=test%40example\.com&email_source=customer_e
       }
     ],
     "redacted_phone_number" : "+1********12",
-    "client_secret" : "pscs_AVsCY5UIohhTSojc-v9GC-LUSnrLJdkK13HPYGKt9crMvQAbp8GytBQml7Zj1XMPrcNhcFtmEzR7E2OvEF9tc_nse3jC4-ino_NTuYUdmVwrmBN8nCIEgDRxnVaOb66b0c3ixQIKKOE_6N_lmHIXOOtTRbPi7wGlYcC6AhNcHXDXshzLivBwdHV1iaxV_n9gENJqzY6GAKAl76gJskHLiJK-mpyOWiuDWqW2Ae-JXFMsOYVZmnE1miL0YeJuxSv81V0lI9tzAvaczBI30qzBM6T9yvahsBUnRUZ3J7jlXZzqO8tNpbAL0qnOQoRlQI7idvCajKWNyNiOWIcQDq2iDfDD2MmT_lO3X685UKgYhGzHnJ9_9PT3i20gKHj7hWhFOAaGOWoA4uka2Ofi3Y8HOsApKRcpEol-NhVLAliZAlhOWGwmO8FoRT6OWpAGguBZoUKKVZAY2cVKdZHT0XgQOKwZbgI0000Q9EYAfw",
+    "client_secret" : "pscs_AVsCY5V2IFBr2dofocpYNnByahGXWwBP8tmws_4V4I-GYfuxz3iPMcDAdOmZC2R0-2MzUYxqtmElbD-gGTwJ1sk-jl3-o1ZCHfKuvNHtuMMNWvJtspqAuGHGL9NU4h-xYJAAiQs0fwnclhCkdwfNPndehXXL93YJ9N5owibutUNIGZ5J_mOuVutpII-c3ncvl_gSLj0Mf4e4ND8DWIKm0OYJ1ETbHVTCWJLYr1weSEcJTCVmnhYsIG4R8KcSpCzN4xnLvrerp5dQAjXsECsYnt1O5NrUE5_GFU4-hIvfZFArHkQrU5fJBOmFuW32yI4EL7mlyO489GZn93p5sdQJozGeWvM75uVQm9ihNUPFKRC7dMcSjvy63CNk8irUyAUUq5MQ_7kviOlhQh7YRrrfbkIysM-aYEbOMFouTjQ35ntz1fYWUE3mbhmLRa296uZD5wv0MRfuMur91kAe8mBUjyjwbtxq_9DElZvmsQ",
     "minimum_authentication_level" : "1FA",
     "unredacted_phone_number" : null,
     "redacted_formatted_phone_number" : "(***) *** **12",

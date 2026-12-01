@@ -2,16 +2,17 @@ POST
 https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/create_checkout_session$
 200
 application/json
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Server: Vercel
 Content-Type: application/json
-Content-Length: 2815
-Server: Google Frontend
-Date: Sat, 21 Nov 2026 03:01:31 GMT
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 20:49:16 GMT
+Content-Encoding: br
+Cache-Control: public, max-age=0, must-revalidate
 
 {
   "billing_address_collection" : "required",
-  "id" : "cs_test_a0TyL3j9p0Aypd953RRHQsyxXrCC6e61sqJGYXwC7K95rTdqSWxzSEkZxh",
-  "client_secret" : "cs_test_a0TyL3j9p0Aypd953RRHQsyxXrCC6e61sqJGYXwC7K95rTdqSWxzSEkZxh_secret_XSc82deEqokWhdB2OdD8T6E2i",
+  "id" : "cs_test_a0gN0fJ2fPipOKeoQZgDEFX6jjXJj6PLk3lzF739g8FmRFoqrXpcFySPAc",
+  "client_secret" : "cs_test_a0gN0fJ2fPipOKeoQZgDEFX6jjXJj6PLk3lzF739g8FmRFoqrXpcFySPAc_secret_GXNnXyIxeuaaxsQwPKifkYzGG",
   "discounts" : [
 
   ],
@@ -28,7 +29,7 @@ Date: Sat, 21 Nov 2026 03:01:31 GMT
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1795230091,
+  "created" : 1796158156,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "card"
@@ -37,13 +38,13 @@ Date: Sat, 21 Nov 2026 03:01:31 GMT
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VfPNHNYL",
+      "key" : "checkout_item_VjQqQVrd",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1Ue4YRK8p6Sx2i8at2PlyJka",
+            "price" : "price_1UhxzDK8p6Sx2i8ajkBQCpjF",
             "tax_rates" : null
           }
         ],
@@ -128,7 +129,7 @@ Date: Sat, 21 Nov 2026 03:01:31 GMT
   "collected_information" : null,
   "integration_identifier" : null,
   "invoice_creation" : {
-    "enabled" : false,
+    "enabled" : true,
     "invoice_data" : {
       "footer" : null,
       "issuer" : {
@@ -154,6 +155,6 @@ Date: Sat, 21 Nov 2026 03:01:31 GMT
   },
   "livemode" : false,
   "customer_email" : null,
-  "expires_at" : 1795316491,
+  "expires_at" : 1796244555,
   "marketing_attributions" : null
 }

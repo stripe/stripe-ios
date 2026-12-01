@@ -1,0 +1,87 @@
+GET
+https:\/\/api\.stripe\.com\/v1\/setup_intents\/seti_1UhyDSFY0qyl6XeWxsV4g9Zm\?client_secret=seti_1UhyDSFY0qyl6XeWxsV4g9Zm_secret_VjR5OpUPzwFg8Ga5GvtiR8WDzYYRR0b&expand%5B0%5D=payment_method$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb; report-to csp
+Server: nginx
+x-wc: 3c3
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"
+Cache-Control: no-cache, no-store
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+x-stripe-routing-context-priority-tier: api-testmode
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"}],"include_subdomains":true}
+request-id: req_Xx87sJ4BN363qS
+Content-Length: 2060
+Vary: Origin
+Date: Tue, 01 Dec 2026 21:03:59 GMT
+stripe-version: 2026-09-30.endive
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+
+{
+  "id" : "seti_1UhyDSFY0qyl6XeWxsV4g9Zm",
+  "description" : null,
+  "excluded_payment_method_types" : null,
+  "next_action" : {
+    "type" : "cashapp_handle_redirect_or_display_qr_code",
+    "cashapp_handle_redirect_or_display_qr_code" : {
+      "qr_code" : {
+        "image_url_png" : "https:\/\/qr.stripe.com\/test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLF9WalI1WUNRa3I5cFNaRHdFa3ZMRHVDOEp5Y3c0Szl50100hVYECY5O.png",
+        "image_url_svg" : "https:\/\/qr.stripe.com\/test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLF9WalI1WUNRa3I5cFNaRHdFa3ZMRHVDOEp5Y3c0Szl50100hVYECY5O.svg",
+        "expires_at" : 1796159059
+      },
+      "hosted_instructions_url" : "https:\/\/payments.stripe.com\/qr\/instructions\/CDQaFwoVYWNjdF8xRzZtMXBGWTBxeWw2WGVXKL_svNgGMgbreUkL6Tc6MJXwpL-sMImRQKeVluW66_JtCrXJKbYeYrWox5lfq_bpUFoB4MmkQ7-HZYJ33xnJQQ",
+      "mobile_auth_url" : "https:\/\/pm-redirects.stripe.com\/authorize\/acct_1G6m1pFY0qyl6XeW\/sa_nonce_VjR5lO06Y5XXxXucsDYWyoin8a5ASJ3"
+    }
+  },
+  "livemode" : false,
+  "payment_method" : {
+    "object" : "payment_method",
+    "type" : "cashapp",
+    "id" : "pm_1UhyDRFY0qyl6XeW4OXGh5ra",
+    "billing_details" : {
+      "email" : null,
+      "phone" : null,
+      "tax_id" : null,
+      "name" : null,
+      "address" : {
+        "state" : null,
+        "country" : null,
+        "line2" : null,
+        "city" : null,
+        "line1" : null,
+        "postal_code" : null
+      }
+    },
+    "livemode" : false,
+    "created" : 1796159037,
+    "allow_redisplay" : "unspecified",
+    "shared_payment_granted_token" : null,
+    "customer" : null,
+    "cashapp" : {
+      "cashtag" : null,
+      "buyer_id" : null
+    },
+    "customer_account" : null
+  },
+  "payment_method_configuration_details" : null,
+  "usage" : "off_session",
+  "allowed_payment_method_types" : [
+    "cashapp"
+  ],
+  "payment_method_types" : [
+    "cashapp"
+  ],
+  "object" : "setup_intent",
+  "last_setup_error" : null,
+  "created" : 1796159038,
+  "client_secret" : "seti_1UhyDSFY0qyl6XeWxsV4g9Zm_secret_VjR5OpUPzwFg8Ga5GvtiR8WDzYYRR0b",
+  "automatic_payment_methods" : null,
+  "cancellation_reason" : null,
+  "status" : "requires_action"
+}

@@ -3,22 +3,21 @@ https:\/\/api\.stripe\.com\/v1\/setup_intents\/seti_bad\?client_secret=seti_bad_
 404
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=cjN2YIVwJDPJU9U5owiWdDIeY8P8AI2jF7WewGQ3sw4GmlBKe42x2Zy6WPLbXocWChAP-vXCJ0BBAwej; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=cjN2YIVwJDPJU9U5owiWdDIeY8P8AI2jF7WewGQ3sw4GmlBKe42x2Zy6WPLbXocWChAP-vXCJ0BBAwej&t=1"
-stripe-notice: You are using an outdated API version (2020-08-27). We recommend upgrading to the latest API version, 2026-11-18.endive. See https://docs.stripe.com/upgrades
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 x-stripe-routing-context-priority-tier: api-testmode
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=cjN2YIVwJDPJU9U5owiWdDIeY8P8AI2jF7WewGQ3sw4GmlBKe42x2Zy6WPLbXocWChAP-vXCJ0BBAwej&t=1"}],"include_subdomains":true}
-request-id: req_25LvqTwK0KFK3C
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=M6bOn_5bG1RWEGwwj6vnL0PMX3PfV6S4n0coKNEAL_oBT7dCXbC3hx5wheP_0PtteYNF3FB7KpwBR7xt&t=1"}],"include_subdomains":true}
+request-id: req_KNdx9M2gx81Gex
 Content-Length: 356
 Vary: Origin
-Date: Tue, 01 Dec 2026 19:06:40 GMT
-stripe-version: 2020-08-27
+Date: Tue, 01 Dec 2026 20:46:14 GMT
+stripe-version: 2026-09-30.endive
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -30,7 +29,7 @@ Content-Language: en-us
     "code" : "resource_missing",
     "message" : "No such setupintent: 'seti_bad'",
     "param" : "intent",
-    "request_log_url" : "https:\/\/dashboard.stripe.com\/acct_1G6m1pFY0qyl6XeW\/test\/workbench\/logs?object=req_25LvqTwK0KFK3C",
+    "request_log_url" : "https:\/\/dashboard.stripe.com\/acct_1G6m1pFY0qyl6XeW\/test\/workbench\/logs?object=req_KNdx9M2gx81Gex",
     "type" : "invalid_request_error",
     "doc_url" : "https:\/\/stripe.com\/docs\/error-codes\/resource-missing"
   }

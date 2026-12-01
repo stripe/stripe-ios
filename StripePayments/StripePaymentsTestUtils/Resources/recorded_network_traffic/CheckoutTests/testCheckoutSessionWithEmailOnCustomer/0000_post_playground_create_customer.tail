@@ -5,7 +5,7 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:09:10 GMT
+Date: Tue, 01 Dec 2026 20:49:12 GMT
 Content-Length: 592
 Cache-Control: public, max-age=0, must-revalidate
 
@@ -31,7 +31,7 @@ Cache-Control: public, max-age=0, must-revalidate
   "balance" : 0,
   "name" : null,
   "tax_exempt" : "none",
-  "id" : "cus_VjPEuXXDn7UkOH",
+  "id" : "cus_VjQqYBI8xmgHpg",
   "delinquent" : false,
   "email" : "customer@example.com",
   "preferred_locales" : [
@@ -39,7 +39,7 @@ Cache-Control: public, max-age=0, must-revalidate
   ],
   "phone" : null,
   "next_invoice_sequence" : 1,
-  "invoice_prefix" : "J6C9TQH0",
+  "invoice_prefix" : "Z1XZERQ6",
   "address" : null,
-  "created" : 1796152150
+  "created" : 1796158152
 }

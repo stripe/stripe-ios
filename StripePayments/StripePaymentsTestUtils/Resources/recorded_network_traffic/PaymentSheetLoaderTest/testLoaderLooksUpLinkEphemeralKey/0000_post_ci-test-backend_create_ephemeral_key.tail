@@ -5,11 +5,11 @@ application/json
 Server: Vercel
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 19:41:27 GMT
+Date: Tue, 01 Dec 2026 21:25:07 GMT
 Content-Length: 152
 Cache-Control: public, max-age=0, must-revalidate
 
 {
   "customer" : "cus_TqanA973bOrpoP",
-  "ephemeral_key_secret" : "ek_test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLHF1bTRPMUZpRjVOVGFVbnNwbFo4cDZYU08yTzZtNFg_007YNddgUo"
+  "ephemeral_key_secret" : "ek_test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLFJNREdPUlhtMjJXTmZ2Q3dzdnEweW9JbGNPVndYd0o_00Vw5JegsA"
 }
