@@ -6,6 +6,7 @@
 //  Copyright © 2026 Stripe, Inc. All rights reserved.
 //
 
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 /// A native verification flow that the caller hosts in its own view controller hierarchy.
@@ -42,6 +43,8 @@ import UIKit
         sheetController: VerificationSheetControllerProtocol,
         completion: @escaping (IdentityVerificationSheet.VerificationFlowResult) -> Void
     ) {
+        STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: IdentityVerificationSheet.self)
+
         self.sheetController = sheetController
         self.completion = completion
         viewController = sheetController.flowController.navigationController
