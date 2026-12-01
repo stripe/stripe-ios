@@ -143,7 +143,7 @@ public final class CheckoutElementsController: ObservableObject {
             )
 
             // 5. The session and Link account are now finalized - do post-session-change stuff.
-            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(checkout: self)
+            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: false)
             confirmationChallenge = handleSessionChangeResult.confirmationChallenge
             CheckoutElementsControllerLoader.logStripeBalanceUnsupportedIfNeeded(checkout: self)
 
@@ -629,7 +629,7 @@ extension CheckoutElementsController {
     /// Call this after committing a 'normal' session update; not for initialization or confirmation.
     func updateForSessionChange() {
         guard sessionIsOpen else { return }
-        let result = CheckoutElementsControllerLoader.handleSessionChange(checkout: self)
+        let result = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: true)
         CheckoutElementsControllerLoader.logLinkAvailability(
             session: session,
             configuration: configuration,

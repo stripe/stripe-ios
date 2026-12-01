@@ -119,7 +119,7 @@ enum CheckoutElementsControllerLoader {
     ///   fetch in the background.
     ///
     /// - Returns: the challenge and FC/Embedded initialization parameters so the caller can create or update PaymentElement.
-    static func handleSessionChange(checkout: CheckoutElementsController) -> (
+    static func handleSessionChange(checkout: CheckoutElementsController, isUpdate: Bool) -> (
         confirmationChallenge: ConfirmationChallenge,
         paymentElement: PaymentElementInitializationParameters?
     ) {
@@ -191,7 +191,7 @@ enum CheckoutElementsControllerLoader {
             surface: .paymentSheet
         ) == .link && PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: fcConfiguration)
         // Checkout shares its initial selection across the sheet and embedded presentations.
-        let preselectLink = PreselectLinkExperiment.shouldPreselectLink(
+        let preselectLink = !isUpdate && PreselectLinkExperiment.shouldPreselectLink(
             elementsSession: elementsSession,
             configuration: fcConfiguration,
             integrationShape: .flowController,

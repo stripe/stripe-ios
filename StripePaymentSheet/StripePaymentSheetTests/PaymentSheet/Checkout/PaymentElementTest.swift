@@ -67,6 +67,66 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertFalse(element.embeddedPaymentElement.loadResult.preselectLink)
     }
 
+    func testLinkPreselectionControlDoesNotLogExposureOnUpdate() async throws {
+        let previousAccount = LinkAccountContext.shared.account
+        LinkAccountContext.shared.account = nil
+        defer { LinkAccountContext.shared.account = previousAccount }
+        // Given an eligible control session that has logged its initial exposure
+        let analyticsClient = MockAnalyticsClientV2()
+        let checkout = try await makeLinkPreselectionCheckout(assignment: "control", analyticsClientV2: analyticsClient)
+        XCTAssertEqual(analyticsClient.loggedAnalyticsPayloads.filter {
+            $0["experiment_retrieved"] as? String == "ocs_mobile_preselect_link"
+        }.count, 1)
+
+        // When Checkout refreshes without a selected payment option
+        try await checkout.runServerUpdate { }
+
+        // Then the update does not log another exposure or preselect Link
+        XCTAssertEqual(analyticsClient.loggedAnalyticsPayloads.filter {
+            $0["experiment_retrieved"] as? String == "ocs_mobile_preselect_link"
+        }.count, 1)
+        XCTAssertNil(checkout.session.paymentOption)
+        XCTAssertFalse(checkout.getPaymentElement().paymentSheetFlowController.viewController.loadResult.preselectLink)
+        XCTAssertFalse(checkout.getPaymentElement().embeddedPaymentElement.loadResult.preselectLink)
+    }
+
+    func testCheckoutUpdateDoesNotEnterLinkPreselectionExperiment() async throws {
+        let previousAccount = LinkAccountContext.shared.account
+        LinkAccountContext.shared.account = nil
+        defer { LinkAccountContext.shared.account = previousAccount }
+        // Given a treatment session that does not initially support Link
+        let analyticsClient = MockAnalyticsClientV2()
+        let checkout = try await makeLinkPreselectionCheckout(
+            assignment: "treatment",
+            paymentMethodTypes: ["card"],
+            analyticsClientV2: analyticsClient
+        )
+        XCTAssertNil(checkout.session.paymentOption)
+        var json = Self.openSessionJSON(paymentMethodTypes: ["card", "link"])
+        json["experiments_data"] = [
+            "arb_id": "arb_checkout",
+            "experiment_assignments": ["ocs_mobile_preselect_link": "treatment"],
+        ]
+        CheckoutTestHelpers.stubCheckoutSessionRequests(
+            sessionId: checkout.session.id,
+            requestRecorder: CheckoutSessionRequestRecorder(),
+            sessionJSON: { json }
+        )
+
+        // When an update makes Link available
+        try await checkout.runServerUpdate { }
+
+        // Then neither presentation applies the experiment, and no exposure is logged
+        let element = checkout.getPaymentElement()
+        XCTAssertTrue(PaymentSheet.shouldShowLinkButton(elementsSession: checkout.session.elementsSession, configuration: element.paymentSheetFlowController.configuration))
+        XCTAssertFalse(element.paymentSheetFlowController.viewController.loadResult.preselectLink)
+        XCTAssertFalse(element.embeddedPaymentElement.loadResult.preselectLink)
+        XCTAssertNil(checkout.session.paymentOption)
+        XCTAssertFalse(analyticsClient.loggedAnalyticsPayloads.contains {
+            $0["experiment_retrieved"] as? String == "ocs_mobile_preselect_link"
+        })
+    }
+
     func testLinkPreselectionPreservesCheckoutSelectionDuringUpdate() async throws {
         let previousAccount = LinkAccountContext.shared.account
         LinkAccountContext.shared.account = nil
