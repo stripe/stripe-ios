@@ -179,6 +179,7 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
     /// Initializes this class.
     /// @note This may return nil if the request is invalid e.g. the user is restricted by parental controls, or can't make payments on any of the request's supported networks
     /// @note If using Swift, using ApplePayContextDelegate is recommended over STPApplePayContextDelegate.
+    /// @note Apple Pay rejects amounts with more decimal places than the device supports for the request's currency (for example, fractional HUF amounts on iOS 26.4 and later). If the request's summary items or shipping methods, or the updates returned by your delegate, contain such amounts, an assertion fails in debug builds. Otherwise, those amounts are rounded up to the supported number of decimal places. This only affects the amounts displayed in the Apple Pay sheet, not the amount charged.
     /// - Parameters:
     ///   - paymentRequest:      The payment request to use with Apple Pay.
     ///   - delegate:                    The delegate.
@@ -206,7 +207,15 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
             return nil
         }
 
-        // 3. Check if creating a payment authorization view controller is possible
+        // 3. Round up amounts that have more decimal places than Apple Pay allows for the currency, which would otherwise make the request invalid
+        currencyCode = paymentRequest.currencyCode
+        Self.roundAmountsForApplePay(
+            paymentRequest.paymentSummaryItems + (paymentRequest.shippingMethods ?? []),
+            currencyCode: currencyCode,
+            source: "PKPaymentRequest"
+        )
+
+        // 4. Check if creating a payment authorization view controller is possible
         // PKPaymentAuthorizationController's docs incorrectly state:
         // "If the user can’t make payments on any of the payment request’s supported networks, initialization fails and this method returns nil."
         // In actuality, this initializer is non-nullable. To make sure we return nil when the request is invalid, we'll use PKPaymentAuthorizationViewController's initializer, which *is* nullable.
@@ -348,6 +357,8 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
     @_spi(InternalOnlyAPI) public var fallbackBillingDetails: StripeAPI.BillingDetails?
 
     // Internal state
+    /// The payment request's currency, used to round amounts in delegate updates.
+    private let currencyCode: String
     private var startTime: Date?
     private var intentID: String?
     private var paymentState: PaymentState = .notStarted
@@ -473,6 +484,40 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
         return shippingParams
     }
 
+    /// Rounds up any amounts that have more decimal places than Apple Pay allows for `currencyCode`, which would otherwise make PassKit reject them.
+    /// Passing such amounts is an integration mistake, so this fails an assertion in debug builds; the rounding is a fallback for release builds.
+    /// - Parameter source: The name of the object the items came from, used in the assertion message.
+    private static func roundAmountsForApplePay(_ items: [PKPaymentSummaryItem], currencyCode: String, source: String) {
+        var roundedAmounts: [String] = []
+        // Mutate the existing items rather than replacing them to preserve subclasses like PKShippingMethod
+        for item in items {
+            let roundedAmount = item.amount.roundedUpToApplePayPrecision(currencyCode: currencyCode)
+            guard roundedAmount != item.amount else {
+                continue
+            }
+            roundedAmounts.append("\"\(item.label)\" \(item.amount) → \(roundedAmount)")
+            item.amount = roundedAmount
+        }
+        if !roundedAmounts.isEmpty {
+            assertionFailure(
+                "Apple Pay on this device doesn't accept \(currencyCode) amounts with this many decimal places, so STPApplePayContext rounded up these amounts in the \(source): \(roundedAmounts.joined(separator: ", ")). "
+                + "Round these amounts yourself to control what Apple Pay displays; this doesn't change the amount charged. "
+                + "The allowed number of decimal places comes from iOS's currency data and can vary by iOS version (for example, iOS 26.4 and later allow none for HUF). "
+                + "This assertion only fails in debug builds."
+            )
+        }
+    }
+
+    /// Wraps a PassKit update handler so the delegate's update has its amounts rounded before it reaches PassKit.
+    private func roundingAmounts<Update: PKPaymentRequestUpdate>(
+        in completion: @escaping (Update) -> Void
+    ) -> (Update) -> Void {
+        return { [currencyCode] update in
+            Self.roundAmountsForApplePay(update.paymentSummaryItems + update.shippingMethods, currencyCode: currencyCode, source: "\(Update.self)")
+            completion(update)
+        }
+    }
+
     // MARK: - PKPaymentAuthorizationControllerDelegate
     /// :nodoc:
     @objc(paymentAuthorizationController:didAuthorizePayment:handler:)
@@ -525,6 +570,7 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
         guard let delegate else {
             return
         }
+        let completion = roundingAmounts(in: completion)
         let completionBlockDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelect:handler:))
         let asyncDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelect:))
         let respondsToCompletionBlockDelegateMethod = delegate.responds(to: completionBlockDelegateMethod)
@@ -550,6 +596,7 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
         guard let delegate else {
             return
         }
+        let completion = roundingAmounts(in: completion)
         let completionBlockDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelectShippingContact:handler:))
         let asyncDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelectShippingContact:))
         let respondsToCompletionBlockDelegateMethod = delegate.responds(to: completionBlockDelegateMethod)
@@ -575,6 +622,7 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
         guard let delegate else {
             return
         }
+        let completion = roundingAmounts(in: completion)
         let completionBlockDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelectPaymentMethod:handler:))
         let asyncDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didSelectPaymentMethod:))
         let respondsToCompletionBlockDelegateMethod = delegate.responds(to: completionBlockDelegateMethod)
@@ -600,6 +648,7 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
         guard let delegate else {
             return
         }
+        let completion = roundingAmounts(in: completion)
         let completionBlockDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didChangeCouponCode:handler:))
         let asyncDelegateMethod = #selector(_stpinternal_STPApplePayContextDelegateBase.applePayContext(_:didChangeCouponCode:))
         let respondsToCompletionBlockDelegateMethod = delegate.responds(to: completionBlockDelegateMethod)

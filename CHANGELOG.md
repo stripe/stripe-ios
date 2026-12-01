@@ -14,6 +14,7 @@ This major version introduces several breaking changes. Please see [MIGRATING.md
 
 ### Payments
 * [Changed] Marked `STPPaymentHandlerActionStatus` as `@frozen`, allowing exhaustive switches over `.succeeded`, `.canceled`, and `.failed`.
+* [Fixed] Fixed Apple Pay failing to open with `STPApplePayContext` when an amount has more decimal places than the device allows for the currency, such as fractional HUF amounts on iOS 26.4 and later. `STPApplePayContext` now rounds these amounts up in the Apple Pay sheet and, in debug builds, fails an assertion that identifies the amounts to round. The amount charged doesn't change.
 
 ### CryptoOnramp (Alpha)
 * [Added] Added the optional `linkCardBrandAcceptance` parameter to `CryptoOnrampCoordinator.create(...)` to allow or block card brands in the Link UI. Defaults to accepting all supported brands.
