@@ -273,8 +273,7 @@ extension PayWithLinkViewController {
         private func syncTotalForSelectedPaymentMethod() {
             guard let totalUpdater = context.totalUpdater,
                   !isConfirming,
-                  let paymentDetails = viewModel.selectedPaymentMethod,
-                  paymentDetails.billingAddress != nil else {
+                  let paymentDetails = viewModel.selectedPaymentMethod else {
                 return
             }
             totalUpdater.syncInBackground(billingAddress: paymentDetails.billingDetails?.address) { [weak self] error in

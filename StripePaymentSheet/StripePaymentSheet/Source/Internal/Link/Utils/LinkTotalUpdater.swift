@@ -55,7 +55,7 @@ final class LinkTotalUpdater {
         ))
     }
 
-    /// Syncs the total for the given billing address.
+    /// Syncs the total for the given billing address. An address without a country clears the tax region.
     /// - Parameter showsProgress: Whether to set `isUpdating` while the request is in flight.
     /// - Returns: Whether the total changed from the one displayed when this method was called.
     @discardableResult

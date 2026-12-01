@@ -1185,6 +1185,71 @@ final class CheckoutConfirmationStubbedTests: APIStubbedTestCase {
         XCTAssertEqual(checkout.session.amount, initialAmount)
     }
 
+    func testLinkWalletSelectingPaymentDetailsWithoutBillingAddressClearsPreviousTax() async throws {
+        // Given a native Link wallet opened by Checkout confirmation for a session that calculates tax from the billing address
+        let previousOverride = PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride
+        let previousAccount = LinkAccountContext.shared.account
+        PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride = true
+        LinkAccountContext.shared.account = nil
+        defer {
+            PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride = previousOverride
+            LinkAccountContext.shared.account = previousAccount
+        }
+        let sessionJSON = { (taxExclusive: Int) -> [AnyHashable: Any] in
+            var json = CheckoutTestHelpers.openSessionJSON
+            json["automatic_tax"] = ["enabled": true, "status": "ready", "address_source": "billing"]
+            json["customer"] = ["id": "cus_123"]
+            json["total_summary"] = CheckoutTestHelpers.makeTotalSummaryJSON(taxExclusive: taxExclusive)
+            return json
+        }
+        let initialSession = try CheckoutClientAPIResponse.decode(fromAPIResponse: sessionJSON(0))
+        let checkout = try await makeCheckout(apiResponse: initialSession)
+        let initialAmount = checkout.session.amount
+        // ...and the server calculates tax from the tax region sent with each update
+        stub { request in
+            request.url?.path == "/v1/checkout_client/\(checkout.session.id)/update"
+        } response: { request in
+            let params = RequestBodyTestHelpers.formEncodedBodyParams(from: request)
+            let taxExclusive = params["tax_region[country]"] == "US" ? 100 : 0
+            return HTTPStubsResponse(jsonObject: sessionJSON(taxExclusive), statusCode: 200, headers: nil)
+        }
+        let presenter = UIViewController()
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        defer {
+            presenter.dismiss(animated: false)
+            window.isHidden = true
+        }
+        let flow = try checkout.makeExpressCheckoutConfirmationFlow(.link, presentationWindow: window)
+        var finalCheckoutResult: CheckoutElementsController.ConfirmResult?
+        let confirmation = Task {
+            finalCheckoutResult = await checkout.confirm(flow)
+        }
+        try await waitUntil { presenter.presentedViewController != nil }
+        try await waitUntil { presenter.presentedViewController?.isBeingPresented == false }
+        let sheet = try XCTUnwrap(presenter.presentedViewController as? any PaymentSheetContainer)
+        let content = try XCTUnwrap(sheet.contentStack.first as? PayWithLinkViewController.BaseViewController)
+        let totalUpdater = try XCTUnwrap(content.context.totalUpdater)
+        // ...and the customer selected a card with a US billing address, so the total includes US tax
+        let usBillingAddress = BillingAddress(line1: "1 Main St", city: "South San Francisco", state: "CA", postalCode: "94080", countryCode: "US")
+        try await totalUpdater.sync(billingAddress: STPPaymentMethodBillingDetails(billingAddress: usBillingAddress, email: nil)?.address)
+        XCTAssertEqual(checkout.session.amount, initialAmount + 100)
+
+        // When the customer selects payment details without a billing address, like a bank account
+        let totalChanged = try await totalUpdater.sync(billingAddress: nil)
+
+        // Then the tax region is cleared and the total no longer includes US tax
+        XCTAssertTrue(totalChanged)
+        XCTAssertNil(checkout.currentTaxRegion)
+        XCTAssertEqual(checkout.session.amount, initialAmount)
+        XCTAssertEqual(totalUpdater.amount, initialAmount)
+
+        content.navigationBar.closeButtonRight.sendActions(for: .touchUpInside)
+        try await waitUntil { finalCheckoutResult != nil }
+        await confirmation.value
+    }
+
     private func confirmLinkWalletAttempt(
         _ wallet: PayWithLinkViewController,
         billingAddress: BillingAddress? = nil

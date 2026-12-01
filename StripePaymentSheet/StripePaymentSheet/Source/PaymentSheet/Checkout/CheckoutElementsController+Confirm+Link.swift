@@ -92,9 +92,8 @@ extension CheckoutElementsController {
             guard let checkoutWalletUpdater else {
                 throw CheckoutError.unknown(debugDescription: "Checkout was deallocated while Link was open.")
             }
-            guard let address = Address(taxRegionFrom: billingAddress) else {
-                return latestSession().amount
-            }
+            // Without a country, clear the tax region so a previous selection's tax doesn't stick.
+            let address = Address(taxRegionFrom: billingAddress)
             guard address != checkoutWalletUpdater.currentTaxRegion else {
                 return latestSession().amount
             }
