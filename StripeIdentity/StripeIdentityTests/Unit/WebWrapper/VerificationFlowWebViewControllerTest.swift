@@ -64,9 +64,11 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
     func testEmbeddedWebFlowReportsCancellationOnlyOnceWhenClosed() {
         let embeddedController = VerificationFlowWebViewController(
             startUrl: VerifyWebURLHelper.startURL(fromToken: mockSecret.urlToken),
-            delegate: self,
-            isEmbedded: true
+            delegate: self
         )
+        let navigationController = IdentityFlowNavigationController(rootViewController: UIViewController())
+        navigationController.configureForEmbedding()
+        navigationController.setViewControllers([embeddedController], animated: false)
         let webView = VerificationFlowWebView(initialURL: VerifyWebURLHelper.successURL)
 
         embeddedController.viewDidDisappear(false)

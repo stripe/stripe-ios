@@ -39,18 +39,19 @@ final class VerificationFlowWebViewController: UIViewController {
     private(set) var verificationWebView: VerificationFlowWebView?
 
     private let startUrl: URL
-    private let isEmbedded: Bool
+
+    private var isEmbedded: Bool {
+        (navigationController as? IdentityFlowNavigationController)?.isEmbedded == true
+    }
 
     /// Result to return to the delegate when the ViewController is closed
     private var result: IdentityVerificationSheet.VerificationFlowResult = .flowCanceled
 
     init(
         startUrl: URL,
-        delegate: VerificationFlowWebViewControllerDelegate?,
-        isEmbedded: Bool = false
+        delegate: VerificationFlowWebViewControllerDelegate?
     ) {
         self.startUrl = startUrl
-        self.isEmbedded = isEmbedded
         super.init(nibName: nil, bundle: nil)
         self.delegate = delegate
         setupNavbar()

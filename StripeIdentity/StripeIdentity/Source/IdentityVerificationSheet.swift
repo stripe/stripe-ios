@@ -211,21 +211,34 @@ final public class IdentityVerificationSheet {
         from presentingViewController: UIViewController,
         completion: @escaping (VerificationFlowResult) -> Void
     ) {
-        guard !isEmbedded else {
-            completion(.flowFailed(error: IdentityVerificationSheetError.unknown(
-                debugDescription: "An embedded identity verification sheet cannot be presented again"
-            )))
-            return
-        }
-        hasStarted = true
         if let sheetController = verificationSheetController {
             sheetController.analyticsClient.startTrackingTimeToScreen(from: nil, sheetController: sheetController)
         }
 
-        // The caller does not need to keep the sheet alive after presenting it.
-        self.completion = { result in
-            withExtendedLifetime(self) { completion(result) }
+        // Overwrite completion closure to retain self until called
+        let completion: (VerificationFlowResult) -> Void = { result in
+            let verificationSessionId =
+                self.clientSecret?.verificationSessionId
+                ?? self.verificationSheetController?.apiClient.verificationSessionId
+
+            if let verificationSheetController = self.verificationSheetController {
+                verificationSheetController.analyticsClient.logSheetClosedFailedOrCanceled(
+                    result: result,
+                    sheetController: verificationSheetController
+                )
+            } else {
+                self.analyticsClient.log(
+                    analytic: VerificationSheetCompletionAnalytic.make(
+                        verificationSessionId: verificationSessionId,
+                        sessionResult: result
+                    ),
+                    apiClient: .shared
+                )
+            }
+            completion(result)
+            self.completion = nil
         }
+        self.completion = completion
 
         // Guard against basic user error
         guard presentingViewController.presentedViewController == nil else {
@@ -233,7 +246,7 @@ final public class IdentityVerificationSheet {
             let error = IdentityVerificationSheetError.unknown(
                 debugDescription: "presentingViewController is already presenting a view controller"
             )
-            finish(.flowFailed(error: error))
+            completion(.flowFailed(error: error))
             return
         }
 
@@ -253,7 +266,7 @@ final public class IdentityVerificationSheet {
         } else {
             // Validate client secret
             guard let clientSecret = clientSecret else {
-                finish(.flowFailed(error: IdentityVerificationSheetError.invalidClientSecret))
+                completion(.flowFailed(error: IdentityVerificationSheetError.invalidClientSecret))
                 return
             }
 
@@ -273,38 +286,6 @@ final public class IdentityVerificationSheet {
         presentingViewController.present(navigationController, animated: true)
     }
 
-    /// Starts a native verification flow and returns its navigation controller for the caller to host.
-    /// Create a new sheet for each attempt and retain it until completion. The caller owns removal of
-    /// the view controller, and must call `cancelEmbeddedFlow()` if it removes it before completion.
-    @MainActor @_spi(InternalOnlyAPI) public func makeEmbeddedViewController(
-        completion: @escaping (VerificationFlowResult) -> Void
-    ) throws -> UIViewController {
-        guard let sheetController = verificationSheetController,
-            let navigationController = sheetController.flowController.navigationController as? IdentityFlowNavigationController
-        else {
-            throw IdentityVerificationSheetError.unknown(debugDescription: "Embedding requires a native identity verification sheet")
-        }
-        guard !hasStarted else {
-            throw IdentityVerificationSheetError.unknown(debugDescription: "Create a new identity verification sheet before embedding")
-        }
-
-        hasStarted = true
-        isEmbedded = true
-        navigationController.configureForEmbedding()
-        self.completion = completion
-        sheetController.analyticsClient.startTrackingTimeToScreen(from: nil, sheetController: sheetController)
-        sheetController.analyticsClient.logSheetPresented(sheetController: sheetController)
-        sheetController.loadAndUpdateUI(skipTestMode: false)
-        return navigationController
-    }
-
-    /// Cancels an embedded flow when the caller removes its view controller.
-    @MainActor @_spi(InternalOnlyAPI) public func cancelEmbeddedFlow() {
-        if isEmbedded {
-            finish(.flowCanceled)
-        }
-    }
-
     // MARK: - Private
 
     /// Analytics client to use for logging analytics
@@ -313,32 +294,9 @@ final public class IdentityVerificationSheet {
 
     /// Completion block called when the sheet is closed or fails to open
     private var completion: ((VerificationFlowResult) -> Void)?
-    private var hasStarted = false
-    private var isEmbedded = false
 
     /// Parsed client secret string
     private let clientSecret: VerificationClientSecret?
-
-    private func finish(_ result: VerificationFlowResult) {
-        guard let completion else { return }
-        self.completion = nil
-
-        if let sheetController = verificationSheetController {
-            sheetController.analyticsClient.logSheetClosedFailedOrCanceled(
-                result: result,
-                sheetController: sheetController
-            )
-        } else {
-            analyticsClient.log(
-                analytic: VerificationSheetCompletionAnalytic.make(
-                    verificationSessionId: clientSecret?.verificationSessionId,
-                    sessionResult: result
-                ),
-                apiClient: .shared
-            )
-        }
-        completion(result)
-    }
 
     // MARK: - Simulator Mocking
 
@@ -360,7 +318,7 @@ extension IdentityVerificationSheet: VerificationFlowWebViewControllerDelegate {
         _ viewController: VerificationFlowWebViewController,
         didFinish result: VerificationFlowResult
     ) {
-        finish(result)
+        completion?(result)
     }
 }
 
@@ -371,7 +329,7 @@ extension IdentityVerificationSheet: VerificationSheetControllerDelegate {
         _ controller: VerificationSheetControllerProtocol,
         didFinish result: VerificationFlowResult
     ) {
-        finish(result)
+        completion?(result)
     }
 }
 
