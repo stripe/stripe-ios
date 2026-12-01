@@ -8,6 +8,7 @@
 import Foundation
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// A payment method PaymentSheet renders from the `display` of its `payment_method_availability.payment_methods` entry,
@@ -153,14 +154,37 @@ struct ServerDrivenPaymentMethod {
         return image
     }
 
-    /// Starts downloading the light and dark icons at the files `makeImage` picks.
-    /// Rows, and the images FlowController and Embedded give the merchant, are then usually cached before they're built.
-    func prefetchIcons(downloadManager: DownloadManager = .sharedManager, screenScale: CGFloat = Self.screenScale) {
-        let files = Set([false, true].map { icon.file(forDarkBackground: $0, screenScale: screenScale) })
+    /// Starts downloading the icon files `makeImage` picks for the current appearance, so rows, and the images FlowController
+    /// and Embedded give the merchant, are usually cached before they're built. Rows pick by `appearance`'s `componentText` in
+    /// `traitCollection`, like `PaymentMethodTypeImageView`, and the merchant's images by `traitCollection`'s style, so this is
+    /// usually one file. If the appearance changes later, rows download the other variant when they need it.
+    @MainActor
+    func prefetchIcons(
+        appearance: PaymentSheet.Appearance,
+        traitCollection: UITraitCollection = UIApplication.shared.activeOrFirstScene?.traitCollection ?? .current,
+        downloadManager: DownloadManager = .sharedManager,
+        screenScale: CGFloat = Self.screenScale
+    ) {
+        let backgroundIsDark: Set<Bool> = [
+            Self.rowBackgroundIsDark(appearance: appearance, traitCollection: traitCollection),
+            traitCollection.isDarkMode,
+        ]
+        let files = Set(backgroundIsDark.map { icon.file(forDarkBackground: $0, screenScale: screenScale) })
         for file in files {
             // Passing a non-nil updateHandler starts a best-effort download that fills the in-memory cache.
             _ = downloadManager.downloadImage(url: file.url, placeholder: nil, updateHandler: { _ in }, scale: CGFloat(file.scale))
         }
+    }
+
+    /// Whether rows draw the icon on a dark background in `traitCollection`. Matches `PaymentMethodTypeImageView`, which picks dark
+    /// when `componentText` rounds to white.
+    static func rowBackgroundIsDark(appearance: PaymentSheet.Appearance, traitCollection: UITraitCollection) -> Bool {
+        var isDark = false
+        // `roundToBlackOrWhite` reads `UITraitCollection.current`.
+        traitCollection.performAsCurrent {
+            isDark = appearance.colors.componentText.resolvedColor(with: traitCollection).roundToBlackOrWhite == .white
+        }
+        return isDark
     }
 }
 

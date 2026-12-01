@@ -153,7 +153,7 @@ final class PaymentSheetLoader {
             )
             // Fire-and-forget fetch of server-driven icons, so rows and the PS.FC and embedded PaymentOptionDisplayData images are usually cached.
             for case .serverDriven(let serverDrivenPaymentMethod) in paymentMethodTypes {
-                serverDrivenPaymentMethod.prefetchIcons()
+                serverDrivenPaymentMethod.prefetchIcons(appearance: configuration.appearance)
             }
 
             // Assert if using konbini or blik with confirmation tokens

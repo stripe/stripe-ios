@@ -262,29 +262,70 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertTrue(analyticsClient._testLogHistory.isEmpty)
     }
 
-    func testPrefetchIcons_downloadsPickedLightAndDarkFiles() throws {
-        // Given an icon with light and dark files at 2x and 3x, and a CDN that records what's requested
+    func testPrefetchIcons_lightMode_downloadsOnlyTheLightFile() throws {
+        // Given an icon with light and dark files, and the default appearance in light mode
+        let requestedURLs = try prefetchedURLs(appearance: .default, userInterfaceStyle: .light)
+
+        // Then only the 3x light file is fetched, as is, without a proxy
+        XCTAssertEqual(requestedURLs, [ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: 3)])
+    }
+
+    func testPrefetchIcons_darkMode_downloadsOnlyTheDarkFile() throws {
+        // Given an icon with light and dark files, and the default appearance in dark mode
+        let requestedURLs = try prefetchedURLs(appearance: .default, userInterfaceStyle: .dark)
+
+        // Then only the 3x dark file is fetched
+        XCTAssertEqual(requestedURLs, [ServerDrivenPaymentMethodFixtures.iconURL("demo_pay_dark", scale: 3)])
+    }
+
+    func testPrefetchIcons_darkComponentsInLightMode_downloadsBothFiles() throws {
+        // Given an appearance with light text on dark components, in light mode
+        var appearance = PaymentSheet.Appearance.default
+        appearance.colors.componentBackground = .black
+        appearance.colors.componentText = .white
+        let requestedURLs = try prefetchedURLs(appearance: appearance, userInterfaceStyle: .light)
+
+        // Then rows need the dark file and the merchant's images the light one, so both are fetched
+        XCTAssertEqual(requestedURLs, [
+            ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: 3),
+            ServerDrivenPaymentMethodFixtures.iconURL("demo_pay_dark", scale: 3),
+        ])
+    }
+
+    func testRowBackgroundIsDark_matchesTheRowsIconPick() {
+        // The default appearance follows the trait collection's style
+        XCTAssertFalse(ServerDrivenPaymentMethod.rowBackgroundIsDark(appearance: .default, traitCollection: UITraitCollection(userInterfaceStyle: .light)))
+        XCTAssertTrue(ServerDrivenPaymentMethod.rowBackgroundIsDark(appearance: .default, traitCollection: UITraitCollection(userInterfaceStyle: .dark)))
+
+        // ...and fixed light text means a dark background in either style
+        var appearance = PaymentSheet.Appearance.default
+        appearance.colors.componentText = .white
+        XCTAssertTrue(ServerDrivenPaymentMethod.rowBackgroundIsDark(appearance: appearance, traitCollection: UITraitCollection(userInterfaceStyle: .light)))
+    }
+
+    /// Prefetches an icon with light and dark files at 2x and 3x on a 3x screen, and returns the URLs the CDN was asked for.
+    private func prefetchedURLs(appearance: PaymentSheet.Appearance, userInterfaceStyle: UIUserInterfaceStyle) throws -> Set<URL> {
         let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON())
         let downloadManager = makeDownloadManager()
         let lock = NSLock()
         var requestedURLs: Set<URL> = []
-        let requested = expectation(description: "Requested light and dark")
-        requested.expectedFulfillmentCount = 2
         stub(condition: { $0.url?.host == "b.stripecdn.com" }) { request in
             lock.withLock { _ = requestedURLs.insert(request.url!) }
-            requested.fulfill()
             return HTTPStubsResponse(data: ServerDrivenPaymentMethodFixtures.iconData(scale: 3), statusCode: 200, headers: nil)
         }
 
-        // When its icons are prefetched on a 3x screen
-        paymentMethod.prefetchIcons(downloadManager: downloadManager, screenScale: 3)
-        wait(for: [requested], timeout: 5)
-
-        // Then the 3x light and dark files are fetched as is, without a proxy
-        XCTAssertEqual(lock.withLock { requestedURLs }, [
-            ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: 3),
-            ServerDrivenPaymentMethodFixtures.iconURL("demo_pay_dark", scale: 3),
-        ])
+        // When its icons are prefetched
+        paymentMethod.prefetchIcons(
+            appearance: appearance,
+            traitCollection: UITraitCollection(userInterfaceStyle: userInterfaceStyle),
+            downloadManager: downloadManager,
+            screenScale: 3
+        )
+        // ...and the downloads have had time to start
+        let settled = expectation(description: "Downloads started")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { settled.fulfill() }
+        wait(for: [settled], timeout: 2)
+        return lock.withLock { requestedURLs }
     }
 
     /// Returns whether every pixel of `image` is fully transparent.
