@@ -199,7 +199,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
         )
 
         XCTAssertTrue(request.supportedNetworks.contains(.chinaUnionPay))
-        XCTAssertEqual(request.merchantCapabilities, [.capability3DS, .capabilityEMV])
+        XCTAssertEqual(request.merchantCapabilities, [.threeDSecure, .emv])
     }
 
     func testMakePaymentRequestUsesPresentmentCurrency() {

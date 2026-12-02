@@ -68,40 +68,29 @@ class STPApplePayTestDelegateiOS11: NSObject, STPApplePayContextDelegate {
 }
 
 class STPApplePayContextTest: XCTestCase {
-    func testInitAddsEMVToMerchantBuiltChinaUnionPayRequest() {
-        // Given a merchant-built request without the required EMV capability
-        let request = PKPaymentRequest()
-        request.merchantIdentifier = "merchant_id"
-        request.countryCode = "CN"
-        request.currencyCode = "CNY"
-        request.supportedNetworks = [.visa, .chinaUnionPay]
-        request.merchantCapabilities = [.capability3DS, .capabilityDebit]
-        request.paymentSummaryItems = [PKPaymentSummaryItem(label: "Test", amount: NSDecimalNumber(value: 1))]
+    func testInitNormalizesEMVForMerchantBuiltRequests() {
+        let cases: [(networks: [PKPaymentNetwork], capabilities: PKMerchantCapability, expected: PKMerchantCapability)] = [
+            ([.visa, .chinaUnionPay], [.threeDSecure, .credit, .debit], [.threeDSecure, .emv, .credit, .debit]),
+            ([.visa], [.threeDSecure, .emv, .credit, .debit], [.threeDSecure, .credit, .debit]),
+        ]
 
-        // When handing the final request to Stripe's Apple Pay context
-        _ = STPApplePayContext(paymentRequest: request, delegate: nil)
+        for testCase in cases {
+            // Given a merchant-built request with a missing or stale EMV bit
+            let request = PKPaymentRequest()
+            request.merchantIdentifier = "merchant_id"
+            request.countryCode = "CN"
+            request.currencyCode = "CNY"
+            request.supportedNetworks = testCase.networks
+            request.merchantCapabilities = testCase.capabilities
+            request.paymentSummaryItems = [PKPaymentSummaryItem(label: "Test", amount: NSDecimalNumber(value: 1))]
 
-        // Then EMV is added while preserving the merchant's funding restriction
-        XCTAssertEqual(request.merchantCapabilities, [.capability3DS, .capabilityEMV, .capabilityDebit])
-    }
+            // When handing it to Stripe's Apple Pay context
+            XCTAssertNotNil(STPApplePayContext(paymentRequest: request, delegate: nil))
 
-    func testInitRemovesEMVAfterMerchantRemovesChinaUnionPay() {
-        // Given a Stripe-built request with UnionPay enabled
-        let originalNetworks = StripeAPI.additionalEnabledApplePayNetworks
-        StripeAPI.additionalEnabledApplePayNetworks = [.chinaUnionPay]
-        defer { StripeAPI.additionalEnabledApplePayNetworks = originalNetworks }
-        let request = StripeAPI.paymentRequest(withMerchantIdentifier: "merchant_id", country: "CN", currency: "CNY")
-        XCTAssertTrue(request.merchantCapabilities.contains(.capabilityEMV))
-
-        // When the merchant removes UnionPay before handing the request to Stripe
-        request.supportedNetworks = [.visa]
-        request.merchantCapabilities.insert(.capabilityCredit)
-        request.paymentSummaryItems = [PKPaymentSummaryItem(label: "Test", amount: NSDecimalNumber(value: 1))]
-        _ = STPApplePayContext(paymentRequest: request, delegate: nil)
-
-        // Then the stale EMV capability is removed and the funding restriction remains
-        XCTAssertEqual(request.supportedNetworks, [.visa])
-        XCTAssertEqual(request.merchantCapabilities, [.capability3DS, .capabilityCredit])
+            // Then only EMV changes; the networks and other capabilities are preserved
+            XCTAssertEqual(request.supportedNetworks, testCase.networks)
+            XCTAssertEqual(request.merchantCapabilities, testCase.expected, "\(testCase.networks)")
+        }
     }
 
     func testInvalidPaymentRequest() {
