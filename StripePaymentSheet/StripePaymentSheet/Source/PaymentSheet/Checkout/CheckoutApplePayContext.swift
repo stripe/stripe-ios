@@ -636,6 +636,8 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     /// Restores the tax region the session had before Apple Pay changed it, once any in-flight wallet update finishes.
     /// Call this whenever Apple Pay ends without a completed payment, so the session's tax matches its own addresses again.
     private func restoreInitialTaxRegionAfterPendingUpdates() async {
+        // Warning: Await every tax region update that can be in flight while the sheet is up. If you add another one,
+        // await it here too, or it can finish after the restore and put the wallet's address back.
         await shippingContactUpdateTask?.value
         try? await paymentMethodUpdateTask?.value
         await restoreInitialTaxRegionIfNecessary()
