@@ -238,35 +238,25 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
 
         // Then the builder's EMV capability is removed with UnionPay
         XCTAssertEqual(paymentRequest.supportedNetworks, [.visa])
-        XCTAssertEqual(paymentRequest.merchantCapabilities, .capability3DS)
+        XCTAssertEqual(paymentRequest.merchantCapabilities, .threeDSecure)
     }
 
-    func testCreate_normalizesMerchantCapabilitiesAfterHandlerAddsChinaUnionPay() {
-        let paymentRequest = paymentRequestAfterCustomHandler { paymentRequest in
-            paymentRequest.supportedNetworks = [.visa, .chinaUnionPay]
-            paymentRequest.merchantCapabilities = [.capability3DS, .capabilityCredit]
-            return paymentRequest
+    func testCreate_normalizesEMVAfterMerchantHandler() {
+        let cases: [(networks: [PKPaymentNetwork], capabilities: PKMerchantCapability, expected: PKMerchantCapability)] = [
+            ([.visa, .chinaUnionPay], [.threeDSecure, .credit], [.threeDSecure, .emv, .credit]),
+            ([.visa], [.threeDSecure, .emv, .debit], [.threeDSecure, .debit]),
+        ]
+
+        for testCase in cases {
+            let paymentRequest = paymentRequestAfterCustomHandler { paymentRequest in
+                paymentRequest.supportedNetworks = testCase.networks
+                paymentRequest.merchantCapabilities = testCase.capabilities
+                return paymentRequest
+            }
+
+            XCTAssertEqual(paymentRequest.supportedNetworks, testCase.networks)
+            XCTAssertEqual(paymentRequest.merchantCapabilities, testCase.expected, "\(testCase.networks)")
         }
-
-        XCTAssertEqual(paymentRequest.supportedNetworks, [.visa, .chinaUnionPay])
-        XCTAssertEqual(
-            paymentRequest.merchantCapabilities,
-            [.capability3DS, .capabilityEMV, .capabilityCredit]
-        )
-    }
-
-    func testCreate_normalizesMerchantCapabilitiesAfterHandlerRemovesChinaUnionPay() {
-        let paymentRequest = paymentRequestAfterCustomHandler { paymentRequest in
-            paymentRequest.supportedNetworks = [.visa]
-            paymentRequest.merchantCapabilities = [.capability3DS, .capabilityEMV, .capabilityDebit]
-            return paymentRequest
-        }
-
-        XCTAssertEqual(paymentRequest.supportedNetworks, [.visa])
-        XCTAssertEqual(
-            paymentRequest.merchantCapabilities,
-            [.capability3DS, .capabilityDebit]
-        )
     }
 
     func testCreate_restoresEMVAfterDebitFiltering() {
