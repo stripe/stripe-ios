@@ -432,7 +432,33 @@ class DownloadManagerTest: APIStubbedTestCase {
         XCTAssertEqual(requestCount.value, 2)
     }
 
+    func testDownloadStartedBeforeResetDoesNotChangeTheResetState() {
+        // Given a slow CDN, a download started before a reset, and a second download started after it
+        let requestCount = stubValidImage(responseTime: 0.5)
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in }
+        rm.resetCache()
+        wait(seconds: 0.2)
+        let secondDownload = expectation(description: "The download started after the reset completes")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in secondDownload.fulfill() }
+
+        // When the first download finishes while the second is still in flight, and the URL is requested again
+        waitWithoutOtherExpectations(seconds: 0.4)
+        let thirdUpdate = expectation(description: "The third call joins the second download")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in thirdUpdate.fulfill() }
+
+        // Then the stale download neither marked the image as downloaded nor dropped the second download, so the third call joins it
+        wait(for: [secondDownload, thirdUpdate], timeout: 2)
+        XCTAssertEqual(requestCount.value, 2)
+    }
+
     // MARK: - Helper functions
+
+    /// Unlike `wait(seconds:)`, doesn't also wait for the test's other expectations.
+    private func waitWithoutOtherExpectations(seconds: TimeInterval) {
+        let delay = expectation(description: "Wait for \(seconds) seconds")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { delay.fulfill() }
+        wait(for: [delay], timeout: seconds + 1)
+    }
 
     final class Counter: @unchecked Sendable {
         private let lock = NSLock()

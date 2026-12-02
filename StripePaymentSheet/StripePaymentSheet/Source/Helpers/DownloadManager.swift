@@ -22,12 +22,15 @@ import UIKit
 
     private let session: URLSession
     private let analyticsClient: STPAnalyticsClient
+    /// Guards the mutable state below. Never await, call a handler, or take another lock while holding it.
     private let imageCacheLock = NSLock()
     private var imageCache: [URL: UIImage] = [:]
     /// URLs downloaded in this process, as opposed to only promoted from the URL cache, which may be stale.
     private var downloadedURLs: Set<URL> = []
     /// Downloads in progress, so concurrent requests for a URL share one.
     private var inFlightDownloads: [URL: Task<UIImage, Swift.Error>] = [:]
+    /// Incremented by `resetCache()`, so a download started before a reset doesn't write to the reset state.
+    private var cacheGeneration = 0
 
     public init(
         urlSessionConfiguration: URLSessionConfiguration = .default,
@@ -58,14 +61,14 @@ import UIKit
 // MARK: - Download management
 extension DownloadManager {
 
-    /// Downloads an image from a provided URL, using either a synchronous method or an asynchronous method.
-    /// If no `updateHandler` is provided, this function will block the current thread until the image is downloaded. If an `updateHandler` is provided, the function does not wait for the download to finish and returns the image if it was cached or a placeholder image instead. When the image finishes downloading, the `updateHandler` will be called with the downloaded image. An image already downloaded in this process is returned without downloading it again or calling `updateHandler`, and concurrent calls for a URL share one download.
+    /// Returns a cached image for a provided URL, and optionally downloads it.
+    /// This function never waits for a download. It returns the image if it was cached, or the placeholder otherwise. If an `updateHandler` is provided, the image is also downloaded, and `updateHandler` is called on an arbitrary thread with the downloaded image. An image already downloaded in this process is returned without downloading it again or calling `updateHandler`, and concurrent calls for a URL share one download.
     /// - Parameters:
     ///   - url: The URL from which to download the image.
     ///   - placeholder: An optional parameter indicating a placeholder image to display while the download is in progress. If not provided, a default placeholder image will be used instead.
     ///   - updateHandler: An optional closure that's called when the image finishes downloading. The downloaded image is passed as a parameter to this closure.
     ///
-    /// - Returns: A `UIImage` instance. If `updateHandler` is `nil`, this would be the downloaded image, otherwise, this would be the placeholder image.
+    /// - Returns: The cached image, or the placeholder image if there isn't one.
     public func downloadImage(url: URL, placeholder: UIImage?, updateHandler: UpdateImageHandler?) -> UIImage {
         let placeholder = placeholder ?? imagePlaceHolder()
         let (memoryImage, wasDownloaded) = imageCacheLock.withLock { (imageCache[url], downloadedURLs.contains(url)) }
@@ -124,21 +127,26 @@ extension DownloadManager {
             if let inFlightDownload = inFlightDownloads[url] {
                 return inFlightDownload
             }
+            let generation = cacheGeneration
+            // The task can't run until this method releases the lock, so it always sees itself in `inFlightDownloads`.
             let download = Task<UIImage, Swift.Error> {
+                let result: Result<UIImage, Swift.Error>
                 do {
-                    let image = try await downloadImageSkippingCacheRead(url: url)
-                    imageCacheLock.withLock {
+                    result = .success(try await downloadImageSkippingCacheRead(url: url))
+                } catch {
+                    result = .failure(error)
+                }
+                imageCacheLock.withLock {
+                    guard generation == cacheGeneration else {
+                        return
+                    }
+                    inFlightDownloads[url] = nil
+                    if case .success(let image) = result {
                         imageCache[url] = image
                         downloadedURLs.insert(url)
-                        inFlightDownloads[url] = nil
                     }
-                    return image
-                } catch {
-                    imageCacheLock.withLock {
-                        inFlightDownloads[url] = nil
-                    }
-                    throw error
                 }
+                return try result.get()
             }
             inFlightDownloads[url] = download
             return download
@@ -171,6 +179,7 @@ extension DownloadManager {
             imageCache = [:]
             downloadedURLs = []
             inFlightDownloads = [:]
+            cacheGeneration += 1
         }
     }
 }
