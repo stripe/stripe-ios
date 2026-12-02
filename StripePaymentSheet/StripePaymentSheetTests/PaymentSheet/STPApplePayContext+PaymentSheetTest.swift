@@ -269,8 +269,29 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
         )
     }
 
+    func testCreate_restoresEMVAfterDebitFiltering() {
+        // Given UnionPay is enabled and PaymentSheet only accepts debit cards
+        let originalNetworks = StripeAPI.additionalEnabledApplePayNetworks
+        StripeAPI.additionalEnabledApplePayNetworks = [.chinaUnionPay]
+        defer { StripeAPI.additionalEnabledApplePayNetworks = originalNetworks }
+        configuration.allowedCardFundingTypes = .debit
+        var capabilitiesAfterFiltering: PKMerchantCapability?
+
+        // When PaymentSheet hands the filtered request to the Apple Pay context
+        let paymentRequest = paymentRequestAfterCustomHandler({ paymentRequest in
+            capabilitiesAfterFiltering = paymentRequest.merchantCapabilities
+            return paymentRequest
+        }, elementsSession: ._testCardValue(flags: ["elements_mobile_card_funding_filtering": true]))
+
+        // Then the context restores EMV while preserving the debit-only restriction
+        XCTAssertEqual(capabilitiesAfterFiltering, [.threeDSecure, .debit])
+        XCTAssertTrue(paymentRequest.supportedNetworks.contains(.chinaUnionPay))
+        XCTAssertEqual(paymentRequest.merchantCapabilities, [.threeDSecure, .emv, .debit])
+    }
+
     private func paymentRequestAfterCustomHandler(
-        _ paymentRequestHandler: @escaping (PKPaymentRequest) -> PKPaymentRequest
+        _ paymentRequestHandler: @escaping (PKPaymentRequest) -> PKPaymentRequest,
+        elementsSession: STPElementsSession = ._testValue()
     ) -> PKPaymentRequest {
         var handledPaymentRequest: PKPaymentRequest?
         let handlers = PaymentSheet.ApplePayConfiguration.Handlers(paymentRequestHandler: { paymentRequest in
@@ -285,7 +306,6 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
             customHandlers: handlers
         )
         let intent = Intent._testValue()
-        let elementsSession = STPElementsSession._testValue()
         let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(
             intent: intent,
             elementsSession: elementsSession
