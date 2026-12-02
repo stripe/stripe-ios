@@ -55,6 +55,10 @@ public final class CheckoutElementsController: ObservableObject {
     let apiClient: STPAPIClient
     let analyticsHelper: CheckoutElementsControllerAnalyticsHelper
     let experimentAnalyticsHelper: ExperimentAnalyticsHelper
+
+    /// Allows tests to override experiment analytics during initialization.
+    @TaskLocal static var experimentAnalyticsHelperOverride: ExperimentAnalyticsHelper?
+
     lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(apiClient: apiClient)
     var effectiveMerchantDisplayName: String {
         configuration.merchantDisplayName ?? session.businessName ?? Bundle.displayName ?? ""
@@ -94,15 +98,7 @@ public final class CheckoutElementsController: ObservableObject {
     // MARK: - Initialization
 
     /// Initializes a CheckoutElementsController instance
-    public convenience init(configuration: Configuration) async throws {
-        try await self.init(
-            configuration: configuration,
-            experimentAnalyticsHelper: ExperimentAnalyticsHelper(integrationShape: .checkoutElements)
-        )
-    }
-
-    /// Allows injecting experiment analytics for testing.
-    init(configuration: Configuration, experimentAnalyticsHelper: ExperimentAnalyticsHelper) async throws {
+    public init(configuration: Configuration) async throws {
         // TODO(MOBILESDK-5054): Own the analytics session in the surface's analytics helper and pass it to other consumers
         // instead of using a singleton.
         AnalyticsHelper.shared.generateSessionID()
@@ -112,7 +108,7 @@ public final class CheckoutElementsController: ObservableObject {
             checkoutSessionId: clientSecret.contains("_secret_") ? Self.extractSessionId(from: clientSecret) : ""
         )
         self.analyticsHelper = analyticsHelper
-        self.experimentAnalyticsHelper = experimentAnalyticsHelper
+        self.experimentAnalyticsHelper = Self.experimentAnalyticsHelperOverride ?? ExperimentAnalyticsHelper(integrationShape: .checkoutElements)
         let configurationParams = configuration.checkoutAnalyticsPayload
         let startedAction = analyticsHelper.logStarted(.initialize, additionalParams: configurationParams)
         guard !clientSecret.isEmpty else {
