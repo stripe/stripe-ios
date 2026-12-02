@@ -9,7 +9,7 @@ import Foundation
 
 struct CustomerInformationResponse: Decodable {
 
-    enum VerificationStatus: String, Decodable {
+    enum VerificationStatus: String {
         case notAvailable = "not_available"
         case notStarted = "not_started"
         case pending
@@ -20,37 +20,39 @@ struct CustomerInformationResponse: Decodable {
         var isPendingOrVerified: Bool {
             self == .pending || self == .verified
         }
-
-        // MARK: - Decodable
-
-        init(from decoder: Decoder) throws {
-            let value = try decoder.singleValueContainer().decode(String.self)
-            self = Self(rawValue: value) ?? .unknown
-        }
     }
 
     struct KYCTier: Decodable {
-        enum VerificationErrorCode: String, Decodable {
+        enum VerificationErrorCode: String {
             case personVerificationFailed = "person_verification_failed"
             case addressValidationFailed = "address_validation_failed"
             case idDocumentVerificationFailed = "id_document_verification_failed"
             case maxVerificationAttemptsReached = "user_has_reached_max_verification_attempts"
             case unknown
-
-            // MARK: - Decodable
-
-            init(from decoder: Decoder) throws {
-                let value = try decoder.singleValueContainer().decode(String.self)
-                self = Self(rawValue: value) ?? .unknown
-            }
         }
 
         let tier: String
-        let verificationStatus: VerificationStatus
-        let verificationErrors: [VerificationErrorCode]?
+        private let status: String
+        private let errors: [String]?
+
+        var verificationStatus: VerificationStatus {
+            VerificationStatus(rawValue: status) ?? .unknown
+        }
+
+        var verificationErrors: [VerificationErrorCode]? {
+            errors?.map { VerificationErrorCode(rawValue: $0) ?? .unknown }
+        }
 
         var hasReachedAttemptLimit: Bool {
             verificationErrors?.contains(.maxVerificationAttemptsReached) == true
+        }
+
+        // MARK: - Decodable
+
+        private enum CodingKeys: String, CodingKey {
+            case tier
+            case status = "verificationStatus"
+            case errors = "verificationErrors"
         }
     }
 
@@ -74,18 +76,28 @@ struct CustomerInformationResponse: Decodable {
     let verifications: [Verification]
 }
 
+extension CustomerInformationResponse.KYCTier: CustomStringConvertible {
+
+    // MARK: - CustomStringConvertible
+
+    var description: String {
+        formattedVerification(name: tier, status: status, errors: errors ?? [])
+    }
+}
+
 extension CustomerInformationResponse.Verification: CustomStringConvertible {
 
     // MARK: - CustomStringConvertible
 
     var description: String {
-        let errors = errors.joined(separator: ", ")
-        if errors.isEmpty {
-            return "- \(name): \(status)"
-        } else {
-            return "- \(name): \(status) [errors: \(errors)]"
-        }
+        formattedVerification(name: name, status: status, errors: errors)
     }
+}
+
+private func formattedVerification(name: String, status: String, errors: [String]) -> String {
+    let row = "- \(name): \(status)"
+    let errors = errors.joined(separator: ", ")
+    return errors.isEmpty ? row : "\(row) [errors: \(errors)]"
 }
 
 extension CustomerInformationResponse: CustomStringConvertible {
@@ -99,6 +111,9 @@ extension CustomerInformationResponse: CustomStringConvertible {
         let verifications = verifications
             .map(\.description)
             .joined(separator: "\n")
+        let kycTiers = kycTiers
+            .map(\.description)
+            .joined(separator: "\n")
 
         return """
         id: \(id)
@@ -108,6 +123,8 @@ extension CustomerInformationResponse: CustomStringConvertible {
         \(providedFields)
         verifications:
         \(verifications)
+        kycTiers:
+        \(kycTiers)
         """
     }
 }
