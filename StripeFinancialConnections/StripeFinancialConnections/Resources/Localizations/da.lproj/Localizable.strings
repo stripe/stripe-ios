@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Indtast den kode, der blev sendt til %@";
 
+"Exit" = "Afslut";
+
 "Exit without connecting?" = "Vil du afslutte uden at oprette forbindes?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, den kode virkede ikke. Dobbelttjek den, og prøv igen.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Dine konti blev tilsluttet, men de kunne ikke gemmes på Link.";
 
 "Your accounts were connected." = "Dine konti blev tilsluttet.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Din bankkonto mister tilknytning, og status går tabt.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Din bankkonto mister tilknytning til %@, og status går tabt.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Dine bankoplysninger vil blive verificeret via mikroindskud til din konto, typisk inden for 1-2 hverdage. Kun lønkonti understøttes.";
 

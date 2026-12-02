@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Nhập mã đã được gửi tới %@";
 
+"Exit" = "Thoát";
+
 "Exit without connecting?" = "Thoát mà không kết nối?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Rất tiếc, mã đó không đúng. Hãy kiểm tra kỹ mã và thử lại.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Tài khoản của bạn đã kết nối thành công, nhưng không thể lưu vào Link.";
 
 "Your accounts were connected." = "Tài khoản của bạn đã kết nối.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Tài khoản ngân hàng của bạn sẽ không được kết nối và mọi tiến trình sẽ bị mất.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Tài khoản ngân hàng của bạn sẽ không được kết nối với %@ và mọi tiến trình sẽ bị mất.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Thông tin ngân hàng sẽ được xác minh thông qua khoản tiền gửi siêu nhỏ vào tài khoản của bạn, thường diễn ra trong vòng 1-2 ngày làm việc. Chỉ hỗ trợ tài khoản vãng lai.";
 

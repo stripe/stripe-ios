@@ -18,6 +18,5 @@ struct CustomerWalletsResponse: Decodable, Hashable {
     }
 
     let object: String
-    let count: Int
     let data: [Wallet]
 }

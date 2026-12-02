@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ 可用";
+
 "%@ will no longer be saved to your wallet." = "%@ 將不再儲存至您的錢包。";
 
 "+ Add" = "+ 添加";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "透過 %@ 建立賬戶，在網上各處享受更快捷的結賬體驗";
 
+"Currency not supported" = "不支援此貨幣";
+
 "Debit or credit card" = "扣賬卡或信用卡";
 
 "Declarations" = "聲明";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "快速、安全的結帳";
 
+"Financial account · ...%@" = "金融賬戶 · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "透過您的銀行首次支付時獲得 %@ 的返現。<terms>查看條款</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "透過您的銀行支付時獲得 %@ 的返現。<terms>查看條款</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "我理解 Stripe 將代表 %@ 收取直接扣款，且確認我是該賬戶持有人，且是唯一一個需要授權該賬戶扣款的人。";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "結餘不足";
 
 "Invoice payment for business buyers." = "為公司買家提供的發票付款。";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "無 %@ 促銷";
 
+"No code will be sent. Enter 000000 to continue." = "不會發送任何代碼。輸入 000000 以繼續。";
+
 "None of the payment methods in your %@ account work with this business." = "閣下的 %@ 賬戶中沒有任何付款方式適用於此商家。";
 
 "Not you?" = "不是您本人？";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "在任何接受 %@ 的地方享受更快捷的付款體驗。";
 
 "Pay faster everywhere Link is accepted." = "在接受 Link 的任何地方可以更快速支付。";
+
+"Pay from" = "付款來源";
 
 "Pay over time with %@" = "用 %@ 慢慢支付";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "小計";
 
+"Switch accounts" = "切換賬戶";
+
 "Tap to close" = "點擊以關閉";
 
 "Tap to expand" = "點擊以展開";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "使用帳單地址作為送貨地址";
 
+"Use your saved information" = "使用閣下已儲存的資訊";
+
 "Verify your phone number" = "驗證閣下的電話號碼";
 
 "Verifying your account…" = "正在驗證貴賬戶…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "您的 IBAN 應以兩個字母的國家代碼開頭。";
 
 "Your address changes won't be saved." = "閣下的地址變更將不會被儲存。";
+
+"You’re in sandbox mode" = "您處於沙箱模式";

@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Introduïu el codi que us hem enviat a %@";
 
+"Exit" = "Surt";
+
 "Exit without connecting?" = "Voleu sortir sense enllaçar-lo?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Vaja, aquest codi no ha funcionat. Comproveu-lo i torneu-ho a intentar.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Els comptes s'han enllaçat, però no s'ha pogut desar a Link.";
 
 "Your accounts were connected." = "Els comptes s'han enllaçat.";
+
+"Your bank account won’t be connected and all progress will be lost." = "El vostre compte bancari no es connectarà i es perdrà tot el progrés.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "El vostre compte bancari no es connectarà a %@ i es perdrà tot el progrés.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Les dades bancàries es verificaran amb microdipòsits al vostre compte, normalment en un termini d'1 a 2 dies feiners. Només s'admeten els comptes corrents.";
 

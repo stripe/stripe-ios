@@ -260,6 +260,9 @@ struct PaymentSummaryView: View {
             } catch {
                 await MainActor.run {
                     isLoading.wrappedValue = false
+
+                    guard APIClient.shared.sessionRejectionError == nil else { return }
+
                     alert = Alert(title: "Checkout failed", message: error.localizedDescription)
                 }
             }
@@ -299,7 +302,7 @@ private extension CreateOnrampSessionResponse {
     }()
 
     var totalText: String {
-        let amount = Double(sourceTotalAmount) ?? 0
+        guard let sourceTotalAmount, let amount = Double(sourceTotalAmount) else { return "Unavailable" }
         return formattedSourceAmount(amount)
     }
 
@@ -354,22 +357,9 @@ private extension CreateOnrampSessionResponse {
             coordinator: coordinator,
             onrampSessionResponse: .init(
                 id: "0",
-                object: "",
                 clientSecret: "abc",
-                created: 0,
-                cryptoCustomerId: "crc_1234",
-                finishUrl: nil,
-                isApplePay: false,
-                kycDetailsProvided: true,
                 livemode: false,
-                metadata: nil,
-                paymentMethod: "Card",
-                preferredPaymentMethod: nil,
-                preferredRegion: nil,
-                redirectUrl: "",
-                skipQuoteScreen: false,
                 sourceTotalAmount: "10.61",
-                status: "",
                 transactionDetails: .init(
                     destinationCurrency: "usdc",
                     destinationAmount: "10.000000",
@@ -379,17 +369,9 @@ private extension CreateOnrampSessionResponse {
                         transactionFeeAmount: "0.60"
                     ),
                     lastError: nil,
-                    lockWalletAddress: false,
-                    quoteExpiration: Date(),
                     sourceCurrency: "usd",
-                    sourceAmount: "10.00",
-                    destinationCurrencies: [],
-                    destinationNetworks: [],
-                    transactionId: nil,
-                    transactionLimit: 74517,
                     walletAddress: "0123451234512345123545"
-                ),
-                uiMode: "headless"
+                )
             ),
             selectedPaymentMethodDescription: "Apple Pay",
             settlementSpeed: .instant,

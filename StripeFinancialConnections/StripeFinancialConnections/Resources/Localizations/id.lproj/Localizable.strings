@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Masukkan kode yang dikirim ke %@";
 
+"Exit" = "Keluar";
+
 "Exit without connecting?" = "Keluar tanpa menghubungkan?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, kode itu tidak berfungsi. Periksa kembali dan coba lagi.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Rekening Anda terhubung, tetapi tidak dapat disimpan ke Link.";
 
 "Your accounts were connected." = "Akun Anda telah terhubung.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Rekening bank Anda tidak akan terhubung dan semua progres akan hilang.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Rekening bank Anda tidak akan terhubung ke %@ dan semua progres akan hilang.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Informasi bank akan diverifikasi lewat deposit mikro ke rekening Anda, biasanya dalam waktu 1–2 hari kerja. Hanya rekening giro yang didukung.";
 

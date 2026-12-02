@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Angi koden som er sendt til %@";
 
+"Exit" = "Avslutt";
+
 "Exit without connecting?" = "Vil du avslutte uten å koble til?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, den koden fungerte ikke. Dobbeltsjekk den og prøv igjen.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Kontoene dine ble koblet til, men de kunne ikke lagres med Link.";
 
 "Your accounts were connected." = "Kontoene dine ble koblet til.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Bankkontoen din vil ikke bli koblet til, og all fremdrift vil gå tapt.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Bankkontoen din vil ikke bli koblet til %@, og all fremdrift vil gå tapt.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Bankinformasjonen din vil bli verifisert med mikro-innskudd til kontoen din. Dette skjer vanligvis innen 1–2 virkedager. Kun brukskontoer støttes.";
 

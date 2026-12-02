@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// The response format for `/checkout` and `/quote` matches that of `/create_onramp_session`, so we use the same underlying model.
+/// Creating a session, refreshing its quote, and checking out all return the Onramp session.
 typealias CheckoutResponse = CreateOnrampSessionResponse
 typealias QuoteResponse = CreateOnrampSessionResponse
 
@@ -23,34 +23,13 @@ struct CreateOnrampSessionResponse: Decodable, Hashable {
         let destinationNetwork: String?
         let fees: Fees?
         let lastError: String?
-        let lockWalletAddress: Bool?
-        let quoteExpiration: Date
         let sourceCurrency: String?
-        let sourceAmount: String?
-        let destinationCurrencies: [String]?
-        let destinationNetworks: [String]?
-        let transactionId: String?
-        let transactionLimit: Int
         let walletAddress: String?
     }
 
     let id: String
-    let object: String
     let clientSecret: String
-    let created: Int
-    let cryptoCustomerId: String
-    let finishUrl: String?
-    let isApplePay: Bool
-    let kycDetailsProvided: Bool
     let livemode: Bool
-    let metadata: [String: String]?
-    let paymentMethod: String
-    let preferredPaymentMethod: String?
-    let preferredRegion: String?
-    let redirectUrl: String?
-    let skipQuoteScreen: Bool
-    let sourceTotalAmount: String
-    let status: String
+    let sourceTotalAmount: String?
     let transactionDetails: TransactionDetails
-    let uiMode: String
 }

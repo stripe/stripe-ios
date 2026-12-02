@@ -17,18 +17,25 @@ import StripePaymentSheet
 /// The main content view of the example CryptoOnramp app.
 struct CryptoOnrampExampleView: View {
     @StateObject private var flowCoordinator = CryptoOnrampFlowCoordinator()
+    @ObservedObject private var apiClient = APIClient.shared
 
     @State private var coordinator: CryptoOnrampCoordinator?
-    @State private var livemode: Bool = false
+    @State private var configuration: BackendConfiguration?
+    @State private var seamlessSignInEmail: String?
     @State private var isL0KYCModeEnabled: Bool = false
-    @State private var selectedScopes: Set<OAuthScopes> = Set(OAuthScopes.requiredScopes)
-    @State private var isShowingScopesSheet = false
     @State private var alert: Alert?
-    @State private var seamlessSignInEmail: String? = APIClient.shared.seamlessSignInEmail
-
-    @AppStorage(DefaultsKeys.seamlessSignInDetails) private var storedSeamlessSignInData: Data?
 
     @Environment(\.isLoading) private var isLoading
+
+    private var livemodeBinding: Binding<Bool> {
+        Binding(get: {
+            configuration?.livemode ?? false
+        }, set: { livemode in
+            apiClient.clearAuthState()
+
+            initializeCoordinator(livemode: livemode)
+        })
+    }
 
     private var isPresentingAlert: Binding<Bool> {
         Binding(get: {
@@ -65,9 +72,8 @@ struct CryptoOnrampExampleView: View {
                     LogInSignUpView(
                         coordinator: coordinator,
                         flowCoordinator: flowCoordinator,
-                        livemode: livemode,
+                        livemode: configuration?.livemode ?? false,
                         isL0KYCModeEnabled: isL0KYCModeEnabled,
-                        selectedScopes: selectedScopes,
                         alert: $alert
                     )
                 }
@@ -79,24 +85,14 @@ struct CryptoOnrampExampleView: View {
                 if flowCoordinator.path.isEmpty {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Menu {
-                            Toggle(isOn: $livemode) {
+                            Toggle(isOn: livemodeBinding) {
                                 Label("Livemode", systemImage: "server.rack")
                             }
                             // Livemode is disabled on the simulator.
-                            .disabled(isRunningOnSimulator)
+                            .disabled(isRunningOnSimulator || configuration?.supportedModes.contains("live") != true || isLoading.wrappedValue)
 
                             Toggle(isOn: $isL0KYCModeEnabled) {
                                 Label("L0 KYC Mode", systemImage: "person.text.rectangle")
-                            }
-
-                            if seamlessSignInEmail == nil {
-                                Divider()
-
-                                Button {
-                                    isShowingScopesSheet = true
-                                } label: {
-                                    Label("OAuth Scopes…", systemImage: "slider.horizontal.3")
-                                }
                             }
                         } label: {
                             Image(systemName: "gearshape")
@@ -104,27 +100,15 @@ struct CryptoOnrampExampleView: View {
                     }
                 }
             }
-            .sheet(isPresented: $isShowingScopesSheet) {
-                OAuthScopeSelectionView(
-                    selectedScopes: $selectedScopes,
-                    onOnrampScopesSelected: {
-                        selectedScopes = Set(OAuthScopes.requiredScopes)
-                    },
-                    onAllScopesSelected: {
-                        selectedScopes = Set(OAuthScopes.allScopes)
-                    }
-                )
-                .presentationDetents([.medium, .large])
-            }
             .navigationDestination(for: CryptoOnrampFlowCoordinator.Route.self) { route in
                 if let coordinator {
                     ZStack {
                         switch route {
-                        case let .registration(email, scopes):
+                        case let .registration(email):
                             RegistrationView(
                                 coordinator: coordinator,
                                 email: email,
-                                selectedScopes: scopes
+                                livemode: configuration?.livemode ?? false
                             ) {
                                 flowCoordinator.advanceAfterRegistration(coordinator: coordinator)
                             }
@@ -193,8 +177,7 @@ struct CryptoOnrampExampleView: View {
                     .navigationBarBackButtonHidden(!route.allowsBackNavigation)
                     .authenticatedUserToolbar(
                         isShown: route.showsAuthenticatedUserToolbarItem,
-                        coordinator: coordinator,
-                        flowCoordinator: flowCoordinator
+                        coordinator: coordinator
                     )
                 }
             }
@@ -204,7 +187,13 @@ struct CryptoOnrampExampleView: View {
             isPresented: isPresentingAlert,
             presenting: alert,
             actions: { _ in
-                Button("OK") {}
+                if coordinator == nil {
+                    Button("Retry") {
+                        initializeCoordinator()
+                    }
+                } else {
+                    Button("OK") {}
+                }
             }, message: { alert in
                 Text(alert.message)
             }
@@ -212,49 +201,53 @@ struct CryptoOnrampExampleView: View {
         .onAppear {
             flowCoordinator.isLoading = isLoading
 
-            // Force livemode to false on simulator
-            if isRunningOnSimulator {
-                livemode = false
-            }
-
             guard coordinator == nil else {
                 return
             }
+
             initializeCoordinator()
         }
-        .onChange(of: livemode) { _ in
-            coordinator = nil
-            APIClient.shared.clearAuthState()
-            initializeCoordinator()
-        }
-        .onChange(of: storedSeamlessSignInData == nil) { didClearSeamlessSignInData in
-            // Clear our local seamless sign-in state if the app storage data becomes `nil`.
-            // Note that we don’t update it here if it becomes non-nil, as we don’t want this view
-            // to transition to display `SeamlessSignInView` while manually authenticating when
-            // the credentials initially become available.
-            guard didClearSeamlessSignInData else { return }
-            seamlessSignInEmail = nil
-        }
-        .onChange(of: flowCoordinator.pathBinding.wrappedValue.isEmpty) { isEmpty in
-            // Update our local storage to remember the authenticated user once we've navigated
-            // away from this view. See the comments in the `onChange(of:)` above.
-            guard !isEmpty else { return }
-            seamlessSignInEmail = APIClient.shared.seamlessSignInEmail
+        .onReceive(apiClient.$backendSession.dropFirst()) { session in
+            if session == nil {
+                seamlessSignInEmail = nil
+                flowCoordinator.path = []
+
+                if let error = apiClient.sessionRejectionError {
+                    alert = Alert(
+                        title: "Sign in again",
+                        message: "Enter your email to continue.\n\n\(error.localizedDescription)"
+                    )
+                }
+            }
         }
     }
 
-    private func initializeCoordinator() {
-        STPAPIClient.shared.setUpPublishableKey(livemode: livemode)
-
+    private func initializeCoordinator(livemode: Bool? = nil) {
+        coordinator = nil
         isLoading.wrappedValue = true
-        Task {
+        Task { @MainActor in
             do {
+                var configuration = try await apiClient.fetchConfiguration(livemode: livemode ?? false)
+
+                if livemode == nil, !isRunningOnSimulator, apiClient.backendSession?.livemode == true, configuration.supportedModes.contains("live") {
+                    configuration = try await apiClient.fetchConfiguration(livemode: true)
+                }
+
+                if let session = apiClient.backendSession, session.livemode != configuration.livemode {
+                    apiClient.clearAuthState()
+                }
+
+                self.configuration = configuration
+                seamlessSignInEmail = configuration.linkSsoEnabled ? apiClient.backendSession?.email : nil
+                STPAPIClient.shared.publishableKey = configuration.publishableKey
+
                 let lavenderColor = UIColor(
                     red: 171/255.0,
                     green: 159/255.0,
                     blue: 242/255.0,
                     alpha: 1.0
                 )
+
                 let indigoColor = UIColor(
                     red: 29/255.0,
                     green: 18/255.0,
@@ -268,21 +261,13 @@ struct CryptoOnrampExampleView: View {
                     style: .automatic,
                     reduceLinkBranding: true
                 )
-                let coordinator = try await CryptoOnrampCoordinator.create(appearance: appearance)
 
-                await MainActor.run {
-                    self.coordinator = coordinator
-                    self.isLoading.wrappedValue = false
-                }
+                self.coordinator = try await CryptoOnrampCoordinator.create(appearance: appearance)
             } catch {
-                await MainActor.run {
-                    self.isLoading.wrappedValue = false
-                    self.alert = Alert(
-                        title: "Failed to initialize CryptoOnrampCoordinator",
-                        message: error.localizedDescription
-                    )
-                }
+                alert = Alert(title: "Failed to initialize CryptoOnrampCoordinator", message: error.localizedDescription)
             }
+
+            isLoading.wrappedValue = false
         }
     }
 }
