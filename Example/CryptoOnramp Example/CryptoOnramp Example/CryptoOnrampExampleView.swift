@@ -117,9 +117,8 @@ struct CryptoOnrampExampleView: View {
                                 coordinator: coordinator,
                                 collectionMode: collectionMode,
                                 initialResidence: initialResidence
-                            ) { collectedKYCLevel, kycResidence in
+                            ) { kycResidence in
                                 flowCoordinator.advanceAfterKyc(
-                                    collectedKYCLevel: collectedKYCLevel,
                                     kycResidence: kycResidence,
                                     coordinator: coordinator
                                 )

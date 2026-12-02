@@ -36,9 +36,8 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
     @Published var path: [Route] = []
 
     private(set) var selectedWallet: CustomerWalletsResponse.Wallet?
-    private var kycLevel: KYCLevel = .none
-    private var isKycVerified = false
-    private var isIdDocumentVerified = false
+    private var needsKYCInfo = true
+    private var needsIdentityDocuments = true
     private var kycResidence: KYCResidence = .unitedStates
     private var hasKYCRegion = false
     private var hasHandledTermsOfService = false
@@ -98,24 +97,20 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
 
     /// Advances to the next step of the flow post-KYC info collection.
     /// - Parameters:
-    ///   - collectedKYCLevel: The KYC level collected by the KYC info view.
     ///   - kycResidence: The residence selected in the KYC info view.
     ///   - coordinator: The CryptoOnramp coordinator to use when retrieving compliance identifier requirements.
     func advanceAfterKyc(
-        collectedKYCLevel: KYCLevel,
         kycResidence: KYCResidence,
         coordinator: CryptoOnrampCoordinator
     ) {
-        kycLevel = collectedKYCLevel
+        needsKYCInfo = false
         self.kycResidence = kycResidence
         hasKYCRegion = true
         hasHandledTermsOfService = false
         hasSubmittedIdentifiers = false
         hasAcceptedUserAttestation = false
         identifierRequirements = nil
-        if kycInfoCollectionMode == .original {
-            isKycVerified = true
-        }
+
         if isEUCustomer {
             Task {
                 await retrieveIdentifierRequirementsAndAdvance(coordinator: coordinator)
@@ -143,10 +138,9 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
         advanceToNextStep()
     }
 
-    /// Advances to the next step in the flow post-identity verification.
+    /// Advances after the customer submits their identity documents.
     func advanceAfterIdentity() {
-        isIdDocumentVerified = true
-        kycLevel = .level2
+        needsIdentityDocuments = false
         advanceToNextStep()
     }
 
@@ -181,9 +175,8 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
         defer { isLoading?.wrappedValue = false }
         do {
             let info = try await APIClient.shared.fetchCustomerInfo()
-            kycLevel = info.kycLevel
-            isKycVerified = info.isKycVerified
-            isIdDocumentVerified = info.isIdDocumentVerified
+            guard let session = APIClient.shared.backendSession, session.cryptoCustomerId == info.id else { return }
+
             if let kycResidence = info.kycResidence {
                 self.kycResidence = kycResidence
                 hasKYCRegion = true
@@ -191,14 +184,22 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
                 kycResidence = .unitedStates
                 hasKYCRegion = false
             }
+
             if !kycResidence.supportsLevel0KYC {
                 kycInfoCollectionMode = .original
             }
+
+            let initialLevel: KYCLevel = kycInfoCollectionMode == .original ? .level1 : .level0
+            needsKYCInfo = info.nextKYCLevelToCollect(for: initialLevel, livemode: session.livemode) == initialLevel
+            needsIdentityDocuments = info.nextKYCLevelToCollect(for: .level2, livemode: session.livemode) != nil
             hasSubmittedIdentifiers = info.hasSubmittedIdentifiers
             hasAcceptedUserAttestation = info.hasAcceptedUserAttestation
-            if shouldRetrieveIdentifierRequirements && hasCollectedInitialKYCInfo {
+            if shouldRetrieveIdentifierRequirements && !needsKYCInfo {
                 setIdentifierRequirements(try await coordinator.retrieveMissingIdentifiers())
             }
+
+            guard APIClient.shared.backendSession?.cryptoCustomerId == info.id else { return }
+
             advanceToNextStep()
         } catch {
             guard APIClient.shared.sessionRejectionError == nil else { return }
@@ -212,14 +213,6 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
 
     private var shouldRetrieveIdentifierRequirements: Bool {
         isEUCustomer && !hasSubmittedIdentifiers && identifierRequirements == nil
-    }
-
-    private var hasCollectedInitialKYCInfo: Bool {
-        if kycInfoCollectionMode == .original {
-            return isKycVerified
-        }
-
-        return kycLevel.includesLevel0
     }
 
     private func retrieveIdentifierRequirementsAndAdvance(coordinator: CryptoOnrampCoordinator) async {
@@ -242,21 +235,7 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
     }
 
     private func advanceToNextStep() {
-        // Auto-route to KYC info collection based on selected collection mode:
-        // - `.original` uses `kyc_verified` demo backend status.
-        // - Any non-original mode uses provided level-0 fields.
-        let shouldShowKYCInfo = if kycInfoCollectionMode == .original {
-            !isKycVerified
-        } else {
-            !kycLevel.includesLevel0
-        }
-
-        // For `.original`, identity verification also routes from this coordinator.
-        // EU users also route through identity verification here after EU identifiers and CRS/CARF.
-        // Other non-original modes still defer level 1 and identity collection until onramp session / checkout errors.
-        let shouldShowIdentity = (kycInfoCollectionMode == .original || isEUCustomer) && !isIdDocumentVerified
-
-        if shouldShowKYCInfo {
+        if needsKYCInfo {
             path.append(.kycInfo(collectionMode: kycInfoCollectionMode, initialResidence: kycResidence))
         } else if hasKYCRegion,
             kycResidence.requiresTermsOfServiceCheck,
@@ -270,7 +249,7 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
             path.append(.complianceIdentifiers(requirements: identifierRequirements))
         } else if isEUCustomer && !hasAcceptedUserAttestation {
             path.append(.userAttestation)
-        } else if shouldShowIdentity {
+        } else if (kycInfoCollectionMode == .original || isEUCustomer) && needsIdentityDocuments {
             path.append(.identity)
         } else if let successfulCheckoutMessage {
             path.append(.checkoutSuccess(message: successfulCheckoutMessage))
@@ -291,9 +270,8 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
     }
 
     private func resetInternalState() {
-        kycLevel = .none
-        isKycVerified = false
-        isIdDocumentVerified = false
+        needsKYCInfo = true
+        needsIdentityDocuments = true
         kycResidence = .unitedStates
         hasKYCRegion = false
         hasHandledTermsOfService = false

@@ -10,26 +10,29 @@ import SwiftUI
 @_spi(CryptoOnrampAlpha)
 import StripeCryptoOnramp
 
-/// A modal flow used when a greater KYC level is required to check out.
-/// Supports:
-/// - level 0 step-up to level 1: KYC collection only, including date of birth and id number (e.g. SSN).
-/// - level 1 step-up to level 2: Identity verification / document collection only.
-/// - level 0 step-up to level 2: KYC collection (DOB + id number) followed by identity verification / document collection.
+/// A modal flow for collecting the KYC information required for checkout.
+///
+/// - Level 0 to level 1 collects the date of birth and ID number (e.g. SSN).
+/// - Level 1 to level 2 collects an identity document and a selfie.
+/// - Level 0 to level 2 collects both, starting with the level 1 fields.
 struct KYCRecoveryFlowView: View {
 
-    /// The customer's current and required KYC levels for this recovery flow.
+    /// The KYC collection required after an unsuccessful purchase attempt.
     struct Levels: Identifiable {
 
-        /// The customer's current KYC level when entering this flow.
-        let currentLevel: KYCLevel
+        /// The first tier that needs input from the customer.
+        let firstLevel: KYCLevel
 
         /// The KYC level required to continue checkout.
         let requiredLevel: KYCLevel
 
+        /// The customer whose information determines the personal details form.
+        let customer: CustomerInformationResponse
+
         // MARK: - Identifiable
 
         var id: String {
-            "\(currentLevel.id)-\(requiredLevel.id)"
+            "\(firstLevel.id)-\(requiredLevel.id)"
         }
     }
 
@@ -40,7 +43,7 @@ struct KYCRecoveryFlowView: View {
     /// The coordinator used for KYC and identity collection.
     let coordinator: CryptoOnrampCoordinator
 
-    /// The customer's current and required KYC levels for this recovery flow.
+    /// The KYC collection required after an unsuccessful purchase attempt.
     let levels: Levels
 
     /// Closure called after the recovery flow succeeds.
@@ -71,17 +74,13 @@ struct KYCRecoveryFlowView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        if shouldCollectLevel1 {
-            KYCInfoView(coordinator: coordinator, collectionMode: .kycLevel1StepUp) { _, _ in
-                handleKYCSuccess()
-            }
-        } else if shouldCollectIdentity {
+        if levels.firstLevel == .level2 {
             identityVerificationView
         } else {
-            Color.clear
-                .onAppear {
-                    finish()
-                }
+            let residence = levels.customer.kycResidence ?? .unitedStates
+            KYCInfoView(coordinator: coordinator, collectionMode: collectionMode, initialResidence: residence) { _ in
+                handleKYCSuccess()
+            }
         }
     }
 
@@ -91,12 +90,14 @@ struct KYCRecoveryFlowView: View {
         }
     }
 
-    private var shouldCollectLevel1: Bool {
-        levels.requiredLevel.includesLevel1 && !levels.currentLevel.includesLevel1
-    }
+    private var collectionMode: KYCInfoView.CollectionMode {
+        if levels.firstLevel == .level0 {
+            return .kycLevel0
+        }
 
-    private var shouldCollectIdentity: Bool {
-        levels.requiredLevel.includesLevel2 && !levels.currentLevel.includesLevel2
+        let customer = levels.customer
+        let residence = customer.kycResidence ?? .unitedStates
+        return residence.supportsLevel0KYC && customer.kycLevel == .level0 ? .kycLevel1StepUp : .original
     }
 
     @ToolbarContentBuilder
@@ -111,7 +112,7 @@ struct KYCRecoveryFlowView: View {
     }
 
     private func handleKYCSuccess() {
-        if shouldCollectIdentity {
+        if levels.requiredLevel.includesLevel2 {
             path.append(.identity)
         } else {
             finish()
