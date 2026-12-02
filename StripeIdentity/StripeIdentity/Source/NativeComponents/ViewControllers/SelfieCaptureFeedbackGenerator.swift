@@ -16,7 +16,7 @@ protocol SelfieCaptureFeedbackGeneratorProtocol {
 final class SelfieCaptureFeedbackGenerator: SelfieCaptureFeedbackGeneratorProtocol {
     private enum Constants {
         static let confirmationSoundName = "selfie_capture_confirmed"
-        static let confirmationSoundExtension = "m4a"
+        static let confirmationSoundExtension = "caf"
     }
 
     private let notificationFeedbackGenerator = UINotificationFeedbackGenerator()
