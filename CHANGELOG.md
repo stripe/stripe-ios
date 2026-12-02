@@ -4,7 +4,7 @@ PATCH
 ## X.Y.Z - changes pending release
 
 ### Identity
-* [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 270 KB smaller.
+* [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
 
 ## 27.1.0 2026-12-14
 ### StripeConnect
