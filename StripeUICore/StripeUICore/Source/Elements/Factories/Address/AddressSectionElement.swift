@@ -160,6 +160,14 @@ import UIKit
     @_spi(InternalOnlyAPI) public var didTapAutocompleteButton: () -> Void
     public var didUpdate: DidUpdateAddress?
 
+    /// Whether a change to the fields, such as from selecting another country, animates in a
+    /// presented sheet, fading the fields and resizing the sheet. The fields otherwise change
+    /// immediately.
+    @_spi(InternalOnlyAPI) public var animatesFieldChanges: Bool {
+        get { addressSection.animatesFieldChanges }
+        set { addressSection.animatesFieldChanges = newValue }
+    }
+
     // MARK: - Implementation
     /**
      Creates an address section with a country dropdown populated from the given list of countryCodes.

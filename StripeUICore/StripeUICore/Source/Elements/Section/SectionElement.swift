@@ -38,6 +38,7 @@ import UIKit
             subLabel: subLabel,
             warningLabel: warningLabel,
             selectionBehavior: selectionBehavior,
+            animatesFieldChanges: animatesFieldChanges,
             theme: theme
         )
     }
@@ -64,6 +65,10 @@ import UIKit
 
     let theme: ElementsAppearance
 
+    /// Whether a change to the section's fields animates in a presented sheet, fading the fields and
+    /// resizing the sheet. The fields otherwise change immediately.
+    public var animatesFieldChanges = true
+
     // MARK: - ViewModel
 
     struct ViewModel {
@@ -73,6 +78,7 @@ import UIKit
         var subLabel: String?
         var warningLabel: String?
         let selectionBehavior: SelectionBehavior
+        let animatesFieldChanges: Bool
         let theme: ElementsAppearance
     }
 

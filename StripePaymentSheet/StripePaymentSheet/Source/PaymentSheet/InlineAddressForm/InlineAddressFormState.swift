@@ -136,6 +136,8 @@ public final class InlineAddressFormState: ObservableObject {
             theme: appearance.asElementsTheme
         )
         addressSection.delegate = self
+        // `InlineAddressFormView` animates the form's height as the fields change.
+        addressSection.animatesFieldChanges = false
         addressSection.didTapAutocompleteButton = { [weak self] in
             self?.presentAutocomplete()
         }
@@ -210,8 +212,14 @@ public final class InlineAddressFormState: ObservableObject {
         presenter.present(navigationController, animated: true)
     }
 
-    private func dismissAutocomplete() {
-        autocompleteNavigationController?.dismiss(animated: true)
+    /// Closes the address search, then calls `completion`, so a selection changes the fields on a
+    /// still screen rather than while the search slides away.
+    private func dismissAutocomplete(completion: @escaping () -> Void) {
+        guard let autocompleteNavigationController else {
+            completion()
+            return
+        }
+        autocompleteNavigationController.dismiss(animated: true, completion: completion)
     }
 
     private func updateIsEditing() {
@@ -243,15 +251,18 @@ public final class InlineAddressFormState: ObservableObject {
 // The search screen calls its delegate on the main thread.
 extension InlineAddressFormState: @preconcurrency AutoCompleteViewControllerDelegate {
     func didSelectAddress(_ address: PaymentSheet.Address?) {
-        dismissAutocomplete()
-        guard let address else { return }
-        addressSection?.setAddress(address.addressSectionAddress)
-        updateAddresses()
+        dismissAutocomplete { [weak self] in
+            guard let self, let address else { return }
+            self.addressSection?.setAddress(address.addressSectionAddress)
+            self.updateAddresses()
+        }
     }
 
     func didSelectManualEntry(_ line1: String) {
-        dismissAutocomplete()
-        addressSection?.beginManualEntry(with: line1)
-        updateAddresses()
+        dismissAutocomplete { [weak self] in
+            guard let self else { return }
+            self.addressSection?.beginManualEntry(with: line1)
+            self.updateAddresses()
+        }
     }
 }

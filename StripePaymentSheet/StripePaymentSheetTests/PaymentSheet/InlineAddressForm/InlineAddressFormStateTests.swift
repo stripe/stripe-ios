@@ -6,6 +6,7 @@
 @_spi(InternalOnlyAPI) @testable import StripeCore
 @_spi(InternalOnlyAPI) @testable import StripePaymentSheet
 @_spi(InternalOnlyAPI) @testable import StripeUICore
+import UIKit
 import XCTest
 
 @MainActor
@@ -151,6 +152,40 @@ final class InlineAddressFormStateTests: XCTestCase {
         XCTAssertTrue(state.hasChanges)
     }
 
+    func testPickedAddressFillsTheFormOnceTheSearchHasClosed() async throws {
+        // Given an empty form on screen, with its address search open
+        let state = makeState(
+            defaultValues: .init(address: .init(country: "US")),
+            publishableKey: "pk_test_123"
+        )
+        let addressSection = try XCTUnwrap(state.addressSection)
+        // A window in the app's scene can present the search.
+        let windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = windowScene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+        window.frame = CGRect(x: 0, y: 0, width: 320, height: 800)
+        let pageViewController = UIViewController()
+        window.rootViewController = pageViewController
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        pageViewController.view.addSubview(addressSection.view)
+        addressSection.didTapAutocompleteButton()
+        await waitUntil {
+            guard let search = pageViewController.presentedViewController else { return false }
+            return !search.isBeingPresented
+        }
+
+        // When the customer picks an address in the search
+        state.didSelectAddress(Self.validAddress)
+
+        // Then the form keeps its fields while the search closes...
+        XCTAssertNotNil(state.addressSection?.autoCompleteLine)
+        await waitUntil { pageViewController.presentedViewController == nil }
+
+        // ...and then shows the address fields, filled with the address
+        XCTAssertNil(state.addressSection?.autoCompleteLine)
+        XCTAssertEqual(state.addressSection?.line1?.text, "354 Oyster Point Blvd")
+    }
+
     func testClosingTheSearchWithoutAnAddressKeepsTheForm() {
         // Given an empty form with a publishable key
         let state = makeState(
@@ -196,6 +231,14 @@ final class InlineAddressFormStateTests: XCTestCase {
             publishableKey: publishableKey,
             addressSpecProvider: makeAddressSpecProvider()
         )
+    }
+
+    /// Lets the main run loop run, such as for a presentation, until `condition` holds or 3 s pass.
+    private func waitUntil(_ condition: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition(), Date() < deadline {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
     }
 
     private func makeAddressSpecProvider() -> AddressSpecProvider {
