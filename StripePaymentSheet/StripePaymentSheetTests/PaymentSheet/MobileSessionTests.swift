@@ -60,7 +60,7 @@ class MobileSessionTests: XCTestCase {
         // Then it matches the golden JSON, which is the spec's fully populated iOS example
         XCTAssertEqual(
             header,
-            #"{"environment":{"device_supports_native_link":true,"display_language":"fr","has_financial_connections_sdk":true},"payment_element_config":{"allows_delayed_payment_methods":true,"billing_details_collection":{"address":"full","attach_defaults_to_payment_method":true,"email":"always","name":"always","phone":"never"},"card_brand_acceptance":{"brands":["amex"],"filter":"disallowed"},"default_billing_details":{"email":true},"has_return_url":true,"link":{"display_mode":"wallet_button_hidden"},"payment_method_order":["card","external_paypal"]},"spec_hash":"fd6d44ab"}"#
+            #"{"environment":{"device_supports_native_link":true,"display_language":"fr","has_financial_connections_sdk":true},"payment_element_config":{"allows_delayed_payment_methods":true,"billing_details_collection":{"address":"full","attach_defaults_to_payment_method":true,"email":"always","name":"always","phone":"never"},"card_brand_acceptance":{"brands":["amex"],"filter":"disallowed"},"default_billing_details":{"email":true},"has_return_url":true,"link":{"display_mode":"wallet_button_hidden"},"payment_method_order":["card","external_paypal"]},"spec_hash":"4911b901"}"#
         )
         // ...and never contains customer values
         XCTAssertFalse(header.contains("jane"))
@@ -79,7 +79,7 @@ class MobileSessionTests: XCTestCase {
         // Then it matches the golden JSON, with every field present
         XCTAssertEqual(
             header,
-            #"{"environment":{"device_supports_native_link":false,"display_language":"en","has_financial_connections_sdk":false},"payment_element_config":{"allows_delayed_payment_methods":false,"billing_details_collection":{"address":"automatic","attach_defaults_to_payment_method":false,"email":"automatic","name":"automatic","phone":"automatic"},"card_brand_acceptance":{"brands":[],"filter":"all"},"default_billing_details":{"email":false},"has_return_url":false,"link":{"display_mode":"automatic"},"payment_method_order":[]},"spec_hash":"fd6d44ab"}"#
+            #"{"environment":{"device_supports_native_link":false,"display_language":"en","has_financial_connections_sdk":false},"payment_element_config":{"allows_delayed_payment_methods":false,"billing_details_collection":{"address":"automatic","attach_defaults_to_payment_method":false,"email":"automatic","name":"automatic","phone":"automatic"},"card_brand_acceptance":{"brands":[],"filter":"all"},"default_billing_details":{"email":false},"has_return_url":false,"link":{"display_mode":"automatic"},"payment_method_order":[]},"spec_hash":"4911b901"}"#
         )
     }
 
@@ -526,23 +526,28 @@ class MobileSessionTests: XCTestCase {
         XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
     }
 
-    func testSidecar_dropsEntryThatDoesNotDecode() throws {
+    func testSidecar_entryThatDoesNotDecodeDiscardsSession() {
         // Given the flag is on and one entry of the server's list doesn't decode
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let paymentMethodAvailability: [String: Any] = [
             "payment_methods": [["type": "card"], ["display": ["label": "No type"]], ["type": "klarna"]],
             "link_enabled": true,
         ]
-        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": paymentMethodAvailability])
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card", "klarna"],
+            mobileSession: ["payment_method_availability": paymentMethodAvailability]
+        )
 
-        // Then the rest of the session decodes, without the entry
-        XCTAssertEqual(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods.map(\.type), ["card", "klarna"])
-        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
-        // ...and the dropped entry is reported with its key path and index
-        let dropped = droppedPaymentMethodEvents
-        XCTAssertEqual(dropped.count, 1)
-        XCTAssertEqual(dropped.first?["key"] as? String, "payment_method_availability.payment_methods")
-        XCTAssertEqual(dropped.first?["index"] as? Int, 1)
+        // Then the whole session is discarded
+        XCTAssertNil(elementsSession.mobileSession)
+        // ...the decode failure is logged, and no entry is reported as dropped
+        XCTAssertTrue(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
+        XCTAssertTrue(droppedPaymentMethodEvents.isEmpty)
+        // ...and filtering falls back to the local logic
+        XCTAssertEqual(
+            filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration()).map { $0.identifier },
+            ["card", "klarna"]
+        )
     }
 
     func testFilteredPaymentMethodTypes_mapsServerDrivenPaymentMethods() throws {
