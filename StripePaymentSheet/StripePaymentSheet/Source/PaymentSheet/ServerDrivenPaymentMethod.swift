@@ -161,10 +161,12 @@ struct ServerDrivenPaymentMethod {
     @MainActor
     func prefetchIcons(
         appearance: PaymentSheet.Appearance,
-        traitCollection: UITraitCollection = UIApplication.shared.activeOrFirstScene?.traitCollection ?? .current,
+        traitCollection: UITraitCollection? = nil,
         downloadManager: DownloadManager = .sharedManager,
         screenScale: CGFloat = Self.screenScale
     ) {
+        // Resolved here rather than in the default argument, which is evaluated outside the main actor.
+        let traitCollection = traitCollection ?? UIApplication.shared.activeOrFirstScene?.traitCollection ?? .current
         let backgroundIsDark: Set<Bool> = [
             Self.rowBackgroundIsDark(appearance: appearance, traitCollection: traitCollection),
             traitCollection.isDarkMode,
