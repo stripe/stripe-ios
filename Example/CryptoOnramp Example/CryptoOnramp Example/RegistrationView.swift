@@ -32,7 +32,7 @@ struct RegistrationView: View {
     @State private var fullName: String = ""
     @State private var phoneNumber: String = ""
     @State private var country: String = "US"
-    @State private var errorMessage: String?
+    @State private var alert: Alert?
     @State private var isRegistrationComplete: Bool = false
     @State private var showUpdatePhoneNumberSheet: Bool = false
     @State private var updatePhoneNumberInput: String = ""
@@ -53,6 +53,16 @@ struct RegistrationView: View {
 
     private var isAuthenticateButtonDisabled: Bool {
         isLoading.wrappedValue
+    }
+
+    private var isPresentingAlert: Binding<Bool> {
+        Binding(get: {
+            alert != nil
+        }, set: { newValue in
+            if !newValue {
+                alert = nil
+            }
+        })
     }
 
     // MARK: - View
@@ -127,17 +137,22 @@ struct RegistrationView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(isUpdatePhoneNumberButtonDisabled)
                 .opacity(isUpdatePhoneNumberButtonDisabled ? 0.5 : 1)
-
-                if let errorMessage {
-                    ErrorMessageView(message: errorMessage)
-                }
-
             }
             .horizontallyCenteredContent()
             .padding()
         }
         .navigationTitle("Registration")
         .navigationBarTitleDisplayMode(.inline)
+        .alert(
+            alert?.title ?? "Error",
+            isPresented: isPresentingAlert,
+            presenting: alert,
+            actions: { _ in
+                Button("OK") {}
+            }, message: { alert in
+                Text(alert.message)
+            }
+        )
         .alert("Update phone number", isPresented: $showUpdatePhoneNumberSheet) {
             TextField("New phone number", text: $updatePhoneNumberInput)
                 .textContentType(.telephoneNumber)
@@ -153,7 +168,6 @@ struct RegistrationView: View {
 
     private func registerUser() {
         isLoading.wrappedValue = true
-        errorMessage = nil
 
         Task {
             do {
@@ -172,11 +186,7 @@ struct RegistrationView: View {
                 await MainActor.run {
                     isLoading.wrappedValue = false
                     isRegistrationComplete = false
-                    if let cryptoError = error as? CryptoOnrampCoordinator.Error, case .invalidPhoneFormat = cryptoError {
-                        errorMessage = "Invalid phone format. Please use E.164 format (e.g., +12125551234)"
-                    } else {
-                        errorMessage = "Registration failed: \(error.localizedDescription)"
-                    }
+                    alert = Alert(title: "Registration failed", message: error.localizedDescription)
                 }
             }
         }
@@ -185,11 +195,10 @@ struct RegistrationView: View {
     @MainActor
     private func verify() async {
         isLoading.wrappedValue = true
-        errorMessage = nil
         defer { isLoading.wrappedValue = false }
 
         guard let viewController = UIApplication.shared.findTopNavigationController() else {
-            errorMessage = "Unable to find view controller to present from."
+            alert = Alert(title: "Unable to authenticate", message: "Unable to find view controller to present from.")
             return
         }
 
@@ -198,14 +207,14 @@ struct RegistrationView: View {
             case .consented:
                 onCompleted()
             case .denied:
-                errorMessage = "Consent rejected"
+                alert = Alert(title: "Consent rejected", message: "Consent is required to continue.")
             case .canceled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            errorMessage = error.localizedDescription
+            alert = Alert(title: "Authentication failed", message: error.localizedDescription)
         }
     }
 
@@ -222,7 +231,7 @@ struct RegistrationView: View {
             } catch {
                 await MainActor.run {
                     isLoading.wrappedValue = false
-                    errorMessage = "Updating phone number failed: \(error.localizedDescription)"
+                    alert = Alert(title: "Updating phone number failed", message: error.localizedDescription)
                 }
             }
         }
