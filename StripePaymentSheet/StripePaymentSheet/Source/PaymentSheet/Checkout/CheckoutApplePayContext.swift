@@ -184,9 +184,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         switch paymentState {
         case .notStarted:
             Task {
-                await shippingContactUpdateTask?.value
-                try? await paymentMethodUpdateTask?.value
-                await restoreInitialTaxRegionIfNecessary()
+                await restoreInitialTaxRegionAfterPendingUpdates()
                 await controller.dismiss()
                 self.resume(with: .canceled())
                 self._end()
@@ -197,6 +195,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             didCancelOrTimeoutWhilePending = true
         case .error:
             Task {
+                await restoreInitialTaxRegionAfterPendingUpdates()
                 await controller.dismiss()
                 if let result = self.result {
                     self.resume(with: result)
@@ -634,6 +633,14 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         didFinish = true
     }
 
+    /// Restores the tax region the session had before Apple Pay changed it, once any in-flight wallet update finishes.
+    /// Call this whenever Apple Pay ends without a completed payment, so the session's tax matches its own addresses again.
+    private func restoreInitialTaxRegionAfterPendingUpdates() async {
+        await shippingContactUpdateTask?.value
+        try? await paymentMethodUpdateTask?.value
+        await restoreInitialTaxRegionIfNecessary()
+    }
+
     private func restoreInitialTaxRegionIfNecessary() async {
         guard let checkoutWalletUpdater,
               checkoutWalletUpdater.currentTaxRegion != initialTaxRegion else {
@@ -654,6 +661,9 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
 
     private func finishAndDismiss() {
         Task { @MainActor in
+            if self.paymentState != .success {
+                await self.restoreInitialTaxRegionAfterPendingUpdates()
+            }
             await self.authorizationController.dismiss()
             self.resume(with: self.result ?? .canceled())
             self._end()
