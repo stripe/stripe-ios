@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Enter the code sent to %@";
 
+"Exit" = "Exit";
+
 "Exit without connecting?" = "Exit without connecting?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, that code didn’t work. Double check it and try again.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Your accounts were connected, but couldn't be saved to Link.";
 
 "Your accounts were connected." = "Your accounts were connected.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Your bank account won't be connected and all progress will be lost.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Your bank account won't be connected to %@ and all progress will be lost.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Your bank information will be verified via micro-deposits to your account, normally within 1-2 business days. Only checking accounts are supported.";
 

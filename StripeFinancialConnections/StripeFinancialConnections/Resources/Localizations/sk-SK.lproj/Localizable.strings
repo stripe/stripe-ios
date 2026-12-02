@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Zadajte kód zaslaný na %@";
 
+"Exit" = "Ukončiť";
+
 "Exit without connecting?" = "Ukončiť bez pripojenia?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Tento kód nefungoval. Skontrolujte ho ešte raz a skúste to znova.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Vaše účty boli pripojené, ale nebolo možné uloženie do služby Link.";
 
 "Your accounts were connected." = "Vaše účty boli prípojené.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Váš bankový účet nebude prepojený a celý priebeh sa stratí.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Váš bankový účet nebude prepojený k %@ a celý priebeh sa stratí.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Vaše bankové údaje sa overia mikro vkladmi na váš účet, zvyčajne to trvá 1 – 2 pracovné dni. Podporované sú len bežné účty.";
 

@@ -12,7 +12,7 @@
 
 "Back identity document photo successfully uploaded" = "Η πίσω φωτογραφία του εγγράφου ταυτότητας ανέβηκε επιτυχώς";
 
-"Back of %@" = "Πίσω από το %@";
+"Back of %@" = "Πίσω πλευρά της %@";
 
 "Back of ID not detected" = "Δεν εντοπίστηκε πίσω πλευρά της ταυτότητας";
 
@@ -58,7 +58,7 @@
 
 "Front identity document photo successfully uploaded" = "Η μπροστινή φωτογραφία του εγγράφου ταυτότητας ανέβηκε επιτυχώς";
 
-"Front of %@" = "Μπροστά από το %@";
+"Front of %@" = "Μπροστά πλευρά της %@";
 
 "Front of ID not detected" = "Δεν εντοπίστηκε μπροστινή πλευρά της ταυτότητας";
 

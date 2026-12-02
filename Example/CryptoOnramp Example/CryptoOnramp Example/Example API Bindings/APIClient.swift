@@ -5,33 +5,30 @@
 //  Created by Michael Liberatore on 8/19/25.
 //
 
+import Combine
 import Foundation
 
-/// Client API for an example merchant backend.
-final class APIClient {
+/// Client for the [Crypto Onramp example backend](https://github.com/stripe-samples/crypto-embedded-components-onramp/tree/main/crypto-onramp/backend).
+@MainActor
+final class APIClient: ObservableObject {
     static let shared = APIClient()
 
+    @Published private(set) var backendSession: BackendSession?
+
+    private(set) var sessionRejectionError: APIError?
+
     private let session: URLSession
-    private let baseURL = URL(string: "https://crypto-onramp-example.stripedemos.com")
+    private let baseURL = URL(string: "https://crypto-onramp-backend.vercelapp.stripe.dev")
     private let jsonDecoder: JSONDecoder
     private let jsonEncoder: JSONEncoder
-    private(set) var authToken: String?
-    private(set) var authTokenWithLAI: String?
-    private var email: String?
 
-    private var persistedSeamlessSignInDetails: SeamlessSignInDetails? {
-        // Note that `UserDefaults` are used here in this example app for simplicity.
-        // In a real app, more secure storage mechanisms should be used, such as the Keychain.
-        guard let seamlessSignInData = UserDefaults.standard.data(forKey: DefaultsKeys.seamlessSignInDetails) else {
-            return nil
+    /// The session used for protected customer and Onramp requests.
+    var authenticatedSession: BackendSession {
+        get throws {
+            guard let backendSession else { throw APIError.missingSession }
+
+            return backendSession
         }
-
-        return try? jsonDecoder.decode(SeamlessSignInDetails.self, from: seamlessSignInData)
-    }
-
-    /// Persisted email address to use for seamless sign-in.
-    var seamlessSignInEmail: String? {
-        return persistedSeamlessSignInDetails?.email
     }
 
     private init(session: URLSession = .shared) {
@@ -47,12 +44,14 @@ final class APIClient {
         encoder.dateEncodingStrategy = .secondsSince1970
         self.jsonEncoder = encoder
 
-        if ProcessInfo.processInfo.environment["UITesting"] != nil {
-            // When UI testing, start with a clean auth state.
+        // Discard credentials from the previous demo backend.
+        UserDefaults.standard.removeObject(forKey: "seamlessSignInDetails")
+
+        if ProcessInfo.processInfo.environment["ResetBackendSessionOnLaunch"] == "true" {
+            // UI tests request a clean session on their first launch.
             clearAuthState()
-        } else if let seamlessSignInDetails = persistedSeamlessSignInDetails {
-            self.authTokenWithLAI = seamlessSignInDetails.token
-            self.email = seamlessSignInDetails.email
+        } else {
+            backendSession = BackendSessionStore.load()
         }
     }
 
@@ -63,49 +62,28 @@ final class APIClient {
 
     enum APIError: Error, LocalizedError {
         case httpError(status: Int, message: String, code: String?)
-        case missingAuthToken
-        case missingAuthTokenWithLAI
+        case missingSession
 
         var errorDescription: String? {
             switch self {
             case .httpError(let status, let message, let code):
                 return "HTTP \(status), code: \(code ?? "unknown"), message: \(message)"
-            case .missingAuthToken:
-                return "Missing Authorization token"
-            case .missingAuthTokenWithLAI:
-                return "Missing Authorization token with LAI"
+            case .missingSession:
+                return "Sign in with Link to continue."
             }
         }
     }
 
-    func setAuthToken(_ token: String, email: String) {
-        self.authToken = token
-        self.email = email
+    func setBackendSession(_ backendSession: BackendSession) {
+        sessionRejectionError = nil
+        self.backendSession = backendSession
+        BackendSessionStore.save(backendSession)
     }
 
-    func setAuthTokenWithLAI(_ token: String) {
-        self.authTokenWithLAI = token
-        persistSeamlessSignInDetails()
-    }
-
-    func clearAuthState() {
-        self.authToken = nil
-        self.authTokenWithLAI = nil
-        self.email = nil
-
-        UserDefaults.standard.removeObject(forKey: DefaultsKeys.seamlessSignInDetails)
-    }
-
-    private func persistSeamlessSignInDetails() {
-        // Note that `UserDefaults` are used here in this example app for simplicity.
-        // In a real app, more secure storage mechanisms should be used, such as the Keychain.
-        guard let email = email, let token = authTokenWithLAI else { return }
-        let details = SeamlessSignInDetails(email: email, token: token)
-        if let data = try? jsonEncoder.encode(details) {
-            UserDefaults.standard.set(data, forKey: DefaultsKeys.seamlessSignInDetails)
-        } else {
-            UserDefaults.standard.removeObject(forKey: DefaultsKeys.seamlessSignInDetails)
-        }
+    func clearAuthState(sessionRejectionError: APIError? = nil) {
+        self.sessionRejectionError = sessionRejectionError
+        backendSession = nil
+        BackendSessionStore.remove()
     }
 
     func request<T: Decodable, Body: Encodable>(
@@ -188,11 +166,19 @@ final class APIClient {
 
         guard (200...299).contains(httpResponse.statusCode) else {
             if let apiErrorBody = try? jsonDecoder.decode(APIErrorBody.self, from: data) {
-                throw APIError.httpError(
+                let backendError = apiErrorBody.error
+                let error = APIError.httpError(
                     status: httpResponse.statusCode,
-                    message: apiErrorBody.details.error.message ?? apiErrorBody.error,
-                    code: apiErrorBody.details.error.code
+                    message: backendError.message,
+                    code: backendError.code
                 )
+
+                // An earlier request can fail after the user signs in to a new session.
+                if backendError.requiresLinkAuthorization, let bearerToken, bearerToken == backendSession?.sessionToken {
+                    clearAuthState(sessionRejectionError: error)
+                }
+
+                throw error
             } else {
                 let message = String(data: data, encoding: .utf8) ?? "Unknown error"
                 throw APIError.httpError(status: httpResponse.statusCode, message: message, code: nil)
@@ -205,17 +191,17 @@ final class APIClient {
 
 /// Decodable structure for parsing demo-backend errors in their expected format.
 private struct APIErrorBody: Decodable {
-    struct Details: Decodable {
-        struct StripeError: Decodable {
-            let code: String?
-            let message: String?
-            let requestLogURL: URL?
-            let type: String?
-        }
+    struct BackendError: Decodable {
+        let code: String
+        let message: String
 
-        let error: StripeError
+        var requiresLinkAuthorization: Bool {
+            code == "invalid_session_token"
+                || code == "link_authorization_required"
+                || code == "link_reauthorization_required"
+                || code == "link_sso_unavailable"
+        }
     }
 
-    let error: String
-    let details: Details
+    let error: BackendError
 }

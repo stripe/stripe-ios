@@ -24,8 +24,7 @@ extension CryptoOnrampExampleUITestCase {
         let email = "crypto-onramp-ui-tests-\(UUID().uuidString.lowercased())@stripe.com"
         waitForLoadingToFinish(file: file, line: line)
         enterText(email, inTextField: "Enter email address", file: file, line: line)
-        enterText("testing1234", in: app.secureTextFields["Enter password"].firstMatch, file: file, line: line)
-        app.buttons["Sign Up"].firstMatch.tap()
+        app.buttons["Continue"].firstMatch.tap()
 
         let registrationLabel = app.staticTexts["Registration"].firstMatch
         XCTAssertTrue(
@@ -35,7 +34,6 @@ extension CryptoOnrampExampleUITestCase {
             line: line
         )
         waitForLoadingToFinish(file: file, line: line)
-        dismissSavePasswordPromptIfPresent()
         enterText(fullName, inTextField: "Enter your full name", file: file, line: line)
         enterText(phoneNumber, inTextField: "Enter phone number (e.g., +12125551234)", file: file, line: line)
 
@@ -58,7 +56,9 @@ extension CryptoOnrampExampleUITestCase {
         )
         authenticateButton.tap()
 
-        enterText("000000", in: app.textViews["Code field"].firstMatch, file: file, line: line)
+        let otpField = app.textViews["Code field"].firstMatch
+        XCTAssertTrue(otpField.waitForExistence(timeout: .networkTimeout), "Link should ask for the test code", file: file, line: line)
+        enterText("000000", in: otpField, file: file, line: line)
     }
 
     func completeSuccessfulIdentityVerification(
@@ -201,7 +201,7 @@ extension CryptoOnrampExampleUITestCase {
         XCTAssertTrue(element.waitForExistence(timeout: .animationTimeout), "Text field should exist", file: file, line: line)
         element.tap()
 
-        // Password and OTP elements also use this helper, but their accessibility values aren't suitable for plaintext comparison.
+        // The OTP field's accessibility value isn't suitable for plaintext comparison.
         let shouldVerifyValue = element.elementType == .textField
         let maximumAttempts = shouldVerifyValue ? 2 : 1
         var valueMatches = !shouldVerifyValue
@@ -279,24 +279,6 @@ extension CryptoOnrampExampleUITestCase {
             file: file,
             line: line
         )
-    }
-
-    @MainActor
-    private func dismissSavePasswordPromptIfPresent() {
-        let safariViewService = XCUIApplication(bundleIdentifier: "com.apple.SafariViewService")
-        let notNowButton = safariViewService.sheets["Save Password?"].buttons["Not Now"].firstMatch
-        // The service may start late or have no accessible window when iOS doesn't offer to save the password.
-        let prompt = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            switch safariViewService.state {
-            case .runningForeground, .runningBackground:
-                return (try? notNowButton.snapshot()) != nil
-            default:
-                return false
-            }
-        }, object: nil)
-        if XCTWaiter.wait(for: [prompt], timeout: .animationTimeout) == .completed {
-            notNowButton.tap()
-        }
     }
 
     func dismissKeyboard() {

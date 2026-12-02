@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Въведете кода, изпратен на %@.";
 
+"Exit" = "Изход";
+
 "Exit without connecting?" = "Изход без свързване?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Хм, този код не проработи. Проверете го повторно и опитайте отново.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Вашите сметки бяха свързани, но не могат да бъдат запазени в Link.";
 
 "Your accounts were connected." = "Вашите сметки бяха свързани.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Вашата банкова сметка няма да бъде свързана и целият напредък ще бъде загубен.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Вашата банкова сметка няма да бъде свързана с %@ и целият напредък ще бъде загубен.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Банковата ви информация ще бъде проверена чрез микродепозити в сметката ви, обикновено в рамките на 1-2 работни дни. Поддържат се само разплащателни сметки.";
 

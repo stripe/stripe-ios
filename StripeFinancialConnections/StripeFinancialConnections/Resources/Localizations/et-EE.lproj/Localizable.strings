@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Sisestage kood, mis saadeti telefoninumbrile %@";
 
+"Exit" = "Välju";
+
 "Exit without connecting?" = "Kas soovite väljuda ilma ühendamata?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, see kood ei töötanud. Kontrollige seda ja proovige uuesti.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Teie kontod on ühendatud, kuid neid ei õnnestunud Linki salvestada.";
 
 "Your accounts were connected." = "Teie kontod on ühendatud.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Teie pangakontot ei ühendata ja kogu progress läheb kaotsi.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Teie pangakontot ei ühendata %@-ga ja kogu progress läheb kaotsi.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Teie pangainfo kinnitatakse teie kontole deponeeritavate minikannetega, milleks kulub enamasti 1–2 tööpäeva. Toetatud on ainult arvelduskontod.";
 

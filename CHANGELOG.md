@@ -1,7 +1,9 @@
 The next release's version bump will so far be:
-MAJOR
+PATCH
 
 ## X.Y.Z - changes pending release
+
+## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
 ### General
@@ -54,6 +56,9 @@ This major version introduces several breaking changes. Please see [MIGRATING.md
 ## 26.16.1 2026-11-09
 ### PaymentSheet
 * [Changed] Changed the title shown above the card entry form from "Add card" to "Add a card".
+
+### Identity
+* [Fixed] StripeIdentity now sends `media_pipe_available` when loading a verification session and uploading face data, allowing Stripe to check whether the app supports 3D face capture. MediaPipe availability reporting requires SDK version 26.16.1 or later; the `Identity` Swift Package Manager trait was introduced in 26.16.0.
 
 ## 26.16.0 2026-11-02
 ### PaymentSheet

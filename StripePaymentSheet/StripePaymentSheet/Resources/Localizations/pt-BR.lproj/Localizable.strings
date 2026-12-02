@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ disponível";
+
 "%@ will no longer be saved to your wallet." = "%@ não será mais salvo na sua carteira.";
 
 "+ Add" = "+ Adicionar";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Crie uma conta com %@ para um checkout mais rápido pela web";
 
+"Currency not supported" = "Moeda não aceita";
+
 "Debit or credit card" = "Cartão de crédito ou débito";
 
 "Declarations" = "Declarações";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Checkout rápido e seguro";
 
+"Financial account · ...%@" = "Conta financeira · ...%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Receba %@ de volta quando pagar pela primeira vez com seu banco. <terms>Ver termos</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Receba %@ de volta quando pagar com seu banco. <terms>Ver termos</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Entendo que a Stripe fará débitos automáticos em nome de %@ e confirmo que sou titular da conta e a única pessoa necessária para autorizar débitos nesta conta.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Saldo insuficiente";
 
 "Invoice payment for business buyers." = "Pagamento de fatura para compradores corporativos.";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Nenhuma promoção de %@";
 
+"No code will be sent. Enter 000000 to continue." = "Nenhum código será enviado. Insira 000000 para continuar.";
+
 "None of the payment methods in your %@ account work with this business." = "Nenhuma das formas de pagamento da sua conta %@ funciona nesta empresa.";
 
 "Not you?" = "Não é você?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Pague mais rápido em todos os lugares onde %@ é aceito.";
 
 "Pay faster everywhere Link is accepted." = "Pague mais rápido em todos os lugares que aceitam o Link.";
+
+"Pay from" = "Pague com";
 
 "Pay over time with %@" = "Pagar depois com %@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Subtotal";
 
+"Switch accounts" = "Alternar contas";
+
 "Tap to close" = "Toque para fechar";
 
 "Tap to expand" = "Toque para expandir";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Usar o endereço de faturamento para envio";
 
+"Use your saved information" = "Use suas informações salvas";
+
 "Verify your phone number" = "Verificar seu número de telefone";
 
 "Verifying your account…" = "Verificando sua conta…";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "Seu IBAN deve começar com um código de país de duas letras.";
 
 "Your address changes won't be saved." = "As alterações do seu endereço não serão salvas.";
+
+"You’re in sandbox mode" = "Você está no modo de área restrita";

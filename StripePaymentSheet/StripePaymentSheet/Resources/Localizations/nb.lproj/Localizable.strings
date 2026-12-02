@@ -1,5 +1,7 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ er tilgjengelig";
+
 "%@ will no longer be saved to your wallet." = "%@ vil ikke lenger bli lagret i lommeboken din.";
 
 "+ Add" = "+ Legg til";
@@ -142,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Opprett en konto med %@ for raskere betaling på nett";
 
+"Currency not supported" = "Valuta støttes ikke";
+
 "Debit or credit card" = "Debet- eller kredittkort";
 
 "Declarations" = "Erklæringer";
@@ -174,6 +178,8 @@
 
 "Fast, secure checkout" = "Rask og sikker utsjekking";
 
+"Financial account · ...%@" = "Finanskonto · …%@";
+
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Få %@ tilbake når du betaler for første gang med banken din.<terms>Se vilkår</terms>";
 
 "Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Få %@ tilbake når du betaler med banken din. <terms>Se vilkår</terms>";
@@ -183,6 +189,8 @@
 "I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Jeg forstår at Stripe vil direktedebitere på vegne av %@ og bekrefter at jeg er kontoinnehaver og den eneste personen som må godkjenne debiteringer fra denne kontoen.";
 
 "IBAN" = "IBAN";
+
+"Insufficient balance" = "Utilstrekkelig saldo";
 
 "Invoice payment for business buyers." = "Fakturabetaling for bedriftskjøpere";
 
@@ -222,6 +230,8 @@
 
 "No %@ promo" = "Ingen %@-kampanje";
 
+"No code will be sent. Enter 000000 to continue." = "Ingen kode vil bli sendt. Oppgi 000000 for å fortsette.";
+
 "None of the payment methods in your %@ account work with this business." = "Ingen av betalingsmetodene på %@-kontoen din fungerer med denne bedriften.";
 
 "Not you?" = "Ikke deg?";
@@ -249,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Betal raskere overalt hvor %@ godtas.";
 
 "Pay faster everywhere Link is accepted." = "Betal raskere overalt hvor Link aksepteres.";
+
+"Pay from" = "Betal fra";
 
 "Pay over time with %@" = "Betal over tid med%@";
 
@@ -346,6 +358,8 @@
 
 "Subtotal" = "Delsum";
 
+"Switch accounts" = "Bytt konto";
+
 "Tap to close" = "Trykk for å lukke";
 
 "Tap to expand" = "Trykk for å utvide";
@@ -382,6 +396,8 @@
 
 "Use billing address for shipping" = "Bruk faktureringsadressen for frakt";
 
+"Use your saved information" = "Bruk den lagrede informasjonen din";
+
 "Verify your phone number" = "Bekreft telefonnummeret ditt";
 
 "Verifying your account…" = "Bekrefter kontoen din …";
@@ -397,3 +413,5 @@
 "Your IBAN should start with a two-letter country code." = "IBAN-nummeret skal starte med en tosifret landskode.";
 
 "Your address changes won't be saved." = "Adresseendringene dine vil ikke bli lagret.";
+
+"You’re in sandbox mode" = "Du er i sandkassemodus";
