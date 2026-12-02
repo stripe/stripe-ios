@@ -23,6 +23,12 @@ final class PickerFieldView: UIView {
         // Allows programmatic navigation to focus the button without opening its menu
         override var canBecomeFirstResponder: Bool { true }
 
+        // As a pop-up button, this button's title is the selected item's full menu title (e.g. "🇺🇸 United States +1").
+        // It's invisible and just overlays the field, so don't let it affect the field's size.
+        override var intrinsicContentSize: CGSize {
+            return CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
+        }
+
         override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
             // Dismiss the keyboard of the previously focused field so it doesn't stay up behind the menu
             window?.endEditing(true)
