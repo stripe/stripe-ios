@@ -30,7 +30,8 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     /// A tax region update made while the sheet is up. A session's tax comes from either its shipping or its billing address,
     /// so only one kind of update runs.
     private enum TaxRegionUpdate {
-        /// Reports its failures in the sheet's shipping contact update, so it never throws.
+        /// Never throws: it catches its own failure and shows it in the Apple Pay sheet through the shipping contact update's
+        /// handler, so the customer can't pay the stale total.
         case shipping(Task<Void, Never>)
         /// Throws if it failed. Apple Pay doesn't display errors returned from a payment method update, so authorization
         /// awaits this and handles the failure instead of letting the customer pay stale totals.
@@ -385,7 +386,8 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         )
     }
 
-    /// Starts a shipping tax update and tracks it as `taxRegionUpdate`. It reports failures in the sheet, so it never throws.
+    /// Starts a shipping tax update and tracks it as `taxRegionUpdate`. A failure is shown in the Apple Pay sheet through
+    /// `handler` instead of being thrown.
     private func startShippingTaxUpdate(
         to address: CheckoutElementsController.Address,
         using checkoutWalletUpdater: CheckoutSessionWalletUpdater,
