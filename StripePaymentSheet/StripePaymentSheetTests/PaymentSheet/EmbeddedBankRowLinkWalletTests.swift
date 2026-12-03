@@ -81,7 +81,7 @@ final class EmbeddedBankRowLinkWalletTests: XCTestCase {
 
         // When they pick a bank account in the Link wallet
         let bankAccount = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.bankAccount]
-        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, opensFromBankRow: true)
+        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, source: .bankRow)
 
         // Then Link is the only row, selected with that bank account
         XCTAssertTrue(element.showsOnlyLink)
@@ -104,7 +104,7 @@ final class EmbeddedBankRowLinkWalletTests: XCTestCase {
         element.embeddedPaymentMethodsView.selectLinkRow()
 
         // When the wallet that the Bank row opened is closed
-        element.linkWalletDidFinish(with: nil, revertsSelectionOnClose: true, opensFromBankRow: true)
+        element.linkWalletDidFinish(with: nil, revertsSelectionOnClose: true, source: .bankRow)
 
         // Then Link stays selected, and every payment method still shows
         XCTAssertEqual(element.embeddedPaymentMethodsView.selectedRowButton?.type, .link)
@@ -118,7 +118,7 @@ final class EmbeddedBankRowLinkWalletTests: XCTestCase {
         let element = makeElement(configuration: configuration)
         let linkAccount = makeVerifiedLinkAccount()
         let bankAccount = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.bankAccount]
-        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, opensFromBankRow: true)
+        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, source: .bankRow)
 
         // When the merchant updates the element
         element.applyLoadResult(makeLoadResult(), confirmationChallenge: nil, configuration: configuration)
@@ -150,7 +150,7 @@ final class EmbeddedBankRowLinkWalletTests: XCTestCase {
         // When they tap the Bank row, verify in the Link wallet, and pick a bank account
         linkAccount.applyAuthResponse(.init(consumerSession: makeVerifiedSession()))
         let bankAccount = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.bankAccount]
-        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, opensFromBankRow: true)
+        element.linkWalletDidFinish(with: confirmOption(bankAccount, linkAccount: linkAccount), revertsSelectionOnClose: true, source: .bankRow)
         // ...then tap "Change" and continue another way
         element.linkWalletDidFinish(with: nil, shouldReturnToPaymentSheet: true, revertsSelectionOnClose: false)
 

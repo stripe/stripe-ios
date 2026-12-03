@@ -85,10 +85,15 @@ final class EmbeddedFormViewControllerSnapshotTests: STPSnapshotTestCase {
         _ sut: EmbeddedFormViewController,
         identifier: String? = nil,
         rightToLeft: Bool = false,
+        darkMode: Bool = false,
         file: StaticString = #file,
         line: UInt = #line
     ) {
-        let traits = rightToLeft ? UITraitCollection(layoutDirection: .rightToLeft) : nil
+        let traitOverrides = [
+            rightToLeft ? UITraitCollection(layoutDirection: .rightToLeft) : nil,
+            darkMode ? UITraitCollection(userInterfaceStyle: .dark) : nil,
+        ].compactMap { $0 }
+        let traits = traitOverrides.isEmpty ? nil : UITraitCollection(traitsFrom: traitOverrides)
         let bottomSheet = makeBottomSheetAndLayout(sut, traits: traits)
         STPSnapshotVerifyView(bottomSheet.view, identifier: identifier, file: file, line: line)
     }
@@ -216,6 +221,55 @@ final class EmbeddedFormViewControllerSnapshotTests: STPSnapshotTestCase {
         sut.updateErrorLabel(for: MockError())
         verify(sut, rightToLeft: true)
     }
+
+    // MARK: - Link prompt
+
+    // @iOS26
+    func testDisplayCard_withLinkStepUp() {
+        // Given a card form
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
+        // When it shows the Link prompt
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        // Then the prompt is between the title and the card fields
+        verify(sut)
+    }
+
+    // @iOS26
+    func testDisplayCard_withLinkStepUp_darkMode() {
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        verify(sut, darkMode: true)
+    }
+
+    func testDisplayCard_withLinkStepUp_customAppearance() {
+        var configuration = EmbeddedPaymentElement.Configuration()
+        configuration.appearance = ._testMSPaintTheme
+        let sut = makeEmbeddedFormViewController(configuration: configuration, paymentMethodType: .card)
+        sut.setLinkStepUp(email: "a.customer.with.a.very.long.email.address@example.com", linkBrand: .link)
+        verify(sut)
+    }
+
+    func testDisplayCard_withLinkStepUp_rightToLeft() {
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        verify(sut, rightToLeft: true)
+    }
+
+    func testDisplayCard_linkStepUpHidden() {
+        // Given a card form showing the Link prompt
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        // When the customer is no longer eligible
+        sut.setLinkStepUp(email: nil, linkBrand: .link)
+        // Then the prompt is gone
+        XCTAssertNil(sut.linkStepUpView)
+    }
+
+    func testNonCardForm_ignoresLinkStepUp() {
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .SEPADebit)
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        XCTAssertNil(sut.linkStepUpView)
+    }
 }
 
 extension EmbeddedFormViewControllerSnapshotTests: EmbeddedFormViewControllerDelegate {
@@ -229,5 +283,8 @@ extension EmbeddedFormViewControllerSnapshotTests: EmbeddedFormViewControllerDel
     }
 
     func embeddedFormViewControllerDidContinue(_ embeddedFormViewController: StripePaymentSheet.EmbeddedFormViewController) {
+    }
+
+    func embeddedFormViewControllerDidTapLinkStepUp(_ embeddedFormViewController: StripePaymentSheet.EmbeddedFormViewController) {
     }
 }

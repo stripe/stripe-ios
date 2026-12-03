@@ -243,6 +243,7 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
             return
         }
         // Present the current selection's form VC
+        updateCardFormLinkStepUp(for: selectedFormViewController)
         delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
         let bottomSheet = bottomSheetController(with: selectedFormViewController)
         stpAssert(selectedFormViewController.delegate != nil)
@@ -256,7 +257,7 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
             pendingBillingAddressSyncSelection = nil
             if isBankRowOpeningLinkWallet(embeddedPaymentMethodsView.selectedRowButton?.type) {
                 // The bank account picked in the wallet replaces the list with the Link-only row. Closing the wallet undoes the tap.
-                presentLinkWallet(revertsSelectionOnClose: true, opensFromBankRow: true)
+                presentLinkWallet(revertsSelectionOnClose: true, source: .bankRow)
                 return
             }
             if embeddedPaymentMethodsView.selectedRowButton?.type == .link {
@@ -706,6 +707,10 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
                 completion(.canceled)
             }
         }
+    }
+
+    func embeddedFormViewControllerDidTapLinkStepUp(_ embeddedFormViewController: EmbeddedFormViewController) {
+        presentLinkFromCardForm(embeddedFormViewController)
     }
 
     func embeddedFormViewControllerDidContinue(_ embeddedFormViewController: EmbeddedFormViewController) {

@@ -83,7 +83,7 @@ extension EmbeddedPaymentElement {
     static func linkInlineVerificationExperimentDimensions(
         configuration: Configuration,
         loadResult: PaymentSheetLoader.LoadResult,
-        coordinator: LinkAuthFlowCoordinator
+        coordinator: LinkAuthFlowCoordinator?
     ) -> [String: String] {
         let paymentMethodTypes = loadResult.paymentMethodTypes.map(\.identifier)
         let isApplePayEnabled = PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration)
@@ -101,16 +101,19 @@ extension EmbeddedPaymentElement {
         case .default: "default"
         case .immediateAction: "immediate_action"
         }
-        return [
+        var dimensions = [
             "displayed_payment_method_types": paymentMethodTypes.joined(separator: ","),
             "displayed_payment_method_types_including_wallets": (paymentMethodTypes + (isApplePayEnabled ? ["apple_pay"] : []) + ["link"]).joined(separator: ","),
             "has_saved_payment_method": (!loadResult.savedPaymentMethods.isEmpty).description,
             "embedded_row_style": rowStyle,
             "embedded_form_sheet_action": formSheetAction,
             "embedded_row_selection_behavior": rowSelectionBehavior,
-            "link_verification_methods": coordinator.actions.contains(.email) ? "sms_email" : "sms",
             "large_text_size": UITraitCollection.current.preferredContentSizeCategory.isAccessibilityCategory.description,
         ]
+        if let coordinator {
+            dimensions["link_verification_methods"] = coordinator.actions.contains(.email) ? "sms_email" : "sms"
+        }
+        return dimensions
     }
 
     // MARK: - Link wallet
@@ -199,18 +202,37 @@ extension EmbeddedPaymentElement {
         return combined
     }
 
+    /// What opened the Link wallet.
+    enum LinkWalletSource {
+        /// The Link row, or its "Change" button.
+        case linkRow
+        /// The Bank row, which then only shows bank accounts.
+        case bankRow
+        /// The Link prompt at the top of the card form, which then only shows cards. The wallet hides the card form while it's open.
+        case cardForm
+    }
+
     /// Opens the Link wallet so the customer can pick a payment method, then selects the Link row with it.
     /// - Parameters:
     ///   - revertsSelectionOnClose: Whether closing the wallet without picking anything restores the previously selected row.
-    ///   - opensFromBankRow: Whether the Bank row opened the wallet, which then only shows bank accounts.
-    func presentLinkWallet(revertsSelectionOnClose: Bool, opensFromBankRow: Bool = false) {
-        guard let presenter = linkInlineAuthPresentingViewController() else {
+    ///   - source: What opened the wallet.
+    ///   - presenter: The view controller to open the wallet from. Defaults to the element's presenting view controller, if it isn't presenting anything.
+    func presentLinkWallet(revertsSelectionOnClose: Bool, source: LinkWalletSource = .linkRow, from presenter: UIViewController? = nil) {
+        guard let presenter = presenter ?? linkInlineAuthPresentingViewController() else {
             if revertsSelectionOnClose {
                 restoreSelectionBeforeLink()
             }
             return
         }
-        delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
+        // The card form's sheet was already announced when it was presented.
+        if source != .cardForm {
+            delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
+        }
+        let supportedPaymentMethodTypes: [LinkPaymentMethodType]? = switch source {
+        case .linkRow: nil
+        case .bankRow: [.bankAccount]
+        case .cardForm: [.card]
+        }
         presenter.presentNativeLink(
             selectedPaymentDetailsID: linkConfirmOption.flatMap { PaymentOption.link(option: $0).currentLinkPaymentMethod },
             configuration: configuration,
@@ -219,51 +241,68 @@ extension EmbeddedPaymentElement {
             intent: intent,
             elementsSession: elementsSession,
             analyticsHelper: analyticsHelper,
-            supportedPaymentMethodTypes: opensFromBankRow ? [.bankAccount] : nil
+            supportedPaymentMethodTypes: supportedPaymentMethodTypes
         ) { [weak self] confirmOption, shouldReturnToPaymentSheet, _ in
             guard let self else { return }
             self.linkWalletDidFinish(
                 with: confirmOption,
                 shouldReturnToPaymentSheet: shouldReturnToPaymentSheet,
                 revertsSelectionOnClose: revertsSelectionOnClose,
-                opensFromBankRow: opensFromBankRow
+                source: source
             )
         }
     }
 
     /// - Parameters:
     ///   - shouldReturnToPaymentSheet: Whether the customer chose to pay another way, rather than closing the wallet.
-    ///   - opensFromBankRow: Whether the Bank row opened the wallet, rather than the Link row.
+    ///   - source: What opened the wallet.
     func linkWalletDidFinish(
         with confirmOption: PaymentSheet.LinkConfirmOption?,
         shouldReturnToPaymentSheet: Bool = false,
         revertsSelectionOnClose: Bool,
-        opensFromBankRow: Bool = false
+        source: LinkWalletSource = .linkRow
     ) {
         // A customer who verified in the wallet sees the regular Link row from now on, rather than the inline verification card.
         linkInlineAuth?.linkAccountMayHaveBeenVerifiedElsewhere()
         guard let confirmOption else {
+            if source == .cardForm {
+                // The wallet puts the card form back, as the customer left it.
+                selectedFormViewController?.isUserInteractionEnabled = true
+                analyticsHelper.linkAnalytics.logEmbeddedCardFormStepUpWalletClosed()
+                return
+            }
             if shouldReturnToPaymentSheet, showsOnlyLink {
                 analyticsHelper.linkAnalytics.logEmbeddedInlineAuthPaidAnotherWay()
                 payAnotherWay()
                 return
             }
-            if !opensFromBankRow {
+            if source == .linkRow {
                 analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletClosed()
             }
             // Undo the tap that opened the wallet, if that row is still selected.
             let selection = embeddedPaymentMethodsView.selectedRowButton?.type
-            if revertsSelectionOnClose, opensFromBankRow ? isBankRowOpeningLinkWallet(selection) : selection == .link {
+            if revertsSelectionOnClose, source == .bankRow ? isBankRowOpeningLinkWallet(selection) : selection == .link {
                 restoreSelectionBeforeLink()
             }
             return
         }
-        if !opensFromBankRow {
+        switch source {
+        case .linkRow:
             analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletSelected()
+        case .bankRow:
+            break
+        case .cardForm:
+            analyticsHelper.linkAnalytics.logEmbeddedCardFormStepUpWalletSelected()
         }
         // The wallet showed its mandate and records its bank data-sharing consent itself.
         preselectedLinkPaymentDetailsID = nil
-        selectLink(with: confirmOption)
+        guard source == .cardForm, case .confirm(let completion) = configuration.formSheetAction else {
+            selectLink(with: confirmOption)
+            return
+        }
+        // The wallet replaced the card form, whose primary button would have paid, so pay right away.
+        selectLink(with: confirmOption, completesImmediateRowSelection: false)
+        confirmFromLinkWallet(paymentOption: .link(option: confirmOption), completion: completion)
     }
 
     /// Shows every payment method again, with none selected, so the customer can pick something other than Link.
@@ -275,7 +314,8 @@ extension EmbeddedPaymentElement {
     }
 
     /// Selects the Link row to pay with `confirmOption`. With payment details, Link becomes the only row.
-    private func selectLink(with confirmOption: PaymentSheet.LinkConfirmOption) {
+    /// - Parameter completesImmediateRowSelection: Whether to tell the merchant a row was picked, with `rowSelectionBehavior = .immediateAction`.
+    private func selectLink(with confirmOption: PaymentSheet.LinkConfirmOption, completesImmediateRowSelection: Bool = true) {
         // `.wallet` means the wallet couldn't hand back payment details, so Link pays through the wallet at confirm time.
         if case .wallet = confirmOption {
             linkConfirmOption = nil
@@ -293,7 +333,9 @@ extension EmbeddedPaymentElement {
         updateChangeButtonAndSublabelState(for: .link)
         persistDefaultPaymentMethodSelection(.link)
         informDelegateIfPaymentOptionUpdated()
-        completeImmediateRowSelectionIfNeeded()
+        if completesImmediateRowSelection {
+            completeImmediateRowSelectionIfNeeded()
+        }
     }
 
     private func restoreSelectionBeforeLink() {
@@ -434,14 +476,23 @@ extension EmbeddedPaymentElement {
 
     /// With `formSheetAction = .confirm`, a customer who verifies inline pays in the Link wallet, the same way a form sheet pays.
     private func payInLinkWallet(completion: @escaping (PaymentSheetResult) -> Void) {
-        guard let presenter = linkInlineAuthPresentingViewController() else { return }
+        guard linkInlineAuthPresentingViewController() != nil else { return }
         delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
+        let brand = configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
+        confirmFromLinkWallet(paymentOption: .link(option: .wallet(brand: brand)), completion: completion)
+    }
+
+    /// Confirms `paymentOption` on the merchant's behalf with `formSheetAction = .confirm`, after the Link wallet took the place of a form sheet.
+    func confirmFromLinkWallet(paymentOption: PaymentOption, completion: @escaping (PaymentSheetResult) -> Void) {
+        guard let presenter = linkInlineAuthPresentingViewController() else {
+            completion(.canceled)
+            return
+        }
         Task { @MainActor [weak self] in
             guard let self else { return }
             _ = await self.latestUpdateTask?.value
             let authContext = PaymentSheetAuthenticationContextViewController(presentingViewController: presenter, appearance: self.configuration.appearance)
-            let brand = self.configuration.resolvedLinkBrand(elementsSession: self.elementsSession, linkAccount: LinkAccountContext.shared.account)
-            let result = await self._confirm(paymentOption: .link(option: .wallet(brand: brand)), authContext: authContext).result
+            let result = await self._confirm(paymentOption: paymentOption, authContext: authContext).result
             completion(result)
         }
     }

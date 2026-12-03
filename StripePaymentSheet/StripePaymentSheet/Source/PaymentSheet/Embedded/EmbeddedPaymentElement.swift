@@ -506,6 +506,8 @@ public final class EmbeddedPaymentElement {
     internal var preselectedLinkPaymentDetailsID: String?
     /// Whether Link, with the payment details picked after inline verification, is the only row until the customer pays another way.
     internal var showsOnlyLink = false
+    /// Whether this element logged exposure to the card form's Link prompt experiment, which it does once.
+    internal var didLogCardFormLinkStepUpExposure = false
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight

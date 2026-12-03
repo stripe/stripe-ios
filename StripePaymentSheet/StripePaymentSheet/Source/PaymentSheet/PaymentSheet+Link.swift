@@ -139,6 +139,11 @@ extension PaymentSheet {
         /// Overrides the server flag that sends inline Link verification to the dialog. Intended for test playgrounds only.
         @_spi(InternalOnlyAPI) public static var embeddedInlineVerificationForcesDialogOverride: Bool?
 
+        /// Overrides the session's `ocs_mobile_embedded_link_card_form_step_up` assignment, which decides whether Embedded's card form
+        /// shows a Link prompt to returning Link customers. Pass `"treatment"` to show it, or `"control"` to hide it.
+        /// Intended for test playgrounds only.
+        @_spi(InternalOnlyAPI) public static var embeddedCardFormStepUpGroupOverride: String?
+
         /// Forgets which customers closed the inline Link verification card or were sent a code automatically in this app session,
         /// so the next Embedded Payment Element can show the card again. Intended for test playgrounds only.
         @MainActor

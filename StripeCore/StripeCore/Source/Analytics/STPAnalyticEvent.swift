@@ -187,6 +187,9 @@ import Foundation
     case linkEmbeddedInlineAuthPreselectionFellBack = "link.embedded_inline_auth.preselection_fell_back"
     case linkEmbeddedInlineAuthPaidAnotherWay = "link.embedded_inline_auth.paid_another_way"
     case linkEmbeddedInlineAuthIneligible = "link.embedded_inline_auth.ineligible"
+    case linkEmbeddedCardFormStepUpTapped = "link.embedded_card_form_step_up.tapped"
+    case linkEmbeddedCardFormStepUpWalletSelected = "link.embedded_card_form_step_up.wallet_selected"
+    case linkEmbeddedCardFormStepUpWalletClosed = "link.embedded_card_form_step_up.wallet_closed"
 
     // MARK: - Link Misc
     case linkAccountLookupComplete = "link.account_lookup.complete"
