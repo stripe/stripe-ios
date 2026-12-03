@@ -65,8 +65,7 @@ import UIKit
 
     let theme: ElementsAppearance
 
-    /// Whether a change to the section's fields animates in a presented sheet, fading the fields and
-    /// resizing the sheet. The fields otherwise change immediately.
+    /// Whether a change to the fields animates while a view controller is presented.
     public var animatesFieldChanges = true
 
     // MARK: - ViewModel
