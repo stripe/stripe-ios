@@ -815,6 +815,78 @@ final class CheckoutApplePayContextTests: XCTestCase {
         XCTAssertNil(updater.currentTaxRegion)
     }
 
+    func testEndingWithoutCompletedPaymentRestoresTaxRegion() async throws {
+        APIStubbedTestCase.stubAllOutgoingRequests()
+        stub(condition: isPath("/v1/tokens")) { _ in
+            HTTPStubsResponse(jsonObject: self.tokenJSON(), statusCode: 200, headers: nil)
+        }
+        let completedResponse = try CheckoutClientAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
+        let failure = CheckoutError.unknown(debugDescription: "Declined")
+        let initialTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "10001")
+        let walletTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "94107")
+        struct Ending {
+            let name: String
+            /// `nil` means the customer closes the sheet without paying.
+            let confirmationResult: CheckoutElementsController.InternalConfirmResult?
+            var dismissesWhilePending = false
+            var expectedTaxRegion: CheckoutElementsController.Address?
+        }
+        let endings = [
+            Ending(name: "closed without paying", confirmationResult: nil, expectedTaxRegion: initialTaxRegion),
+            Ending(name: "payment failed, then closed", confirmationResult: .failed(failure), expectedTaxRegion: initialTaxRegion),
+            Ending(name: "confirmation canceled, then closed", confirmationResult: .canceled(), expectedTaxRegion: initialTaxRegion),
+            Ending(name: "closed while pending, then payment failed", confirmationResult: .failed(failure), dismissesWhilePending: true, expectedTaxRegion: initialTaxRegion),
+            Ending(name: "payment completed", confirmationResult: .completed(completedResponse), expectedTaxRegion: walletTaxRegion),
+        ]
+
+        for ending in endings {
+            // Given a shipping-taxed session whose tax region Apple Pay changes to the wallet's address
+            let updater = MockCheckoutSessionWalletUpdater(
+                sessionToReturn: CheckoutTestHelpers.makeSession().makePublicSession(),
+                currentTaxRegion: initialTaxRegion
+            )
+            var dismissWhilePending: (() -> Void)?
+            let (context, controller) = makeContext(
+                checkoutSession: CheckoutTestHelpers.makeSession([
+                    "shipping_address_collection": ["allowed_countries": ["US"]],
+                    "automatic_tax": ["enabled": true, "status": "ready", "address_source": "shipping"],
+                ]).makePublicSession(),
+                checkoutWalletUpdater: updater
+            ) { _ in
+                if ending.dismissesWhilePending {
+                    dismissWhilePending?()
+                }
+                return ending.confirmationResult ?? .canceled()
+            }
+            dismissWhilePending = { context.paymentAuthorizationControllerDidFinish(controller) }
+            let resultTask = Task { await context.presentApplePay() }
+            await Task.yield()
+            let didUpdateShipping = expectation(description: "Shipping contact update completes")
+            context.paymentAuthorizationController(controller, didSelectShippingContact: makeShippingContact(country: "US", postalCode: "94107")) { _ in
+                didUpdateShipping.fulfill()
+            }
+            await fulfillment(of: [didUpdateShipping], timeout: 5)
+            XCTAssertEqual(updater.currentTaxRegion, walletTaxRegion, ending.name)
+
+            // When Apple Pay ends this way
+            if ending.confirmationResult != nil {
+                let didAuthorize = expectation(description: "Authorization finishes")
+                didAuthorize.isInverted = ending.dismissesWhilePending
+                context.paymentAuthorizationController(controller, didAuthorizePayment: STPFixtures.simulatorApplePayPayment()) { _ in
+                    didAuthorize.fulfill()
+                }
+                await fulfillment(of: [didAuthorize], timeout: ending.dismissesWhilePending ? 0.5 : 5)
+            }
+            if !ending.dismissesWhilePending {
+                context.paymentAuthorizationControllerDidFinish(controller)
+            }
+            _ = await resultTask.value
+
+            // Then the session's tax region goes back to what it was before Apple Pay opened, unless the payment completed
+            XCTAssertEqual(updater.currentTaxRegion, ending.expectedTaxRegion, ending.name)
+        }
+    }
+
     // MARK: - Authorization
 
     func testAuthorizationConfirmsWithTokenAndWalletContactDetails() async throws {
