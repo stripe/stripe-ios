@@ -55,10 +55,6 @@ public final class CheckoutElementsController: ObservableObject {
     let apiClient: STPAPIClient
     let analyticsHelper: CheckoutElementsControllerAnalyticsHelper
     let experimentAnalyticsHelper: ExperimentAnalyticsHelper
-
-    /// Allows tests to override experiment analytics during initialization.
-    @TaskLocal static var experimentAnalyticsHelperOverride: ExperimentAnalyticsHelper?
-
     lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(apiClient: apiClient)
     var effectiveMerchantDisplayName: String {
         configuration.merchantDisplayName ?? session.businessName ?? Bundle.displayName ?? ""
@@ -98,7 +94,15 @@ public final class CheckoutElementsController: ObservableObject {
     // MARK: - Initialization
 
     /// Initializes a CheckoutElementsController instance
-    public init(configuration: Configuration) async throws {
+    public convenience init(configuration: Configuration) async throws {
+        try await self.init(
+            configuration: configuration,
+            experimentAnalyticsHelper: ExperimentAnalyticsHelper(integrationShape: .checkoutElements)
+        )
+    }
+
+    /// Allows injecting experiment analytics for testing.
+    init(configuration: Configuration, experimentAnalyticsHelper: ExperimentAnalyticsHelper) async throws {
         // TODO(MOBILESDK-5054): Own the analytics session in the surface's analytics helper and pass it to other consumers
         // instead of using a singleton.
         AnalyticsHelper.shared.generateSessionID()
@@ -108,7 +112,7 @@ public final class CheckoutElementsController: ObservableObject {
             checkoutSessionId: clientSecret.contains("_secret_") ? Self.extractSessionId(from: clientSecret) : ""
         )
         self.analyticsHelper = analyticsHelper
-        self.experimentAnalyticsHelper = Self.experimentAnalyticsHelperOverride ?? ExperimentAnalyticsHelper(integrationShape: .checkoutElements)
+        self.experimentAnalyticsHelper = experimentAnalyticsHelper
         let configurationParams = configuration.checkoutAnalyticsPayload
         let startedAction = analyticsHelper.logStarted(.initialize, additionalParams: configurationParams)
         guard !clientSecret.isEmpty else {
@@ -143,23 +147,14 @@ public final class CheckoutElementsController: ObservableObject {
             try await applyDefaults(shippingAddress: normalizedDefaultShippingAddress)
 
             // 4. Resolve Link before evaluating experiments that depend on its login state.
-            let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
-                configuration: configuration,
-                session: self.session
-            )
             await CheckoutElementsControllerLoader.loadLink(
                 session: self.session,
                 configuration: configuration,
-                paymentElementConfiguration: paymentElementConfiguration,
                 analyticsHelper: experimentAnalyticsHelper
             )
 
             // 5. The session and Link account are now finalized - do post-session-change stuff.
-            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(
-                checkout: self,
-                flowControllerConfiguration: paymentElementConfiguration,
-                isUpdate: false
-            )
+            let handleSessionChangeResult = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: false)
             confirmationChallenge = handleSessionChangeResult.confirmationChallenge
             CheckoutElementsControllerLoader.logStripeBalanceUnsupportedIfNeeded(checkout: self)
 
@@ -289,14 +284,9 @@ public final class CheckoutElementsController: ObservableObject {
                 // the new email's Link account instead of the one looked up for the previous email.
                 var sessionWithUpdatedEmail = self.session
                 sessionWithUpdatedEmail.localState.email = email
-                let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
-                    configuration: self.configuration,
-                    session: sessionWithUpdatedEmail
-                )
                 await CheckoutElementsControllerLoader.loadLink(
                     session: sessionWithUpdatedEmail,
                     configuration: self.configuration,
-                    paymentElementConfiguration: paymentElementConfiguration,
                     analyticsHelper: self.experimentAnalyticsHelper
                 )
                 try await self.performUnqueuedUpdate(mutateLocalState: { localState in
@@ -651,15 +641,7 @@ extension CheckoutElementsController {
     /// Call this after committing a 'normal' session update; not for initialization or confirmation.
     func updateForSessionChange() {
         guard sessionIsOpen else { return }
-        let paymentElementConfiguration = CheckoutElementsControllerLoader.makeFlowControllerConfiguration(
-            configuration: configuration,
-            session: session
-        )
-        let result = CheckoutElementsControllerLoader.handleSessionChange(
-            checkout: self,
-            flowControllerConfiguration: paymentElementConfiguration,
-            isUpdate: true
-        )
+        let result = CheckoutElementsControllerLoader.handleSessionChange(checkout: self, isUpdate: true)
         CheckoutElementsControllerLoader.logLinkAvailability(
             session: session,
             configuration: configuration,

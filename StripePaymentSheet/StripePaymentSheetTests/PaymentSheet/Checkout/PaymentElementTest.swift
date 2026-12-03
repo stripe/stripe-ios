@@ -238,10 +238,10 @@ final class PaymentElementTest: XCTestCase {
         var configuration = CheckoutTestHelpers.makeConfiguration(apiResponse: response)
         configuration.paymentElement?.paymentMethodLayout = layout
         if let analyticsClientV2 {
-            let analyticsHelper = ExperimentAnalyticsHelper(integrationShape: .checkoutElements, analyticsClientV2: analyticsClientV2)
-            return try await CheckoutElementsController.$experimentAnalyticsHelperOverride.withValue(analyticsHelper) {
-                try await CheckoutElementsController(configuration: configuration)
-            }
+            return try await CheckoutElementsController(
+                configuration: configuration,
+                experimentAnalyticsHelper: ExperimentAnalyticsHelper(integrationShape: .checkoutElements, analyticsClientV2: analyticsClientV2)
+            )
         }
         return try await CheckoutElementsController(configuration: configuration)
     }
