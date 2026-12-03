@@ -169,9 +169,13 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
     }
 
     func embeddedPaymentMethodsViewWillSelect(_ rowButtonType: RowButtonType) {
+        linkInlineAuth?.endInlineEntry()
         guard checkout != nil,
               case .saved(let paymentMethod) = rowButtonType else {
-            persistDefaultPaymentMethodSelection(rowButtonType)
+            // Link is saved as the default once something is picked in the Link wallet.
+            if !(rowButtonType == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.selectedRowButton?.type == .link)) {
+                persistDefaultPaymentMethodSelection(rowButtonType)
+            }
             return
         }
         // Save the current selection now; the tap callback uses it after the selected row changes.
@@ -183,6 +187,12 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
     }
 
     func embeddedPaymentMethodsViewDidUpdateSelection() {
+        let selection = embeddedPaymentMethodsView.selectedRowButton?.type
+        if selection == .link && linkRowOpensWallet {
+            // Link has no form, so keep the previous form's accepted option in case the wallet is closed.
+            paymentOptionToRestoreAfterLinkWallet = selectedFormViewController?.paymentOptionToRestoreOnCancellation
+        }
+
         // 1. Update the currently selection's form VC to match the selection.
         // Note `paymentOption` derives from this property
         self.selectedFormViewController = Self.makeFormViewControllerIfNecessary(
@@ -203,9 +213,17 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         )
 
         // 2. Inform the delegate of the updated payment option if there is no form. If there is a form, we don't want to inform the delegate b/c the paymentOption is in an indeterminate state until the customer completes or cancels out of the form.
-        if self.selectedFormViewController == nil {
+        // The same goes for a Link row that opens the Link wallet.
+        if self.selectedFormViewController == nil,
+           !(selection == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link)) {
             informDelegateIfPaymentOptionUpdated()
         }
+    }
+
+    func embeddedPaymentMethodsViewLinkMandateText() -> NSAttributedString? {
+        // The Link wallet already showed the mandate for payment details picked there.
+        guard let linkPaymentDetails, linkPaymentDetails.stripeID == preselectedLinkPaymentDetailsID else { return nil }
+        return Self.linkMandateText(for: linkPaymentDetails, context: makeLinkContext(linkAccount: LinkAccountContext.shared.account))
     }
 
     func embeddedPaymentMethodsViewDidTapPaymentMethodRow() {
@@ -226,6 +244,16 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         guard let pendingSelection = pendingBillingAddressSyncSelection,
               let checkout else {
             pendingBillingAddressSyncSelection = nil
+            if embeddedPaymentMethodsView.selectedRowButton?.type == .link {
+                let linkWasSelected = embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link
+                if linkRowSelectionOpensWallet(linkWasSelected: linkWasSelected) {
+                    // A tap that newly selected Link is undone if the customer closes the wallet; "Change" keeps what they had.
+                    presentLinkWallet(revertsSelectionOnClose: !linkWasSelected)
+                    return
+                }
+                // Show the Link payment details it pays with again, if any.
+                updateChangeButtonAndSublabelState(for: .link)
+            }
             persistDefaultPaymentMethodSelection(embeddedPaymentMethodsView.selectedRowButton?.type)
             informDelegateIfPaymentOptionUpdated()
             completeImmediateRowSelectionIfNeeded()
@@ -298,13 +326,13 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
 #endif
     }
 
-    private func completeImmediateRowSelectionIfNeeded() {
+    func completeImmediateRowSelectionIfNeeded() {
         if case .immediateAction(let didSelectPaymentOption) = configuration.rowSelectionBehavior {
             didSelectPaymentOption()
         }
     }
 
-    private func persistDefaultPaymentMethodSelection(_ rowButtonType: RowButtonType?) {
+    func persistDefaultPaymentMethodSelection(_ rowButtonType: RowButtonType?) {
         let paymentOption: CustomerPaymentOption
         switch rowButtonType {
         case .applePay:
@@ -607,7 +635,7 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
         }
     }
 
-    private func restoreAcceptedForm(
+    func restoreAcceptedForm(
         from paymentOption: PaymentOption?,
         for selection: RowButtonType?
     ) -> Bool {
@@ -681,6 +709,10 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
 
     // Updates whether or not the change button shows and what sublabel (if any) the selected row button shows
     func updateChangeButtonAndSublabelState(for type: RowButtonType) {
+        if type == .link {
+            updateLinkChangeButtonAndSublabelState()
+            return
+        }
         guard let _paymentOption,
               let displayData = paymentOption,
               case .new = type,
@@ -717,6 +749,29 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
         }
 
         embeddedPaymentMethodsView.selectedRowChangeButtonState = (shouldShowChangeButton, sublabel)
+    }
+
+    /// The selected Link row shows the payment details picked in the Link wallet, e.g. "Visa •••• 4242", and a "Change" button.
+    private func updateLinkChangeButtonAndSublabelState() {
+        guard let linkRowButton = embeddedPaymentMethodsView.selectedRowButton, linkRowButton.type == .link else { return }
+        // The mandate depends on the payment details too.
+        defer { embeddedPaymentMethodsView.updateMandate() }
+        let linkBrand = configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
+        guard let sublabel = linkConfirmOption?.displayPaymentSheetSubLabel(brand: linkBrand) else {
+            embeddedPaymentMethodsView.selectedRowChangeButtonState = (false, nil)
+            if linkRowButton.isDisplayingAccessoryView {
+                linkRowButton.removeChangeButton(shouldClearSublabel: false)
+            }
+            embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account)
+            return
+        }
+        // Don't show the change button for the disclosure style
+        let shouldShowChangeButton = configuration.appearance.embeddedPaymentElement.row.style != .flatWithDisclosure
+        if shouldShowChangeButton, !linkRowButton.isDisplayingAccessoryView {
+            linkRowButton.addChangeButton()
+        }
+        embeddedPaymentMethodsView.selectedRowChangeButtonState = (shouldShowChangeButton, sublabel)
+        linkRowButton.setSublabel(text: sublabel)
     }
 }
 
