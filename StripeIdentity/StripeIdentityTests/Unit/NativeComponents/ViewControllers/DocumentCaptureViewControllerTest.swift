@@ -70,6 +70,19 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
         )
     }
 
+    func testSimulatorCameraFramesGetBlurScores() throws {
+        let vc = makeViewController(state: .scanning(.front, nil))
+        // Built like the simulator's mock camera frames.
+        mockCameraFrameCaptured(vc)
+        let frame = try XCTUnwrap(mockConcurrencyManager.scannedPixelBuffer)
+        let output = try LaplacianBlurDetector(blurThreshold: 0).calculateBlurOutput(
+            pixelBuffer: frame,
+            documentBounds: CGRect(x: 0, y: 0, width: 1, height: 1),
+            cropPadding: 0
+        )
+        XCTAssertGreaterThan(output.variance, 0)
+    }
+
     func testTransitionFromInitialCardFront() {
         let vc = makeViewController(state: .initial)
         // Mock that view appeared
