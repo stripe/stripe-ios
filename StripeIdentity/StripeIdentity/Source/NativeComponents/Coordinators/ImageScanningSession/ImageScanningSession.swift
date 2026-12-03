@@ -7,6 +7,7 @@
 //
 
 import AVKit
+import CoreImage
 @_spi(InternalOnlyAPI) import StripeCameraCore
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripeUICore
@@ -315,7 +316,7 @@ final class ImageScanningSession<
     ) {
         guard delegate?.imageScanningSessionShouldScanCameraOutput(self) != false,
             case .scanning(let expectedClassification, _) = state,
-            let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
+            let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer)?.inCameraFormat(),
             let cgImage = pixelBuffer.cgImage()
         else {
             return
@@ -347,6 +348,35 @@ final class ImageScanningSession<
                 expectedClassification: expectedClassification
             )
         }
+    }
+}
+
+#if targetEnvironment(simulator)
+private let simulatorFrameContext = CIContext()
+#endif
+
+extension CVPixelBuffer {
+    /// On the simulator, converts a mock camera frame to the format the camera is configured to deliver on
+    /// devices. Mock frames are ARGB without IOSurface backing, which `LaplacianBlurDetector` can't read.
+    fileprivate func inCameraFormat() -> CVPixelBuffer {
+        #if targetEnvironment(simulator)
+        var converted: CVPixelBuffer?
+        CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            CVPixelBufferGetWidth(self),
+            CVPixelBufferGetHeight(self),
+            IDDetectorConstants.mbRequiredPixelFormat,
+            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary,
+            &converted
+        )
+        guard let converted else {
+            return self
+        }
+        simulatorFrameContext.render(CIImage(cvPixelBuffer: self), to: converted)
+        return converted
+        #else
+        return self
+        #endif
     }
 }
 
