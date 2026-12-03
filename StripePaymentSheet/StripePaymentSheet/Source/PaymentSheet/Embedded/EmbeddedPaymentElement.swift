@@ -509,6 +509,8 @@ public final class EmbeddedPaymentElement {
     internal var showsOnlyLink = false
     /// Whether the customer chose to pay another way than Link, so updates don't select their default, Link, while nothing is selected.
     internal var didPayAnotherWay = false
+    /// Whether this element logged exposure to the card form's Link prompt experiment, which it does once.
+    internal var didLogCardFormLinkStepUpExposure = false
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight
