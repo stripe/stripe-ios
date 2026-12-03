@@ -6,7 +6,7 @@
 import UIKit
 import XCTest
 
-@testable@_spi(STP) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
 
 @MainActor
 final class PrimaryActionRevealTests: XCTestCase {
