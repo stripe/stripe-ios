@@ -129,7 +129,7 @@ struct AppSettingsView: View {
                 Section {
                     Toggle("Require Stripe sign-in", isOn: $requireStripeUserAuthentication)
                 } footer: {
-                    Text("When on, embedded components ask the user to sign in with Stripe before sensitive actions, even for accounts where the platform could skip it. Express and Standard accounts always require it.")
+                    Text("Only applies when the platform collects requirements.")
                 }
 
                 Section {
