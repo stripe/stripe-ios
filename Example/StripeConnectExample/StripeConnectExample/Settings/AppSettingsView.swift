@@ -20,6 +20,7 @@ struct AppSettingsView: View {
     @State var onboardingSettings = AppSettings.shared.onboardingSettings
     @State var paymentsSettings = AppSettings.shared.paymentsSettings
     @State var presentationSettings = AppSettings.shared.presentationSettings
+    @State var requireStripeUserAuthentication = AppSettings.shared.requireStripeUserAuthentication
 
     var isCustomEndpointValid: Bool {
         URL(string: serverURLString)?.isValid == true
@@ -52,7 +53,8 @@ struct AppSettingsView: View {
         isCustomEndpointValid &&
         isMerchantIdValid &&
         (AppSettings.shared.selectedMerchant(appInfo: appInfo)?.id != selectedMerchant?.id ||
-         AppSettings.shared.selectedServerBaseURL != serverURLString)
+         AppSettings.shared.selectedServerBaseURL != serverURLString ||
+         AppSettings.shared.requireStripeUserAuthentication != requireStripeUserAuthentication)
     }
 
     init(appInfo: AppInfo?) {
@@ -125,6 +127,12 @@ struct AppSettingsView: View {
                 }
 
                 Section {
+                    Toggle("Require Stripe sign-in", isOn: $requireStripeUserAuthentication)
+                } footer: {
+                    Text("When on, embedded components ask the user to sign in with Stripe before sensitive actions, even for accounts where the platform could skip it. Express and Standard accounts always require it.")
+                }
+
+                Section {
                     TextInput(label: "", placeholder: "https://example.com", text: $serverURLString, isValid: isCustomEndpointValid)
                     Button {
                         serverURLString = AppSettings.Constants.defaultServerBaseURL
@@ -155,6 +163,7 @@ struct AppSettingsView: View {
                     Button {
                         AppSettings.shared.setSelectedMerchant(merchant: selectedMerchant)
                         AppSettings.shared.selectedServerBaseURL = serverURLString
+                        AppSettings.shared.requireStripeUserAuthentication = requireStripeUserAuthentication
                         viewControllerPresenter?.setRootViewController(AppLoadingView().containerViewController)
                     } label: {
                         Text("Save")
