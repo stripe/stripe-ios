@@ -19,7 +19,14 @@ protocol BottomSheetContentViewController: UIViewController {
     /// - Note: Implementing `navigationBar` as a computed variable will result in undefined behavior.
     var navigationBar: SheetNavigationBar { get }
     var requiresFullScreen: Bool { get }
+    /// The primary action button (e.g. Pay), if this content has one.
+    /// When the last editable field is focused, the sheet scrolls so this view isn't left hidden behind the keyboard.
+    var primaryActionView: UIView? { get }
     func didTapOrSwipeToDismiss()
+}
+
+extension BottomSheetContentViewController {
+    var primaryActionView: UIView? { nil }
 }
 
 /// A VC containing a content view controller and manages the layout of its SheetNavigationBar.
@@ -121,6 +128,8 @@ class BottomSheetViewController: UIViewController, BottomSheetPresentable, Payme
     private let checkoutSessionID: String?
 
     private var contentViewController: BottomSheetContentViewController
+    /// Whether the keyboard is currently showing. Used to tell a first focus (handled by keyboardWillShow) from moving between fields.
+    private var isKeyboardShown = false
 
     var contentRequiresFullScreen: Bool {
         return contentViewController.requiresFullScreen
@@ -421,23 +430,50 @@ class BottomSheetViewController: UIViewController, BottomSheetPresentable, Payme
         NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardDidShow),
             name: UIResponder.keyboardWillShowNotification, object: nil)
+        // Moving between fields while the keyboard is already up doesn't post keyboardWillShow, so observe focus changes too.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(textFieldDidBeginEditing),
+            name: UITextField.textDidBeginEditingNotification, object: nil)
     }
 
     @objc
     private func keyboardDidShow(notification: Notification) {
+        isKeyboardShown = true
         adjustForKeyboard(notification: notification) {
-            if let firstResponder = self.view.firstResponder() {
-                let firstResponderFrame = self.scrollView.convert(firstResponder.bounds, from: firstResponder).insetBy(
-                    dx: -Constants.keyboardAvoidanceEdgePadding,
-                    dy: -Constants.keyboardAvoidanceEdgePadding
-                )
-                self.scrollView.scrollRectToVisible(firstResponderFrame, animated: true)
-            }
+            self.scrollFocusedFieldIntoView()
         }
     }
 
     @objc
+    private func textFieldDidBeginEditing(notification: Notification) {
+        // The first focus is handled by keyboardWillShow, once the sheet has been resized above the keyboard.
+        guard isKeyboardShown,
+              let textField = notification.object as? UITextField,
+              textField.isDescendant(of: view) else {
+            return
+        }
+        scrollFocusedFieldIntoView()
+    }
+
+    /// Scrolls the focused field above the keyboard. If it is the last editable field, also scrolls the Pay button into view when both fit.
+    private func scrollFocusedFieldIntoView() {
+        guard let firstResponder = view.firstResponder() else {
+            return
+        }
+        PrimaryActionReveal.scroll(
+            scrollView,
+            toReveal: firstResponder,
+            primaryActionView: contentViewController.primaryActionView,
+            in: contentViewController.view,
+            padding: Constants.keyboardAvoidanceEdgePadding,
+            obscuredBottomHeight: PrimaryActionReveal.obscuredBottomHeight(for: firstResponder)
+        )
+    }
+
+    @objc
     private func keyboardDidHide(notification: Notification) {
+        isKeyboardShown = false
+        scrollView.contentInset.bottom = 0
         adjustForKeyboard(notification: notification) {
             if let firstResponder = self.view.firstResponder() {
                 let firstResponderFrame = self.scrollView.convert(firstResponder.bounds, from: firstResponder).insetBy(

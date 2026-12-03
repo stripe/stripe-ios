@@ -527,6 +527,10 @@ extension PaymentSheetViewController: WalletHeaderViewDelegate {
 // MARK: - BottomSheetContentViewController
 /// :nodoc:
 extension PaymentSheetViewController: BottomSheetContentViewController {
+    var primaryActionView: UIView? {
+        return buyButton
+    }
+
     var allowsDragToDismiss: Bool {
         return isDismissable
     }
