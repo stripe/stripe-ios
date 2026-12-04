@@ -259,7 +259,7 @@ import Foundation
         case .momo:
             return "MoMo"
         case .shopeePay:
-            return "ShopeePay"
+            return "ShopeePay / SPayLater"
         case .qris:
             return "QRIS"
         case .gcash:
