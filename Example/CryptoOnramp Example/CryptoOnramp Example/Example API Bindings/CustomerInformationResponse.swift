@@ -8,17 +8,81 @@
 import Foundation
 
 struct CustomerInformationResponse: Decodable {
+
+    enum VerificationStatus: String {
+        case notAvailable = "not_available"
+        case notStarted = "not_started"
+        case pending
+        case rejected
+        case verified
+        case unknown
+
+        var isPendingOrVerified: Bool {
+            self == .pending || self == .verified
+        }
+    }
+
+    struct KYCTier: Decodable {
+        enum VerificationErrorCode: String {
+            case personVerificationFailed = "person_verification_failed"
+            case addressValidationFailed = "address_validation_failed"
+            case idDocumentVerificationFailed = "id_document_verification_failed"
+            case maxVerificationAttemptsReached = "user_has_reached_max_verification_attempts"
+            case unknown
+        }
+
+        let tier: String
+        private let status: String
+        private let errors: [String]?
+
+        var verificationStatus: VerificationStatus {
+            VerificationStatus(rawValue: status) ?? .unknown
+        }
+
+        var verificationErrors: [VerificationErrorCode]? {
+            errors?.map { VerificationErrorCode(rawValue: $0) ?? .unknown }
+        }
+
+        var hasReachedAttemptLimit: Bool {
+            verificationErrors?.contains(.maxVerificationAttemptsReached) == true
+        }
+
+        // MARK: - Decodable
+
+        private enum CodingKeys: String, CodingKey {
+            case tier
+            case status = "verificationStatus"
+            case errors = "verificationErrors"
+        }
+    }
+
     struct Verification: Decodable {
         let errors: [String]
         let name: String
-        let status: String
+
+        /// The status string returned by the backend, including values unknown to `VerificationStatus`.
+        private let status: String
+
+        var verificationStatus: VerificationStatus {
+            VerificationStatus(rawValue: status) ?? .unknown
+        }
     }
 
     let id: String
     let object: String
     let providedFields: [String]
     let kycRegion: String?
+    let kycTiers: [KYCTier]
     let verifications: [Verification]
+}
+
+extension CustomerInformationResponse.KYCTier: CustomStringConvertible {
+
+    // MARK: - CustomStringConvertible
+
+    var description: String {
+        formattedVerification(name: tier, status: status, errors: errors ?? [])
+    }
 }
 
 extension CustomerInformationResponse.Verification: CustomStringConvertible {
@@ -26,13 +90,14 @@ extension CustomerInformationResponse.Verification: CustomStringConvertible {
     // MARK: - CustomStringConvertible
 
     var description: String {
-        let errors = errors.joined(separator: ", ")
-        if errors.isEmpty {
-            return "- \(name): \(status)"
-        } else {
-            return "- \(name): \(status) [errors: \(errors)]"
-        }
+        formattedVerification(name: name, status: status, errors: errors)
     }
+}
+
+private func formattedVerification(name: String, status: String, errors: [String]) -> String {
+    let row = "- \(name): \(status)"
+    let errors = errors.joined(separator: ", ")
+    return errors.isEmpty ? row : "\(row) [errors: \(errors)]"
 }
 
 extension CustomerInformationResponse: CustomStringConvertible {
@@ -46,6 +111,9 @@ extension CustomerInformationResponse: CustomStringConvertible {
         let verifications = verifications
             .map(\.description)
             .joined(separator: "\n")
+        let kycTiers = kycTiers
+            .map(\.description)
+            .joined(separator: "\n")
 
         return """
         id: \(id)
@@ -55,56 +123,13 @@ extension CustomerInformationResponse: CustomStringConvertible {
         \(providedFields)
         verifications:
         \(verifications)
+        kycTiers:
+        \(kycTiers)
         """
     }
 }
 
 extension CustomerInformationResponse {
-    private static let level0RequiredFields: Set<String> = [
-        "first_name",
-        "last_name",
-        "address_line_1",
-        "address_city",
-        "address_state",
-        "address_postal_code",
-        "address_country",
-    ]
-
-    private static let euRequiredFields: Set<String> = [
-        "first_name",
-        "last_name",
-        "dob",
-        "address_line_1",
-        "address_city",
-        "address_postal_code",
-        "address_country",
-        "birth_country",
-        "birth_city",
-        "nationalities",
-    ]
-
-    private static let level1AdditionalFields: Set<String> = [
-        "dob",
-        "id_number",
-    ]
-
-    private static let level2AdditionalFields: Set<String> = [
-        "id_document",
-        "selfie",
-    ]
-
-    var isIdDocumentVerified: Bool {
-        verifications.contains { $0.name == "id_document_verified" && $0.status == "verified" }
-    }
-
-    var isKycVerified: Bool {
-        verifications.contains { $0.name == "kyc_verified" && $0.status == "verified" }
-    }
-
-    var isEUCustomer: Bool {
-        kycResidence == .europeanUnion
-    }
-
     var kycResidence: KYCResidence? {
         guard let kycRegion else {
             return nil
@@ -121,58 +146,86 @@ extension CustomerInformationResponse {
         providedFields.contains("attestation")
     }
 
-    /// The KYC level implied solely by the fields the customer has already provided.
-    var kycLevelFromFieldsCollected: KYCLevel {
-        let providedFieldSet = Set(providedFields)
-
-        if isEUCustomer {
-            guard providedFieldSet.isSuperset(of: Self.euRequiredFields) else {
-                return .none
-            }
-
-            guard providedFieldSet.isSuperset(of: Self.level2AdditionalFields) else {
-                return .level1
-            }
-
-            return .level2
-        }
-
-        var level0RequiredFields = Self.level0RequiredFields
-        if kycResidence?.requiresState == false {
-            level0RequiredFields.remove("address_state")
-        }
-
-        guard providedFieldSet.isSuperset(of: level0RequiredFields) else {
-            return .none
-        }
-
-        guard providedFieldSet.isSuperset(of: Self.level1AdditionalFields) else {
-            return .level0
-        }
-
-        guard providedFieldSet.isSuperset(of: Self.level2AdditionalFields) else {
-            return .level1
-        }
-
-        return .level2
+    /// The highest tier the customer has attempted, including pending and rejected verifications.
+    var kycLevel: KYCLevel {
+        highestKYCLevel { $0.isPendingOrVerified || $0 == .rejected } ?? .none
     }
 
-    /// The current effective KYC level, accounting for verification state at each level.
-    var kycLevel: KYCLevel {
-        let providedKYCLevel = kycLevelFromFieldsCollected
-
-        guard providedKYCLevel.includesLevel0, isKycVerified else {
-            return .none
+    /// The next tier that needs input from the customer during onboarding or after a purchase requires more verification.
+    func nextKYCLevelToCollect(for requiredLevel: KYCLevel, livemode: Bool) -> KYCLevel? {
+        if kycRegion == nil && kycLevel == .none {
+            // Submitting an address establishes the customer's region and available tiers.
+            return requiredLevel == .level0 ? .level0 : .level1
         }
 
-        guard providedKYCLevel.includesLevel1 else {
-            return .level0
+        if kycResidence == .europeanUnion {
+            switch tier(for: .level2)?.verificationStatus {
+            case nil, .notStarted: return .level1
+            case .pending:
+                // EU L2 goes pending after personal details alone. Only skip the upload once documents are on file.
+                return requiredLevel == .level2 && !hasSubmittedEUDocuments ? .level2 : nil
+            case .rejected:
+                guard requiredLevel == .level2 else { return nil }
+
+            case .notAvailable, .verified, .unknown: return nil
+            }
         }
 
-        guard providedKYCLevel.includesLevel2, isIdDocumentVerified else {
-            return .level1
+        let submitted = highestKYCLevel(where: \.isPendingOrVerified) ?? .none
+        if submitted == .level2 || submitted == requiredLevel || (requiredLevel == .level0 && submitted.includesLevel0) {
+            return nil
         }
 
-        return .level2
+        var level = requiredLevel
+        if requiredLevel.includesLevel1,
+           let personal = tier(for: .level1), personal.verificationStatus == .rejected, personal.hasReachedAttemptLimit {
+            // Eligible live US customers can submit documents after exhausting L1 person verification attempts.
+            // See https://docs.stripe.com/crypto/onramp/kyc-integration-guide#l2-fallback
+            let errors = personal.verificationErrors ?? []
+            let documentStatus = tier(for: .level2)?.verificationStatus
+            guard livemode, kycResidence == .unitedStates,
+                  errors.contains(.personVerificationFailed), !errors.contains(.addressValidationFailed),
+                  documentStatus == .notStarted || documentStatus == .rejected else {
+                return nil
+            }
+
+            level = .level2
+        } else if level == .level2 && !kycLevel.includesLevel1 {
+            level = .level1
+        }
+
+        let tier = tier(for: level)
+        if tier?.verificationStatus == .notAvailable || tier?.hasReachedAttemptLimit == true {
+            return nil
+        }
+
+        if level == .level2, tier?.verificationStatus == .rejected,
+           tier?.verificationErrors?.contains(.idDocumentVerificationFailed) != true {
+            return nil
+        }
+
+        return level
+    }
+
+    private var hasSubmittedEUDocuments: Bool {
+        if providedFields.contains("id_document") && providedFields.contains("selfie") {
+            return true
+        }
+
+        return verifications.contains {
+            $0.name == "id_document_verified" && $0.verificationStatus.isPendingOrVerified
+        }
+    }
+
+    private func tier(for level: KYCLevel) -> KYCTier? {
+        kycTiers.first { $0.tier == level.rawValue }
+    }
+
+    private func highestKYCLevel(where matchesStatus: (VerificationStatus) -> Bool) -> KYCLevel? {
+        KYCLevel.allCases.reversed().first { level in
+            guard level != .none, let tier = tier(for: level) else { return false }
+
+            return matchesStatus(tier.verificationStatus)
+        }
     }
 }
