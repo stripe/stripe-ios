@@ -220,7 +220,6 @@ public class STPPaymentHandler: NSObject {
         confirmPaymentIntent(params: params, authenticationContext: authenticationContext, serverDrivenBehavior: nil, completion: completion)
     }
 
-    /// `confirmPaymentIntent(params:authenticationContext:completion:)`, using `serverDrivenBehavior` instead of the per-type rules when it's passed.
     @_spi(InternalOnlyAPI) public func confirmPaymentIntent(
         params: STPPaymentIntentConfirmParams,
         authenticationContext: STPAuthenticationContext,
@@ -587,7 +586,6 @@ public class STPPaymentHandler: NSObject {
         confirmSetupIntent(params: params, authenticationContext: authenticationContext, serverDrivenBehavior: nil, completion: completion)
     }
 
-    /// `confirmSetupIntent(params:authenticationContext:completion:)`, using `serverDrivenBehavior` instead of the per-type rules when it's passed.
     @_spi(InternalOnlyAPI) public func confirmSetupIntent(
         params: STPSetupIntentConfirmParams,
         authenticationContext: STPAuthenticationContext,
