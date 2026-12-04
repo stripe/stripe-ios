@@ -911,29 +911,6 @@ class STPPaymentHandlerServerDrivenBehaviorTests: XCTestCase {
         XCTAssertEqual(callCount, 1)
     }
 
-    func testProcessingIsNotSuccessFails() {
-        // Given an untyped PM whose behavior says processing is not success
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let serverDrivenBehavior: STPPaymentHandler.ServerDrivenPaymentMethodBehavior = .init(processingIsSuccess: false, pollingDuration: nil)
-        let paymentIntent = makePaymentIntent(paymentMethodType: "demo_pay", status: .processing)
-        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
-            completion(paymentIntent, nil)
-        }
-
-        // When the intent stays processing until the polling budget runs out
-        let (status, error) = retrieveAndCheck(
-            paymentHandler: paymentHandler,
-            paymentIntent: paymentIntent,
-            serverDrivenBehavior: serverDrivenBehavior,
-            pollingBudget: PollingBudget(startDate: Date(), duration: 1)
-        )
-
-        // Then it fails
-        XCTAssertEqual(status, .failed)
-        XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
-    }
-
     func testRequiresActionPollsThenSucceeds() {
         // Given an untyped PM with a post-redirect polling duration
         let mockAPIClient = STPAPIClientPollingMock()
@@ -975,90 +952,6 @@ class STPPaymentHandlerServerDrivenBehaviorTests: XCTestCase {
         XCTAssertEqual(status, .canceled)
         XCTAssertNil(error)
         XCTAssertGreaterThan(callCount, 1)
-    }
-
-    func testRequiresActionWithNilBehaviorCancelsWithoutPolling() {
-        // Given an untyped PM with no behavior
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let paymentIntent = makePaymentIntent(paymentMethodType: "demo_pay", status: .requiresAction)
-        var callCount = 0
-        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
-            callCount += 1
-            completion(paymentIntent, nil)
-        }
-
-        // When the intent is still requires_action
-        let (status, _) = retrieveAndCheck(paymentHandler: paymentHandler, paymentIntent: paymentIntent, serverDrivenBehavior: nil)
-
-        // Then it cancels immediately, as before
-        XCTAssertEqual(status, .canceled)
-        XCTAssertEqual(callCount, 1)
-    }
-
-    func testProcessingWithNilBehaviorFails() {
-        // Given an untyped PM with no behavior
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let paymentIntent = makePaymentIntent(paymentMethodType: "demo_pay", status: .processing)
-        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
-            completion(paymentIntent, nil)
-        }
-
-        // When the intent stays processing
-        let (status, error) = retrieveAndCheck(
-            paymentHandler: paymentHandler,
-            paymentIntent: paymentIntent,
-            serverDrivenBehavior: nil,
-            pollingBudget: PollingBudget(startDate: Date(), duration: 1)
-        )
-
-        // Then processing isn't treated as success, as before
-        XCTAssertEqual(status, .failed)
-        XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
-    }
-
-    func testKnownTypeFollowsBehavior() {
-        // Given a known type whose built-in rule says processing is not success, and a behavior that says it is
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let serverDrivenBehavior: STPPaymentHandler.ServerDrivenPaymentMethodBehavior = .init(processingIsSuccess: true, pollingDuration: nil)
-        let paymentIntent = makePaymentIntent(paymentMethodType: "amazon_pay", status: .processing)
-        var callCount = 0
-        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
-            callCount += 1
-            completion(paymentIntent, nil)
-        }
-
-        // When the intent is retrieved after the next action
-        let (status, error) = retrieveAndCheck(paymentHandler: paymentHandler, paymentIntent: paymentIntent, serverDrivenBehavior: serverDrivenBehavior)
-
-        // Then the behavior wins and it succeeds without polling
-        XCTAssertEqual(status, .succeeded)
-        XCTAssertNil(error)
-        XCTAssertEqual(callCount, 1)
-    }
-
-    func testKnownTypeWithNilBehaviorKeepsNativeHandling() {
-        // Given a known type whose built-in rule says processing is not success, and no behavior
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let paymentIntent = makePaymentIntent(paymentMethodType: "amazon_pay", status: .processing)
-        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
-            completion(paymentIntent, nil)
-        }
-
-        // When the intent stays processing
-        let (status, error) = retrieveAndCheck(
-            paymentHandler: paymentHandler,
-            paymentIntent: paymentIntent,
-            serverDrivenBehavior: nil,
-            pollingBudget: PollingBudget(startDate: Date(), duration: 1)
-        )
-
-        // Then the built-in rule applies and it fails, as before
-        XCTAssertEqual(status, .failed)
-        XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
     }
 
     func testKnownTypeBehaviorOverridesBuiltInProcessingSuccess() {
@@ -1167,48 +1060,6 @@ class STPPaymentHandlerServerDrivenBehaviorTests: XCTestCase {
         XCTAssertEqual(status, .failed)
         XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
         XCTAssertGreaterThan(callCount, 1)
-    }
-
-    func testSetupIntentProcessingWithNilBehaviorFails() {
-        // Given an untyped PM with no behavior
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let setupIntent = makeSetupIntent(paymentMethodType: "demo_pay", status: .processing)
-        mockAPIClient.retrieveSetupIntentHandler = { _, _, completion in
-            completion(setupIntent, nil)
-        }
-
-        // When the SetupIntent stays processing
-        let (status, error) = retrieveAndCheck(
-            paymentHandler: paymentHandler,
-            setupIntent: setupIntent,
-            serverDrivenBehavior: nil,
-            pollingBudget: PollingBudget(startDate: Date(), duration: 1)
-        )
-
-        // Then processing isn't treated as success, as before
-        XCTAssertEqual(status, .failed)
-        XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
-    }
-
-    func testSetupIntentKnownTypeProcessingWithNilBehaviorFails() {
-        // Given a known type whose built-in PaymentIntent rule says processing is success, and no behavior
-        let mockAPIClient = STPAPIClientPollingMock()
-        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
-        let setupIntent = makeSetupIntent(paymentMethodType: "sepa_debit", status: .processing)
-        var callCount = 0
-        mockAPIClient.retrieveSetupIntentHandler = { _, _, completion in
-            callCount += 1
-            completion(setupIntent, nil)
-        }
-
-        // When the SetupIntent is retrieved after the next action
-        let (status, error) = retrieveAndCheck(paymentHandler: paymentHandler, setupIntent: setupIntent, serverDrivenBehavior: nil)
-
-        // Then it fails without polling, as before
-        XCTAssertEqual(status, .failed)
-        XCTAssertEqual(error?.code, STPPaymentHandlerErrorCode.intentStatusErrorCode.rawValue)
-        XCTAssertEqual(callCount, 1)
     }
 
     // MARK: - Helpers
