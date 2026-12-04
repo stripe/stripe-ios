@@ -101,6 +101,8 @@ extension PaymentSheet {
                 )
             }
 
+            let serverDrivenBehavior = serverDrivenPaymentMethodBehavior(for: confirmType.rawPaymentMethodType)
+
             // 2a. If we have a preparePaymentMethodHandler, use the shared payment token session flow
             if let preparePaymentMethodHandler = intentConfig.preparePaymentMethodHandler {
                 // For shared payment token sessions, call the preparePaymentMethodHandler and complete successfully
@@ -158,7 +160,8 @@ extension PaymentSheet {
                     result = await withCheckedContinuation { continuation in
                         paymentHandler.confirmPaymentIntent(
                             params: paymentIntentParams,
-                            authenticationContext: authenticationContext
+                            authenticationContext: authenticationContext,
+                            serverDrivenBehavior: serverDrivenBehavior
                         ) { status, paymentIntent, error in
                             let intent = paymentIntent.flatMap { PaymentOrSetupIntent.paymentIntent($0) }
                             if let intent {
@@ -175,7 +178,8 @@ extension PaymentSheet {
                         paymentHandler.handleNextAction(
                             for: paymentIntent,
                             with: authenticationContext,
-                            returnURL: configuration.returnURL
+                            returnURL: configuration.returnURL,
+                            serverDrivenBehavior: serverDrivenBehavior
                         ) { status, paymentIntent, error in
                             let intent = paymentIntent.flatMap { PaymentOrSetupIntent.paymentIntent($0) }
                             if let intent {
@@ -199,7 +203,8 @@ extension PaymentSheet {
                     result = await withCheckedContinuation { continuation in
                         paymentHandler.confirmSetupIntent(
                             params: setupIntentParams,
-                            authenticationContext: authenticationContext
+                            authenticationContext: authenticationContext,
+                            serverDrivenBehavior: serverDrivenBehavior
                         ) { status, setupIntent, error in
                             let intent = setupIntent.flatMap { PaymentOrSetupIntent.setupIntent($0) }
                             if let intent {
@@ -216,7 +221,8 @@ extension PaymentSheet {
                         paymentHandler.handleNextAction(
                             for: setupIntent,
                             with: authenticationContext,
-                            returnURL: configuration.returnURL
+                            returnURL: configuration.returnURL,
+                            serverDrivenBehavior: serverDrivenBehavior
                         ) { status, setupIntent, error in
                             let intent = setupIntent.flatMap { PaymentOrSetupIntent.setupIntent($0) }
                             if let intent {
