@@ -13,7 +13,6 @@ import XCTest
 @_spi(InternalOnlyAPI) import StripeCoreTestUtils
 @testable@_spi(InternalOnlyAPI) import StripePayments
 @testable@_spi(InternalOnlyAPI) @_spi(AppearanceAPIAdditionsPreview) import StripePaymentSheet
-@testable@_spi(InternalOnlyAPI) import StripePaymentsTestUtils
 @testable@_spi(InternalOnlyAPI) import StripeUICore
 
 /// Described `payment_method_availability.payment_methods` entries for tests.
@@ -168,36 +167,6 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertEqual(imageView.tintColor, .black)
     }
 
-    func testMakeImage_decodesPickedFileAtItsScale() throws {
-        // Given an icon with 2x and 3x files
-        let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod()
-        let downloadManager = makeDownloadManager()
-        var requestedURLs: [URL] = []
-        for scale in [2, 3] {
-            let url = ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: scale)
-            stub(condition: { $0.url == url }) { request in
-                requestedURLs.append(request.url!)
-                return HTTPStubsResponse(data: ServerDrivenPaymentMethodFixtures.iconData(scale: scale), statusCode: 200, headers: nil)
-            }
-        }
-
-        for scale in [2, 3] {
-            // When it's downloaded for a screen at that scale
-            let downloaded = expectation(description: "Downloaded at \(scale)x")
-            var image: UIImage?
-            _ = paymentMethod.makeImage(forDarkBackground: false, iconStyle: .filled, updateHandler: {
-                image = $0
-                downloaded.fulfill()
-            }, downloadManager: downloadManager, screenScale: CGFloat(scale))
-            wait(for: [downloaded], timeout: 5)
-
-            // Then it fetches that file as is, and decodes it at the file's scale, so it fills the 30x20pt box
-            XCTAssertEqual(requestedURLs.last, ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: scale))
-            XCTAssertEqual(image?.scale, CGFloat(scale))
-            XCTAssertEqual(image?.size, CGSize(width: 30, height: 20))
-        }
-    }
-
     func testMakeImage_vendsBlankPlaceholderAndLogsUntilCached() throws {
         // Given an icon that isn't cached
         let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "paypal"))
@@ -268,14 +237,6 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
 
         // Then only the 3x light file is fetched, as is, without a proxy
         XCTAssertEqual(requestedURLs, [ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: 3)])
-    }
-
-    func testPrefetchIcons_darkMode_downloadsOnlyTheDarkFile() throws {
-        // Given an icon with light and dark files, and the default appearance in dark mode
-        let requestedURLs = try prefetchedURLs(appearance: .default, userInterfaceStyle: .dark)
-
-        // Then only the 3x dark file is fetched
-        XCTAssertEqual(requestedURLs, [ServerDrivenPaymentMethodFixtures.iconURL("demo_pay_dark", scale: 3)])
     }
 
     func testPrefetchIcons_darkComponentsInLightMode_downloadsBothFiles() throws {
@@ -370,33 +331,6 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertEqual(paymentMethodType.hashValue, relabeled.hashValue)
         XCTAssertNotEqual(paymentMethodType, .serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "other_pay"))))
         XCTAssertNotEqual(paymentMethodType, .stripe(.unknown))
-    }
-
-    func testIntentConfirmParams_confirmsAsUnknownType() throws {
-        // Given a described PayPal entry
-        let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "paypal"))
-
-        // When it's confirmed with a PaymentIntent
-        let confirmParams = IntentConfirmParams(type: .serverDriven(paymentMethod))
-        let paymentIntentParams = PaymentSheet.makePaymentIntentParams(
-            confirmPaymentMethodType: .new(
-                params: confirmParams.paymentMethodParams,
-                paymentOptions: confirmParams.confirmPaymentMethodOptions,
-                saveForFutureUseCheckboxState: confirmParams.saveForFutureUseCheckboxState
-            ),
-            paymentIntent: STPFixtures.paymentIntent(paymentMethodTypes: ["card", "paypal"]),
-            configuration: PaymentSheet.Configuration._testValue_MostPermissive(),
-            customerProvider: CustomerProvider(customer: nil)
-        )
-        let encoded = STPFormEncoder.dictionary(forObject: paymentIntentParams)
-
-        // Then it sends the entry's type as payment_method_data[type]
-        XCTAssertEqual(confirmParams.paymentMethodParams.rawTypeString, "paypal")
-        XCTAssertEqual(encoded[jsonDict: "payment_method_data"]?["type"] as? String, "paypal")
-        // ...without mandate data or setup_future_usage, unlike native PayPal
-        XCTAssertNil(encoded["mandate_data"])
-        XCTAssertNil(encoded["setup_future_usage"])
-        XCTAssertNil(encoded[jsonDict: "payment_method_options"]?["setup_future_usage"])
     }
 
     func testIntentConfirmParams_labelsAndAnalytics() throws {

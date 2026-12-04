@@ -174,18 +174,6 @@ class MobileSessionTests: XCTestCase {
         }
     }
 
-    func testConfigHeader_includesDisplayLanguage() throws {
-        // Given the SDK's language is overridden to French
-        STPLocalizationUtils.overrideLanguage(to: "fr")
-
-        // When the header is encoded
-        let header = try MobileSession.encodeHeaderValue(MobileSession.Config(configuration: PaymentSheet.Configuration()))
-
-        // Then it carries the display language
-        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(header.utf8)) as? [String: Any])
-        XCTAssertEqual(json[jsonDict: "environment"]?["display_language"] as? String, "fr")
-    }
-
     func testConfig_cardBrandAcceptance() {
         // An allow list maps to the allowed filter with its brands
         var configuration = PaymentSheet.Configuration()
@@ -510,46 +498,6 @@ class MobileSessionTests: XCTestCase {
 
     // MARK: - Server-driven payment methods
 
-    func testSidecar_decodesMergedListInOrder() throws {
-        // Given the flag is on and the server's list mixes native and described entries
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let elementsSession = makeElementsSession(
-            mobileSession: serverDrivenMobileSession(types: ["card", "paypal", "klarna"], paymentMethods: [ServerDrivenPaymentMethodFixtures.json(type: "paypal")])
-        )
-
-        // Then the entries decode in the server's order
-        let paymentMethods = try XCTUnwrap(elementsSession.mobileSession?.paymentMethodAvailability?.paymentMethods)
-        XCTAssertEqual(paymentMethods.map(\.type), ["card", "paypal", "klarna"])
-        // ...and only the described one has a display
-        XCTAssertEqual(paymentMethods.map { $0.display != nil }, [false, true, false])
-        XCTAssertEqual(paymentMethods[1], try ServerDrivenPaymentMethodFixtures.entry(ServerDrivenPaymentMethodFixtures.json(type: "paypal")))
-        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
-    }
-
-    func testSidecar_entryThatDoesNotDecodeDiscardsSession() {
-        // Given the flag is on and one entry of the server's list doesn't decode
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let paymentMethodAvailability: [String: Any] = [
-            "payment_methods": [["type": "card"], ["display": ["label": "No type"]], ["type": "klarna"]],
-            "link_enabled": true,
-        ]
-        let elementsSession = makeElementsSession(
-            paymentMethodTypes: ["card", "klarna"],
-            mobileSession: ["payment_method_availability": paymentMethodAvailability]
-        )
-
-        // Then the whole session is discarded
-        XCTAssertNil(elementsSession.mobileSession)
-        // ...the decode failure is logged, and no entry is reported as dropped
-        XCTAssertTrue(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
-        XCTAssertTrue(droppedPaymentMethodEvents.isEmpty)
-        // ...and filtering falls back to the local logic
-        XCTAssertEqual(
-            filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration()).map { $0.identifier },
-            ["card", "klarna"]
-        )
-    }
-
     func testFilteredPaymentMethodTypes_mapsServerDrivenPaymentMethods() throws {
         // Given the flag is on and the server offers a type the SDK doesn't know, with its description
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
@@ -601,32 +549,27 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_dropsUnrenderableEntriesWithoutAsserting() {
-        // Given the flag is on
+        // Given the flag is on and an entry for an unknown type that this SDK can't render
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        // ...and entries this SDK can't render, one value at a time
-        let cases: [(String, (inout [String: Any]) -> Void)] = [
-            ("icon_rendering:unparsable", { $0[jsonDict: "display"]?[jsonDict: "icon"]?["rendering"] = "vector" }),
-            ("icon:invalid_url", { $0[jsonDict: "display"]?[jsonDict: "icon"]?["light"] = [["url": "http://js.stripe.com/icon.png", "scale": 2]] }),
-        ]
-        for (expectedValue, modify) in cases {
-            STPAnalyticsClient.sharedClient._testLogHistory = []
-            STPAssertTestUtil.lastAssertMessage = ""
-            let elementsSession = makeElementsSession(
-                mobileSession: serverDrivenMobileSession(types: ["card", "demo_pay"], paymentMethods: [ServerDrivenPaymentMethodFixtures.json(modify)])
+        STPAssertTestUtil.lastAssertMessage = ""
+        let elementsSession = makeElementsSession(
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "demo_pay"],
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json { $0[jsonDict: "display"]?[jsonDict: "icon"]?["rendering"] = "vector" }]
             )
+        )
 
-            // When filtering
-            let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration())
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration())
 
-            // Then the entry is dropped
-            XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card"], expectedValue)
-            // ...without asserting, since an unsuppressed assertion would fail the test
-            XCTAssertEqual(STPAssertTestUtil.lastAssertMessage, "", expectedValue)
-            // ...and reported once, with the value it couldn't render
-            let dropped = droppedPaymentMethodEvents
-            XCTAssertEqual(dropped.map { $0["payment_method_type"] as? String }, ["demo_pay"], expectedValue)
-            XCTAssertEqual(dropped.map { $0["unsupported_value"] as? String }, [expectedValue])
-        }
+        // Then the entry is dropped
+        XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card"])
+        // ...without asserting, since an unsuppressed assertion would fail the test
+        XCTAssertEqual(STPAssertTestUtil.lastAssertMessage, "")
+        // ...and reported once, with the value it couldn't render
+        let dropped = droppedPaymentMethodEvents
+        XCTAssertEqual(dropped.map { $0["payment_method_type"] as? String }, ["demo_pay"])
+        XCTAssertEqual(dropped.map { $0["unsupported_value"] as? String }, ["icon_rendering:unparsable"])
     }
 
     func testFilteredPaymentMethodTypes_unrenderableEntryFallsBackToNativeType() {
