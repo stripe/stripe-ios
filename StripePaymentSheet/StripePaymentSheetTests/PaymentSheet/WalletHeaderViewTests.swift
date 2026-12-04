@@ -69,7 +69,8 @@ final class WalletHeaderViewTests: XCTestCase {
                     XCTAssertEqual(button.accessibilityIdentifier, "apple_pay_button")
                     XCTAssertEqual(button.actions(forTarget: header, forControlEvent: .touchUpInside), ["handleTapApplePay"])
                     XCTAssertTrue(button.constraints.contains { $0.firstAttribute == .height && $0.constant == 44 })
-                    XCTAssertEqual(stack.customSpacing(after: button), options.contains(.link) ? 8 : 24)
+                    XCTAssertEqual(stack.spacing, 8)
+                    XCTAssertEqual(stack.customSpacing(after: button), options.contains(.link) ? UIStackView.spacingUseDefault : 24)
 
                     // ...and another notification for the same appearance retains it
                     traits.performAsCurrent {
