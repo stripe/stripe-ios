@@ -12,7 +12,7 @@ class CollectBankAccountTokenViewController: UIViewController {
 
     // MARK: - Constants
 
-    let baseURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/ios-financial-connections-playground"
+    let baseURL = "https://ios-financial-connections-playground.stripedemos.com"
     let financialConnectionsEndpoint = "/create_session_for_token"
 
     // MARK: - IBOutlets

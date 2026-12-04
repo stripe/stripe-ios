@@ -12,7 +12,7 @@ class ExampleVerificationViewController: UIViewController {
 
     // Constants
     // View and fork the backend code here: https://codesandbox.io/p/devbox/dsx4vq
-    let baseURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/identity-playground"
+    let baseURL = "https://stripe-mobile-identity-verification-playground.stripedemos.com"
     let verifyEndpoint = "/verification-sessions"
     private var is3DFaceCaptureEnabled: Bool {
         return faceCaptureEnabledSwitch.isOn
