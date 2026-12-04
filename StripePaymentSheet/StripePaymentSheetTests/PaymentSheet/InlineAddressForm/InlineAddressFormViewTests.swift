@@ -89,6 +89,32 @@ final class InlineAddressFormViewTests: XCTestCase {
         XCTAssertEqual(formView.bounds.height, fieldsHeight, accuracy: 1)
     }
 
+    func testFormHidesTheFieldsItDoesNotFitYetWhileItGrows() async throws {
+        // Given a form on screen, with "1" entered in its ZIP code field
+        let state = makeState()
+        let addressSectionView = try XCTUnwrap(state.addressSection?.view)
+        let postalCode = try XCTUnwrap(state.addressSection?.postalCode)
+        let window = await showFormBeforeFirstLayout(state: state)
+        defer { window.isHidden = true }
+        let formView = try XCTUnwrap(addressSectionView.superview)
+        postalCode.beginEditing()
+        postalCode.setText("1")
+        await showUpdates(in: window)
+
+        // When the customer leaves the field, which shows that the ZIP code is incomplete
+        postalCode.endEditing(continueToNextField: false)
+        window.layoutIfNeeded()
+
+        // Then the form hides the fields it doesn't fit yet...
+        XCTAssertLessThan(formView.bounds.height, addressSectionView.frame.height - 1)
+        XCTAssertTrue(formView.clipsToBounds)
+
+        // ...until it has grown to fit them
+        await showUpdates(in: window, until: { !formView.clipsToBounds })
+        XCTAssertEqual(formView.bounds.height, addressSectionView.frame.height, accuracy: 1)
+        XCTAssertFalse(formView.clipsToBounds)
+    }
+
     /// Lays out a form for `state` at zero size, as a page does before its first layout, and then
     /// at the window's width. Returns the window, which the caller hides when done.
     private func showFormBeforeFirstLayout(state: InlineAddressFormState) async -> UIWindow {
@@ -146,6 +172,7 @@ final class InlineAddressFormViewTests: XCTestCase {
             nameField: .auto,
             phone: .hidden,
             appearance: .default,
+            publishableKey: nil,
             addressSpecProvider: makeAddressSpecProvider()
         )
     }
