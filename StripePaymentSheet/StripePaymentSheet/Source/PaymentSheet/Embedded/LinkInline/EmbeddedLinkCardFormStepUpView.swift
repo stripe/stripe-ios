@@ -17,19 +17,49 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
     private let emailLabel = UILabel()
     private let logoView: UIImageView
     private let chevronView = UIImageView()
+    private let checkmarkView = UIImageView()
     private let loadingIndicator: ActivityIndicator
+    private let linkBrandName: String
 
-    /// Whether the prompt shows a spinner in place of its chevron, e.g. while the customer's Link cards load.
-    var isLoading: Bool = false {
-        didSet {
-            guard isLoading != oldValue else { return }
-            chevronView.isHidden = isLoading
-            loadingIndicator.isHidden = !isLoading
-            if isLoading {
-                loadingIndicator.startAnimating()
-            } else {
-                loadingIndicator.stopAnimating()
+    enum PromptState: Equatable {
+        /// Offers the customer's saved Link cards.
+        case idle
+        /// Shows a spinner in place of the chevron while the customer's Link cards load.
+        case loading
+        /// Shows the Link card that was picked, with a checkmark, just before the card form closes.
+        case selected(label: String, sublabel: String?)
+    }
+
+    private(set) var promptState: PromptState = .idle
+
+    var isLoading: Bool { promptState == .loading }
+
+    func setPromptState(_ state: PromptState, animated: Bool) {
+        guard state != promptState else { return }
+        promptState = state
+        let update = { [self] in
+            switch state {
+            case .idle, .loading:
+                titleLabel.text = Self.title
+                emailLabel.text = email
+            case .selected(let label, let sublabel):
+                titleLabel.text = label
+                emailLabel.text = sublabel ?? email
             }
+            chevronView.isHidden = state != .idle
+            loadingIndicator.isHidden = state != .loading
+            checkmarkView.isHidden = !(state.isSelected)
+            accessibilityLabel = [titleLabel.text, linkBrandName, emailLabel.text].compactMap { $0 }.joined(separator: ", ")
+        }
+        if state == .loading {
+            loadingIndicator.startAnimating()
+        } else {
+            loadingIndicator.stopAnimating()
+        }
+        if animated {
+            UIView.transition(with: self, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction], animations: update)
+        } else {
+            update()
         }
     }
 
@@ -39,6 +69,7 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
         self.didTap = didTap
         self.logoView = UIImageView(image: linkBrand.paymentSheetLogoImage)
         self.loadingIndicator = ActivityIndicator(size: .medium)
+        self.linkBrandName = linkBrand.accessibilityDisplayName
         super.init(frame: .zero)
 
         titleLabel.text = Self.title
@@ -69,16 +100,21 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
         loadingIndicator.tintColor = appearance.colors.primary
         loadingIndicator.isHidden = true
 
+        checkmarkView.image = Image.icon_checkmark.makeImage(template: true)
+        checkmarkView.tintColor = appearance.colors.primary
+        checkmarkView.contentMode = .scaleAspectFit
+        checkmarkView.isHidden = true
+
         let textStack = UIStackView(arrangedSubviews: [titleLabel, emailLabel])
         textStack.axis = .vertical
         textStack.spacing = 2
 
-        let content = UIStackView(arrangedSubviews: [textStack, logoView, chevronView, loadingIndicator])
+        let content = UIStackView(arrangedSubviews: [textStack, logoView, chevronView, loadingIndicator, checkmarkView])
         content.alignment = .center
         content.spacing = 12
         content.setCustomSpacing(10, after: logoView)
         content.isUserInteractionEnabled = false
-        [logoView, chevronView, loadingIndicator].forEach {
+        [logoView, chevronView, loadingIndicator, checkmarkView].forEach {
             $0.setContentHuggingPriority(.required, for: .horizontal)
             $0.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
@@ -125,5 +161,12 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
 
     @objc private func handleTap() {
         didTap()
+    }
+}
+
+private extension EmbeddedLinkCardFormStepUpView.PromptState {
+    var isSelected: Bool {
+        if case .selected = self { return true }
+        return false
     }
 }

@@ -142,6 +142,30 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         XCTAssertFalse(analyticsClient.events.contains { $0.event == .linkEmbeddedCardFormStepUpWalletSelected })
     }
 
+    func testThePickedCardShowsOnThePromptBeforeTheCardFormCloses() throws {
+        // Given `rowSelectionBehavior = .immediateAction`
+        var immediateActionCount = 0
+        var configuration = makeConfiguration()
+        configuration.rowSelectionBehavior = .immediateAction { immediateActionCount += 1 }
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(configuration: configuration, assignment: "treatment")
+        let formViewController = try openCardForm(in: element)
+
+        // When the customer's default Link card loads
+        let card = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
+        element.finishPreselectingDefaultLinkCard(.success(confirmOption(card, linkAccount: linkAccount)), linkAccount: linkAccount, from: formViewController)
+
+        // Then the prompt shows the picked card, and can't be tapped again
+        XCTAssertEqual(formViewController.linkStepUpView?.promptState, .selected(label: card.paymentSheetLabel, sublabel: card.paymentSheetSublabel))
+        XCTAssertFalse(formViewController.isUserInteractionEnabled)
+        // ...and the list already shows only Link, under the card form
+        XCTAssertTrue(element.showsOnlyLink)
+        XCTAssertEqual(element.embeddedPaymentMethodsView.selectedRowButton?.type, .link)
+        // ...and the merchant hears about the selection once, when the form has closed
+        waitForFormToClose()
+        XCTAssertEqual(immediateActionCount, 1)
+    }
+
     func testWithConfirmTheDefaultCardIsSelectedWithoutPaying() throws {
         // Given `formSheetAction = .confirm`
         var completionResults: [PaymentSheetResult] = []
@@ -290,7 +314,7 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
     /// Waits for the card form, never on screen here, to finish closing.
     private func waitForFormToClose() {
         let closed = expectation(description: "The card form closed")
-        DispatchQueue.main.async { closed.fulfill() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { closed.fulfill() }
         wait(for: [closed], timeout: 1)
     }
 
@@ -321,6 +345,7 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         element.view.autosizeHeight(width: 320)
         // Tapping a row with a form presents it. Off screen, this only logs a UIKit warning.
         element.presentingViewController = UIViewController()
+        element.cardFormLinkSelectionDisplayDuration = 0
         return element
     }
 

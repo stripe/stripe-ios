@@ -69,12 +69,20 @@ extension EmbeddedPaymentElement {
             configuration: configuration,
             analyticsHelper: analyticsHelper.linkAnalytics
         )
-        verificationController.present(from: formViewController) { [weak self, weak formViewController] result in
-            guard let self, let formViewController else { return }
+        verificationController.present(from: formViewController, onResult: { [weak self] result in
+            guard let self, case .completed = result else { return }
+            // Verifying changes the account in place, which LinkAccountContext doesn't announce.
+            self.linkInlineAuth?.linkAccountMayHaveBeenVerifiedElsewhere()
+            // Starts loading the card while the dialog closes, so the prompt rarely needs to show a spinner.
+            self.startLoadingDefaultLinkCard()
+        }) { [weak self, weak formViewController] result in
+            guard let self else { return }
+            guard let formViewController else {
+                self.clearCardFormLinkPreselection()
+                return
+            }
             switch result {
             case .completed:
-                // Verifying changes the account in place, which LinkAccountContext doesn't announce.
-                self.linkInlineAuth?.linkAccountMayHaveBeenVerifiedElsewhere()
                 self.embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
                 self.preselectDefaultLinkCard(from: formViewController)
             case .canceled, .failed, .switchAccount:
@@ -85,22 +93,50 @@ extension EmbeddedPaymentElement {
         }
     }
 
-    /// Loads the card the Link wallet would select first, usually the customer's default, while the prompt shows a spinner.
+    /// Starts loading the card the Link wallet would select first, usually the customer's default, if it isn't loading already.
+    private func startLoadingDefaultLinkCard() {
+        guard cardFormLinkPreselectionTask == nil,
+              let linkAccount = LinkAccountContext.shared.account, linkAccount.sessionState == .verified else {
+            return
+        }
+        cardFormLinkPreselectionResult = nil
+        cardFormLinkPreselectionAccount = linkAccount
+        cardFormLinkPreselectionTask = Task { @MainActor [weak self] in
+            guard let self else { return .failure(.loadFailed) }
+            // The prompt offers saved cards, like the Link wallet it opens otherwise.
+            let result = await self.loadDefaultLinkConfirmOption(linkAccount: linkAccount, supportedPaymentMethodTypes: [.card])
+            self.cardFormLinkPreselectionResult = result
+            return result
+        }
+    }
+
+    /// Selects the default Link card once it's loaded, showing a spinner on the prompt until then.
     private func preselectDefaultLinkCard(from formViewController: EmbeddedFormViewController) {
-        guard let linkAccount = LinkAccountContext.shared.account, linkAccount.sessionState == .verified else {
+        startLoadingDefaultLinkCard()
+        guard let linkAccount = cardFormLinkPreselectionAccount, let task = cardFormLinkPreselectionTask else {
             formViewController.isUserInteractionEnabled = true
             updateCardFormLinkStepUp(for: formViewController)
             return
         }
+        if let result = cardFormLinkPreselectionResult {
+            clearCardFormLinkPreselection()
+            finishPreselectingDefaultLinkCard(result, linkAccount: linkAccount, from: formViewController)
+            return
+        }
         formViewController.setLinkStepUpLoading(true)
-        cardFormLinkPreselectionTask = Task { @MainActor [weak self, weak formViewController] in
+        Task { @MainActor [weak self, weak formViewController] in
+            let result = await task.value
             guard let self else { return }
-            // The prompt offers saved cards, like the Link wallet it opens otherwise.
-            let result = await self.loadDefaultLinkConfirmOption(linkAccount: linkAccount, supportedPaymentMethodTypes: [.card])
-            self.cardFormLinkPreselectionTask = nil
+            self.clearCardFormLinkPreselection()
             guard let formViewController else { return }
             self.finishPreselectingDefaultLinkCard(result, linkAccount: linkAccount, from: formViewController)
         }
+    }
+
+    private func clearCardFormLinkPreselection() {
+        cardFormLinkPreselectionTask = nil
+        cardFormLinkPreselectionResult = nil
+        cardFormLinkPreselectionAccount = nil
     }
 
     func finishPreselectingDefaultLinkCard(
@@ -122,23 +158,32 @@ extension EmbeddedPaymentElement {
         case .success(let confirmOption):
             if case .withPaymentDetails(_, _, let paymentDetails, _, _) = confirmOption {
                 analyticsHelper.linkAnalytics.logEmbeddedCardFormStepUpPreselected(paymentDetailsType: paymentDetails.type.rawValue)
+                preselectedLinkPaymentDetailsID = paymentDetails.stripeID
+                // Shows the customer which card was picked before the form closes.
+                formViewController.showLinkStepUpSelection(paymentDetails)
             }
+            // Shows the Link-only row while the card form still covers the list, so the form closes onto it rather than the list changing after.
+            selectLink(with: confirmOption, completesImmediateRowSelection: false)
             // Keeps the form from changing while it closes.
             formViewController.isUserInteractionEnabled = false
-            formViewController.dismiss(animated: true) {
-                if case .withPaymentDetails(_, _, let paymentDetails, _, _) = confirmOption {
-                    self.preselectedLinkPaymentDetailsID = paymentDetails.stripeID
-                }
-                self.selectLink(with: confirmOption)
-                // The customer hasn't seen which card was picked, so they pay back in the merchant's app, as after closing the form.
-                if case let .confirm(completion) = self.configuration.formSheetAction {
-                    completion(.canceled)
-                }
+            DispatchQueue.main.asyncAfter(deadline: .now() + cardFormLinkSelectionDisplayDuration) { [weak self, weak formViewController] in
+                guard let self, let formViewController else { return }
+                self.closeCardFormAfterSelectingLink(formViewController)
             }
         case .failure(let reason):
             analyticsHelper.linkAnalytics.logEmbeddedCardFormStepUpPreselectionFellBack(reason: reason.rawValue)
             formViewController.isUserInteractionEnabled = false
             presentLinkWallet(revertsSelectionOnClose: false, source: .cardForm, from: formViewController)
+        }
+    }
+
+    private func closeCardFormAfterSelectingLink(_ formViewController: EmbeddedFormViewController) {
+        formViewController.dismiss(animated: true) {
+            self.completeImmediateRowSelectionIfNeeded()
+            // The customer pays back in the merchant's app, as after closing the form.
+            if case let .confirm(completion) = self.configuration.formSheetAction {
+                completion(.canceled)
+            }
         }
     }
 }
