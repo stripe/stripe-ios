@@ -226,7 +226,7 @@ final class PaymentSheetAPIMockTest: APIStubbedTestCase {
         waitForExpectations(timeout: 10)
     }
 
-    func testServerDrivenPaymentMethodConfirmsAsUnknownTypeAndFollowsRedirect() throws {
+    func testServerDrivenPaymentMethodConfirmsWithItsTypeAndFollowsRedirect() throws {
         // Given a described PayPal entry, and a confirm that returns a redirect_to_url next action
         let redirectURL = URL(string: "https://hooks.stripe.com/redirect/authenticate/src_123")!
         let confirmRequested = expectation(description: "confirm requested")

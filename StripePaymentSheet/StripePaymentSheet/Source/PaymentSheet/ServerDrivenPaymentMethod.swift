@@ -13,7 +13,8 @@ import UIKit
 
 /// A payment method PaymentSheet renders from the `display` of its `payment_method_availability.payment_methods` entry,
 /// rather than from SDK code for its `STPPaymentMethodType`. It's displayed like an external payment method and
-/// confirmed with `STPPaymentHandler` as an `.unknown` type, which follows `next_action[redirect_to_url]`.
+/// confirmed with `STPPaymentHandler` using its type as `rawTypeString`. A type the SDK knows, like "paypal", gets that
+/// type's native confirm rules; any other type confirms as `.unknown`, which follows `next_action[redirect_to_url]`.
 struct ServerDrivenPaymentMethod {
     /// The payment method type, e.g. "paypal", confirmed as `payment_method_data[type]`. Unique among a session's payment methods.
     let type: String
@@ -31,12 +32,10 @@ struct ServerDrivenPaymentMethod {
         }
         /// The icon image at several scales. Never empty.
         let light: [File]
-        /// Like `light`, never empty.
         let dark: [File]?
         /// If true, the image is tinted to the foreground color, like the SDK's bank and card icons.
         let isTemplate: Bool
 
-        /// Returns the files for the background, falling back to `light` as the contract specifies.
         func files(forDarkBackground: Bool) -> [File] {
             return forDarkBackground ? dark ?? light : light
         }
@@ -103,7 +102,6 @@ struct ServerDrivenPaymentMethod {
         }
     }
 
-    /// The screen's scale, which picks the icon file to download.
     static var screenScale: CGFloat {
         #if os(visionOS)
         return 1.0

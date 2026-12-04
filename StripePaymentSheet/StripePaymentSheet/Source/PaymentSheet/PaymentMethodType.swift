@@ -172,19 +172,12 @@ extension PaymentSheet {
         private static func paymentMethodTypes(fromServerAvailability entries: [MobileSession.PaymentMethodEntry], intent: Intent, elementsSession: STPElementsSession, configuration: PaymentElementConfiguration) -> [PaymentMethodType] {
             return entries.compactMap { entry -> PaymentMethodType? in
                 let type = entry.type
-                var isUnrenderableDescription = false
+                var unsupportedValue: String?
                 if let display = entry.display {
                     do {
                         return .serverDriven(try serverDrivenPaymentMethod(type: type, display: display, intent: intent))
                     } catch {
-                        isUnrenderableDescription = true
-                        STPAnalyticsClient.sharedClient.logPaymentSheetEvent(
-                            event: .paymentSheetMobileSessionPaymentMethodDropped,
-                            params: [
-                                "payment_method_type": type,
-                                "unsupported_value": (error as? ServerDrivenPaymentMethod.UnsupportedValue)?.value ?? "unknown",
-                            ]
-                        )
+                        unsupportedValue = (error as? ServerDrivenPaymentMethod.UnsupportedValue)?.value ?? "unknown"
                     }
                 }
                 // If the client can't render this type from the description, fall back to the native version (if available)
@@ -220,11 +213,20 @@ extension PaymentSheet {
                         return .stripe(stripePaymentMethodType)
                     }
                 }()
-                if paymentMethodType == nil, !isUnrenderableDescription {
+                if let unsupportedValue {
+                    STPAnalyticsClient.sharedClient.logPaymentSheetEvent(
+                        event: .paymentSheetMobileSessionPaymentMethodDropped,
+                        params: [
+                            "payment_method_type": type,
+                            "unsupported_value": unsupportedValue,
+                            "fell_back_to_native": paymentMethodType != nil,
+                        ]
+                    )
+                } else if paymentMethodType == nil {
                     stpAssertionFailure("Server returned a payment method type the client can't render: \(type)")
                     STPAnalyticsClient.sharedClient.logPaymentSheetEvent(
                         event: .paymentSheetMobileSessionPaymentMethodDropped,
-                        params: ["payment_method_type": type]
+                        params: ["payment_method_type": type, "fell_back_to_native": false]
                     )
                 }
                 return paymentMethodType
@@ -739,6 +741,13 @@ extension PaymentElementConfiguration {
 }
 
 extension PaymentSheet.PaymentMethodType {
+
+    var isServerDriven: Bool {
+        if case .serverDriven = self {
+            return true
+        }
+        return false
+    }
 
     var isLinkBankPayment: Bool {
         switch self {

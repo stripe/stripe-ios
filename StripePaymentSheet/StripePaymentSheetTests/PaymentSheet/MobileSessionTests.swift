@@ -432,6 +432,7 @@ class MobileSessionTests: XCTestCase {
                 .filter { $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue }
                 .compactMap { $0["payment_method_type"] as? String }
             XCTAssertEqual(dropped, [unrenderableType])
+            XCTAssertEqual(droppedPaymentMethodEvents.map { $0["fell_back_to_native"] as? Bool }, [false])
         }
     }
 
@@ -570,6 +571,8 @@ class MobileSessionTests: XCTestCase {
         let dropped = droppedPaymentMethodEvents
         XCTAssertEqual(dropped.map { $0["payment_method_type"] as? String }, ["demo_pay"])
         XCTAssertEqual(dropped.map { $0["unsupported_value"] as? String }, ["icon_rendering:unparsable"])
+        // ...as not shown natively instead
+        XCTAssertEqual(dropped.map { $0["fell_back_to_native"] as? Bool }, [false])
     }
 
     func testFilteredPaymentMethodTypes_unrenderableEntryFallsBackToNativeType() {
@@ -588,8 +591,9 @@ class MobileSessionTests: XCTestCase {
 
         // Then the native type is used
         XCTAssertEqual(paymentMethodTypes, [.stripe(.card), .stripe(.klarna)])
-        // ...and the entry is still reported
+        // ...and the entry is still reported, as shown natively instead
         XCTAssertEqual(droppedPaymentMethodEvents.map { $0["unsupported_value"] as? String }, ["icon_rendering:unparsable"])
+        XCTAssertEqual(droppedPaymentMethodEvents.map { $0["fell_back_to_native"] as? Bool }, [true])
     }
 
     func testServerDrivenPaymentMethod_checkoutThrows() throws {

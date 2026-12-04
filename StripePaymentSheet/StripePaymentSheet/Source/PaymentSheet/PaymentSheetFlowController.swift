@@ -41,6 +41,13 @@ extension PaymentSheet {
             }
         }
 
+        var isServerDriven: Bool {
+            if case .new(let confirmParams) = self {
+                return confirmParams.paymentMethodType.isServerDriven
+            }
+            return false
+        }
+
         /// Returns confirm params for `.new` and `.external` options, nil otherwise.
         /// This is often used to restore a customer's previous form input when re-presenting `AddPaymentMethodViewController`.
         var newConfirmParams: IntentConfirmParams? {

@@ -952,7 +952,7 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
     }
 
     func didTapPaymentMethod(_ selection: RowButtonType) {
-        analyticsHelper.logNewPaymentMethodSelected(paymentMethodTypeIdentifier: selection.analyticsIdentifier)
+        analyticsHelper.logNewPaymentMethodSelected(paymentMethodTypeIdentifier: selection.analyticsIdentifier, isServerDriven: selection.isServerDriven)
         error = nil
 #if !os(visionOS)
         UISelectionFeedbackGenerator().selectionChanged()
