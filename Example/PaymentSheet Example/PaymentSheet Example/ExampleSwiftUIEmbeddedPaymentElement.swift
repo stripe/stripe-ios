@@ -17,50 +17,24 @@ class BackendViewModel: ObservableObject {
         let ephemeralKey: String
     }
 
-    private let baseUrl = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/payment-sheet-custom-deferred"
-    private lazy var checkoutUrl = URL(string: baseUrl + "/checkout")!
-    private lazy var confirmIntentUrl = URL(string: baseUrl + "/confirm_intent")!
-    private lazy var computeTotalsUrl = URL(string: baseUrl + "/compute_totals")!
-
     /// Store the “current total” (in cents) that we last fetched from the backend
     @Published private(set) var currentTotal: Int = 0
     private var response: BackendResponse?
 
-    // MARK: Step 1) Load ephemeral key & publishable key from /checkout
+    // MARK: Step 1) Load the ephemeral key & publishable key, and the initial total
     @MainActor
     func loadCheckout() async throws -> BackendResponse {
-        var request = URLRequest(url: checkoutUrl)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
+        let customer = try await ExampleDeferredCheckoutBackend.loadCustomer()
+        let totals = try await ExampleDeferredCheckoutBackend.computeTotals(hotDogCount: 5, saladCount: 0, isSubscribing: false)
 
-        let body: [String: Any] = [
-            "hot_dog_count": 5,
-            "salad_count": 0,
-            "is_subscribing": false,
-            // Create the ephemeral key with the SDK's API version
-            "stripe_version": STPAPIClient.apiVersion,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        guard
-            let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
-            let pk = json["publishableKey"] as? String,
-            let cid = json["customer"] as? String,
-            let ekey = json["ephemeralKey"] as? String,
-            let total = json["total"] as? Int
-        else {
-            throw URLError(.badServerResponse)
-        }
-
-        self.currentTotal = total
+        self.currentTotal = Int(totals.total)
 
         // Set the publishable key on the Stripe SDK
-        STPAPIClient.shared.publishableKey = pk
+        STPAPIClient.shared.publishableKey = customer.publishableKey
 
-        let response = BackendResponse(publishableKey: pk,
-                               customerID: cid,
-                               ephemeralKey: ekey)
+        let response = BackendResponse(publishableKey: customer.publishableKey,
+                               customerID: customer.id,
+                               ephemeralKey: customer.ephemeralKeySecret)
         self.response = response
         return response
     }
@@ -72,7 +46,7 @@ class BackendViewModel: ObservableObject {
         let amount = currentTotal
         let usage: PaymentSheet.IntentConfiguration.SetupFutureUsage? = isSubscribing ? .offSession : nil
 
-        // When embedded payment element calls back, we confirm on the server with /confirm_intent
+        // When embedded payment element calls back, we create and confirm the PaymentIntent on the server
         let intentConfig = PaymentSheet.IntentConfiguration(
             mode: .payment(
                 amount: amount,
@@ -84,74 +58,22 @@ class BackendViewModel: ObservableObject {
             guard let self = self else {
                 throw ExampleError()
             }
-            return try await self.confirmIntent(
+            return try await ExampleDeferredCheckoutBackend.createAndConfirmPaymentIntent(
                 paymentMethodID: paymentMethod.stripeId,
-                shouldSavePaymentMethod: shouldSavePaymentMethod,
-                isSubscribing: isSubscribing
+                amount: amount,
+                customerID: self.response?.customerID,
+                isSubscribing: isSubscribing,
+                shouldSavePaymentMethod: shouldSavePaymentMethod
             )
         }
         return intentConfig
     }
 
-    // MARK: Step 3) Confirm on the server side
-    private func confirmIntent(
-        paymentMethodID: String,
-        shouldSavePaymentMethod: Bool,
-        isSubscribing: Bool
-    ) async throws -> String {
-        var request = URLRequest(url: confirmIntentUrl)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
-
-        let body: [String: Any?] = [
-            "payment_method_id": paymentMethodID,
-            "currency": "USD",
-            "hot_dog_count": 5,
-            "salad_count": 0,
-            "is_subscribing": isSubscribing,
-            "should_save_payment_method": shouldSavePaymentMethod,
-            "return_url": "payments-example://stripe-redirect",
-            "customer_id": self.response?.customerID,
-            // Create the PaymentIntent with the SDK's API version
-            "stripe_version": STPAPIClient.apiVersion,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        let json = try JSONDecoder().decode([String: String].self, from: data)
-
-        if let clientSecret = json["intentClientSecret"] {
-            return clientSecret
-        } else if let error = json["error"] {
-            throw ExampleError(errorDescription: error)
-        } else {
-            throw ExampleError(errorDescription: "Unknown error from server.")
-        }
-    }
-
-    // MARK: Step 4) If the user changes subscription, we fetch updated totals from /compute_totals
+    // MARK: Step 3) If the user changes subscription, we fetch updated totals
     @MainActor
     func fetchUpdatedTotal(isSubscribing: Bool) async throws {
-        var request = URLRequest(url: computeTotalsUrl)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
-
-        let body: [String: Any] = [
-            "hot_dog_count": 5,
-            "salad_count": 0,
-            "is_subscribing": isSubscribing,
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
-
-        let (data, _) = try await URLSession.shared.data(for: request)
-        guard
-            let json = try JSONSerialization.jsonObject(with: data, options: []) as? [String: Any],
-            let total = json["total"] as? Int
-        else {
-            throw URLError(.badServerResponse)
-        }
-
-        self.currentTotal = total
+        let totals = try await ExampleDeferredCheckoutBackend.computeTotals(hotDogCount: 5, saladCount: 0, isSubscribing: isSubscribing)
+        self.currentTotal = Int(totals.total)
     }
 
     struct ExampleError: LocalizedError {
@@ -291,7 +213,7 @@ struct MyEmbeddedCheckoutView: View {
     }
 
     private func prepareEmbeddedPaymentElement() async {
-        // 1) Fetch ephemeral keys + initial total from /checkout
+        // 1) Fetch ephemeral keys + initial total
         guard let response = try? await backendViewModel.loadCheckout() else { return }
 
         // 2) Make the initial IntentConfiguration
@@ -324,7 +246,7 @@ struct MyEmbeddedCheckoutView: View {
     /// Called whenever the user toggles subscription
     @MainActor
     private func handleSubscriptionToggle(_ newValue: Bool) async {
-        // 1) Fetch updated totals from /compute_totals
+        // 1) Fetch updated totals
         try? await backendViewModel.fetchUpdatedTotal(isSubscribing: newValue)
 
         // 2) Create a new IntentConfiguration with the updated total & subscription usage

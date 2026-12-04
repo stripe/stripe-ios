@@ -10,17 +10,22 @@ import StripeApplePay
 
 class BackendModel {
     // You can replace this with your own backend URL.
-    // If you want to edit our backend, visit https://codesandbox.io/p/devbox/3c3ymr, login, and fork.
-    static let backendAPIURL = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/integration-tester/")!
+    static let backendAPIURL = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/")!
 
     static let returnURL = "stp-integration-tester://stripe-redirect"
 
     public static let shared = BackendModel()
 
     func fetchPaymentIntent(completion: @escaping (String?) -> Void) {
-        let params = ["integration_method": "Apple Pay"]
-        getAPI(method: "create_pi", params: params) { (json) in
-            guard let paymentIntentClientSecret = json["paymentIntent"] as? String else {
+        let params: [String: Any] = [
+            "mode": "payment",
+            "amount": 1000,
+            "currency": "usd",
+            "merchant_country_code": "US",
+            "supported_payment_methods": ["card"],
+        ]
+        postAPI(method: "checkout", params: params) { (json) in
+            guard let paymentIntentClientSecret = json["intentClientSecret"] as? String else {
                 completion(nil)
                 return
             }
@@ -29,9 +34,12 @@ class BackendModel {
     }
 
     func loadPublishableKey(completion: @escaping (String) -> Void) {
-        let params = ["integration_method": "Apple Pay"]
-        getAPI(method: "get_pub_key", params: params) { (json) in
-          if let publishableKey = json["publishableKey"] as? String {
+        var components = URLComponents(url: Self.backendAPIURL.appendingPathComponent("publishable_key"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [URLQueryItem(name: "merchant", value: "US")]
+        var request = URLRequest(url: components.url!)
+        request.addValue("application/json", forHTTPHeaderField: "Accept")
+        send(request) { (json) in
+          if let publishableKey = json["publishable_key"] as? String {
             completion(publishableKey)
           } else {
             assertionFailure("Could not fetch publishable key from backend")
@@ -39,7 +47,7 @@ class BackendModel {
         }
     }
 
-    private func getAPI(method: String, params: [String: Any] = [:], completion: @escaping ([String: Any]) -> Void) {
+    private func postAPI(method: String, params: [String: Any] = [:], completion: @escaping ([String: Any]) -> Void) {
         var request = URLRequest(url: Self.backendAPIURL.appendingPathComponent(method))
         request.httpMethod = "POST"
 
@@ -51,7 +59,10 @@ class BackendModel {
         request.httpBody = try! JSONSerialization.data(withJSONObject: bodyParams, options: .prettyPrinted)
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
         request.addValue("application/json", forHTTPHeaderField: "Accept")
+        send(request, completion: completion)
+    }
 
+    private func send(_ request: URLRequest, completion: @escaping ([String: Any]) -> Void) {
         let task = URLSession.shared.dataTask(with: request, completionHandler: { (data, _, error) in
           guard let unwrappedData = data,
                 let json = try? JSONSerialization.jsonObject(with: unwrappedData, options: []) as? [String: Any] else {

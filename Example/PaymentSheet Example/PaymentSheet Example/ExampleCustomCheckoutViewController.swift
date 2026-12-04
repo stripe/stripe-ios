@@ -15,7 +15,7 @@ class ExampleCustomCheckoutViewController: UIViewController {
     @IBOutlet weak var paymentMethodButton: UIButton!
     @IBOutlet weak var paymentMethodImage: UIImageView!
     var paymentSheetFlowController: PaymentSheet.FlowController!
-    let backendCheckoutUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/payment-sheet/checkout")!  // An example backend endpoint
+    let backendCheckoutUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/checkout")!  // An example backend endpoint
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -35,6 +35,13 @@ class ExampleCustomCheckoutViewController: UIViewController {
         let body: [String: Any] = [
             "stripe_version": STPAPIClient.apiVersion,
             "use_allowed_payment_method_types": true,
+            "customer": "new",
+            "mode": "payment",
+            "currency": "eur",
+            "amount": 973,
+            "merchant_country_code": "US",
+            "supported_payment_methods": ["bancontact", "card", "ideal", "sepa_debit", "multibanco", "sofort", "eps", "giropay", "p24"],
+            "use_link": true,
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [])
         let task = URLSession.shared.dataTask(
@@ -43,9 +50,9 @@ class ExampleCustomCheckoutViewController: UIViewController {
                 guard let data = data,
                     let json = try? JSONSerialization.jsonObject(with: data, options: [])
                         as? [String: Any],
-                    let paymentIntentClientSecret = json["paymentIntent"] as? String,
-                    let customerId = json["customer"] as? String,
-                    let customerEphemeralKeySecret = json["ephemeralKey"] as? String,
+                    let paymentIntentClientSecret = json["intentClientSecret"] as? String,
+                    let customerId = json["customerId"] as? String,
+                    let customerEphemeralKeySecret = json["customerEphemeralKeySecret"] as? String,
                     let publishableKey = json["publishableKey"] as? String,
                     let self = self
                 else {
