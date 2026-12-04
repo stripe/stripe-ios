@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### Identity
+* [Changed] Document capture now checks each camera frame for blur 4–6 times faster, and uses about half the CPU time and peak memory while scanning.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
