@@ -891,6 +891,10 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
 // MARK: - BottomSheetContentViewController
 extension PaymentSheetVerticalViewController: BottomSheetContentViewController {
+    var primaryActionView: UIView? {
+        return primaryButton
+    }
+
     var allowsDragToDismiss: Bool {
         return isPaymentInFlight
     }

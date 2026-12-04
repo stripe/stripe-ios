@@ -538,6 +538,66 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         hideKeyboardGesture.cancelsTouchesInView = false
         hideKeyboardGesture.delegate = self
         view.addGestureRecognizer(hideKeyboardGesture)
+        registerForPrimaryActionRevealNotifications()
+    }
+
+    // MARK: - Reveal primary action
+
+    /// Whether the keyboard is showing. Used to tell a first focus (handled by keyboardWillShow) from moving between fields.
+    private var isKeyboardShown = false
+
+    private func registerForPrimaryActionRevealNotifications() {
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
+        // Moving between fields while the keyboard is already up doesn't post keyboardWillShow, so observe focus changes too.
+        center.addObserver(self, selector: #selector(textFieldDidBeginEditing), name: UITextField.textDidBeginEditingNotification, object: nil)
+    }
+
+    @objc private func keyboardWillShow(notification: Notification) {
+        isKeyboardShown = true
+        UIView.animateAlongsideKeyboard(notification) {
+            self.view.layoutIfNeeded()
+            self.scrollFocusedFieldIntoView()
+        }
+    }
+
+    @objc private func keyboardWillHide(notification: Notification) {
+        isKeyboardShown = false
+        scrollView.contentInset.bottom = 0
+    }
+
+    @objc private func textFieldDidBeginEditing(notification: Notification) {
+        guard isKeyboardShown, let textField = notification.object as? UITextField, textField.isDescendant(of: view) else {
+            return
+        }
+        scrollFocusedFieldIntoView()
+    }
+
+    /// The strip at the bottom of the scroll view that is behind the transparent Done toolbar. See the keyboard avoidance in `viewDidLayoutSubviews`.
+    private var obscuredBottomHeight: CGFloat {
+        let keyboardHeight = view.keyboardLayoutGuide.layoutFrame.height
+        guard usesLiquidGlass,
+              keyboardHeight > view.safeAreaInsets.bottom,
+              let toolbar = view.firstResponder()?.inputAccessoryView as? DoneButtonToolbar else {
+            return 0
+        }
+        return min(toolbar.bounds.height, keyboardHeight)
+    }
+
+    /// Scrolls the focused field above the keyboard. If it is the last editable field, also scrolls the Pay button into view when both fit.
+    private func scrollFocusedFieldIntoView() {
+        guard let firstResponder = view.firstResponder() else {
+            return
+        }
+        PrimaryActionReveal.scroll(
+            scrollView,
+            toReveal: firstResponder,
+            primaryActionView: contentViewController.primaryActionView,
+            in: contentViewController.view,
+            padding: BottomSheetViewController.Constants.keyboardAvoidanceEdgePadding,
+            obscuredBottomHeight: obscuredBottomHeight
+        )
     }
 
     override func viewDidLayoutSubviews() {
