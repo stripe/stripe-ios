@@ -46,6 +46,7 @@ This major version introduces several breaking changes. Please see [MIGRATING.md
 
 ### Identity
 * [Changed] If you install with Swift Package Manager, StripeIdentity now requires the `Identity` package trait. See [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md#migrating-from-versions--2700).
+* [Fixed] Fixed camera orientation, document capture, and layout issues on iPhone Duo.
 
 ### PaymentsUI
 * [Fixed] Fixed `STPPaymentCardTextField.cornerRadius` returning the previous value after it was set.
