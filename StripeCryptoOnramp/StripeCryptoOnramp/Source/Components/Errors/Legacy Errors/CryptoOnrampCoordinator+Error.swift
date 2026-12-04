@@ -11,9 +11,6 @@ public extension CryptoOnrampCoordinator {
     /// A subset of errors that may be thrown by `CryptoOnrampCoordinator` APIs.
     enum Error: LocalizedError {
 
-        /// Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234).
-        case invalidPhoneFormat
-
         /// A Link account already exists for the provided email address.
         case linkAccountAlreadyExists
 
@@ -34,8 +31,6 @@ public extension CryptoOnrampCoordinator {
 
         public var errorDescription: String? {
             switch self {
-            case .invalidPhoneFormat:
-                return "Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234)."
             case .linkAccountAlreadyExists:
                 return "A Link account already exists for the provided email address."
             case .missingEphemeralKey:

@@ -87,6 +87,8 @@ extension CryptoOnrampCoordinator {
             return switch apiError.code {
             case "link_failed_to_attest_request":
                 AppAttestationError(apiErrorContext: apiErrorContext, diagnosticContext: diagnosticContext)
+            case "phone_number_invalid":
+                InvalidPhoneNumberError(apiErrorContext: apiErrorContext, diagnosticContext: diagnosticContext)
             case "crypto_onramp_invalid_wallet_ownership_signature":
                 InvalidWalletOwnershipSignatureError(apiErrorContext: apiErrorContext, diagnosticContext: diagnosticContext)
             case "crypto_onramp_wallet_ownership_challenge_expired":

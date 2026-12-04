@@ -284,8 +284,21 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
         XCTAssertTrue(richError.developerMessage.contains("Raw backend message that should not be shown to app users."))
     }
 
+    func testMappedErrorMapsInvalidPhoneNumberError() throws {
+        let apiError = try assertMapsAPIError(
+            code: "phone_number_invalid",
+            message: "Invalid phone number",
+            expectedType: InvalidPhoneNumberError.self,
+            expectedUserMessage: "Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234)."
+        )
+
+        XCTAssertTrue(apiError.developerMessage.contains("Phone number validation failed."))
+        XCTAssertTrue(apiError.developerMessage.contains("Code: phone_number_invalid"))
+        XCTAssertTrue(apiError.developerMessage.contains("Next step: Submit the phone number in E.164 format, including the leading + and country calling code."))
+    }
+
     func testMappedErrorMapsInvalidWalletOwnershipSignatureError() throws {
-        let apiError = try assertMapsWalletOwnershipError(
+        let apiError = try assertMapsAPIError(
             code: "crypto_onramp_invalid_wallet_ownership_signature",
             message: "The submitted signature does not prove ownership of the registered wallet.",
             expectedType: InvalidWalletOwnershipSignatureError.self,
@@ -298,7 +311,7 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
     }
 
     func testMappedErrorMapsWalletOwnershipChallengeExpiredError() throws {
-        let apiError = try assertMapsWalletOwnershipError(
+        let apiError = try assertMapsAPIError(
             code: "crypto_onramp_wallet_ownership_challenge_expired",
             message: "The wallet ownership challenge has expired.",
             expectedType: WalletOwnershipChallengeExpiredError.self,
@@ -311,7 +324,7 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
     }
 
     func testMappedErrorMapsInvalidWalletOwnershipChallengeError() throws {
-        let apiError = try assertMapsWalletOwnershipError(
+        let apiError = try assertMapsAPIError(
             code: "crypto_onramp_invalid_wallet_ownership_challenge",
             message: "The challenge does not exist, belongs to a different authenticated consumer, was already consumed, or is otherwise invalid.",
             expectedType: InvalidWalletOwnershipChallengeError.self,
@@ -324,7 +337,7 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
     }
 
     func testMappedErrorMapsWalletNotFoundError() throws {
-        let apiError = try assertMapsWalletOwnershipError(
+        let apiError = try assertMapsAPIError(
             code: "crypto_onramp_wallet_not_found",
             message: "The wallet was not found for the authenticated consumer.",
             expectedType: WalletNotFoundError.self,
@@ -337,7 +350,7 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
     }
 
     func testMappedErrorMapsUnsupportedNetworkError() throws {
-        let apiError = try assertMapsWalletOwnershipError(
+        let apiError = try assertMapsAPIError(
             code: "crypto_onramp_unsupported_network",
             message: "The wallet network is not supported for this operation.",
             expectedType: UnsupportedNetworkError.self,
@@ -458,7 +471,7 @@ final class CryptoOnrampCoordinatorErrorMappingTests: XCTestCase {
     }
 
     @discardableResult
-    private func assertMapsWalletOwnershipError<T: StripeCryptoOnrampAPIError>(
+    private func assertMapsAPIError<T: StripeCryptoOnrampAPIError>(
         code: String,
         message: String,
         expectedType: T.Type,

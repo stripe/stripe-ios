@@ -34,6 +34,13 @@ extension String.Localized {
         )
     }
 
+    static var cryptoOnrampErrorInvalidPhoneNumber: String {
+        return STPLocalizedString(
+            "Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234).",
+            "Error shown when the phone number is invalid."
+        )
+    }
+
     static var cryptoOnrampErrorInvalidWalletOwnershipSignature: String {
         return STPLocalizedString(
             "We couldn't verify ownership of this wallet. Please try again.",

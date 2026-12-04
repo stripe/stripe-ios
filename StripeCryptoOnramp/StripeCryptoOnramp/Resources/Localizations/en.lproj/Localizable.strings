@@ -37,6 +37,9 @@
 /* Explanation above the document upload control */
 "Make sure your document meets following requirements." = "Make sure your document meets following requirements.";
 
+/* Error shown when the phone number is invalid. */
+"Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234)." = "Phone number validation failed. Phone number should be in E.164 format (e.g., +12125551234).";
+
 /* Error message shown when an Apple Pay payment method must be collected again because the customer's KYC region changed */
 "Please select your Apple Pay payment method again to continue." = "Please select your Apple Pay payment method again to continue.";
 

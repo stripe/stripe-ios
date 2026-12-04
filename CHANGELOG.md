@@ -1,7 +1,10 @@
 The next release's version bump will so far be:
-PATCH
+MINOR
 
 ## X.Y.Z - changes pending release
+
+### CryptoOnramp (Alpha)
+* [Changed] Replaced `CryptoOnrampCoordinator.Error.invalidPhoneFormat` with `InvalidPhoneNumberError`, a rich `StripeCryptoOnrampAPIError` thrown when Link registration or a phone number update returns `phone_number_invalid`.
 
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.

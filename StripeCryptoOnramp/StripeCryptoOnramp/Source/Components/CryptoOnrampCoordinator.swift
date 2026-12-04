@@ -407,10 +407,7 @@ public final class CryptoOnrampCoordinator: NSObject, CryptoOnrampCoordinatorPro
                 country: country,
                 consentAction: .entered_phone_number_email_clicked_signup_crypto_onramp
             )
-        } catch {
-            try handlePhoneFormatError(error, during: .registerLinkUser)
-        }
-        do {
+
             let customerId = try await apiClient.createCryptoCustomer(with: linkAccountInfo).id
             await setCryptoCustomerId(customerId)
             analyticsClient.log(.linkRegistrationCompleted)
@@ -425,7 +422,7 @@ public final class CryptoOnrampCoordinator: NSObject, CryptoOnrampCoordinatorPro
             try await linkController.updatePhoneNumber(to: phoneNumber)
             analyticsClient.log(.linkPhoneNumberUpdated)
         } catch {
-            try handlePhoneFormatError(error, during: .updatePhoneNumber)
+            try logAndThrow(error, during: .updatePhoneNumber)
         }
     }
 
@@ -1225,23 +1222,6 @@ private extension CryptoOnrampCoordinator {
         #endif
 
         throw mappedError
-    }
-
-    func handlePhoneFormatError(_ error: Swift.Error, during operation: CryptoOnrampOperation) throws {
-        if let stripeError = (error as? StripeError),
-           case let .apiError(stripeAPIError) = stripeError,
-           stripeAPIError.type == .invalidRequestError,
-           let message = stripeAPIError.message,
-           message.hasPrefix("There was an issue parsing the phone number") {
-            analyticsClient.log(.errorOccurred(
-                during: operation,
-                errorMessage: "Invalid phone number format",
-                requestID: stripeAPIError.requestID
-            ))
-            throw Error.invalidPhoneFormat
-        } else {
-            try logAndThrow(error, during: operation)
-        }
     }
 }
 
