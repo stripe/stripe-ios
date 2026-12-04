@@ -190,6 +190,8 @@ import Foundation
     case linkEmbeddedCardFormStepUpTapped = "link.embedded_card_form_step_up.tapped"
     case linkEmbeddedCardFormStepUpWalletSelected = "link.embedded_card_form_step_up.wallet_selected"
     case linkEmbeddedCardFormStepUpWalletClosed = "link.embedded_card_form_step_up.wallet_closed"
+    case linkEmbeddedCardFormStepUpPreselected = "link.embedded_card_form_step_up.preselected"
+    case linkEmbeddedCardFormStepUpPreselectionFellBack = "link.embedded_card_form_step_up.preselection_fell_back"
 
     // MARK: - Link Misc
     case linkAccountLookupComplete = "link.account_lookup.complete"

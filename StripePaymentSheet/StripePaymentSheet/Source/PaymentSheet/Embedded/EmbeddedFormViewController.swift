@@ -486,6 +486,12 @@ extension EmbeddedFormViewController {
         cardHeaderStackView.addArrangedSubview(linkStepUpView)
         self.linkStepUpView = linkStepUpView
     }
+
+    /// Shows a spinner on the Link prompt, and keeps the customer from using the form, while their Link cards load.
+    func setLinkStepUpLoading(_ isLoading: Bool) {
+        linkStepUpView?.isLoading = isLoading
+        isUserInteractionEnabled = !isLoading
+    }
 }
 
 extension EmbeddedFormViewController: BottomSheetContentViewController {
@@ -494,7 +500,8 @@ extension EmbeddedFormViewController: BottomSheetContentViewController {
     }
 
     func didTapOrSwipeToDismiss() {
-        guard !isPaymentInFlight else {
+        // While the Link prompt loads, the form is about to close with a Link card selected.
+        guard !isPaymentInFlight, linkStepUpView?.isLoading != true else {
            return
         }
         didCancel()

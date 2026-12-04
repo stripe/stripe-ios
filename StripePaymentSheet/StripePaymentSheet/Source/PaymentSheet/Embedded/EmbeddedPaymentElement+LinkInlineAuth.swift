@@ -171,7 +171,8 @@ extension EmbeddedPaymentElement {
     }
 
     /// The context the Link wallet would use to pick payment details, for deciding what to pay with without opening it.
-    func makeLinkContext(linkAccount: PaymentSheetLinkAccount?) -> PayWithLinkViewController.Context {
+    /// - Parameter supportedPaymentMethodTypes: The Link payment method types to pick from, or nil for every type the session supports.
+    func makeLinkContext(linkAccount: PaymentSheetLinkAccount?, supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil) -> PayWithLinkViewController.Context {
         PayWithLinkViewController.Context(
             intent: intent,
             elementsSession: elementsSession,
@@ -183,6 +184,7 @@ extension EmbeddedPaymentElement {
             launchedFromFlowController: true,
             initiallySelectedPaymentDetailsID: nil,
             callToAction: .continue,
+            supportedPaymentMethodTypes: supportedPaymentMethodTypes,
             analyticsHelper: analyticsHelper
         )
     }
@@ -316,7 +318,7 @@ extension EmbeddedPaymentElement {
 
     /// Selects the Link row to pay with `confirmOption`. With payment details, Link becomes the only row.
     /// - Parameter completesImmediateRowSelection: Whether to tell the merchant a row was picked, with `rowSelectionBehavior = .immediateAction`.
-    private func selectLink(with confirmOption: PaymentSheet.LinkConfirmOption, completesImmediateRowSelection: Bool = true) {
+    func selectLink(with confirmOption: PaymentSheet.LinkConfirmOption, completesImmediateRowSelection: Bool = true) {
         // `.wallet` means the wallet couldn't hand back payment details, so Link pays through the wallet at confirm time.
         if case .wallet = confirmOption {
             linkConfirmOption = nil
@@ -379,8 +381,14 @@ extension EmbeddedPaymentElement {
         }
     }
 
-    private func loadDefaultLinkConfirmOption(linkAccount: PaymentSheetLinkAccount) async -> Result<PaymentSheet.LinkConfirmOption, LinkPreselectionFallbackReason> {
-        let supportedTypes = makeLinkContext(linkAccount: linkAccount).getSupportedPaymentDetailsTypes(linkAccount: linkAccount)
+    /// Loads the customer's Link payment details and picks the ones the Link wallet would select first, if they can be used without opening it.
+    /// - Parameter supportedPaymentMethodTypes: The Link payment method types to pick from, or nil for every type the session supports.
+    func loadDefaultLinkConfirmOption(
+        linkAccount: PaymentSheetLinkAccount,
+        supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil
+    ) async -> Result<PaymentSheet.LinkConfirmOption, LinkPreselectionFallbackReason> {
+        let supportedTypes = makeLinkContext(linkAccount: linkAccount, supportedPaymentMethodTypes: supportedPaymentMethodTypes)
+            .getSupportedPaymentDetailsTypes(linkAccount: linkAccount)
         guard !supportedTypes.isEmpty else { return .failure(.noSupportedTypes) }
         // Like the Link wallet, which also fetches the shipping address when it's opened to pick payment details.
         let shippingAddressTask = Task {
@@ -395,16 +403,22 @@ extension EmbeddedPaymentElement {
         }
         let shippingAddresses = await shippingAddressTask.value?.shippingAddresses
         let shippingAddress = shippingAddresses?.first { $0.isDefault ?? false } ?? shippingAddresses?.first
-        return await defaultLinkConfirmOption(in: paymentDetails, linkAccount: linkAccount, shippingAddress: shippingAddress)
+        return await defaultLinkConfirmOption(
+            in: paymentDetails,
+            linkAccount: linkAccount,
+            shippingAddress: shippingAddress,
+            supportedPaymentMethodTypes: supportedPaymentMethodTypes
+        )
     }
 
     /// Picks the payment details the Link wallet would select first, if they can be used without opening it.
     func defaultLinkConfirmOption(
         in paymentDetails: [ConsumerPaymentDetails],
         linkAccount: PaymentSheetLinkAccount,
-        shippingAddress: ShippingAddressesResponse.ShippingAddress?
+        shippingAddress: ShippingAddressesResponse.ShippingAddress?,
+        supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil
     ) async -> Result<PaymentSheet.LinkConfirmOption, LinkPreselectionFallbackReason> {
-        let context = makeLinkContext(linkAccount: linkAccount)
+        let context = makeLinkContext(linkAccount: linkAccount, supportedPaymentMethodTypes: supportedPaymentMethodTypes)
         let viewModel = PayWithLinkViewController.WalletViewModel(linkAccount: linkAccount, context: context, paymentMethods: paymentDetails)
         guard let selectedPaymentDetails = viewModel.selectedPaymentMethod else { return .failure(.noPaymentDetails) }
         guard viewModel.selectedPaymentMethodIsSupported else { return .failure(.unsupported) }
