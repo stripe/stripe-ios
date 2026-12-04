@@ -32,8 +32,6 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
 
     private(set) var promptState: PromptState = .idle
 
-    var isLoading: Bool { promptState == .loading }
-
     func setPromptState(_ state: PromptState, animated: Bool) {
         guard state != promptState else { return }
         promptState = state

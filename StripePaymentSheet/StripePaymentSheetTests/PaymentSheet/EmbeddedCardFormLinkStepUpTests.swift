@@ -221,7 +221,7 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         // Then the card form stays, usable, with nothing picked
         XCTAssertTrue(element.selectedFormViewController === formViewController)
         XCTAssertTrue(formViewController.isUserInteractionEnabled)
-        XCTAssertEqual(formViewController.linkStepUpView?.isLoading, false)
+        XCTAssertEqual(formViewController.linkStepUpView?.promptState, .idle)
         XCTAssertFalse(element.showsOnlyLink)
         XCTAssertFalse(analyticsClient.events.contains { $0.event == .linkEmbeddedCardFormStepUpPreselected })
     }
