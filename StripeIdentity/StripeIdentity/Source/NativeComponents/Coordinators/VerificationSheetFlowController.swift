@@ -455,7 +455,6 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
 
         // If client is unsupported, fallback to web
         if staticContent.unsupportedClient {
-            isUsingWebView = true
             return completion(
                 makeWebViewController(
                     staticContent: staticContent,
@@ -480,7 +479,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         // Show success screen if submitted and closed
         if updateDataResponse?.submittedAndClosed() == true {
             if staticContent.skipSuccessPage {
-                navigationController.dismiss(animated: true)
+                navigationController.finishIdentityFlow()
                 return
             }
             return completion(
@@ -553,7 +552,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
             )
         case .confirmationDestination:
             if staticContent.skipSuccessPage {
-                navigationController.dismiss(animated: true)
+                navigationController.finishIdentityFlow()
                 return
             }
             return completion(
@@ -795,6 +794,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                 )
             )
         }
+        isUsingWebView = true
         return VerificationFlowWebViewController(
             startUrl: url,
             delegate: self
