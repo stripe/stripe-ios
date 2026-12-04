@@ -164,7 +164,7 @@ class PaymentMethodFormViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        analyticsHelper.logFormShown(paymentMethodTypeIdentifier: paymentMethodType.identifier)
+        analyticsHelper.logFormShown(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
         sendEventToSubviews(.viewDidAppear, from: view)
         // The form is cached and could have been shared across other instance of PaymentMethodFormViewController after this instance was initialized, so we set the delegate in viewDidAppear to ensure that the form's delegate is up to date.
         form.delegate = self
@@ -244,7 +244,7 @@ extension PaymentMethodFormViewController: ElementDelegate {
     }
 
     func didUpdate(element: Element) {
-        analyticsHelper.logFormInteracted(paymentMethodTypeIdentifier: paymentMethodType.identifier)
+        analyticsHelper.logFormInteracted(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
         delegate?.didUpdate(self)
         animateHeightChange()
 
