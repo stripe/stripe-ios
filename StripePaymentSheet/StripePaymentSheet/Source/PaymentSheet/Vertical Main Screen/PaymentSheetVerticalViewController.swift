@@ -186,7 +186,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         super.init(nibName: nil, bundle: nil)
         // Link can be the customer's default even when it is rendered as a wallet button instead of a selected row.
         // Unfortunately, FlowController asks its UI (this code), rather than a view model, for the selected payment option (see `selectedPaymentOption`), so we need to mark the wallet button as selected.
-        if previousPaymentOption == nil && isFlowController && isLinkShownAsWalletButton && customerDefaultIsLink {
+        if previousPaymentOption == nil && isFlowController && isLinkShownAsWalletButton && (loadResult.preselectLink || customerDefaultIsLink) {
             isLinkWalletButtonSelected = true
         }
 
@@ -591,8 +591,9 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 self.linkConfirmOption = confirmOption
 
                 // A Link payment method was selected — report it and close the FlowController sheet.
+                // For Checkout, sync its billing address first so tax reflects it.
                 guard confirmOption == nil else {
-                    self.flowControllerDelegate?.flowControllerViewControllerShouldClose(self, didCancel: false)
+                    self.syncCheckoutBillingThenClose()
                     return
                 }
 
