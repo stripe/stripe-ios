@@ -724,6 +724,17 @@ struct PaymentSheetTestPlaygroundSettings: Codable, Equatable {
         case server
     }
 
+    /// A local override for the Link prompt at the top of the card form for returning Link customers in Embedded.
+    enum EmbeddedLinkCardFormStepUp: String, PickerEnum {
+        static let enumName: String = "Embedded card form Link prompt"
+        /// Forces the experiment's control group.
+        case off
+        /// Forces the experiment's treatment group.
+        case on
+        /// Uses the session's experiment assignment.
+        case server
+    }
+
     enum CardBrandAcceptance: String, PickerEnum {
         static let enumName: String = "cardBrandAcceptance"
         case all
@@ -827,6 +838,7 @@ struct PaymentSheetTestPlaygroundSettings: Codable, Equatable {
     var embeddedViewDisplaysMandateText: DisplaysMandateTextEnabled
     var rowSelectionBehavior: RowSelectionBehavior
     var embeddedLinkInlineVerification: EmbeddedLinkInlineVerification
+    var embeddedLinkCardFormStepUp: EmbeddedLinkCardFormStepUp
     var cardBrandAcceptance: CardBrandAcceptance
     var cardFundingAcceptance: CardFundingAcceptance
     var opensCardScannerAutomatically: OpensCardScannerAutomatically
@@ -898,6 +910,7 @@ struct PaymentSheetTestPlaygroundSettings: Codable, Equatable {
             embeddedViewDisplaysMandateText: .on,
             rowSelectionBehavior: .default,
             embeddedLinkInlineVerification: .off,
+            embeddedLinkCardFormStepUp: .off,
             cardBrandAcceptance: .all,
             cardFundingAcceptance: .all,
             opensCardScannerAutomatically: .off,

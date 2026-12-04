@@ -139,9 +139,13 @@ extension STPElementsSession {
         linkEnableMFAAuthFlow: Bool? = nil,
         hasLinkConsumerIncentive: Bool = false,
         linkSupportedPaymentMethodsOnboardingEnabled: [String] = ["CARD"],
-        linkPaymentMethodBankAccountDataConsent: String? = nil
+        linkPaymentMethodBankAccountDataConsent: String? = nil,
+        experimentAssignments: [String: String]? = nil
     ) -> STPElementsSession {
         var json = STPTestUtils.jsonNamed("ElementsSession")!
+        if let experimentAssignments {
+            json["experiments_data"] = ["arb_id": "test_arb", "experiment_assignments": experimentAssignments]
+        }
         json[jsonDict: "payment_method_preference"]?["ordered_payment_method_types"] = paymentMethodTypes
         json["external_payment_method_data"] = externalPaymentMethodTypes.map {
             [

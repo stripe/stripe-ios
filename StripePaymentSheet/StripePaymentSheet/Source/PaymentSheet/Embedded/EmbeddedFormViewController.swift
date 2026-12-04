@@ -43,6 +43,9 @@ import UIKit
     /// This method is called when a payment option that can be confirmed later has been provided.
     /// - Parameter embeddedFormViewController: The view controller requesting to close.
     func embeddedFormViewControllerDidContinue(_ embeddedFormViewController: EmbeddedFormViewController)
+
+    /// Informs the delegate that the customer tapped the Link prompt at the top of the card form to pay with a payment method saved to Link.
+    func embeddedFormViewControllerDidTapLinkStepUp(_ embeddedFormViewController: EmbeddedFormViewController)
 }
 
 class EmbeddedFormViewController: UIViewController {
@@ -81,7 +84,7 @@ class EmbeddedFormViewController: UIViewController {
         return paymentMethodFormViewController.paymentOption
     }
 
-    private let paymentMethodType: PaymentSheet.PaymentMethodType
+    let paymentMethodType: PaymentSheet.PaymentMethodType
     private let configuration: EmbeddedPaymentElement.Configuration
     private let customerProvider: CustomerProvider
     private let intent: Intent
@@ -127,7 +130,7 @@ class EmbeddedFormViewController: UIViewController {
     private lazy var paymentMethodFormViewController: PaymentMethodFormViewController = {
         let previousCustomerInput = paymentOptionToRestoreOnCancellation?.formConfirmParamsForCancellationRestoration
 
-        let headerView = FormHeaderView(
+        let formHeaderView = FormHeaderView(
             paymentMethodType: paymentMethodType,
             // Special case: use "New Card" instead of "Card" if the displayed saved PM is a card
             shouldUseNewCardHeader: shouldUseNewCardNewCardHeader,
@@ -135,6 +138,14 @@ class EmbeddedFormViewController: UIViewController {
             currency: intent.currency,
             incentive: elementsSession.incentive?.takeIfAppliesTo(paymentMethodType)
         )
+        // The card form can show the Link prompt below its title.
+        let headerView: UIView
+        if paymentMethodType == .stripe(.card) {
+            cardHeaderStackView.addArrangedSubview(formHeaderView)
+            headerView = cardHeaderStackView
+        } else {
+            headerView = formHeaderView
+        }
 
         return PaymentMethodFormViewController(
             type: paymentMethodType,
@@ -153,6 +164,15 @@ class EmbeddedFormViewController: UIViewController {
             delegate: self
         )
     }()
+
+    /// The card form's title, followed by the Link prompt if it's shown.
+    private let cardHeaderStackView: UIStackView = {
+        let stackView = UIStackView()
+        stackView.axis = .vertical
+        stackView.spacing = 24
+        return stackView
+    }()
+    private(set) var linkStepUpView: EmbeddedLinkCardFormStepUpView?
 
     private lazy var mandateView = SimpleMandateTextView(theme: configuration.appearance.asElementsTheme)
     private lazy var errorLabel = ElementsUI.makeErrorLabel(theme: configuration.appearance.asElementsTheme)
@@ -447,13 +467,47 @@ class EmbeddedFormViewController: UIViewController {
 }
 
 // MARK: - BottomSheetContentViewController
+// MARK: - Link prompt
+extension EmbeddedFormViewController {
+    /// Shows the Link prompt below the card form's title for `email`, or hides it if `email` is nil.
+    func setLinkStepUp(email: String?, linkBrand: LinkBrand) {
+        guard paymentMethodType == .stripe(.card), email != linkStepUpView?.email else { return }
+        linkStepUpView?.removeFromSuperview()
+        linkStepUpView = nil
+        guard let email else { return }
+        let linkStepUpView = EmbeddedLinkCardFormStepUpView(
+            email: email,
+            linkBrand: linkBrand,
+            appearance: configuration.appearance
+        ) { [weak self] in
+            guard let self, self.isUserInteractionEnabled else { return }
+            self.delegate?.embeddedFormViewControllerDidTapLinkStepUp(self)
+        }
+        cardHeaderStackView.addArrangedSubview(linkStepUpView)
+        self.linkStepUpView = linkStepUpView
+    }
+
+    /// Shows a spinner on the Link prompt, and keeps the customer from using the form, while their Link cards load.
+    func setLinkStepUpLoading(_ isLoading: Bool) {
+        linkStepUpView?.setPromptState(isLoading ? .loading : .idle, animated: false)
+        isUserInteractionEnabled = !isLoading
+    }
+
+    /// Shows the Link card that was picked on the Link prompt, just before the form closes.
+    func showLinkStepUpSelection(_ paymentDetails: ConsumerPaymentDetails) {
+        linkStepUpView?.setPromptState(.selected(label: paymentDetails.paymentSheetLabel, sublabel: paymentDetails.paymentSheetSublabel), animated: true)
+        isUserInteractionEnabled = false
+    }
+}
+
 extension EmbeddedFormViewController: BottomSheetContentViewController {
     var allowsDragToDismiss: Bool {
         return isPaymentInFlight
     }
 
     func didTapOrSwipeToDismiss() {
-        guard !isPaymentInFlight else {
+        // While the Link prompt loads or shows the picked card, the form is about to close with that card selected.
+        guard !isPaymentInFlight, linkStepUpView.map({ $0.promptState == .idle }) ?? true else {
            return
         }
         didCancel()
