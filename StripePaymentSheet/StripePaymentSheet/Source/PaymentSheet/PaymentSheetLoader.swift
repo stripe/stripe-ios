@@ -152,7 +152,7 @@ final class PaymentSheetLoader {
                 stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
                 logAvailability: true
             )
-            // Fire-and-forget fetch of server-driven icons, so rows and the PS.FC and embedded PaymentOptionDisplayData images are usually cached.
+            // Fire off any icon requests, hopefully caching them in time for FlowController.
             for case .serverDriven(let serverDrivenPaymentMethod) in paymentMethodTypes {
                 serverDrivenPaymentMethod.prefetchIcons(appearance: configuration.appearance)
             }

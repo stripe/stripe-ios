@@ -187,7 +187,7 @@ extension PaymentSheet {
                         )
                     }
                 }
-                // A type whose description this client can't render falls back to native support, if there is any.
+                // If the client can't render this type from the description, fall back to the native version (if available)
                 let paymentMethodType: PaymentMethodType? = {
                     switch type {
                     case "instant_debits":
@@ -220,7 +220,6 @@ extension PaymentSheet {
                         return .stripe(stripePaymentMethodType)
                     }
                 }()
-                // An unrenderable description was already reported, without asserting.
                 if paymentMethodType == nil, !isUnrenderableDescription {
                     stpAssertionFailure("Server returned a payment method type the client can't render: \(type)")
                     STPAnalyticsClient.sharedClient.logPaymentSheetEvent(
@@ -239,10 +238,8 @@ extension PaymentSheet {
             #endif
         }
 
-        /// Returns the payment method `display` describes, or throws if this client can't render it. The server should only send
-        /// what this SDK version supports, so the caller reports a throw.
         static func serverDrivenPaymentMethod(type: String, display: MobileSession.PaymentMethodDisplay, intent: Intent) throws -> ServerDrivenPaymentMethod {
-            // Checkout Sessions don't support server-driven payment methods yet, and the server doesn't send them.
+            // Checkout Sessions don't support server-driven payment methods yet.
             if case .checkout = intent {
                 throw ServerDrivenPaymentMethod.UnsupportedValue(value: "intent:checkout")
             }
