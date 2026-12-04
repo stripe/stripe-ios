@@ -16,7 +16,7 @@ final class WalletHeaderViewTests: XCTestCase {
     func testTraitChangesPreserveApplePayButtonWhenStyleIsUnchanged() throws {
         for background in [UIColor.white, .black, .systemBackground] {
             for options in [WalletHeaderView.WalletOptions.applePay, [.applePay, .link]] {
-                try UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                try withCurrentTraits(UITraitCollection(userInterfaceStyle: .light)) {
                     // Given a loaded wallet header
                     var appearance = PaymentSheet.Appearance.default
                     appearance.colors.background = background
@@ -48,7 +48,7 @@ final class WalletHeaderViewTests: XCTestCase {
                 var appearance = PaymentSheet.Appearance.default
                 appearance.colors.background = background
                 appearance.cornerRadius = 12
-                let header = UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                let header = try withCurrentTraits(UITraitCollection(userInterfaceStyle: .light)) {
                     WalletHeaderView(options: options, appearance: appearance, delegate: nil)
                 }
                 let stack = try XCTUnwrap(header.subviews.first as? UIStackView)
@@ -99,5 +99,13 @@ final class WalletHeaderViewTests: XCTestCase {
         let replacement = try XCTUnwrap(stack.arrangedSubviews.first as? PKPaymentButton)
         XCTAssertFalse(replacement === button)
         XCTAssertEqual(stack.customSpacing(after: replacement), 24)
+    }
+
+    private func withCurrentTraits<T>(_ traits: UITraitCollection, perform actions: () throws -> T) throws -> T {
+        var result: Result<T, Error>?
+        traits.performAsCurrent {
+            result = Result(catching: actions)
+        }
+        return try XCTUnwrap(result).get()
     }
 }
