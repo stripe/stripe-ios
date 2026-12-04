@@ -508,6 +508,8 @@ public final class EmbeddedPaymentElement {
     internal var showsOnlyLink = false
     /// Whether this element logged exposure to the card form's Link prompt experiment, which it does once.
     internal var didLogCardFormLinkStepUpExposure = false
+    /// Loads the customer's default Link card after they tap the card form's Link prompt.
+    internal var cardFormLinkPreselectionTask: Task<Void, Never>?
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight

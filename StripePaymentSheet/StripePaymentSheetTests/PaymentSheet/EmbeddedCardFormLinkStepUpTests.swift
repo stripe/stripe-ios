@@ -116,6 +116,106 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         XCTAssertTrue(experimentExposures().isEmpty)
     }
 
+    // MARK: - Preselecting the default card
+
+    func testTheDefaultCardReplacesTheCardFormWithoutOpeningTheWallet() throws {
+        // Given a customer who tapped the prompt and is verified
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(assignment: "treatment")
+        let formViewController = try openCardForm(in: element)
+
+        // When their default Link card loads
+        let card = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
+        element.finishPreselectingDefaultLinkCard(.success(confirmOption(card, linkAccount: linkAccount)), linkAccount: linkAccount, from: formViewController)
+        waitForFormToClose()
+
+        // Then Link is the only row, selected with that card, in place of the card form
+        XCTAssertTrue(element.showsOnlyLink)
+        XCTAssertEqual(element.embeddedPaymentMethodsView.rowButtons.map(\.type), [.link])
+        XCTAssertEqual(element.embeddedPaymentMethodsView.selectedRowButton?.type, .link)
+        XCTAssertNil(element.selectedFormViewController)
+        XCTAssertEqual(element._paymentOption?.currentLinkPaymentMethod, card.stripeID)
+        XCTAssertEqual(element.preselectedLinkPaymentDetailsID, card.stripeID)
+        // ...and the preselection is logged, rather than a pick in the wallet
+        let preselected = analyticsClient.events.first { $0.event == .linkEmbeddedCardFormStepUpPreselected }
+        XCTAssertEqual(preselected?.params["payment_details_type"] as? String, "CARD")
+        XCTAssertFalse(analyticsClient.events.contains { $0.event == .linkEmbeddedCardFormStepUpWalletSelected })
+    }
+
+    func testWithConfirmTheDefaultCardIsSelectedWithoutPaying() throws {
+        // Given `formSheetAction = .confirm`
+        var completionResults: [PaymentSheetResult] = []
+        var configuration = makeConfiguration()
+        configuration.formSheetAction = .confirm { completionResults.append($0) }
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(configuration: configuration, assignment: "treatment")
+        let formViewController = try openCardForm(in: element)
+
+        // When the customer's default Link card loads after they tap the prompt
+        let card = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
+        element.finishPreselectingDefaultLinkCard(.success(confirmOption(card, linkAccount: linkAccount)), linkAccount: linkAccount, from: formViewController)
+        waitForFormToClose()
+
+        // Then Link is selected with that card, and the merchant hears the form closed without paying
+        XCTAssertEqual(element._paymentOption?.currentLinkPaymentMethod, card.stripeID)
+        XCTAssertFalse(element.hasConfirmedIntent)
+        XCTAssertEqual(completionResults.count, 1)
+        guard case .canceled = completionResults.first else {
+            return XCTFail("Expected the confirm completion to be called with .canceled")
+        }
+    }
+
+    func testACardThatCantBeUsedWithoutTheWalletOpensTheWallet() throws {
+        // Given a customer who tapped the prompt and is verified
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(assignment: "treatment")
+        let formViewController = try openCardForm(in: element)
+
+        // When their default Link card needs its CVC collected again
+        element.finishPreselectingDefaultLinkCard(.failure(.needsCardDetails), linkAccount: linkAccount, from: formViewController)
+
+        // Then the fallback is logged, and the card form waits for the wallet, with nothing selected yet
+        let fellBack = analyticsClient.events.first { $0.event == .linkEmbeddedCardFormStepUpPreselectionFellBack }
+        XCTAssertEqual(fellBack?.params["reason"] as? String, "needs_card_details")
+        XCTAssertFalse(formViewController.isUserInteractionEnabled)
+        XCTAssertTrue(element.selectedFormViewController === formViewController)
+        XCTAssertFalse(element.showsOnlyLink)
+    }
+
+    func testAResultForAnotherAccountIsDropped() throws {
+        // Given a customer who tapped the prompt
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(assignment: "treatment")
+        let formViewController = try openCardForm(in: element)
+        formViewController.setLinkStepUpLoading(true)
+
+        // When the Link account changes before their default card loads
+        makeLinkAccount(verified: true)
+        let card = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
+        element.finishPreselectingDefaultLinkCard(.success(confirmOption(card, linkAccount: linkAccount)), linkAccount: linkAccount, from: formViewController)
+
+        // Then the card form stays, usable, with nothing picked
+        XCTAssertTrue(element.selectedFormViewController === formViewController)
+        XCTAssertTrue(formViewController.isUserInteractionEnabled)
+        XCTAssertEqual(formViewController.linkStepUpView?.isLoading, false)
+        XCTAssertFalse(element.showsOnlyLink)
+        XCTAssertFalse(analyticsClient.events.contains { $0.event == .linkEmbeddedCardFormStepUpPreselected })
+    }
+
+    func testOnlyCardsArePreselected() throws {
+        // Given a verified customer whose Link account has cards and bank accounts
+        let linkAccount = makeLinkAccount(verified: true)
+        let element = makeElement(assignment: "treatment", linkFundingSources: [ParsedEnum(.card), ParsedEnum(.bankAccount)])
+        XCTAssertTrue(element.makeLinkContext(linkAccount: linkAccount).getSupportedPaymentDetailsTypes(linkAccount: linkAccount).contains(ParsedEnum(.bankAccount)))
+
+        // When the prompt loads their default
+        let supportedTypes = element.makeLinkContext(linkAccount: linkAccount, supportedPaymentMethodTypes: [.card])
+            .getSupportedPaymentDetailsTypes(linkAccount: linkAccount)
+
+        // Then it only asks for cards
+        XCTAssertEqual(supportedTypes, [ParsedEnum(.card)])
+    }
+
     // MARK: - Link wallet
 
     func testPickingACardInTheWalletShowsOnlyLink() throws {
@@ -187,6 +287,13 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         return try XCTUnwrap(element.selectedFormViewController)
     }
 
+    /// Waits for the card form, never on screen here, to finish closing.
+    private func waitForFormToClose() {
+        let closed = expectation(description: "The card form closed")
+        DispatchQueue.main.async { closed.fulfill() }
+        wait(for: [closed], timeout: 1)
+    }
+
     private func experimentExposures() -> [[String: Any]] {
         experimentAnalyticsClient.loggedAnalyticPayloads(withEventName: ExperimentAnalyticsHelper.eventName)
             .filter { $0["experiment_retrieved"] as? String == experimentName }
@@ -199,11 +306,12 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
     private func makeElement(
         configuration: EmbeddedPaymentElement.Configuration? = nil,
         assignment: String?,
+        linkFundingSources: Set<ParsedEnum<LinkSettings.FundingSource>> = [ParsedEnum(.card)],
         experimentAnalyticsClient: MockAnalyticsClientV2? = nil
     ) -> EmbeddedPaymentElement {
         let element = EmbeddedPaymentElement(
             configuration: configuration ?? makeConfiguration(),
-            loadResult: makeLoadResult(assignment: assignment),
+            loadResult: makeLoadResult(assignment: assignment, linkFundingSources: linkFundingSources),
             analyticsHelper: ._testValue(
                 integrationShape: .embedded,
                 analyticsClient: analyticsClient,
@@ -246,12 +354,12 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         )
     }
 
-    private func makeLoadResult(assignment: String?) -> PaymentSheetLoader.LoadResult {
+    private func makeLoadResult(assignment: String?, linkFundingSources: Set<ParsedEnum<LinkSettings.FundingSource>>) -> PaymentSheetLoader.LoadResult {
         PaymentSheetLoader.LoadResult(
             intent: ._testPaymentIntent(paymentMethodTypes: [.card]),
             elementsSession: ._testValue(
                 paymentMethodTypes: ["card", "link"],
-                linkFundingSources: [ParsedEnum(.card)],
+                linkFundingSources: linkFundingSources,
                 experimentAssignments: assignment.map { [experimentName: $0] } ?? [:]
             ),
             savedPaymentMethods: [],

@@ -17,12 +17,28 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
     private let emailLabel = UILabel()
     private let logoView: UIImageView
     private let chevronView = UIImageView()
+    private let loadingIndicator: ActivityIndicator
+
+    /// Whether the prompt shows a spinner in place of its chevron, e.g. while the customer's Link cards load.
+    var isLoading: Bool = false {
+        didSet {
+            guard isLoading != oldValue else { return }
+            chevronView.isHidden = isLoading
+            loadingIndicator.isHidden = !isLoading
+            if isLoading {
+                loadingIndicator.startAnimating()
+            } else {
+                loadingIndicator.stopAnimating()
+            }
+        }
+    }
 
     init(email: String, linkBrand: LinkBrand, appearance: PaymentSheet.Appearance, didTap: @escaping () -> Void) {
         self.email = email
         self.appearance = appearance
         self.didTap = didTap
         self.logoView = UIImageView(image: linkBrand.paymentSheetLogoImage)
+        self.loadingIndicator = ActivityIndicator(size: .medium)
         super.init(frame: .zero)
 
         titleLabel.text = Self.title
@@ -50,16 +66,19 @@ final class EmbeddedLinkCardFormStepUpView: UIControl {
         chevronView.tintColor = appearance.colors.componentText
         chevronView.contentMode = .scaleAspectFit
 
+        loadingIndicator.tintColor = appearance.colors.primary
+        loadingIndicator.isHidden = true
+
         let textStack = UIStackView(arrangedSubviews: [titleLabel, emailLabel])
         textStack.axis = .vertical
         textStack.spacing = 2
 
-        let content = UIStackView(arrangedSubviews: [textStack, logoView, chevronView])
+        let content = UIStackView(arrangedSubviews: [textStack, logoView, chevronView, loadingIndicator])
         content.alignment = .center
         content.spacing = 12
         content.setCustomSpacing(10, after: logoView)
         content.isUserInteractionEnabled = false
-        [logoView, chevronView].forEach {
+        [logoView, chevronView, loadingIndicator].forEach {
             $0.setContentHuggingPriority(.required, for: .horizontal)
             $0.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
