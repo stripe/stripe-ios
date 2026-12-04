@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### Apple Pay
+* [Changed] Apple Pay payment requests now include the `.emv` merchant capability when China UnionPay is enabled via `StripeAPI.additionalEnabledApplePayNetworks`.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
