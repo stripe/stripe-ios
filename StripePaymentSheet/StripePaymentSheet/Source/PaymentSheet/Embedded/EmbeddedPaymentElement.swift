@@ -512,7 +512,14 @@ public final class EmbeddedPaymentElement {
     /// Whether this element logged exposure to the card form's Link prompt experiment, which it does once.
     internal var didLogCardFormLinkStepUpExposure = false
     /// Loads the customer's default Link card after they tap the card form's Link prompt.
-    internal var cardFormLinkPreselectionTask: Task<Void, Never>?
+    /// It starts as soon as they're verified, while the verification dialog is still closing.
+    internal var cardFormLinkPreselectionTask: Task<Result<PaymentSheet.LinkConfirmOption, LinkPreselectionFallbackReason>, Never>?
+    /// How long the card form's Link prompt shows the picked card before the form closes.
+    internal var cardFormLinkSelectionDisplayDuration: TimeInterval = 0.6
+    /// The Link account `cardFormLinkPreselectionTask` loads the card for.
+    internal var cardFormLinkPreselectionAccount: PaymentSheetLinkAccount?
+    /// The result of `cardFormLinkPreselectionTask`, once it finished.
+    internal var cardFormLinkPreselectionResult: Result<PaymentSheet.LinkConfirmOption, LinkPreselectionFallbackReason>?
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight

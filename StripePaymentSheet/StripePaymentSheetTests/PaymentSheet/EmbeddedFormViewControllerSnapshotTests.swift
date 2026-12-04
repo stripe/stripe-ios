@@ -255,6 +255,17 @@ final class EmbeddedFormViewControllerSnapshotTests: STPSnapshotTestCase {
         verify(sut, rightToLeft: true)
     }
 
+    // @iOS26
+    func testDisplayCard_withLinkStepUp_selected() {
+        // Given a card form showing the Link prompt
+        let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
+        sut.setLinkStepUp(email: "jane.diaz@example.com", linkBrand: .link)
+        // When the customer's default Link card was picked
+        sut.showLinkStepUpSelection(LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card])
+        // Then the prompt shows that card with a checkmark
+        verify(sut)
+    }
+
     func testDisplayCard_linkStepUpHidden() {
         // Given a card form showing the Link prompt
         let sut = makeEmbeddedFormViewController(configuration: EmbeddedPaymentElement.Configuration(), paymentMethodType: .card)
