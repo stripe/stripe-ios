@@ -1213,7 +1213,7 @@ extension PaymentSheetVerticalViewController: PaymentMethodFormViewControllerDel
         error = nil  // clear error
         updateUI()
         if viewController.paymentOption != nil {
-            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.paymentMethodType.identifier)
+            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.paymentMethodType.identifier, isServerDriven: viewController.paymentMethodType.isServerDriven)
         }
 
         if let instantDebitsFormElement = viewController.form as? InstantDebitsPaymentMethodElement {

@@ -467,7 +467,7 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
         XCTAssertEqual(analyticsClient._testLogHistory.last!["event"] as? String, "mc_carousel_payment_method_tapped")
         XCTAssertEqual(analyticsClient._testLogHistory.last!["selected_lpm"] as? String, "card")
     }
-    func testIsServerDriven_sentWithSelectionAndConfirmEventsOnlyWhenFlagIsOn() throws {
+    func testIsServerDriven_sentWithSelectionFormAndConfirmEventsOnlyWhenFlagIsOn() throws {
         // Given a server-driven payment method and a native one
         let serverDriven = PaymentSheet.PaymentMethodType.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod())
         let native = PaymentSheet.PaymentMethodType.stripe(.cashApp)
@@ -477,9 +477,12 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
             analyticsClient._testLogHistory = []
             let paymentOption = PaymentOption.new(confirmParams: .init(type: paymentMethodType))
             sut.logNewPaymentMethodSelected(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
+            sut.logFormShown(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
+            sut.logFormInteracted(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
+            sut.logFormCompleted(paymentMethodTypeIdentifier: paymentMethodType.identifier, isServerDriven: paymentMethodType.isServerDriven)
             sut.logConfirmButtonTapped(paymentOption: paymentOption)
             sut.logPayment(paymentOption: paymentOption, result: .failed(error: NSError(domain: "domain", code: 123)), deferredIntentConfirmationType: nil)
-            XCTAssertEqual(analyticsClient._testLogHistory.map { $0["event"] as? String }, ["mc_carousel_payment_method_tapped", "mc_confirm_button_tapped", "mc_complete_payment_newpm_failure"])
+            XCTAssertEqual(analyticsClient._testLogHistory.map { $0["event"] as? String }, ["mc_carousel_payment_method_tapped", "mc_form_shown", "mc_form_interacted", "mc_form_completed", "mc_confirm_button_tapped", "mc_complete_payment_newpm_failure"])
             return analyticsClient._testLogHistory
         }
 
@@ -487,9 +490,9 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         defer { PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false }
 
-        // Then the selection and confirm events say whether the payment method is server-driven
-        XCTAssertEqual(logEvents(serverDriven).map { $0["is_server_driven"] as? Bool }, [true, true, true])
-        XCTAssertEqual(logEvents(native).map { $0["is_server_driven"] as? Bool }, [false, false, false])
+        // Then the selection, form, and confirm events say whether the payment method is server-driven
+        XCTAssertEqual(logEvents(serverDriven).map { $0["is_server_driven"] as? Bool }, [true, true, true, true, true, true])
+        XCTAssertEqual(logEvents(native).map { $0["is_server_driven"] as? Bool }, [false, false, false, false, false, false])
 
         // When the flag is off
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false

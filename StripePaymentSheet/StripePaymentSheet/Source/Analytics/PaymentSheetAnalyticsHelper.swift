@@ -341,23 +341,25 @@ final class PaymentSheetAnalyticsHelper {
 
     /// Used to ensure we only send one `mc_form_interacted` event per `mc_form_shown` to avoid spamming.
     var didSendPaymentSheetFormInteractedEventAfterFormShown: Bool = false
-    func logFormShown(paymentMethodTypeIdentifier: String) {
+    func logFormShown(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         didSendPaymentSheetFormInteractedEventAfterFormShown = false
         didSendPaymentSheetFormCompletedEvent = false
         lastLogFormShown = paymentMethodTypeIdentifier
         startTimeMeasurement(.formShown)
         log(
             event: .paymentSheetFormShown,
-            selectedLPM: paymentMethodTypeIdentifier
+            selectedLPM: paymentMethodTypeIdentifier,
+            params: Self.serverDrivenParams(isServerDriven)
         )
     }
 
-    func logFormInteracted(paymentMethodTypeIdentifier: String) {
+    func logFormInteracted(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         if !didSendPaymentSheetFormInteractedEventAfterFormShown {
             didSendPaymentSheetFormInteractedEventAfterFormShown = true
             log(
                 event: .paymentSheetFormInteracted,
-                selectedLPM: paymentMethodTypeIdentifier
+                selectedLPM: paymentMethodTypeIdentifier,
+                params: Self.serverDrivenParams(isServerDriven)
             )
         }
     }
@@ -373,12 +375,13 @@ final class PaymentSheetAnalyticsHelper {
     var didSendPaymentSheetFormCompletedEvent: Bool = false
     /// Used because it is possible for logFormCompleted to be called before logFormShown when switching payment methods
     var lastLogFormShown: String?
-    func logFormCompleted(paymentMethodTypeIdentifier: String) {
+    func logFormCompleted(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         if !didSendPaymentSheetFormCompletedEvent && paymentMethodTypeIdentifier == lastLogFormShown {
             didSendPaymentSheetFormCompletedEvent = true
             log(
                 event: .paymentSheetFormCompleted,
-                selectedLPM: paymentMethodTypeIdentifier
+                selectedLPM: paymentMethodTypeIdentifier,
+                params: Self.serverDrivenParams(isServerDriven)
             )
         }
     }
