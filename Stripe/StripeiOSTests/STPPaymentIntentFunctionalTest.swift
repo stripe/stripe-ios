@@ -1658,7 +1658,7 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
         options: STPConfirmKlarnaOptions
     ) async throws -> STPPaymentIntent {
         let playgroundCheckoutURL = try XCTUnwrap(
-            URL(string: "https://stp-mobile-playground-backend-v7.stripedemos.com/checkout")
+            URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/checkout")
         )
         var request = URLRequest(url: playgroundCheckoutURL)
         request.httpMethod = "POST"

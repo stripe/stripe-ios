@@ -6,6 +6,8 @@
 //  Copyright © 2021 Stripe, Inc. All rights reserved.
 //
 
+import OHHTTPStubs
+import OHHTTPStubsSwift
 import StripeCoreTestUtils
 import XCTest
 
@@ -18,11 +20,18 @@ import XCTest
 @MainActor
 class PaymentSheetAPITest: STPNetworkStubbingTestCase {
 
-    var apiClient: STPAPIClient!
+    // Created on first use, after STPNetworkStubbingTestCase's synchronous setUp starts the recorder;
+    // XCTest runs the async setUp first, and STPAPIClient copies its session configuration when it's created.
+    lazy var apiClient = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
 
     override func setUp() async throws {
         try await super.setUp()
-        self.apiClient = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
+        if !disableMocking {
+            // Saved cards come with card art, which DownloadManager loads outside the recorded session.
+            stub(condition: { $0.url?.absoluteString.contains("/cardart/") ?? false }) { _ in
+                HTTPStubsResponse(data: Data(), statusCode: 404, headers: nil)
+            }
+        }
     }
     lazy var paymentHandler: STPPaymentHandler = {
         return STPPaymentHandler(
