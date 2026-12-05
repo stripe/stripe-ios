@@ -24,17 +24,17 @@ class BackendViewModel: ObservableObject {
     // MARK: Step 1) Load the ephemeral key & publishable key, and the initial total
     @MainActor
     func loadCheckout() async throws -> BackendResponse {
-        let customer = try await ExampleDeferredCheckoutBackend.loadCustomer()
+        let keys = try await ExampleDeferredCheckoutBackend.loadCheckoutKeys()
         let totals = try await ExampleDeferredCheckoutBackend.computeTotals(hotDogCount: 5, saladCount: 0, isSubscribing: false)
 
         self.currentTotal = Int(totals.total)
 
         // Set the publishable key on the Stripe SDK
-        STPAPIClient.shared.publishableKey = customer.publishableKey
+        STPAPIClient.shared.publishableKey = keys.publishableKey
 
-        let response = BackendResponse(publishableKey: customer.publishableKey,
-                               customerID: customer.id,
-                               ephemeralKey: customer.ephemeralKeySecret)
+        let response = BackendResponse(publishableKey: keys.publishableKey,
+                               customerID: keys.customerID,
+                               ephemeralKey: keys.customerEphemeralKeySecret)
         self.response = response
         return response
     }

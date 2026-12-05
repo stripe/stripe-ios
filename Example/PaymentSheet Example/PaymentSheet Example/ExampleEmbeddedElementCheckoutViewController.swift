@@ -200,7 +200,7 @@ class ExampleEmbeddedElementCheckoutViewController: UIViewController {
 
     private func loadCheckout() async {
         do {
-            let customer = try await ExampleDeferredCheckoutBackend.loadCustomer()
+            let keys = try await ExampleDeferredCheckoutBackend.loadCheckoutKeys()
             self.computedTotals = try await ExampleDeferredCheckoutBackend.computeTotals(
                 hotDogCount: hotDogStepper.value,
                 saladCount: saladStepper.value,
@@ -214,13 +214,13 @@ class ExampleEmbeddedElementCheckoutViewController: UIViewController {
             configuration.embeddedViewDisplaysMandateText = false
             configuration.merchantDisplayName = "Example, Inc."
             // Set your Stripe publishable key - this allows the SDK to make requests to Stripe for your account
-            configuration.apiClient.publishableKey = customer.publishableKey
+            configuration.apiClient.publishableKey = keys.publishableKey
             configuration.applePay = .init(
                 merchantId: "merchant.com.stripe.umbrella.test", // Be sure to use your own merchant ID here!
                 merchantCountryCode: "US"
             )
             configuration.customer = .init(
-                id: customer.id, ephemeralKeySecret: customer.ephemeralKeySecret)
+                id: keys.customerID, ephemeralKeySecret: keys.customerEphemeralKeySecret)
             configuration.returnURL = "payments-example://stripe-redirect"
             // Set allowsDelayedPaymentMethods to true if your business can handle payment methods that complete payment after a delay, like SEPA Debit.
             configuration.allowsDelayedPaymentMethods = true

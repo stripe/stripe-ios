@@ -12,10 +12,11 @@ import StripePaymentSheet
 enum ExampleDeferredCheckoutBackend {
     private static let baseUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground")!
 
-    struct Customer {
+    /// The keys a checkout screen needs to show PaymentSheet: the account's publishable key, and a new Customer with an ephemeral key.
+    struct CheckoutKeys {
         let publishableKey: String
-        let id: String
-        let ephemeralKeySecret: String
+        let customerID: String
+        let customerEphemeralKeySecret: String
     }
 
     /// Amounts in cents.
@@ -29,8 +30,8 @@ enum ExampleDeferredCheckoutBackend {
         var errorDescription: String?
     }
 
-    /// Creates a new Customer and an ephemeral key for it, and returns them with the publishable key.
-    static func loadCustomer() async throws -> Customer {
+    /// Creates a new Customer and an ephemeral key for it, and returns them with the account's publishable key.
+    static func loadCheckoutKeys() async throws -> CheckoutKeys {
         let (data, _) = try await post("customer_ephemeral_key", [
             "customer_type": "new",
             "merchant_country_code": "US",
@@ -45,7 +46,7 @@ enum ExampleDeferredCheckoutBackend {
         else {
             throw BackendError(errorDescription: "Bad network response")
         }
-        return Customer(publishableKey: publishableKey, id: customerId, ephemeralKeySecret: ephemeralKeySecret)
+        return CheckoutKeys(publishableKey: publishableKey, customerID: customerId, customerEphemeralKeySecret: ephemeralKeySecret)
     }
 
     static func computeTotals(hotDogCount: Double, saladCount: Double, isSubscribing: Bool) async throws -> Totals {

@@ -207,9 +207,9 @@ class ExampleCustomDeferredCheckoutViewController: UIViewController {
     private func loadCheckout() {
         // MARK: Fetch the publishable key, Customer information, and order information from the backend
         Task { @MainActor in
-            let customer: ExampleDeferredCheckoutBackend.Customer
+            let keys: ExampleDeferredCheckoutBackend.CheckoutKeys
             do {
-                customer = try await ExampleDeferredCheckoutBackend.loadCustomer()
+                keys = try await ExampleDeferredCheckoutBackend.loadCheckoutKeys()
                 self.computedTotals = try await ExampleDeferredCheckoutBackend.computeTotals(
                     hotDogCount: hotDogStepper.value,
                     saladCount: saladStepper.value,
@@ -220,7 +220,7 @@ class ExampleCustomDeferredCheckoutViewController: UIViewController {
                 return
             }
             // MARK: Set your Stripe publishable key - this allows the SDK to make requests to Stripe for your account
-            STPAPIClient.shared.publishableKey = customer.publishableKey
+            STPAPIClient.shared.publishableKey = keys.publishableKey
 
             // MARK: Create a PaymentSheet.FlowController instance
             var configuration = PaymentSheet.Configuration()
@@ -230,7 +230,7 @@ class ExampleCustomDeferredCheckoutViewController: UIViewController {
                 merchantCountryCode: "US"
             )
             configuration.customer = .init(
-                id: customer.id, ephemeralKeySecret: customer.ephemeralKeySecret)
+                id: keys.customerID, ephemeralKeySecret: keys.customerEphemeralKeySecret)
             configuration.returnURL = "payments-example://stripe-redirect"
             // Set allowsDelayedPaymentMethods to true if your business can handle payment methods that complete payment after a delay, like SEPA Debit.
             configuration.allowsDelayedPaymentMethods = true
