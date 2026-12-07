@@ -1,0 +1,138 @@
+{
+  "account_id": "{{account_id}}",
+  "available_partner_accounts": [],
+  "avatar": null,
+  "consent_ui": {
+    "consent_pane": null,
+    "consent_section": {
+      "disclaimer": "{{consent_ui.consent_section.disclaimer}}"
+    }
+  },
+  "consumer_session": {
+    "available_verification_factors": [
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.0.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "SMS"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.1.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "EMAIL"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.2.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "PHONE_MATCH"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.3.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "PHONE_BY_LINK"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.4.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "EMAIL_BY_LINK"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.5.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "SNA"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.6.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "LINK_AUTH_TOKEN"
+      },
+      {
+        "auto_prompt_login": false,
+        "id": "{{consumer_session.available_verification_factors.7.id}}",
+        "identifier_last_verified_at": null,
+        "provides_further_verification": true,
+        "temporarily_disabled": false,
+        "type": "ID_VERIFICATION"
+      }
+    ],
+    "client_secret": "{{consumer_session.client_secret}}",
+    "current_authentication_level": "{{consumer_session.current_authentication_level}}",
+    "downscoped_client_secret": null,
+    "downscoped_link_session_key": null,
+    "email_address": "{{consumer_session.email_address}}",
+    "link_session_key": "{{consumer_session.link_session_key}}",
+    "minimum_authentication_level": "{{consumer_session.minimum_authentication_level}}",
+    "mobile_fallback_webview_params": {
+      "webview_open_url": null,
+      "webview_requirement_type": "{{consumer_session.mobile_fallback_webview_params.webview_requirement_type}}"
+    },
+    "phone_number_country": null,
+    "redacted_formatted_phone_number": "{{consumer_session.redacted_formatted_phone_number}}",
+    "redacted_phone_number": "{{consumer_session.redacted_phone_number}}",
+    "support_payment_details_types": [
+      "CARD",
+      "PIX",
+      "CRYPTO",
+      "UPI"
+    ],
+    "unredacted_phone_number": null,
+    "verification_sessions": []
+  },
+  "displayable_payment_details": null,
+  "error_message": null,
+  "exists": true,
+  "link_auth_intent": {
+    "status": "{{link_auth_intent.status}}"
+  },
+  "link_modal_settings": {
+    "disable_external_team_app_balance": false,
+    "disable_external_team_app_banking": false,
+    "disable_external_team_app_crypto": false,
+    "disable_external_team_app_klarna": false,
+    "disable_external_team_app_pix": false,
+    "disable_external_team_app_sepa_bank_account": false,
+    "disable_external_team_app_upi": false
+  },
+  "publishable_key": "{{publishable_key}}",
+  "redacted_payment_details": [],
+  "settings": {
+    "eligible_for_ce_modal": false,
+    "eligible_for_ce_modal_with_postal_requirement": false,
+    "email_otp_requires_additional_info": true,
+    "email_otp_verify_phone_despite_sms_otp": true,
+    "found_using_partial_cookie": false,
+    "full_name_collection_required": false,
+    "global_backup_pm_enabled": false,
+    "has_passkey": false,
+    "has_previous_merchant_relationship": false,
+    "is_opted_out_of_sms": false,
+    "is_trusted_session": false,
+    "link_app_redirect_token": null,
+    "purchase_protections_holdback": null,
+    "trusted_merchant": false,
+    "use_embedded_klarna": true
+  },
+  "shipping_addresses": [],
+  "sms_outage_message": null,
+  "suggested_email": null
+}

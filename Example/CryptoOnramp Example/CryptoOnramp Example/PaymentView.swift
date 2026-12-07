@@ -668,7 +668,16 @@ struct PaymentView: View {
     private func makePaymentMethodControls(metrics: LayoutMetrics, alignment: Alignment = .leading) -> some View {
         VStack(spacing: 0) {
             makeSelectPaymentMethodButton(alignment: alignment)
-                .padding(.bottom, metrics.paymentControlBottomPadding)
+
+            Button("Add Bank Account") {
+                presentPaymentMethodSelector(for: .bankAccount)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .disabled(isLoading.wrappedValue)
+            .accessibilityHidden(shouldShowPaymentMethodSheet)
+            .frame(maxWidth: .infinity, alignment: alignment)
+            .padding(.bottom, metrics.paymentControlBottomPadding)
 
             if let selectedPaymentMethod, selectedPaymentMethod.isBankAccount {
                 VStack(alignment: .leading, spacing: metrics.settlementSpeedSpacing) {
