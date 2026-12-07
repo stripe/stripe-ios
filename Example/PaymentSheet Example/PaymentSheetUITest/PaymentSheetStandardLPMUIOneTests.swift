@@ -56,7 +56,8 @@ class PaymentSheetStandardLPMUIOneTests: PaymentSheetStandardLPMUICase {
 
     // acct_1ONGjdKULGu5EgSk is enrolled in alipay_cn_to_alipay_plus_migration_gate,
     // so its Alipay redirects use the pm-redirects.stripe.com EVO trampoline.
-    func testAlipayEVO() {
+    func testAlipayEVO() throws {
+        try XCTSkipIf(true, "Disabled: CN test key was deleted after the playground key leak (JIRA_TBD)")
         // Given PaymentSheet configured for the gated China merchant
         var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
         settings.layout = .horizontal

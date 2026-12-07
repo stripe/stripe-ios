@@ -116,6 +116,7 @@ final class CheckoutConfirmationFunctionalTests: STPNetworkStubbingTestCase {
     }
 
     func test_confirm_with_sepa_debit_and_different_payment_method_email_completes_with_payment_intent() async throws {
+        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (JIRA_TBD)")
         // Given a Checkout Session with customer_email and a SEPA Debit form requiring a different email
         var defaultBillingDetails = CheckoutElementsController.Configuration.Defaults.BillingDetails()
         defaultBillingDetails.name = "Jenny Rosen"

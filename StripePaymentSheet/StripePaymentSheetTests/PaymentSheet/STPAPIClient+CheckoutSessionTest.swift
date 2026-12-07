@@ -147,6 +147,7 @@ final class STPAPIClientCheckoutSessionTest: STPNetworkStubbingTestCase {
     // MARK: - Adaptive Pricing
 
     func testInitCheckoutSessionPaymentWithAdaptivePricing() async throws {
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
         // Create a checkout session with a DE customer location (adaptive pricing no longer
         // needs to be requested on the session — it's active automatically). Uses the
         // `us_tax` test account, which has adaptive pricing enabled; the default `us`
@@ -174,6 +175,7 @@ final class STPAPIClientCheckoutSessionTest: STPNetworkStubbingTestCase {
     }
 
     func testInitCheckoutSessionPaymentWithAdaptivePricingDisabled() async throws {
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
         // Same session config as above (DE location, adaptive pricing active automatically)
         // but client passes adaptivePricingAllowed: false
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
