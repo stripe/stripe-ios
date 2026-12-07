@@ -158,7 +158,7 @@ final class IdentityAPIClientTest: APIStubbedTestCase {
 
     func testAttachNetworkedIdentityDocument() throws {
         try verifyNetworkedIdentityAction(
-            action: "attach_document",
+            action: "reuse_document",
             parameters: ["identity_document_association_token": "reuse_token"]
         ) {
             apiClient.attachNetworkedIdentityDocument(associationToken: "reuse_token")
