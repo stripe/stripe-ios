@@ -74,6 +74,7 @@ final class LaplacianBlurDetector {
         .insetBy(dx: -padding, dy: -padding)
         .integral
         .intersection(CGRect(x: 0, y: 0, width: width, height: height))
+
         guard !cropRect.isEmpty else {
             throw STPCGImageError.unableToCrop
         }
@@ -112,8 +113,7 @@ final class LaplacianBlurDetector {
             commandBuffer.waitUntilCompleted()
         }
 
-        // Pixel (0, 0) holds the mean and (1, 0) the variance. The score has always been the mean,
-        // and the server's `blurThreshold` is tuned against it.
+        // Pixel (0, 0) holds the mean and (1, 0) the variance. The score is the mean.
         var statistics = [UInt8](repeating: 0, count: 2)
         statisticsTexture.getBytes(&statistics, bytesPerRow: 2, from: MTLRegionMake2D(0, 0, 2, 1), mipmapLevel: 0)
         let score = Float(statistics[0])

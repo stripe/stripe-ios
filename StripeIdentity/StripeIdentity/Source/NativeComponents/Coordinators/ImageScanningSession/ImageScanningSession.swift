@@ -351,6 +351,34 @@ final class ImageScanningSession<
     }
 }
 
+// MARK: - EmptyClassificationType
+
+/// Used as ExpectedClassificationType where expected classification doesn't apply
+enum EmptyClassificationType: Equatable {
+    case empty
+}
+
+extension ImageScanningSession where ExpectedClassificationType == EmptyClassificationType {
+
+    func startIfNeeded() {
+        startIfNeeded(expectedClassification: .empty)
+    }
+
+    func startScanning() {
+        startScanning(expectedClassification: .empty)
+    }
+
+    func startTimeoutTimer() {
+        startTimeoutTimer(expectedClassification: .empty)
+    }
+
+    func reset() {
+        reset(to: .empty)
+    }
+}
+
+// MARK: - CVPixelBuffer
+
 #if targetEnvironment(simulator)
 private let simulatorFrameContext = CIContext()
 #endif
@@ -377,31 +405,5 @@ extension CVPixelBuffer {
         #else
         return self
         #endif
-    }
-}
-
-// MARK: - EmptyClassificationType
-
-/// Used as ExpectedClassificationType where expected classification doesn't apply
-enum EmptyClassificationType: Equatable {
-    case empty
-}
-
-extension ImageScanningSession where ExpectedClassificationType == EmptyClassificationType {
-
-    func startIfNeeded() {
-        startIfNeeded(expectedClassification: .empty)
-    }
-
-    func startScanning() {
-        startScanning(expectedClassification: .empty)
-    }
-
-    func startTimeoutTimer() {
-        startTimeoutTimer(expectedClassification: .empty)
-    }
-
-    func reset() {
-        reset(to: .empty)
     }
 }
