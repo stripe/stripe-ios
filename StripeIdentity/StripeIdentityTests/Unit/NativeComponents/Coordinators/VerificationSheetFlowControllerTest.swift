@@ -75,7 +75,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     func testNetworkedIdentityReuseWaitsForConsentAndRoutesOnlyOnce() throws {
         // Given preview is enabled and reuse is available
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let linkAPI = NetworkedIdentityAPIClientTestMock()
         var receivedKey: String?
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { key in
@@ -114,10 +113,9 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         ) { XCTAssertIs($0, DocumentWarmupViewController.self) }
     }
 
-    func testNetworkedIdentityRequiresPreviewAndMerchantKey() throws {
-        for (preview, key) in [(false, "pk_test_merchant"), (true, ""), (true, "   ")] {
+    func testNetworkedIdentityRequiresMerchantKey() throws {
+        for key in ["", "   "] {
             let api = IdentityAPIClientTestMock()
-            api.supportsNetworkedIdentity = preview
             let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in
                 XCTFail("Link client should not be created")
                 return NetworkedIdentityAPIClientTestMock()
@@ -137,7 +135,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     func testNetworkedIdentityNewPresentationCanOfferReuseAfterCancellation() throws {
         // Given an eligible session whose first presentation was canceled without persisting skip
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in NetworkedIdentityAPIClientTestMock() }
         let sheet = VerificationSheetControllerMock(apiClient: api, flowController: flow)
         let page = try makeNetworkedIdentityPage().copyWithNewMissings(newMissings: [.idDocumentFront])
@@ -184,7 +181,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     @MainActor
     func testNetworkedIdentityQueuedEntryFromPreviousPresentationIsIgnored() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         var createdClients = 0
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in
             createdClients += 1
@@ -218,7 +214,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     @MainActor
     func testNetworkedIdentityQueuedResumeFromPreviousPresentationDoesNotSubmit() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
         let sheet = VerificationSheetControllerMock(apiClient: api, flowController: flow)
         let page = try makeNetworkedIdentityPage(
@@ -244,7 +239,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
 
     func testNetworkedIdentityDoesNotInterruptRemainingIndividualFields() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in
             XCTFail("Link client should not be created")
             return NetworkedIdentityAPIClientTestMock()
@@ -270,7 +264,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         for (status, submitted, closed) in cases {
             // Given an eligible bootstrap that is now stale after the consent update
             let api = IdentityAPIClientTestMock()
-            api.supportsNetworkedIdentity = true
             let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in
                 XCTFail("An unwritable session must not start Link")
                 return NetworkedIdentityAPIClientTestMock()
@@ -300,7 +293,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     @MainActor
     func testNetworkedIdentityCanEnterForWritableDocumentFallbackAfterSubmission() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in NetworkedIdentityAPIClientTestMock() }
         let sheet = VerificationSheetControllerMock(apiClient: api, flowController: flow)
         let page = try makeNetworkedIdentityPage()
@@ -328,7 +320,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         ]
         for state in states {
             let api = IdentityAPIClientTestMock()
-            api.supportsNetworkedIdentity = true
             let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in
                 XCTFail("Resume and skip must not restart Link")
                 return NetworkedIdentityAPIClientTestMock()
@@ -346,7 +337,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     func testNetworkedIdentityResumeWithoutMissingFieldsUsesSubmitPipeline() throws {
         for direction in ["consumer_to_merchant", "merchant_to_consumer"] {
             let api = IdentityAPIClientTestMock()
-            api.supportsNetworkedIdentity = true
             let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
             let sheet = VerificationSheetControllerMock(apiClient: api, flowController: flow)
             let page = try makeNetworkedIdentityPage(
@@ -372,7 +362,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     @MainActor
     func testNetworkedIdentityCompletionReturnsBackendResultToSheet() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let flow = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage())) { _ in NetworkedIdentityAPIClientTestMock() }
         let sheet = VerificationSheetControllerMock(apiClient: api, flowController: flow)
         let page = try makeNetworkedIdentityPage().copyWithNewMissings(newMissings: [.idDocumentFront])
@@ -397,7 +386,6 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
     @MainActor
     func testNetworkedIdentityAutomaticFallbackRemovesCompletedScreen() throws {
         let api = IdentityAPIClientTestMock()
-        api.supportsNetworkedIdentity = true
         let linkAPI = NetworkedIdentityAPIClientTestMock()
         let lookedUp = expectation(description: "NI begins lookup after appearing")
         linkAPI.lookup.callBackOnRequest { lookedUp.fulfill() }

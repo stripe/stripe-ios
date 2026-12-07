@@ -380,7 +380,6 @@ final class NetworkedIdentityFlowViewControllerTest: XCTestCase {
     func testContinueAttachesSelectedDocumentAndNotifiesHostOnce() throws {
         // Given a v8 flow has a reusable document, but the consumer has not selected it
         let identityAPI = IdentityAPIClientTestMock(verificationSessionId: "vs_123")
-        identityAPI.supportsNetworkedIdentity = true
         setUpFlow(identityAPIClient: identityAPI)
         beginExistingConsumerFlow()
         viewController.didInputFullOtp(newOtp: "123456")
@@ -450,7 +449,6 @@ final class NetworkedIdentityFlowViewControllerTest: XCTestCase {
     func testExplicitManualCaptureWaitsForSkipBeforeCompleting() throws {
         // Given the v8 flow is still on email entry
         let identityAPI = IdentityAPIClientTestMock(verificationSessionId: "vs_123")
-        identityAPI.supportsNetworkedIdentity = true
         setUpFlow(identityAPIClient: identityAPI)
 
         // When the consumer chooses manual capture twice
@@ -476,7 +474,6 @@ final class NetworkedIdentityFlowViewControllerTest: XCTestCase {
     func testSkipWhileLoadingDocumentsAnnouncesNewAccessibleStatus() {
         // Given document loading has already been announced to VoiceOver
         let identityAPI = IdentityAPIClientTestMock(verificationSessionId: "vs_123")
-        identityAPI.supportsNetworkedIdentity = true
         setUpFlow(identityAPIClient: identityAPI)
         beginExistingConsumerFlow()
         viewController.didInputFullOtp(newOtp: "123456")

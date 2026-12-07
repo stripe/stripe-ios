@@ -12,7 +12,6 @@ import UIKit
 
 protocol IdentityAPIClient: AnyObject {
     var verificationSessionId: String { get }
-    var supportsNetworkedIdentity: Bool { get }
 
     func getIdentityVerificationPage() -> Promise<StripeAPI.VerificationPage>
 
@@ -52,10 +51,6 @@ protocol IdentityAPIClient: AnyObject {
     func skipNetworkedIdentity() -> Promise<StripeAPI.VerificationPageData>
 }
 
-enum IdentityAPIClientError: Error {
-    case networkedIdentityRequiresV8
-}
-
 final class IdentityAPIClientImpl: IdentityAPIClient {
     /// The latest production-ready version of the VerificationPages API that the
     /// SDK is capable of using.
@@ -69,10 +64,6 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
 
     let apiClient: STPAPIClient
     let verificationSessionId: String
-
-    var supportsNetworkedIdentity: Bool {
-        apiVersion >= 8
-    }
 
     /// The VerificationPages API version used to make all API requests.
     ///
@@ -201,10 +192,6 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         _ action: String,
         parameters: [String: Any]
     ) -> Promise<StripeAPI.VerificationPageData> {
-        guard supportsNetworkedIdentity else {
-            return Promise(error: IdentityAPIClientError.networkedIdentityRequiresV8)
-        }
-
         // #TODO - Networked Identity: Confirm the draft v8 action paths and VerificationPageData response before rollout.
         let resource = "identity/verification_pages/\(verificationSessionId)/networked_identity/\(action)"
         let formData = URLEncoder.queryString(from: parameters).data(using: .utf8)

@@ -52,7 +52,7 @@ final class NetworkedIdentityCoordinator {
     private(set) var redactedFormattedPhoneNumber: String?
 
     var supportsDocumentAttachment: Bool {
-        identityAPIClient?.supportsNetworkedIdentity == true
+        identityAPIClient != nil
     }
 
     init(
@@ -223,7 +223,7 @@ final class NetworkedIdentityCoordinator {
         guard !flowHasEnded, state != .attachmentPending, state != .skipPending else {
             return
         }
-        if let identityAPIClient, identityAPIClient.supportsNetworkedIdentity {
+        if let identityAPIClient {
             transition(to: .skipPending)
             guard state == .skipPending else { return }
             identityAPIClient.skipNetworkedIdentity().observe(on: .main) { [weak self] result in

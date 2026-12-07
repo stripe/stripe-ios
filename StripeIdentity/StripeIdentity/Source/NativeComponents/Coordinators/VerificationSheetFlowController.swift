@@ -521,8 +521,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         let sessionStatus = updateDataResponse?.status ?? staticContent.status
         let sessionSubmitted = updateDataResponse?.submitted ?? staticContent.submitted
         let sessionClosed = updateDataResponse?.closed ?? false
-        if sheetController.apiClient.supportsNetworkedIdentity,
-           sessionStatus == .requiresInput,
+        if sessionStatus == .requiresInput,
            !sessionClosed,
            !sessionSubmitted || updateDataResponse?.needsFallback() == true,
            attemptedNetworkedIdentitySessionID != staticContent.id {

@@ -17,7 +17,6 @@ final class NetworkedIdentityFlowViewControllerSnapshotTest: STPSnapshotTestCase
     private lazy var apiClient = NetworkedIdentityAPIClientTestMock()
     private lazy var identityAPIClient: IdentityAPIClientTestMock = {
         let apiClient = IdentityAPIClientTestMock(verificationSessionId: "vs_123")
-        apiClient.supportsNetworkedIdentity = true
         return apiClient
     }()
     private lazy var coordinator = NetworkedIdentityCoordinator(

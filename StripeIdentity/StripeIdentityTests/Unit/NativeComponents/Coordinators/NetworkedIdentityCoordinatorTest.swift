@@ -89,23 +89,15 @@ final class NetworkedIdentityCoordinatorTest: XCTestCase {
         XCTAssertEqual(apiClient.associationToken.requestHistory.count, 0)
     }
 
-    func testContinueRequiresV8ClientAndExplicitDocumentSelection() {
+    func testContinueRequiresIdentityClientAndExplicitDocumentSelection() {
         // Given the existing standalone flow has no Identity mutation client
         beginSelectedDocumentFlow()
         coordinator.continueWithSelectedDocument()
         XCTAssertFalse(coordinator.supportsDocumentAttachment)
         XCTAssertTrue(apiClient.associationToken.requestHistory.isEmpty)
 
-        // When a v7 Identity client is present, attachment remains disabled
-        let identityClient = IdentityAPIClientTestMock(verificationSessionId: "vs_target")
-        setUpCoordinator(identityAPIClient: identityClient)
-        beginSelectedDocumentFlow()
-        coordinator.continueWithSelectedDocument()
-        XCTAssertTrue(apiClient.associationToken.requestHistory.isEmpty)
-
-        // Then even v8 cannot request a token before the consumer has selected a document
-        identityClient.supportsNetworkedIdentity = true
-        setUpCoordinator(identityAPIClient: identityClient)
+        // Then an Identity client cannot request a token before the consumer has selected a document
+        setUpCoordinator(identityAPIClient: IdentityAPIClientTestMock(verificationSessionId: "vs_target"))
         coordinator.continueWithSelectedDocument()
         XCTAssertEqual(coordinator.state, .collectEmail)
         XCTAssertTrue(apiClient.associationToken.requestHistory.isEmpty)
@@ -159,7 +151,6 @@ final class NetworkedIdentityCoordinatorTest: XCTestCase {
     func testContinueRechecksDocumentExpirationBeforeMintingToken() {
         // Given a selected document was eligible when it was listed
         let identityClient = IdentityAPIClientTestMock(verificationSessionId: "vs_target")
-        identityClient.supportsNetworkedIdentity = true
         var now: TimeInterval = 1_800_000_000
         setUpCoordinator(identityAPIClient: identityClient, currentTime: { now })
         beginSelectedDocumentFlow()
@@ -1536,7 +1527,6 @@ final class NetworkedIdentityCoordinatorTest: XCTestCase {
 private extension NetworkedIdentityCoordinatorTest {
     func enableDocumentAttachment() -> IdentityAPIClientTestMock {
         let identityClient = IdentityAPIClientTestMock(verificationSessionId: "vs_target")
-        identityClient.supportsNetworkedIdentity = true
         setUpCoordinator(identityAPIClient: identityClient)
         return identityClient
     }
