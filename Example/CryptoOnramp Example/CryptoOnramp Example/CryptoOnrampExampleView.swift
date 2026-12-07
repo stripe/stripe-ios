@@ -241,8 +241,6 @@ struct CryptoOnrampExampleView: View {
                 seamlessSignInEmail = configuration.linkSsoEnabled ? apiClient.backendSession?.email : nil
                 STPAPIClient.shared.publishableKey = configuration.publishableKey
 
-                IBPBlockSimulation.configure(on: .shared)
-
                 let lavenderColor = UIColor(
                     red: 171/255.0,
                     green: 159/255.0,
