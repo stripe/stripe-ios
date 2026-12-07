@@ -46,10 +46,22 @@ enum LinkSheetContainerFactory {
                 didCancelNative3DS2: didCancelNative3DS2
             )
         }
-        return LinkBottomSheetViewController(
+
+        let sheet = LinkBottomSheetViewController(
             contentViewController: contentViewController,
             appearance: LinkUI.appearance,
             didCancelNative3DS2: didCancelNative3DS2
         )
+
+        // When no funding sources are eligible, Link replaces the loader before presenting the sheet.
+        // During that swap, updateContent reads presentationController. UIKit can cache its default
+        // controller on that first read, so set the custom style and delegate here, before the swap.
+        // Our animator starts the sheet offscreen and relies on BottomSheetPresentationController's
+        // constraints to bring it into view. With the default controller, only the dimmed background appears.
+        if !sheet.presentsAsFormSheet {
+            sheet.configureCustomTransition()
+        }
+
+        return sheet
     }
 }

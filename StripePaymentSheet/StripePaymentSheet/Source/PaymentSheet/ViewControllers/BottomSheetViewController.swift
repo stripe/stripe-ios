@@ -533,25 +533,29 @@ extension BottomSheetViewController: UIAdaptivePresentationControllerDelegate {
 
 extension BottomSheetViewController {
 
-    func present(from presentingViewController: UIViewController, completion: (() -> Void)?) {
-        var presentsAsFormSheet: Bool {
-            #if os(visionOS)
-            return true
-            #else
-            return UIDevice.current.userInterfaceIdiom == .pad || UIDevice.current.userInterfaceIdiom == .mac
-            #endif
-        }
+    var presentsAsFormSheet: Bool {
+        #if os(visionOS)
+        return true
+        #else
+        return UIDevice.current.userInterfaceIdiom == .pad || UIDevice.current.userInterfaceIdiom == .mac
+        #endif
+    }
 
+    func configureCustomTransition() {
+        modalPresentationStyle = .custom
+        transitioningDelegate = BottomSheetTransitioningDelegate.default
+    }
+
+    func present(from presentingViewController: UIViewController, completion: (() -> Void)?) {
         if presentsAsFormSheet {
             modalPresentationStyle = .formSheet
             // Scrolling can otherwise trigger the system pull-down gesture too easily.
             isModalInPresentation = true
             presentationController?.delegate = self
         } else {
-            modalPresentationStyle = .custom
             modalPresentationCapturesStatusBarAppearance = true
             BottomSheetTransitioningDelegate.appearance = appearance
-            transitioningDelegate = BottomSheetTransitioningDelegate.default
+            configureCustomTransition()
         }
 
         presentingViewController.viewIfLoaded?.endEditing(true)
