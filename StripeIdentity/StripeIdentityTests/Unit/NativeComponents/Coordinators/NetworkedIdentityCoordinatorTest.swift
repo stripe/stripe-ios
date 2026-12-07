@@ -3,7 +3,7 @@
 //  StripeIdentityTests
 //
 
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import XCTest
 
 @testable import StripeIdentity

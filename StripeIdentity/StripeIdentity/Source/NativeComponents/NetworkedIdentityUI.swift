@@ -3,7 +3,7 @@
 //  StripeIdentity
 //
 
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// Figma-derived styling that keeps Networked Identity visually aligned with Link without

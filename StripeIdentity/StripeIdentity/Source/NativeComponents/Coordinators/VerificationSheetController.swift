@@ -272,7 +272,7 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
         completion: @escaping () -> Void
     ) {
         guard case .success(let data) = result, data.requirements.errors.isEmpty else {
-            transitionWithVerificaionPageDataResult(result, completion: completion)
+            transitionWithVerificationPageDataResult(result, completion: completion)
             return
         }
 
@@ -280,7 +280,7 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
               data.submittedAndClosed()
                 || (!data.closed && data.status == .requiresInput
                     && (!data.submitted || !data.requirements.missing.isEmpty)) else {
-            transitionWithVerificaionPageDataResult(
+            transitionWithVerificationPageDataResult(
                 .failure(VerificationSheetControllerError.networkedIdentitySessionNotWritable),
                 completion: completion
             )
@@ -298,7 +298,7 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
 
         if data.submittedAndClosed() {
             isVerificationPageSubmitted = true
-            transitionWithVerificaionPageDataResult(result, completion: completion)
+            transitionWithVerificationPageDataResult(result, completion: completion)
         } else {
             checkSubmitAndTransition(updateDataResult: result, completion: completion)
         }
