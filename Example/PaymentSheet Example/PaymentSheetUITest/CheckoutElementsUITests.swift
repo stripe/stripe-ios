@@ -8,7 +8,7 @@ import XCTest
 final class CheckoutElementsUITests: PaymentSheetUITestCase {
 
     func testSavedPaymentMethodControls() throws {
-        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5222)")
         // Given a Checkout Session for a returning customer with saved payment method controls enabled
         app.launchEnvironment["STP_CHECKOUT_ELEMENTS"] = "true"
         app.launch()
@@ -92,7 +92,7 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
     }
 
     func testElementsStaySynchronizedWithCheckoutSession() throws {
-        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5219)")
         // Given a Checkout Session with Customer.email simulating a customer in Germany
         app.launchEnvironment["STP_CHECKOUT_ELEMENTS"] = "true"
         app.launch()
@@ -219,7 +219,7 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
     }
 
     func testExpressCheckoutElementApplePayCompletesCheckout() throws {
-        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5220)")
         // Given an ECE-only Checkout Session without address-dependent tax in the normal hosted playground
         // ECE Apple Pay does not yet request a shipping postal address. Enabling shipping-sourced
         // automatic tax causes confirmation to fail with `customer_tax_location_invalid` until
@@ -270,7 +270,7 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
     }
 
     func testExpressCheckoutElementLink() throws {
-        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try XCTSkipIf(true, "Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5221)")
         // Given a native Link checkout with a card that always requires authentication
         var settings = CheckoutPlayground.Settings()
         settings.integrationType = .eceOnly

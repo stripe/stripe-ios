@@ -138,7 +138,7 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
     }
 
     func testUpdateBillingTaxRegionIfNecessary() async throws {
-        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5224)")
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             amount: 5050,
             merchantCountry: "us_tax",
@@ -181,7 +181,7 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
     }
 
     func testLoadUnifiedModeCheckoutSession() async throws {
-        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5223)")
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             merchantCountry: "us_tax"
         )
@@ -218,7 +218,7 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
     }
 
     func testUpdateShippingAddress() async throws {
-        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5225)")
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             merchantCountry: "us_tax",
             automaticTax: true,

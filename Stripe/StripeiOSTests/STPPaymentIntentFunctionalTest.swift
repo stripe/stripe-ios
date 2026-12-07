@@ -1246,7 +1246,7 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
     // MARK: - Billie
 
     func testConfirmPaymentIntentWithBillie() throws {
-        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (MOBILESDK-5246)")
         var clientSecret: String?
         let createExpectation = self.expectation(description: "Create PaymentIntent.")
         STPTestingAPIClient.shared.createPaymentIntent(
@@ -1298,7 +1298,7 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
     // MARK: - Satispay
 
     func testConfirmPaymentIntentWithSatispay() throws {
-        try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5247)")
         var clientSecret: String?
         let createExpectation = self.expectation(description: "Create PaymentIntent.")
         STPTestingAPIClient.shared.createPaymentIntent(

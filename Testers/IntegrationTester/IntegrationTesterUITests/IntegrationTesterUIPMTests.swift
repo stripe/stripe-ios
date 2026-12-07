@@ -122,7 +122,7 @@ class IntegrationTesterUIPMTests: IntegrationTesterUITests {
     }
 
     func testOxxo() throws {
-        try XCTSkipIf(true, "Disabled: MX test key was deleted after the playground key leak (JIRA_TBD)")
+        try XCTSkipIf(true, "Disabled: MX test key was deleted after the playground key leak (MOBILESDK-5227)")
         self.popToMainMenu()
 
         let tablesQuery = app.collectionViews

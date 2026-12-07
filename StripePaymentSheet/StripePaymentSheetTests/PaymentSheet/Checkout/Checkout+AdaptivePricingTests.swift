@@ -19,7 +19,7 @@ final class Checkout_AdaptivePricingTests: STPNetworkStubbingTestCase {
     }
 
     func testAdaptivePricingUsesIntegrationAndPresentmentCurrencies() async throws {
-        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (JIRA_TBD)")
+        try skipIfReachingTestBackends("Disabled: US_TAX test key was deleted after the playground key leak (MOBILESDK-5217)")
         // Given a Checkout Session created in USD and localized to EUR
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             merchantCountry: "us_tax",
