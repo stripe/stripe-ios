@@ -109,6 +109,10 @@ private final class InlineAddressFormContainerView: UIView {
         // The fields' height follows this view's width and the fields themselves, such as when one
         // shows an error. SwiftUI can create this view before it has a width.
         let fieldsSize = addressSectionView.frame.size
+        // While the form grows to fit the fields, hide the ones it doesn't fit yet, so they don't
+        // draw over whatever is below it. The form can stay up to a point shorter than the fields.
+        let isGrowing = fieldsSize.height - bounds.height > 1
+        clipsToBounds = isGrowing
         if bounds.width > 0, fieldsSize != reportedSize {
             reportedSize = fieldsSize
             sizing.updateHeight(fieldsSize.height)

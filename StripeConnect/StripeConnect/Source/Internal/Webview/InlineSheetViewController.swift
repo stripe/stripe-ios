@@ -162,8 +162,12 @@ extension InlineSheetViewController: UIAdaptivePresentationControllerDelegate {
 extension InlineSheetViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView,
                  decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        // WebKit asks here before `createWebViewWith` for new windows, like `target="_blank"` links.
+        guard let targetFrame = navigationAction.targetFrame else {
+            return .allow
+        }
         // Frames inside the dialog, like embedded Stripe forms, load as usual.
-        if let targetFrame = navigationAction.targetFrame, !targetFrame.isMainFrame {
+        if !targetFrame.isMainFrame {
             return .allow
         }
         if let url = navigationAction.request.url, isSameDocument(url) {

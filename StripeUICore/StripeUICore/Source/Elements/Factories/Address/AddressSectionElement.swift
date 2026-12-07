@@ -160,6 +160,12 @@ import UIKit
     @_spi(InternalOnlyAPI) public var didTapAutocompleteButton: () -> Void
     public var didUpdate: DidUpdateAddress?
 
+    /// Whether a change to the fields animates while a view controller is presented.
+    @_spi(InternalOnlyAPI) public var animatesFieldChanges: Bool {
+        get { addressSection.animatesFieldChanges }
+        set { addressSection.animatesFieldChanges = newValue }
+    }
+
     // MARK: - Implementation
     /**
      Creates an address section with a country dropdown populated from the given list of countryCodes.
