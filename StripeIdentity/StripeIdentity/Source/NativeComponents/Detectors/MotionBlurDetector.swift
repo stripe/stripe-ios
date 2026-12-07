@@ -37,12 +37,16 @@ final class MotionBlurDetector {
     /// The time the that the first
     private var firstFrameTimestamp: Date?
 
+    private let timeProvider: () -> Date
+
     init(
         minIOU: Float,
-        minTime: TimeInterval
+        minTime: TimeInterval,
+        timeProvider: @escaping () -> Date = Date.init
     ) {
         self.minIOU = minIOU
         self.minTime = minTime
+        self.timeProvider = timeProvider
     }
 
     /// Checks if the document has shifted bounds enough to create motion blur.
@@ -52,7 +56,7 @@ final class MotionBlurDetector {
     func determineMotionBlur(
         documentBounds: CGRect
     ) -> Output {
-        let timestamp = Date()
+        let timestamp = timeProvider()
 
         // Perform all operations in serial queue to modify instance properties.
         var output: Output!
