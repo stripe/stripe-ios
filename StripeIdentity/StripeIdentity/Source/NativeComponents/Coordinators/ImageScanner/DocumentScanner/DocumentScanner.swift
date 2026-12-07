@@ -129,18 +129,11 @@ extension DocumentScanner: ImageScanner {
             )
         }
 
-        let blurResult: LaplacianBlurDetector.Output = try {
-            let originalImage = pixelBuffer.cgImage()
-            guard let croppedImage = try originalImage?.cropping(
-                toNormalizedRegion: idDetectorOutput.documentBounds,
-                withPadding: highResImageCropPadding,
-                computationMethod: .maxImageWidthOrHeight
-            )
-            else {
-                return LaplacianBlurDetector.defaultOutput
-            }
-            return blurDetector.calculateBlurOutput(inputImage: croppedImage)
-        }()
+        let blurResult = try blurDetector.calculateBlurOutput(
+            pixelBuffer: pixelBuffer,
+            documentBounds: idDetectorOutput.documentBounds,
+            cropPadding: highResImageCropPadding
+        )
 
         return (motionBlurOutput, barcodeOutput, blurResult)
     }

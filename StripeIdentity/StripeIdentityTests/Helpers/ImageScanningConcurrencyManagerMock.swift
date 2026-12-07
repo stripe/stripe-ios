@@ -20,6 +20,7 @@ final class ImageScanningConcurrencyManagerMock: ImageScanningConcurrencyManager
     var mockNumFramesScannedMetric: Int = 0
 
     private(set) var didReset = false
+    private(set) var scannedPixelBuffer: CVPixelBuffer?
     private var completion: ((Any?) -> Void)?
 
     func scanImage<ScannerOutput>(
@@ -30,6 +31,7 @@ final class ImageScanningConcurrencyManagerMock: ImageScanningConcurrencyManager
         completeOn completionQueue: DispatchQueue,
         completion: @escaping (ScannerOutput) -> Void
     ) {
+        scannedPixelBuffer = pixelBuffer
         self.completion = { output in
             guard let output = output as? ScannerOutput else {
                 return
