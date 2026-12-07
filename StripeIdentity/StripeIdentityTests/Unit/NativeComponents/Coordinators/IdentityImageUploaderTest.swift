@@ -30,6 +30,8 @@ final class IdentityImageUploaderTest: XCTestCase {
     var mockAPIClient: IdentityAPIClientTestMock!
     var uploader: IdentityImageUploader!
     var mockAnalyticsClient: MockAnalyticsClientV2!
+    // The uploader holds the sheet controller weakly, so the test keeps it alive.
+    var mockSheetController: VerificationSheetControllerMock!
     var mockStripeFile: StripeFile!
     var mockUploadMetrics = STPAPIClient.ImageUploadMetrics(
         timeToUpload: 0,
@@ -44,15 +46,16 @@ final class IdentityImageUploaderTest: XCTestCase {
             ephemeralKeySecret: "EAK_123"
         )
         mockAnalyticsClient = MockAnalyticsClientV2()
+        mockSheetController = VerificationSheetControllerMock(
+            apiClient: mockAPIClient,
+            analyticsClient: IdentityAnalyticsClient(
+                verificationSessionId: "",
+                analyticsClient: mockAnalyticsClient
+            )
+        )
         uploader = IdentityImageUploader(
             configuration: IdentityImageUploaderTest.mockConfig,
-            sheetController: VerificationSheetControllerMock(
-                apiClient: mockAPIClient,
-                analyticsClient: IdentityAnalyticsClient(
-                    verificationSessionId: "",
-                    analyticsClient: mockAnalyticsClient
-                )
-            )
+            sheetController: mockSheetController
         )
     }
 
@@ -291,5 +294,26 @@ final class IdentityImageUploaderTest: XCTestCase {
             hasMetadata: "image_upload_stage",
             withValue: "imageUpload"
         )
+    }
+
+    func testCancelledUploadLogsNoError() async throws {
+        // Given an upload request is in flight
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 1)
+        let uploadTask = Task {
+            try await uploader.uploadLowResImage(mockImage, fileName: "low-res")
+        }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+
+        // When the upload is cancelled
+        uploadTask.cancel()
+
+        // Then it throws CancellationError, and no error is logged
+        do {
+            _ = try await uploadTask.value
+            XCTFail("Expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertTrue(mockAnalyticsClient.loggedAnalyticPayloads(withEventName: "generic_error").isEmpty)
     }
 }

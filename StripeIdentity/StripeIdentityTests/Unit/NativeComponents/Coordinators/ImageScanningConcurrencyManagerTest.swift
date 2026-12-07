@@ -16,6 +16,9 @@ import XCTest
 
 @MainActor
 final class ImageScanningConcurrencyManagerTest: XCTestCase {
+    // The manager holds the sheet controller weakly, so the test keeps it alive.
+    private var mockSheetController: VerificationSheetControllerMock!
+
     func testScannerRunsOnCallerQueueBeforeScanImageReturns() async throws {
         // Given a scanner that records whether it ran on the camera queue
         let sampleBuffer = try XCTUnwrap(
@@ -63,13 +66,14 @@ final class ImageScanningConcurrencyManagerTest: XCTestCase {
         let pixelBuffer = try XCTUnwrap(CMSampleBufferGetImageBuffer(sampleBuffer))
         let scanner = ImageScannerMock<Int>(scanResult: .failure(NSError(domain: "test", code: 1)))
         let mockAnalyticsClient = MockAnalyticsClientV2()
+        mockSheetController = VerificationSheetControllerMock(
+            analyticsClient: IdentityAnalyticsClient(
+                verificationSessionId: "",
+                analyticsClient: mockAnalyticsClient
+            )
+        )
         let manager = ImageScanningConcurrencyManager(
-            sheetController: VerificationSheetControllerMock(
-                analyticsClient: IdentityAnalyticsClient(
-                    verificationSessionId: "",
-                    analyticsClient: mockAnalyticsClient
-                )
-            ),
+            sheetController: mockSheetController,
             scannerName: .document,
             screenName: .documentCapture
         )

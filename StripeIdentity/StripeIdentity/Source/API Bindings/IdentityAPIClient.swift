@@ -120,20 +120,25 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         purpose: String,
         fileName: String
     ) async throws -> STPAPIClient.FileAndUploadMetrics {
-        // STPAPIClient isn't Sendable. The upload only reads its configuration, so it's safe to use on the encoding queue.
+        // STPAPIClient isn't Sendable. Image encoding doesn't use its state, so it's safe to call on the encoding queue.
         nonisolated(unsafe) let apiClient = apiClient
-        return try await withCheckedThrowingContinuation { continuation in
-            imageEncodingQueue.async { [verificationSessionId] in
-                apiClient.uploadImageAndGetMetrics(
-                    image,
-                    compressionQuality: compressionQuality,
-                    purpose: purpose,
-                    fileName: fileName,
-                    ownedBy: verificationSessionId,
-                    completion: { continuation.resume(with: $0) }
+        let imageData = await withCheckedContinuation { continuation in
+            imageEncodingQueue.async {
+                continuation.resume(
+                    returning: apiClient.data(
+                        forUploadedImage: image,
+                        compressionQuality: compressionQuality,
+                        purpose: purpose
+                    )
                 )
             }
         }
+        return try await apiClient.uploadImageData(
+            imageData,
+            purpose: purpose,
+            fileName: fileName,
+            ownedBy: verificationSessionId
+        )
     }
 
     func verifyTestVerificationSession(simulateDelay: Bool) async throws -> StripeAPI.VerificationPageData {

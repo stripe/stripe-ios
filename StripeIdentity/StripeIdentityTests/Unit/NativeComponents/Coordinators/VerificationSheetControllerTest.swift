@@ -1277,9 +1277,67 @@ final class VerificationSheetControllerTest: XCTestCase {
         controller.verificationSheetFlowControllerDidDismissNativeView(mockFlowController)
         XCTAssertEqual(mockDelegate.result, .flowCompleted)
     }
+
+    func testClosingADocumentFlowReleasesTheSheetController() throws {
+        // Given the document capture screen, which holds the document uploader and a scan manager
+        // When the user closes the sheet and the sheet's owner releases it
+        // Then nothing keeps the sheet controller in memory
+        XCTAssertTrue(
+            try sheetControllerIsReleasedAfterClosing { flowController, sheetController in
+                flowController.makeDocumentCaptureViewController(
+                    documentScannerResult: .success(AnyDocumentScanner(ImageScannerMock<DocumentScannerOutput?>())),
+                    staticContent: try VerificationPageMock.response200.make(),
+                    sheetController: sheetController
+                )
+            }
+        )
+    }
+
+    func testClosingASelfieFlowReleasesTheSheetController() throws {
+        // Given the selfie capture screen, which holds the selfie uploader and a scan manager
+        // When the user closes the sheet and the sheet's owner releases it
+        // Then nothing keeps the sheet controller in memory
+        XCTAssertTrue(
+            try sheetControllerIsReleasedAfterClosing { flowController, sheetController in
+                flowController.makeSelfieCaptureViewController(
+                    faceScannerResult: .success(AnyFaceScanner(FaceScannerMock())),
+                    staticContent: try VerificationPageMock.response200.make(),
+                    sheetController: sheetController
+                )
+            }
+        )
+    }
 }
 
 private extension VerificationSheetControllerTest {
+    func sheetControllerIsReleasedAfterClosing(
+        _ makeScreen: (VerificationSheetFlowController, VerificationSheetController) throws -> UIViewController
+    ) throws -> Bool {
+        weak var weakSheetController: VerificationSheetController?
+        // The pool drains autoreleased references, so only a real owner can keep the sheet controller alive.
+        try autoreleasepool {
+            let flowController = VerificationSheetFlowController(
+                configuration: .init(brandLogo: UIImage())
+            )
+            let sheetController = VerificationSheetController(
+                apiClient: mockAPIClient,
+                flowController: flowController,
+                mlModelLoader: mockMLModelLoader,
+                analyticsClient: identityAnalyticsClient
+            )
+            weakSheetController = sheetController
+            flowController.navigationController.setViewControllers(
+                [try makeScreen(flowController, sheetController)],
+                animated: false
+            )
+
+            flowController.identityFlowNavigationControllerDidDismiss(
+                try XCTUnwrap(flowController.navigationController as? IdentityFlowNavigationController)
+            )
+        }
+        return weakSheetController == nil
+    }
+
     func makeFaceCaptureData() -> FaceCaptureData {
         let image = CapturedImageMock.frontDriversLicense.image.cgImage!
         let faceRect = CGRect(x: 0.3, y: 0.2, width: 0.4, height: 0.4)

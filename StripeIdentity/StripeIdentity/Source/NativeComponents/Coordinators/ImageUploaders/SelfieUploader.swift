@@ -88,7 +88,10 @@ final class SelfieUploader: SelfieUploaderProtocol {
         guard let uploadTask else {
             return nil
         }
-        return await uploadTask.result
+        let generation = uploadGeneration
+        let result = await uploadTask.result
+        // A reset or a new capture replaced the upload during the wait, so there is nothing to save.
+        return generation == uploadGeneration ? result : nil
     }
 
     /// Uploads high- and low-resolution front frames and full-frame side captures.
@@ -108,6 +111,7 @@ final class SelfieUploader: SelfieUploaderProtocol {
             leftFullFrame: capturedImages.leftSide.map { fullFrameUpload($0, ofType: .left) },
             rightFullFrame: capturedImages.rightSide.map { fullFrameUpload($0, ofType: .right) }
         )
+        self.upload?.cancel()
         self.upload = upload
         setUploadTask(Task { try await upload.result() })
     }
@@ -126,6 +130,7 @@ final class SelfieUploader: SelfieUploaderProtocol {
     }
 
     func reset() {
+        upload?.cancel()
         upload = nil
         setUploadTask(nil)
     }
@@ -242,6 +247,11 @@ private struct SelfieUpload {
             bestHighRes, bestLowRes, firstHighRes, firstLowRes, lastHighRes, lastLowRes,
             leftFullFrame, rightFullFrame,
         ])
+    }
+
+    func cancel() {
+        [bestHighRes, bestLowRes, firstHighRes, firstLowRes, lastHighRes, lastLowRes, leftFullFrame, rightFullFrame]
+            .forEach { $0?.cancel() }
     }
 }
 

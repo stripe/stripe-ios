@@ -7,6 +7,8 @@ PATCH
 * [Added] Added an async version of `IdentityVerificationSheet.present(from:)`, allowing callers to await the verification result while preserving the existing completion-handler API.
 * [Changed] Migrated StripeIdentity's internal networking, verification flows, image scanning and uploading, and ML model loading from Promise/Future and completion-handler APIs to Swift concurrency.
 * [Fixed] Fixed an issue where Identity asked users to capture their document or selfie again after an image upload failed. The error screen now offers Try again, which uploads again only the images that failed.
+* [Fixed] Fixed an issue where Identity continued to upload images after the user retook a photo, went back or closed the verification sheet.
+* [Fixed] Fixed a memory leak where Identity kept the verification sheet's objects in memory after the sheet closed.
 
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
