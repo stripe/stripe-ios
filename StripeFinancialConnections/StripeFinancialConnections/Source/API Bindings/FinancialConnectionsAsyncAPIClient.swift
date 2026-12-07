@@ -572,6 +572,35 @@ extension FinancialConnectionsAsyncAPIClient {
         }
     }
 
+    // MARK: - Instant Microdeposits
+
+    func fetchMicrodepositStatus(clientSecret: String) async throws -> FinancialConnectionsMicrodepositUpdate {
+        let parameters: [String: Any] = [
+            "client_secret": clientSecret,
+        ]
+        return try await get(endpoint: .microdepositStatus, parameters: parameters)
+    }
+
+    func verifyMicrodepositAmounts(
+        clientSecret: String,
+        amountsInCents: [Int]
+    ) async throws -> FinancialConnectionsMicrodepositUpdate {
+        let parameters: [String: Any] = [
+            "client_secret": clientSecret,
+            "amounts": [
+                "amounts": amountsInCents,
+            ],
+        ]
+        return try await post(endpoint: .verifyMicrodeposit, parameters: parameters)
+    }
+
+    func detachPaymentAccount(clientSecret: String) async throws -> FinancialConnectionsSessionManifest {
+        let parameters: [String: Any] = [
+            "client_secret": clientSecret,
+        ]
+        return try await post(endpoint: .detachPaymentAccount, parameters: parameters)
+    }
+
     func recordAuthSessionEvent(
         clientSecret: String,
         authSessionId: String,

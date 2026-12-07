@@ -10,6 +10,9 @@
 /* The title of the success screen that appears when a user manually entered their bank account information. */
 "Almost there" = "Almost there";
 
+/* The header of a column in an illustration of a bank statement. The column lists the amounts of transactions, like small deposits that Stripe sent to verify a bank account. */
+"Amount" = "Amount";
+
 /* The title of a button that appears at the bottom of search results. It appears when a user is searching for their bank. The purpose of the button is to give users the option to enter their bank account numbers manually (ex. routing and account number). */
 "Can't find your bank?" = "Can't find your bank?";
 
@@ -47,6 +50,9 @@
    The title of a screen where users are informed that they can sign-in-to Link.
    The placeholder is a Stripe brand name and should not be translated. */
 "Continue with %@" = "Continue with %@";
+
+/* The title of a user-input-field where the user enters the amount of a small deposit that Stripe sent to their bank account to verify it. */
+"Deposit amount" = "Deposit amount";
 
 /* The title of a user-input-field that appears when a user is signing up to Link (a payment service). It instructs user to type an email address. */
 "Email address" = "Email address";
@@ -167,6 +173,9 @@
 
 /* The title of a screen that shows an error. The error appears after we failed to load users bank accounts. Here we describe to the user that we had issues with the bank. '%@' gets replaced by the name of the bank. */
 "There was a problem accessing your %@ account" = "There was a problem accessing your %@ account";
+
+/* The header of a column in an illustration of a bank statement. The column lists the names of transactions, like small deposits that Stripe sent to verify a bank account. */
+"Transaction" = "Transaction";
 
 /* Text as part of an error message that shows up when user entered an invalid one-time-passcode (OTP). '%@' will be replaced by text with a link: 'contact us' */
 "Try again, or %@." = "Try again, or %@.";
