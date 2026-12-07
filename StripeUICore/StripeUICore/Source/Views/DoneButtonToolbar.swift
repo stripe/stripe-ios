@@ -8,12 +8,12 @@
 
 import UIKit
 
-@_spi(STP) public protocol DoneButtonToolbarDelegate: AnyObject {
+@_spi(InternalOnlyAPI) public protocol DoneButtonToolbarDelegate: AnyObject {
     func didTapDone(_ toolbar: DoneButtonToolbar)
     func didTapCancel(_ toolbar: DoneButtonToolbar)
 }
 
-@_spi(STP) public extension DoneButtonToolbarDelegate {
+@_spi(InternalOnlyAPI) public extension DoneButtonToolbarDelegate {
     func didTapCancel(_ toolbar: DoneButtonToolbar) {
         // no-op, cancel button is hidden by default
     }
@@ -21,9 +21,12 @@ import UIKit
 
 /// For internal SDK use only
 @objc(STP_Internal_DoneButtonToolbar)
-@_spi(STP) public final class DoneButtonToolbar: UIToolbar {
+@_spi(InternalOnlyAPI) public final class DoneButtonToolbar: UIToolbar {
 
     public weak var doneButtonToolbarDelegate: DoneButtonToolbarDelegate?
+
+    private var doneButton: UIBarButtonItem?
+    private var doneButtonTintColor: UIColor = .systemBlue
 
     // MARK: - Initializers
 
@@ -41,7 +44,9 @@ import UIKit
             target: self,
             action: #selector(didTapDone)
         )
-        doneButton.tintColor = theme.colors.primary
+        self.doneButton = doneButton
+        self.doneButtonTintColor = theme.colors.primary
+        updateDoneButtonTintColor()
         let cancelButton = UIBarButtonItem(
             barButtonSystemItem: .cancel,
             target: self,
@@ -65,7 +70,23 @@ import UIKit
         fatalError("init(coder:) has not been implemented")
     }
 
+#if !os(visionOS)
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            updateDoneButtonTintColor()
+        }
+    }
+#endif
+
     // MARK: Internal Methods
+
+    /// Applies the tint resolved for the current traits. On iOS 26, the system picks the done button's
+    /// foreground (checkmark) color based on its tint, but doesn't re-evaluate it when a dynamic tint
+    /// changes with the theme, so we re-assign a resolved color whenever the appearance changes.
+    private func updateDoneButtonTintColor() {
+        doneButton?.tintColor = doneButtonTintColor.resolvedColor(with: traitCollection)
+    }
 
     @objc
     private func didTapDone() {

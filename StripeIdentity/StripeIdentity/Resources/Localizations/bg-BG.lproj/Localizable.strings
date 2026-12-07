@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "На следващата стъпка автоматично ще бъдат направени няколко снимки, за да се потвърди, че това сте вие.";
-
 "Accepted forms of ID include" = "Приемат се следните форми на документи за самоличност";
+
+"Allow" = "Разрешаване";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Като алтернатива можете да качите ръчно снимка на документа си за самоличност.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Камерата не е достъпна";
 
+"Captured front" = "Заснето отпред";
+
+"Captured left" = "Заснета лява страна";
+
+"Captured right" = "Заснета дясната страна";
+
 "Capturing…" = "Заснемане...";
 
 "Center ID in view" = "Поставете картата в центъра, за да се вижда";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Датата на раждане не изглежда валидна";
 
+"Decline" = "Отказано плащане";
+
 "Details not visible" = "Подробностите не се виждат";
 
 "Flip your %@ over to the other side" = "Обърнете вашия %@ от другата страна";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Обърнете шофьорската си книжка или издадения от съответната държава документ за самоличност със снимка от другата страна.";
 
 "Flip your identity card over to the other side" = "Обърнете личната си карта от другата страна.";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Следвайки инструкциите за заснемането на няколко селфита, за сравнение със снимката на вашата лична карта.";
 
 "Front %@ photo successfully uploaded" = "Снимка на предната част на %@ е качена успешно";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Назад";
 
+"Great! Checking your images...." = "Чудесно! Проверка на вашето изображение...";
+
+"Help us improve verifications" = "Помогнете ни да подобрим проверките";
+
 "Hold still, scanning" = "Застанете неподвижно, сканира се";
+
+"Hold still..." = "Стойте неподвижно...";
 
 "I'm ready" = "Готов съм";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Подравнете документа за самоличност";
 
 "Last 4 of Social Security number" = "Последните 4 цифри от социалноосигурителния номер";
-
-"Loading" = "Зареждане";
 
 "Make sure you're in a well lit space." = "Уверете се, че сте на добре осветено място.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Удостоверяване чрез телефон";
 
 "Photo Library" = "Библиотека със снимки";
+
+"Place your face within the frame" = "Поставете лицето си в кадър";
 
 "Please upload images of the front and back of your %@" = "Моля, качете изображения на предната и задната част на вашия %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Селфи";
 
-"Selfie captures" = "Заснети селфита";
-
 "Selfie captures are complete" = "Заснемането на селфита е завършено";
 
 "Take Photo" = "Заснемане";
@@ -167,6 +181,14 @@
 "Try Again" = "Опитайте отново";
 
 "Try reduce glare and make ID visible" = "Опитайте да намалите отблясъците и се уверете, че документът за самоличност е видим.";
+
+"Turn head left" = "Завъртете глава наляво";
+
+"Turn head right" = "Завъртете глава надясно";
+
+"Turn your head left." = "Завъртете главата си наляво.";
+
+"Turn your head right." = "Завъртете главата си надясно.";
 
 "Unable to establish a connection." = "Не може да бъде осъществена връзка.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Качване на снимка на предната част на документа за самоличност";
 
+"Verify with a selfie" = "Удостоверете със селфи";
+
 "Verify your identity" = "Удостоверете Вашата самоличност";
 
 "We could not capture a high-quality image." = "Не успяхме да заснемем изображение с високо качество.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Нуждаем се от разрешение за използване на Вашата камера. Моля, разрешете достъп до камерата в настройките на приложението.";
 
 "Welcome" = "Добре дошли";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "С Ваше разрешение Stripe може да използва Вашите изображения за подобряване на разкриването на измами. Отказът не засяга Вашето удостоверяване.";
 
 "You can either try again or upload an image from your device." = "Можете да опитате отново или да качите изображение от устройството си.";
 

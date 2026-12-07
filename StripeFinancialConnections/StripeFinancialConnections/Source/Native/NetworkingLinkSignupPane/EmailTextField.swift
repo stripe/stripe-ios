@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol EmailTextFieldDelegate: AnyObject {
@@ -209,7 +209,7 @@ struct EmailTextField_Previews: PreviewProvider {
             Spacer()
         }
         .padding()
-        .background(Color(FinancialConnectionsAppearance.Colors.background))
+        .background(Color(FinancialConnectionsAppearance.Colors.surfacePrimary))
     }
 }
 

@@ -5,9 +5,9 @@
 //  Created by Nick Porter on 9/4/25.
 //
 
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable @_spi(STP) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) import StripePaymentSheet
 @testable import StripePaymentsTestUtils
 import XCTest
 
@@ -200,7 +200,8 @@ class STPAPIClientConfirmationTokensTest: STPNetworkStubbingTestCase {
                                         return ""
                                     }),
             clientDefaultPaymentMethod: nil,
-            configuration: configuration
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer)
         )
 
         // Get ephemeral key from customer session

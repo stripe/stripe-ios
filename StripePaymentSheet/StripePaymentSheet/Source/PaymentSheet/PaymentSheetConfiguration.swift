@@ -8,9 +8,9 @@
 
 import Foundation
 import PassKit
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 // MARK: - Configuration
@@ -28,16 +28,23 @@ extension PaymentSheet {
         /// PaymentSheet will always use colors appropriate for dark mode UI
         case alwaysDark
 
-        func configure(_ viewController: UIViewController) {
+        var overrideUserInterfaceStyle: UIUserInterfaceStyle? {
             switch self {
-            case .automatic:
-                break  // no-op
+            case .automatic: nil
+            case .alwaysLight: .light
+            case .alwaysDark: .dark
+            }
+        }
 
-            case .alwaysLight:
-                viewController.overrideUserInterfaceStyle = .light
+        func configure(_ viewController: UIViewController) {
+            if let overrideUserInterfaceStyle {
+                viewController.overrideUserInterfaceStyle = overrideUserInterfaceStyle
+            }
+        }
 
-            case .alwaysDark:
-                viewController.overrideUserInterfaceStyle = .dark
+        func configure(_ view: UIView) {
+            if let overrideUserInterfaceStyle {
+                view.overrideUserInterfaceStyle = overrideUserInterfaceStyle
             }
         }
     }
@@ -82,9 +89,12 @@ extension PaymentSheet {
         /// - Seealso: https://stripe.com/docs/payments/payment-methods#payment-notification
         public var allowsDelayedPaymentMethods: Bool = false
 
-        /// If `true`, allows payment methods that require a shipping address, like Afterpay and Affirm. Defaults to `false`.
-        /// Set this to `true` if you collect shipping addresses and set `Configuration.shippingDetails` or set `shipping` details directly on the PaymentIntent.
-        /// - Note: PaymentSheet considers this property `true` and allows payment methods that require a shipping address if `shipping` details are present on the PaymentIntent when PaymentSheet loads.
+        /// This no longer has an effect. Payment methods that require a shipping address are always allowed.
+        @available(
+            *,
+            deprecated,
+            message: "This no longer has an effect. Payment methods that require a shipping address are always allowed."
+        )
         public var allowsPaymentMethodsRequiringShippingAddress: Bool = false
 
         /// The APIClient instance used to make requests to Stripe
@@ -176,7 +186,7 @@ extension PaymentSheet {
         }
 
         /// Override country for test purposes
-        @_spi(STP) public var userOverrideCountry: String?
+        @_spi(InternalOnlyAPI) public var userOverrideCountry: String?
 
         /// Describes how billing details should be collected.
         /// All values default to `automatic`.
@@ -187,8 +197,28 @@ extension PaymentSheet {
         /// Optional configuration to display a custom message when a saved payment method is removed.
         public var removeSavedPaymentMethodMessage: String?
 
+        // Internal, nondeprecated storage backing the deprecated `externalPaymentMethodConfiguration` API below.
+        // SDK-internal code should read these instead of `externalPaymentMethodConfiguration` to avoid
+        // depending on a deprecated public type.
+        var _externalPaymentMethods: [String] = []
+        var _externalPaymentMethodConfirmHandler: ((_ externalPaymentMethodType: String, _ billingDetails: STPPaymentMethodBillingDetails) async -> PaymentSheetResult)?
+
         /// Configuration for external payment methods.
-        public var externalPaymentMethodConfiguration: ExternalPaymentMethodConfiguration?
+        @available(
+            *,
+            deprecated,
+            message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+        )
+        public var externalPaymentMethodConfiguration: ExternalPaymentMethodConfiguration? {
+            get {
+                guard let handler = _externalPaymentMethodConfirmHandler else { return nil }
+                return ExternalPaymentMethodConfiguration(externalPaymentMethods: _externalPaymentMethods, externalPaymentMethodConfirmHandler: handler)
+            }
+            set {
+                _externalPaymentMethods = newValue?.externalPaymentMethods ?? []
+                _externalPaymentMethodConfirmHandler = newValue?.externalPaymentMethodConfirmHandler
+            }
+        }
 
         /// Configuration for custom payment methods.
         public var customPaymentMethodConfiguration: CustomPaymentMethodConfiguration?
@@ -253,22 +283,22 @@ extension PaymentSheet {
         public var opensCardScannerAutomatically: Bool = false
 
         /// Set to `true` if using a wallet buttons view. This changes a few behaviors of PaymentSheet (for example, wallet buttons will never be selected by default).
-        @_spi(STP) public var willUseWalletButtonsView = false
+        @_spi(InternalOnlyAPI) public var willUseWalletButtonsView = false
 
         /// When using WalletButtonsView, configures payment method visibility across available surfaces.
-        @_spi(STP) public var walletButtonsVisibility: WalletButtonsVisibility = WalletButtonsVisibility()
+        @_spi(InternalOnlyAPI) public var walletButtonsVisibility: WalletButtonsVisibility = WalletButtonsVisibility()
     }
 
     /// When using WalletButtonsView, configures payment method visibility across available surfaces.
-    @_spi(STP) public struct WalletButtonsVisibility {
+    @_spi(InternalOnlyAPI) public struct WalletButtonsVisibility {
         /// Configure wallet button visibility in PaymentSheet, FlowController, or Embedded Payment Element.
         /// If a field is empty, the default behavior is `.automatic`.
-        @_spi(STP) public var paymentElement: [ExpressType: PaymentElementVisibility] = [:]
+        @_spi(InternalOnlyAPI) public var paymentElement: [ExpressType: PaymentElementVisibility] = [:]
         /// Configure wallet button visibility in Wallet Buttons View.
         /// If a field is empty, the default behavior is `.automatic`.
-        @_spi(STP) public var walletButtonsView: [ExpressType: WalletButtonsViewVisibility] = [:]
+        @_spi(InternalOnlyAPI) public var walletButtonsView: [ExpressType: WalletButtonsViewVisibility] = [:]
 
-        @_spi(STP) public enum PaymentElementVisibility {
+        @_spi(InternalOnlyAPI) public enum PaymentElementVisibility {
             /// (Default) Stripe will manage which surface shows this payment method. For example, if an Apple Pay button is currently visible in WalletButtonsView, it will not appear in the PaymentSheet list.
             case automatic
             /// This payment method, if available for this payment, will always appear in the selected surface.
@@ -277,19 +307,19 @@ extension PaymentSheet {
             case never
         }
 
-        @_spi(STP) public enum WalletButtonsViewVisibility {
+        @_spi(InternalOnlyAPI) public enum WalletButtonsViewVisibility {
             /// (Default) Stripe will manage which surface shows this payment method. For example, if an Apple Pay button is currently visible in WalletButtonsView, it will not appear in the PaymentSheet list.
             case automatic
             /// This payment method will never appear in the selected surface.
             case never
         }
 
-        @_spi(STP) public enum ExpressType: String, Hashable, CaseIterable {
+        @_spi(InternalOnlyAPI) public enum ExpressType: String, Hashable, CaseIterable {
             case applePay = "apple_pay"
             case link = "link"
         }
 
-        @_spi(STP) public init() {}
+        @_spi(InternalOnlyAPI) public init() {}
     }
 
     /// Defines the layout orientations available for displaying payment methods in PaymentSheet.
@@ -431,7 +461,7 @@ extension PaymentSheet {
             /// }
             /// ```
             /// WARNING: If you do not call the completion handler, your app will hang until the Apple Pay sheet times out.
-            @_spi(STP) public let shippingMethodUpdateHandler:
+            @_spi(InternalOnlyAPI) public let shippingMethodUpdateHandler:
             ((PKShippingMethod, @escaping ((PKPaymentRequestShippingMethodUpdate) -> Void)) -> Void)?
 
             /// Optionally get shipping contact updates if you've configured shipping contact options
@@ -447,7 +477,7 @@ extension PaymentSheet {
             /// }
             /// ```
             /// WARNING: If you do not call the completion handler, your app will hang until the Apple Pay sheet times out.
-            @_spi(STP) public let shippingContactUpdateHandler:
+            @_spi(InternalOnlyAPI) public let shippingContactUpdateHandler:
             ((PKContact, @escaping ((PKPaymentRequestShippingContactUpdate) -> Void)) -> Void)?
 
             /// Initializes the ApplePayConfiguration Handlers.
@@ -462,7 +492,7 @@ extension PaymentSheet {
             }
 
             /// Initializes the ApplePayConfiguration w/ ShippingMethod & ShippingContact update handlers
-            @_spi(STP) public init(
+            @_spi(InternalOnlyAPI) public init(
                 paymentRequestHandler: ((PKPaymentRequest) -> PKPaymentRequest)? = nil,
                 authorizationResultHandler: AuthorizationResultHandler? = nil,
                 shippingMethodUpdateHandler: (
@@ -501,10 +531,10 @@ extension PaymentSheet {
         public var display: Display = .automatic
 
         /// The brand to use for Link. Expected values are `.link` or `.onelink`.
-        @_spi(STP) public var brand: LinkBrand?
+        @_spi(InternalOnlyAPI) public var brand: LinkBrand?
 
         /// The Link funding sources that should be disabled. Defaults to an empty set.
-        @_spi(STP) public var disallowFundingSourceCreation: Set<String> = []
+        @_spi(InternalOnlyAPI) public var disallowFundingSourceCreation: Set<String> = []
 
         /// Whether missing billing details should be collected for existing Link payment methods.
         @_spi(CollectMissingLinkBillingDetailsPreview) public var collectMissingBillingDetailsForExistingPaymentMethods: Bool = true
@@ -534,7 +564,7 @@ extension PaymentSheet {
             self.init(display: display, brand: nil)
         }
 
-        @_spi(STP) public init(
+        @_spi(InternalOnlyAPI) public init(
             display: Display = .automatic,
             brand: LinkBrand? = nil
         ) {
@@ -703,12 +733,22 @@ extension PaymentSheet {
 
     /// Configuration for external payment methods
     /// - Seealso: See the [integration guide](https://stripe.com/docs/payments/external-payment-methods?platform=ios).
+    @available(
+        *,
+        deprecated,
+        message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+    )
     public struct ExternalPaymentMethodConfiguration {
 
         /// Initializes an `ExternalPaymentMethodConfiguration`
         /// - Parameter externalPaymentMethods: A list of external payment methods to display in PaymentSheet e.g., ["external_paypal"].
         /// - Parameter externalPaymentMethodConfirmHandler: A handler called when the customer confirms the payment using an external payment method.
         /// - Seealso: See the [integration guide](https://stripe.com/docs/payments/external-payment-methods?platform=ios).
+        @available(
+            *,
+            deprecated,
+            message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+        )
         public init(externalPaymentMethods: [String], externalPaymentMethodConfirmHandler: @escaping PaymentSheet.ExternalPaymentMethodConfiguration.ExternalPaymentMethodConfirmHandler) {
             self.externalPaymentMethods = externalPaymentMethods
             self.externalPaymentMethodConfirmHandler = externalPaymentMethodConfirmHandler
@@ -716,11 +756,21 @@ extension PaymentSheet {
 
         /// A list of external payment methods to display in PaymentSheet.
         /// e.g. ["external_paypal"].
+        @available(
+            *,
+            deprecated,
+            message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+        )
         public var externalPaymentMethods: [String] = []
 
         /// - Parameter externalPaymentMethodType: The external payment method to confirm payment with e.g., "external_paypal"
         /// - Parameter billingDetails: An object containing any billing details you've configured PaymentSheet to collect.
         /// - Returns: The result of the attempt to confirm payment using the given external payment method.
+        @available(
+            *,
+            deprecated,
+            message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+        )
         public typealias ExternalPaymentMethodConfirmHandler = (
             _ externalPaymentMethodType: String,
             _ billingDetails: STPPaymentMethodBillingDetails
@@ -729,6 +779,11 @@ extension PaymentSheet {
         /// This handler is called when the customer confirms the payment using an external payment method.
         /// Your implementation should complete the payment and return the result.
         /// - Note: This is always called on the main thread.
+        @available(
+            *,
+            deprecated,
+            message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+        )
         public var externalPaymentMethodConfirmHandler: ExternalPaymentMethodConfirmHandler
     }
 

@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Noen få bilder tas automatisk i neste trinn for å bekrefte at det er deg";
-
 "Accepted forms of ID include" = "Godkjente former for ID inkluderer";
+
+"Allow" = "Tillat";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Alternativt kan du laste opp et bilde av identitetsdokumentet manuelt.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera utilgjengelig";
 
+"Captured front" = "Forside fotografert";
+
+"Captured left" = "Venstre fotografert";
+
+"Captured right" = "Høyre fotografert";
+
 "Capturing…" = "Tar bilde …";
 
 "Center ID in view" = "Midten av ID-en vises";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Fødselsdato ser ikke gyldig ut";
 
+"Decline" = "Avvis";
+
 "Details not visible" = "Detaljer er ikke synlige";
 
 "Flip your %@ over to the other side" = "Snu %@ over til den andre siden";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Snu førerkortet eller den offentlig utstedte ID-en med bilde over til den andre siden";
 
 "Flip your identity card over to the other side" = "Snu identitetskortet over til den andre siden";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Følg instruksjonene for å ta selfier som kan sammenlignes med bildet på legitimasjonen din.";
 
 "Front %@ photo successfully uploaded" = "Forsiden av bildet, %@, ble lastet opp";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Gå tilbake";
 
+"Great! Checking your images...." = "Flott! Kontrollerer bildene dine …";
+
+"Help us improve verifications" = "Hjelp oss med å forbedre bekreftelser";
+
 "Hold still, scanning" = "Vær rolig, skanner";
+
+"Hold still..." = "Hold deg i ro …";
 
 "I'm ready" = "Jeg er klar";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Hold ID-en rett";
 
 "Last 4 of Social Security number" = "Siste 4 sifre i personnummer";
-
-"Loading" = "Laster inn";
 
 "Make sure you're in a well lit space." = "Sørg for at du befinner deg i et godt opplyst rom.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonverifisering";
 
 "Photo Library" = "Bildebibliotek";
+
+"Place your face within the frame" = "Plasser ansiktet ditt i rammen";
 
 "Please upload images of the front and back of your %@" = "Last opp bilder av forsiden og baksiden av %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfiebilder";
-
 "Selfie captures are complete" = "Selfiebilder er fullført";
 
 "Take Photo" = "Ta bilde";
@@ -167,6 +181,14 @@
 "Try Again" = "Prøv igjen";
 
 "Try reduce glare and make ID visible" = "Prøv å redusere gjenskinn og gjør ID-en synlig";
+
+"Turn head left" = "Snu hodet til venstre";
+
+"Turn head right" = "Snu hodet til høyre";
+
+"Turn your head left." = "Snu hodet til venstre.";
+
+"Turn your head right." = "Snu hodet til høyre.";
 
 "Unable to establish a connection." = "Kan ikke opprette en tilkobling.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Laster opp forsiden av bildet for identitetsdokumentet";
 
+"Verify with a selfie" = "Bekreft med en selfie";
+
 "Verify your identity" = "Verifiser identiteten din";
 
 "We could not capture a high-quality image." = "Vi kunne ikke ta et bilde av høy kvalitet.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Vi trenger tillatelse for å bruke kameraet ditt. Gi tilgang til kameraet i appinnstillingene.";
 
 "Welcome" = "Velkommen";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Med din tillatelse kan Stripe bruke bildene dine til å forbedre påvisning av bedrageri. Hvis du avslår, vil dette ikke påvirke bekreftelsen.";
 
 "You can either try again or upload an image from your device." = "Du kan enten prøve på nytt eller laste opp et bilde fra enheten din.";
 

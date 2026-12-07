@@ -6,15 +6,188 @@
 //
 
 import Foundation
-@testable @_spi(STP) import StripeCore
-@testable @_spi(STP) import StripeCoreTestUtils
-@testable @_spi(STP) import StripePaymentSheet
-@_spi(STP) import StripeUICore
+import OHHTTPStubs
+import OHHTTPStubsSwift
+@testable @_spi(InternalOnlyAPI) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
+@_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 #if !os(visionOS)
 class PayWithLinkViewControllerTests: XCTestCase {
 
     var paymentSheet: PayWithNativeLinkController!
+
+    @MainActor
+    func testSignupUsesCheckoutAnalyticsFromItsParentFlow() throws {
+        // Given a native Link flow with Checkout context and an injected analytics client
+        let analyticsClient = STPTestingAnalyticsClient()
+        let session = CheckoutTestHelpers.makeSession().makePublicSession()
+        let configuration = PaymentSheet.Configuration()
+        let context = PayWithLinkViewController.Context(
+            intent: .checkout(session),
+            elementsSession: session.elementsSession,
+            configuration: configuration,
+            customerProvider: CustomerProvider(checkoutSession: session),
+            linkBrand: .link,
+            shouldOfferApplePay: false,
+            shouldFinishOnClose: false,
+            canContinueWithoutLink: false,
+            initiallySelectedPaymentDetailsID: nil,
+            callToAction: nil,
+            supportedPaymentMethodTypes: [.card],
+            analyticsHelper: PaymentSheetAnalyticsHelper(
+                integrationShape: .complete,
+                configuration: configuration,
+                checkoutSessionID: session.id,
+                analyticsClient: analyticsClient
+            )
+        )
+        let parent = PayWithLinkViewController.SignUpViewController(linkAccount: nil, context: context)
+        let signup = try XCTUnwrap(parent.children.compactMap { $0 as? LinkSignUpViewController }.first)
+
+        // When signup appears
+        signup.viewDidAppear(false)
+
+        // Then the existing signup event reaches that client with the Checkout session ID
+        let event = try XCTUnwrap(analyticsClient._testLogHistory.first { $0["event"] as? String == "link.signup.flow_presented" })
+        XCTAssertEqual(event["checkout_session_id"] as? String, session.id)
+    }
+
+    @MainActor
+    func testAddingBankSendsTheRightIntentTokenForEachIntentType() async throws {
+        guard #available(iOS 26.0, *) else {
+            throw XCTSkip("This test's URLComponents request-body parsing requires iOS 26 or later.")
+        }
+        let previousAccount = LinkAccountContext.shared.account
+        defer { LinkAccountContext.shared.account = previousAccount }
+        let checkoutSession = CheckoutTestHelpers.makeSession().makePublicSession()
+        let cases: [(intent: Intent, elementsSession: STPElementsSession, expectedIntentToken: String)] = [
+            // A Checkout Session sends its elements session ID, since the backend rejects its cs_ ID without a merchant token
+            (.checkout(checkoutSession), checkoutSession.elementsSession, "es_test"),
+            // A PaymentIntent sends its own ID
+            (Intent._testPaymentIntent(paymentMethodTypes: [.card]), ._testValue(), "123"),
+            // A deferred intent sends the elements session ID
+            (Intent._testDeferredIntent(paymentMethodTypes: [.card]), ._testValue(), "test_123"),
+        ]
+
+        for (intent, elementsSession, expectedIntentToken) in cases {
+            // Given a Link wallet coordinator for the intent, with a stubbed link account session request
+            var sentIntentToken: String?
+            let stubDescriptor = stub { request in
+                request.url?.absoluteString.contains("consumers/link_account_sessions") ?? false
+            } response: { request in
+                let body = String(data: request.httpBodyOrBodyStream ?? Data(), encoding: .utf8) ?? ""
+                sentIntentToken = URLComponents(string: "?" + body)?.queryItems?.first { $0.name == "intent_token" }?.value
+                // Reject the request so the flow ends before Financial Connections opens
+                return HTTPStubsResponse(
+                    jsonObject: ["error": ["type": "invalid_request_error", "message": "Rejected by the test"]],
+                    statusCode: 400,
+                    headers: nil
+                )
+            }
+            defer { HTTPStubs.removeStub(stubDescriptor) }
+            let apiClient = STPAPIClient(publishableKey: "pk_test_abc123")
+            apiClient.stripeAttest = StripeAttest(
+                appAttestService: MockAppAttestService(),
+                appAttestBackend: MockAttestBackend(),
+                apiClient: apiClient
+            )
+            var configuration = PaymentSheet.Configuration._testValue_MostPermissive()
+            configuration.apiClient = apiClient
+            let coordinator = PayWithLinkViewController(
+                intent: intent,
+                linkAccount: nil,
+                elementsSession: elementsSession,
+                configuration: configuration,
+                customerProvider: CustomerProvider(customer: configuration.customer),
+                analyticsHelper: ._testValue()
+            )
+            // ...and a logged-in Link account. The coordinator reads it from the shared context, so setting it
+            // after init skips the verification screen and the requests it would make.
+            LinkAccountContext.shared.account = LinkStubs.account()
+
+            // When the customer starts adding a bank
+            let finished = expectation(description: "Add bank flow finished")
+            coordinator.startFinancialConnections { _ in finished.fulfill() }
+            await fulfillment(of: [finished], timeout: 3)
+
+            // Then the link account session request sends the expected intent token
+            XCTAssertEqual(sentIntentToken, expectedIntentToken)
+        }
+    }
+
+    @MainActor
+    func testPaymentMethodSelectionTreatsWebFallbackEndingsAsClosingLink() throws {
+        // Given each way the web fallback can end a payment method selection
+        let error = NSError(domain: "test", code: 1)
+        let failed = PayWithNativeLinkController.paymentMethodSelectionValues(
+            for: .full(result: .failed(error: error), deferredIntentConfirmationType: nil, didFinish: true)
+        )
+        let canceled = PayWithNativeLinkController.paymentMethodSelectionValues(
+            for: .full(result: .canceled, deferredIntentConfirmationType: nil, didFinish: false)
+        )
+        let completed = PayWithNativeLinkController.paymentMethodSelectionValues(
+            for: .full(result: .completed, deferredIntentConfirmationType: nil, didFinish: true)
+        )
+        let selected = PayWithNativeLinkController.paymentMethodSelectionValues(
+            for: .paymentMethodSelection(confirmOption: .wallet(brand: .link), shouldReturnToPaymentSheet: false)
+        )
+
+        // Then failures report the error, other endings behave like closing Link, and selections pass through
+        XCTAssertEqual(try XCTUnwrap(failed.error) as NSError, error)
+        XCTAssertNil(failed.confirmOption)
+        XCTAssertNil(canceled.confirmOption)
+        XCTAssertNil(canceled.error)
+        XCTAssertFalse(canceled.shouldReturnToPaymentSheet)
+        XCTAssertNil(completed.confirmOption)
+        XCTAssertNil(completed.error)
+        XCTAssertNotNil(selected.confirmOption)
+    }
+
+    @MainActor
+    func testPaymentMethodSelectionReleasesControllerAfterSelecting() async throws {
+        // Given a payment method selection presented from a window
+        let sceneConnected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            UIApplication.shared.connectedScenes.contains { $0 is UIWindowScene }
+        }, object: nil)
+        await fulfillment(of: [sceneConnected], timeout: 5)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let presenter = UIViewController()
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let configuration = PaymentSheet.Configuration()
+        var controller: PayWithNativeLinkController? = PayWithNativeLinkController(
+            mode: .paymentMethodSelection,
+            intent: ._testValue(),
+            elementsSession: ._testValue(intent: ._testValue()),
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            paymentHandler: STPPaymentHandler(apiClient: configuration.apiClient),
+            analyticsHelper: ._testValue()
+        )
+        weak var weakController = controller
+        let selected = expectation(description: "selection reported")
+        controller?.presentForPaymentMethodSelection(from: presenter, initiallySelectedPaymentDetailsID: nil) { confirmOption, _, _ in
+            XCTAssertNotNil(confirmOption)
+            selected.fulfill()
+        }
+        let presented = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in presenter.presentedViewController != nil }, object: nil)
+        await fulfillment(of: [presented], timeout: 3)
+
+        // When the wallet reports a selection
+        let wallet = PayWithLinkViewController(intent: ._testValue(), linkAccount: nil, elementsSession: ._testValue(intent: ._testValue()), configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer), analyticsHelper: ._testValue())
+        controller?.payWithLinkViewControllerDidFinish(wallet, confirmOption: .wallet(brand: .link))
+        await fulfillment(of: [selected], timeout: 3)
+
+        // Then the controller no longer keeps itself alive
+        controller = nil
+        XCTAssertNil(weakController)
+    }
 
     @MainActor
     func testNativeWalletResizesWhenPaymentPickerExpandsAndCollapses() async throws {
@@ -87,6 +260,7 @@ class PayWithLinkViewControllerTests: XCTestCase {
                 intent: intent,
                 elementsSession: elementsSession,
                 configuration: PaymentSheet.Configuration(),
+                customerProvider: CustomerProvider(customer: nil),
                 linkBrand: .link,
                 shouldOfferApplePay: false,
                 shouldFinishOnClose: false,
@@ -145,7 +319,7 @@ class PayWithLinkViewControllerTests: XCTestCase {
 
         for usesNativeSheet in [false, true] {
             for entryPoint in ["addCard", "editCard", "billingDetails"] {
-                // Given a Link wallet in each sheet implementation, with interaction temporarily disabled
+                // Given a Link wallet in each sheet implementation
                 let intent = Intent._testPaymentIntent(paymentMethodTypes: [.card])
                 let elementsSession = STPElementsSession._testValue(
                     flags: ["elements_mobile_ios_native_sheet_enabled": usesNativeSheet]
@@ -166,6 +340,7 @@ class PayWithLinkViewControllerTests: XCTestCase {
                     linkAccount: nil,
                     elementsSession: elementsSession,
                     configuration: configuration,
+                    customerProvider: CustomerProvider(customer: configuration.customer),
                     nativeSheetPresentation: SheetImplementationResolver(elementsSession: elementsSession),
                     analyticsHelper: ._testValue(),
                     supportedPaymentMethodTypes: [.card]
@@ -184,7 +359,6 @@ class PayWithLinkViewControllerTests: XCTestCase {
                     wallet.parent === sheet && wallet.view.alpha == 1
                 }, object: nil)
                 await fulfillment(of: [walletVisible], timeout: 3)
-                sheet.setUserInteractionEnabled(false)
 
                 // When the wallet opens Add Card, Edit Card, or missing billing details through its real entry point
                 switch entryPoint {
@@ -208,7 +382,6 @@ class PayWithLinkViewControllerTests: XCTestCase {
                 XCTAssertFalse(pushedContent === wallet, entryPoint)
                 XCTAssertIdentical(pushedContent.coordinator, coordinator, entryPoint)
                 XCTAssertIdentical(pushedContent.navigationBar.delegate, coordinator, entryPoint)
-                XCTAssertTrue(sheet.view.isUserInteractionEnabled, entryPoint)
                 let backButton = try XCTUnwrap(pushedContent.navigationBar.leadingElement.subviews.first {
                     $0.accessibilityIdentifier == "UIButton.Back"
                 } as? UIButton)
@@ -227,6 +400,94 @@ class PayWithLinkViewControllerTests: XCTestCase {
                 }, object: nil)
                 await fulfillment(of: [popped], timeout: 3)
             }
+        }
+    }
+
+    @MainActor
+    func testAuthenticationAcceptsInputWhileWalletConfirmsInBothContainers() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone, !SheetImplementationResolver.isRequiredForDevice else {
+            throw XCTSkip("Both container implementations require a non-Duo phone.")
+        }
+        let previousAccount = LinkAccountContext.shared.account
+        defer { LinkAccountContext.shared.account = previousAccount }
+
+        // A view only receives touches when it and every ancestor allow interaction.
+        func acceptsInput(_ view: UIView) -> Bool {
+            sequence(first: view, next: { $0.superview }).allSatisfy { $0.isUserInteractionEnabled }
+        }
+
+        for usesNativeSheet in [false, true] {
+            // Given a Link wallet in each sheet implementation
+            let intent = Intent._testPaymentIntent(paymentMethodTypes: [.card])
+            let elementsSession = STPElementsSession._testValue(
+                flags: ["elements_mobile_ios_native_sheet_enabled": usesNativeSheet]
+            )
+            let apiClient = STPAPIClient(publishableKey: "pk_test_abc123")
+            apiClient.stripeAttest = StripeAttest(
+                appAttestService: MockAppAttestService(),
+                appAttestBackend: MockAttestBackend(),
+                apiClient: apiClient
+            )
+            var configuration = PaymentSheet.Configuration._testValue_MostPermissive()
+            configuration.apiClient = apiClient
+            let coordinator = PayWithLinkViewController(
+                intent: intent,
+                linkAccount: nil,
+                elementsSession: elementsSession,
+                configuration: configuration,
+                customerProvider: CustomerProvider(customer: configuration.customer),
+                nativeSheetPresentation: SheetImplementationResolver(elementsSession: elementsSession),
+                analyticsHelper: ._testValue(),
+                supportedPaymentMethodTypes: [.card]
+            )
+            let delegate = ConfirmationCapturingLinkDelegate()
+            coordinator.payWithLinkDelegate = delegate
+            let sheet = coordinator.sheetContainer
+            XCTAssertEqual(sheet is NativeSheetContainerViewController, usesNativeSheet)
+            let initialContent = try XCTUnwrap(sheet.contentStack.first as? PayWithLinkViewController.BaseViewController)
+            let paymentMethod = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
+            let wallet = PayWithLinkViewController.WalletViewController(
+                linkAccount: LinkStubs.account(),
+                context: initialContent.context,
+                paymentMethods: [paymentMethod]
+            )
+            coordinator.setViewControllers([wallet])
+            let walletVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                wallet.parent === sheet && wallet.view.alpha == 1
+            }, object: nil)
+            await fulfillment(of: [walletVisible], timeout: 3)
+
+            // When the wallet starts confirming and the payment handler presents a 3DS challenge in the sheet
+            wallet.confirm(for: intent, with: paymentMethod, confirmationExtras: nil)
+            let confirmCompletion = try XCTUnwrap(delegate.confirmCompletion)
+            let challenge = UIViewController()
+            sheet.present(challenge, completion: {})
+            let threeDS = try XCTUnwrap(sheet.contentStack.first as? BottomSheet3DS2ViewController)
+            let challengeVisible = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                threeDS.parent === sheet && threeDS.view.alpha == 1
+            }, object: nil)
+            await fulfillment(of: [challengeVisible], timeout: 3)
+
+            // Then the challenge accepts input
+            XCTAssertTrue(acceptsInput(challenge.view), "usesNativeSheet: \(usesNativeSheet)")
+
+            // When the challenge is dismissed before the confirmation result arrives
+            sheet.dismiss(challenge, completion: nil)
+            let walletRestored = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                threeDS.parent == nil && wallet.parent === sheet && wallet.view.alpha == 1
+            }, object: nil)
+            await fulfillment(of: [walletRestored], timeout: 3)
+
+            // Then the wallet stays locked while confirmation finishes
+            XCTAssertFalse(acceptsInput(wallet.view), "usesNativeSheet: \(usesNativeSheet)")
+            XCTAssertFalse(acceptsInput(wallet.navigationBar), "usesNativeSheet: \(usesNativeSheet)")
+
+            // When confirmation is canceled
+            confirmCompletion(.canceled, nil)
+
+            // Then the wallet accepts input again
+            XCTAssertTrue(acceptsInput(wallet.view), "usesNativeSheet: \(usesNativeSheet)")
+            XCTAssertTrue(acceptsInput(wallet.navigationBar), "usesNativeSheet: \(usesNativeSheet)")
         }
     }
 
@@ -264,11 +525,13 @@ class PayWithLinkViewControllerTests: XCTestCase {
             intent: ._testValue(),
             elementsSession: ._testValue(intent: ._testValue()),
             configuration: config,
+            customerProvider: CustomerProvider(customer: config.customer),
+            paymentHandler: STPPaymentHandler(apiClient: config.apiClient),
             analyticsHelper: ._testValue()
         )
 
         // Now make the fake PayWithLinkViewController and present it
-        let vc = PayWithLinkViewController(intent: ._testValue(), linkAccount: nil, elementsSession: ._testValue(intent: ._testValue()), configuration: config, analyticsHelper: ._testValue())
+        let vc = PayWithLinkViewController(intent: ._testValue(), linkAccount: nil, elementsSession: ._testValue(intent: ._testValue()), configuration: config, customerProvider: CustomerProvider(customer: config.customer), analyticsHelper: ._testValue())
         vc.payWithLinkDelegate = paymentSheet
         hostVC.present(vc.sheetContainer, animated: true, completion: {})
 
@@ -297,5 +560,31 @@ class TestViewController: UIViewController {
         onPresentChild(viewControllerToPresent)
         super.present(viewControllerToPresent, animated: flag, completion: completion)
     }
+}
+
+/// Holds the wallet's confirmation completion so a test can finish confirmation after authentication.
+@MainActor
+private final class ConfirmationCapturingLinkDelegate: PayWithLinkViewControllerDelegate {
+
+    private(set) var confirmCompletion: ((PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void)?
+
+    func payWithLinkViewControllerDidConfirm(
+        _ payWithLinkViewController: PayWithLinkViewController,
+        intent: Intent,
+        elementsSession: STPElementsSession,
+        with paymentOption: PaymentOption,
+        completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void
+    ) {
+        confirmCompletion = completion
+    }
+
+    func payWithLinkViewControllerDidCancel(_ payWithLinkViewController: PayWithLinkViewController, shouldReturnToPaymentSheet: Bool) {}
+    func payWithLinkViewControllerDidFinish(
+        _ payWithLinkViewController: PayWithLinkViewController,
+        result: PaymentSheetResult,
+        deferredIntentConfirmationType: STPAnalyticsClient.DeferredIntentConfirmationType?
+    ) {}
+    func payWithLinkViewControllerDidFinish(_ payWithLinkViewController: PayWithLinkViewController, confirmOption: PaymentSheet.LinkConfirmOption) {}
+    func payWithLinkViewControllerShouldCancel3DS2ChallengeFlow(_ payWithLinkViewController: PayWithLinkViewController) {}
 }
 #endif

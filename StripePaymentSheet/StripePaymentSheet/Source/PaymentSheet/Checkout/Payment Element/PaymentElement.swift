@@ -6,13 +6,14 @@
 //
 
 import Combine
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 import UIKit
 
 /// PaymentElement collects the customer's payment method, either in an embeddable view or presented in a sheet.
 @MainActor
-@_spi(STP)
+@_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 public final class PaymentElement {
     // MARK: - Public Properties
 
@@ -51,7 +52,12 @@ public final class PaymentElement {
             return
         }
 
-        paymentSheetFlowController.presentPaymentOptions(from: presentingViewController) { _ in
+        paymentSheetFlowController.presentPaymentOptions(from: presentingViewController) { [weak self] didCancel in
+            // The customer continued from FlowController's sheet, so its selection is now Checkout's payment option.
+            if !didCancel, let self, let checkout {
+                paymentOptionSourceOfTruthIsFlowController = true
+                updatePaymentOption(checkout: checkout)
+            }
             completion?()
         }
     }
@@ -60,7 +66,7 @@ public final class PaymentElement {
 
     let paymentSheetFlowController: PaymentSheet.FlowController
     let embeddedPaymentElement: EmbeddedPaymentElement
-    weak var checkout: CheckoutController?
+    weak var checkout: CheckoutElementsController?
     private var cancellables = Set<AnyCancellable>()
     var paymentOptionSourceOfTruthIsFlowController = false
     private var isSuppressingPaymentOptionUpdates = false
@@ -68,13 +74,14 @@ public final class PaymentElement {
     // MARK: - Internal methods
 
     init(
-        checkout: CheckoutController,
-        flowControllerInitParameters: CheckoutControllerLoader.FlowControllerInitializationParameters,
-        embeddedPaymentElementInitParameters: CheckoutControllerLoader.EmbeddedPaymentElementInitializationParameters
+        checkout: CheckoutElementsController,
+        flowControllerInitParameters: CheckoutElementsControllerLoader.FlowControllerInitializationParameters,
+        embeddedPaymentElementInitParameters: CheckoutElementsControllerLoader.EmbeddedPaymentElementInitializationParameters
     ) throws {
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: PaymentElement.self)
         try EmbeddedPaymentElement.validateRowSelectionConfiguration(
-            configuration: embeddedPaymentElementInitParameters.configuration
+            configuration: embeddedPaymentElementInitParameters.configuration,
+            customerProvider: embeddedPaymentElementInitParameters.loadResult.customerProvider
         )
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: PaymentSheet.FlowController.self)
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: EmbeddedPaymentElement.self)
@@ -85,7 +92,7 @@ public final class PaymentElement {
             analyticsHelper: flowControllerInitParameters.analyticsHelper
         )
         self.paymentSheetFlowController.checkout = checkout
-        self.paymentSheetFlowController.viewController.checkoutBillingAddressUpdater = checkout
+        self.paymentSheetFlowController.viewController.checkout = checkout
         // Reading paymentOption preloads its image into the cache before initialization completes.
         _ = self.paymentSheetFlowController.paymentOption
 
@@ -98,22 +105,25 @@ public final class PaymentElement {
         )
         self.embeddedPaymentElement.checkout = checkout
         self.embeddedPaymentElement.notifiesDelegateOnInitialHeight = true
-        let uiView = PaymentElementUIView(contentView: embeddedPaymentElement.view)
+        let uiView = PaymentElementUIView(
+            contentView: embeddedPaymentElement.view,
+            userInterfaceStyle: embeddedPaymentElementInitParameters.configuration.style
+        )
         self.view = PaymentElementView(viewModel: PaymentElementViewModel(uiView: uiView))
         self.uiView = uiView
         self.embeddedPaymentElement.delegate = self
         self.checkout = checkout
 
-        // When FC paymentOption updates, update checkout's payment option too
+        // When FC paymentOption updates, update checkout's payment option too - but only once the customer has used FC's sheet.
+        // FC republishes its untouched selection on its own (e.g. when the Link account changes), which must not replace the customer's Embedded selection.
         self.paymentSheetFlowController.$paymentOption
             // Without dropFirst, @Published immediately emits FlowController's current value before we setPaymentOption from EmbeddedPaymentElement below.
             .dropFirst()
             .sink { [weak self] paymentOption in
-                guard let self, !isSuppressingPaymentOptionUpdates else {
+                guard let self, !isSuppressingPaymentOptionUpdates, paymentOptionSourceOfTruthIsFlowController else {
                     return
                 }
-                paymentOptionSourceOfTruthIsFlowController = true
-                self.checkout?.dangerouslySetPaymentOptionDirectly(paymentOption.map(CheckoutController.Session.PaymentOptionDisplayData.init))
+                self.checkout?.dangerouslySetPaymentOptionDirectly(paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init))
             }
             .store(in: &cancellables)
 
@@ -125,12 +135,15 @@ public final class PaymentElement {
         } else {
             false
         }
-        stpAssert(
-            paymentSheetFlowController.paymentOption?.label == embeddedPaymentElement.paymentOption?.label || flowControllerDefaultsToApplePay,
-            "Payment Element assumes that the FlowController's payment option is the same as the Embedded's on first load!"
-        )
+        if paymentSheetFlowController.paymentOption?.label != embeddedPaymentElement.paymentOption?.label && !flowControllerDefaultsToApplePay {
+            logUnexpectedCheckoutElementsErrorAndAssert(
+                .paymentElementInitialPaymentOptionMismatch,
+                message: "Payment Element assumes that the FlowController's payment option is the same as the Embedded's on first load!",
+                apiClient: checkout.apiClient
+            )
+        }
         checkout.dangerouslySetPaymentOptionDirectly(
-            embeddedPaymentElement.paymentOption.map(CheckoutController.Session.PaymentOptionDisplayData.init)
+            embeddedPaymentElement.paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init)
         )
         paymentOptionSourceOfTruthIsFlowController = false // We used embedded's payment option
     }
@@ -144,11 +157,11 @@ extension PaymentElement {
     }
 
     func apply(
-        flowControllerInitParameters: CheckoutControllerLoader.FlowControllerInitializationParameters,
-        embeddedPaymentElementInitParameters: CheckoutControllerLoader.EmbeddedPaymentElementInitializationParameters,
-        checkout: CheckoutController
+        flowControllerInitParameters: CheckoutElementsControllerLoader.FlowControllerInitializationParameters,
+        embeddedPaymentElementInitParameters: CheckoutElementsControllerLoader.EmbeddedPaymentElementInitializationParameters,
+        checkout: CheckoutElementsController
     ) {
-        // Suppress updating CheckoutController payment option while reloading FC and Embedded - we only want to update once, at the end.
+        // Suppress updating CheckoutElementsController payment option while reloading FC and Embedded - we only want to update once, at the end.
         isSuppressingPaymentOptionUpdates = true
         defer { isSuppressingPaymentOptionUpdates = false }
 
@@ -170,16 +183,16 @@ extension PaymentElement {
         updatePaymentOption(checkout: checkout)
     }
 
-    func updatePaymentOption(checkout: CheckoutController) {
+    func updatePaymentOption(checkout: CheckoutElementsController) {
         // Update payment option
         // Problem: Since (unfortunately) we have two sources of truth for payment option (FC and Embedded), we need to know which one to pick. We can't just let them both update payment option - then the last one to update will win, even when it wasn't actually used by the customer.
-        // Hacky solution: We determine which one to pick based on which one last reported a payment option update.
+        // Hacky solution: We pick FlowController once the customer continues from its sheet, and Embedded once they select a payment option in it.
         // If neither was used, their payment options should be equal (the default), and we pick one arbitrarily.
         let paymentOption = {
             if paymentOptionSourceOfTruthIsFlowController {
-                paymentSheetFlowController.paymentOption.map(CheckoutController.Session.PaymentOptionDisplayData.init)
+                paymentSheetFlowController.paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init)
             } else {
-                embeddedPaymentElement.paymentOption.map(CheckoutController.Session.PaymentOptionDisplayData.init)
+                embeddedPaymentElement.paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init)
             }
         }()
         checkout.dangerouslySetPaymentOptionDirectly(paymentOption)
@@ -191,10 +204,10 @@ extension PaymentElement {
             return
         }
         guard let checkout else {
-            stpAssertionFailure("PaymentElement unexpectedly lost its CheckoutController.")
+            stpAssertionFailure("PaymentElement unexpectedly lost its CheckoutElementsController.")
             return
         }
-        try await checkout.updateBillingTaxRegionIfNecessary(address: nil)
+        try await checkout.updateBillingTaxRegionIfNecessary(address: nil, source: .paymentElement)
         checkout.dangerouslySetPaymentOptionDirectly(nil)
         embeddedPaymentElement.clearPaymentOption()
     }
@@ -203,27 +216,27 @@ extension PaymentElement {
 // MARK: - EmbeddedPaymentElementDelegate
 
 // Note: The EPE delegate methods just get forwarded to the PaymentElementUIView delegate
-extension PaymentElement: EmbeddedPaymentElementDelegate {
-    public func embeddedPaymentElementDidUpdateHeight(embeddedPaymentElement: EmbeddedPaymentElement) {
+@_spi(InternalOnlyAPI) extension PaymentElement: EmbeddedPaymentElementDelegate {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementDidUpdateHeight(embeddedPaymentElement: EmbeddedPaymentElement) {
         uiView.embeddedPaymentElementDidUpdateHeight()
     }
 
-    public func embeddedPaymentElementWillPresent(embeddedPaymentElement: EmbeddedPaymentElement) {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementWillPresent(embeddedPaymentElement: EmbeddedPaymentElement) {
         uiView.embeddedPaymentElementWillPresent()
     }
 
-    public func embeddedPaymentElementDidUpdatePaymentOption(embeddedPaymentElement: EmbeddedPaymentElement) {
+    @_spi(InternalOnlyAPI) public func embeddedPaymentElementDidUpdatePaymentOption(embeddedPaymentElement: EmbeddedPaymentElement) {
         guard !isSuppressingPaymentOptionUpdates else {
             return
         }
         paymentOptionSourceOfTruthIsFlowController = false
-        checkout?.dangerouslySetPaymentOptionDirectly(embeddedPaymentElement.paymentOption.map(CheckoutController.Session.PaymentOptionDisplayData.init))
+        checkout?.dangerouslySetPaymentOptionDirectly(embeddedPaymentElement.paymentOption.map(CheckoutElementsController.Session.PaymentOptionDisplayData.init))
     }
 }
 
-// MARK: - CheckoutController.Session.PaymentOptionDisplayData
+// MARK: - CheckoutElementsController.Session.PaymentOptionDisplayData
 
-extension CheckoutController.Session.PaymentOptionDisplayData {
+extension CheckoutElementsController.Session.PaymentOptionDisplayData {
     init(_ paymentOption: PaymentSheet.FlowController.PaymentOptionDisplayData) {
         self.init(
             image: paymentOption.image,
@@ -247,7 +260,7 @@ extension CheckoutController.Session.PaymentOptionDisplayData {
     }
 }
 
-private extension CheckoutController.Session.PaymentOptionDisplayData.BillingDetails {
+private extension CheckoutElementsController.Session.PaymentOptionDisplayData.BillingDetails {
     init(_ billingDetails: PaymentSheet.BillingDetails) {
         self.init(
             address: billingDetails.address == .init() ? nil : Address(billingDetails.address),
@@ -258,7 +271,7 @@ private extension CheckoutController.Session.PaymentOptionDisplayData.BillingDet
     }
 }
 
-private extension CheckoutController.Session.PaymentOptionDisplayData.BillingDetails.Address {
+private extension CheckoutElementsController.Session.PaymentOptionDisplayData.BillingDetails.Address {
     init(_ address: PaymentSheet.Address) {
         self.init(
             city: address.city,
@@ -273,6 +286,6 @@ private extension CheckoutController.Session.PaymentOptionDisplayData.BillingDet
 
 // MARK: - STPAnalyticsProtocol
 /// :nodoc:
-@_spi(STP) extension PaymentElement: STPAnalyticsProtocol {
-    @_spi(STP) public nonisolated static let stp_analyticsIdentifier: String = "PaymentElement"
+@_spi(InternalOnlyAPI) extension PaymentElement: STPAnalyticsProtocol {
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "PaymentElement"
 }

@@ -6,20 +6,28 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 
 final class PaymentSheetLoader {
+
     /// All the data that PaymentSheetLoader loaded.
     struct LoadResult {
+
         let intent: Intent
         let elementsSession: STPElementsSession
         let savedPaymentMethods: [STPPaymentMethod]
         /// The payment method types that should be shown (i.e. filtered)
         let paymentMethodTypes: [PaymentSheet.PaymentMethodType]
         let paymentMethodMessagingPromotionsHelper: PaymentMethodMessagingPromotionsHelper?
+        /// The buyer's financial accounts, if Stripe balance is offered
+        var stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts?
         let paymentMethodOrientation: PaymentSheet.PaymentMethodLayout.ResolvedLayout
+        let customerProvider: CustomerProvider
+        /// Loads the featured bank icons shown on the instant debits "Bank" row; nil if there is no such row.
+        var featuredInstitutionsLoader: FeaturedInstitutionsLoader?
+        var preselectLink: Bool = false
     }
 
     enum IntegrationShape {
@@ -57,17 +65,21 @@ final class PaymentSheetLoader {
 
     /// Loads everything needed to render and use all MPE variants (PaymentSheet, FlowController, EmbeddedPaymentElement).
     /// ⚠️ Everything that takes time to load (eg fetched from network or disk) should be in this method so that `logLoadSucceeded` accurately captures the amount of time it took to load.
+    /// - Parameter preservingLinkAccount: A Link account mid-verification to keep instead of looking it up again, which would replace its session
+    ///   and invalidate a code the customer was sent. Only kept if it's still `LinkAccountContext.shared.account`.
     @MainActor
     static func load(
         mode: PaymentSheet.InitializationMode,
         configuration: PaymentElementConfiguration,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         integrationShape: IntegrationShape,
-        isUpdate: Bool = false
+        isUpdate: Bool = false,
+        preservingLinkAccount: PaymentSheetLinkAccount? = nil
     ) async throws -> (LoadResult, ConfirmationChallenge) {
+        let customerProvider = CustomerProvider(customer: configuration.customer)
         let loadTimings: LoadTimings = .init(loadingStartDate: Date())
         loadTimings.logStart("logLoadStarted")
-        analyticsHelper.logLoadStarted(isUpdate: isUpdate)
+        analyticsHelper.logLoadStarted(isUpdate: isUpdate, customerProvider: customerProvider)
         loadTimings.logEnd("logLoadStarted")
         // Note loadTimings isn't on PaymentSheetAnalyticsHelper because of an issue where multiple `update` calls can trigger concurrent loads, overwriting the storage of the single analytics helper. We need storage specific to *this* load.
         do {
@@ -84,16 +96,16 @@ final class PaymentSheetLoader {
             // Fetch ElementsSession
             // ⚠️ Note using `async let` instead of Tasks here triggered a crash when compiling with Xcode 26.4 / Swift 6.3
             let elementsSessionAndIntentTask = Task {
-                try await fetchElementsSessionAndIntent(mode: mode, configuration: configuration, analyticsHelper: analyticsHelper, loadTimings: loadTimings)
+                try await fetchElementsSessionAndIntent(mode: mode, configuration: configuration, customerProvider: customerProvider, analyticsHelper: analyticsHelper, loadTimings: loadTimings)
             }
 
             // Fetch Customer email if using EK for Link and it wasn't provided in `configuration`. If using CS, Customer will be in v1/e/s response.
             let prefetchedLinkEmailAndSourceTask = Task {
-                try? await getCustomerEmailForLinkWithEphemeralKey(configuration: configuration, loadTimings: loadTimings)
+                try? await getCustomerEmailForLinkWithEphemeralKey(configuration: configuration, customerProvider: customerProvider, loadTimings: loadTimings)
             }
             // Fetch Customer SPMs if using EK b/c they're not in the v1/e/s response.
             let prefetchedSavedPaymentMethodsTask = Task {
-                try await fetchSavedPaymentMethodsWithEphemeralKey(configuration: configuration, loadTimings: loadTimings)
+                try await fetchSavedPaymentMethodsWithEphemeralKey(configuration: configuration, customerProvider: customerProvider, loadTimings: loadTimings)
             }
 
             // Load misc singletons
@@ -104,15 +116,26 @@ final class PaymentSheetLoader {
             let elementsSessionAndIntent = try await elementsSessionAndIntentTask.value
             let intent = elementsSessionAndIntent.intent
             let elementsSession = elementsSessionAndIntent.elementsSession
-            let (_, didLinkLookupTimeOut) = await loadLink(
+            // Fetch the buyer's financial accounts alongside the Link lookup, so the Stripe balance form has them when it appears
+            let stripeBalanceFinancialAccountsTask = Task {
+                await fetchStripeBalanceFinancialAccounts(intent: intent, elementsSession: elementsSession, configuration: configuration, analyticsHelper: analyticsHelper, loadTimings: loadTimings)
+            }
+            let didLinkLookupTimeOut = await loadLink(
                 elementsSession: elementsSession,
-                configuration: configuration,
+                apiClient: configuration.apiClient,
+                isLinkEnabled: PaymentSheet.isLinkEnabled(elementsSession: elementsSession, configuration: configuration),
                 email: configuration.defaultBillingDetails.email,
+                defaultBillingDetails: configuration.defaultBillingDetails,
                 analyticsHelper: analyticsHelper.experimentAnalyticsHelper,
                 prefetchedEmailAndSourceTask: prefetchedLinkEmailAndSourceTask,
                 loadTimings: loadTimings,
-                isUpdate: isUpdate
+                isUpdate: isUpdate,
+                linkAnalytics: analyticsHelper.linkAnalytics,
+                preservingLinkAccount: preservingLinkAccount
             )
+
+            PaymentSheet.PaymentMethodType.logLinkAvailability(.paymentElementButton(elementsSession: elementsSession, configuration: configuration))
+            let stripeBalanceFinancialAccounts = await stripeBalanceFinancialAccountsTask.value
 
             loadTimings.logStart("computePaymentMethodTypes")
             let isApplePayEnabled = PaymentSheet.isApplePayEnabled(elementsSession: elementsSession, configuration: configuration)
@@ -122,7 +145,13 @@ final class PaymentSheetLoader {
             // Send legacy analytics to r.stripe.com instead of q.stripe.com if enabled
             STPAnalyticsClient.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
 
-            let paymentMethodTypes = PaymentSheet.PaymentMethodType.filteredPaymentMethodTypes(from: intent, elementsSession: elementsSession, configuration: configuration, logAvailability: true)
+            let paymentMethodTypes = PaymentSheet.PaymentMethodType.filteredPaymentMethodTypes(
+                from: intent,
+                elementsSession: elementsSession,
+                configuration: configuration,
+                stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
+                logAvailability: true
+            )
 
             // Assert if using konbini or blik with confirmation tokens
             if case .deferredIntent(let intentConfiguration) = mode,
@@ -153,24 +182,53 @@ final class PaymentSheetLoader {
             )
             paymentMethodMessagingPromotionsHelper?.fetchData()
 
-            // Filter out saved payment methods that the PI/SI or PaymentSheet doesn't support
-            let prefetchedSavedPaymentMethods = try await prefetchedSavedPaymentMethodsTask.value
-            let filteredSavedPaymentMethods = filterSavedPaymentMethods(intent: intent, elementsSession: elementsSession, configuration: configuration, prefetchedSPMs: prefetchedSavedPaymentMethods, loadTimings: loadTimings)
-
             let paymentMethodOrientation = configuration.resolveLayout(
                 elementsSession: elementsSession,
                 paymentMethodTypes: paymentMethodTypes
             )
 
+            // Also fire-and-forget; the "Bank" row shows the icons once they load.
+            var featuredInstitutionsLoader: FeaturedInstitutionsLoader?
+            if FeaturedInstitutionsLoader.shouldFetch(elementsSession: elementsSession, paymentMethodTypes: paymentMethodTypes, layout: paymentMethodOrientation) {
+                featuredInstitutionsLoader = FeaturedInstitutionsLoader(
+                    apiClient: configuration.apiClient,
+                    country: elementsSession.countryCode,
+                    analyticsHelper: analyticsHelper
+                )
+                featuredInstitutionsLoader?.fetch()
+            }
+
+            // Filter out saved payment methods that the PI/SI or PaymentSheet doesn't support
+            let prefetchedSavedPaymentMethods = try await prefetchedSavedPaymentMethodsTask.value
+            let filteredSavedPaymentMethods = filterSavedPaymentMethods(intent: intent, elementsSession: elementsSession, configuration: configuration, customerProvider: customerProvider, prefetchedSPMs: prefetchedSavedPaymentMethods, loadTimings: loadTimings)
+
             // This is hacky; the logic to determine the default selected payment method belongs to the SavedPaymentOptionsViewController. We invoke it here just to report it to analytics before that VC loads.
             loadTimings.logStart("makeViewModels")
             let (defaultSelectedIndex, paymentOptionsViewModels) = SavedPaymentOptionsViewController.makeViewModels(
                 savedPaymentMethods: filteredSavedPaymentMethods,
-                customerID: configuration.customer?.id,
+                customerID: customerProvider.customerID,
                 showApplePay: integrationShape.canDefaultToLinkOrApplePay ? isApplePayEnabled : false,
                 showLink: integrationShape.canDefaultToLinkOrApplePay ? PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration) : false,
                 elementsSession: elementsSession,
                 defaultPaymentMethod: elementsSession.customer?.getDefaultPaymentMethod()
+            )
+            let defaultPaymentMethod = paymentOptionsViewModels.stp_boundSafeObject(at: defaultSelectedIndex)
+            // Link may live in a wallet header instead of the saved-method carousel.
+            let hasLastUsedLink = CustomerPaymentOption.selectedPaymentMethod(
+                for: customerProvider.customerID,
+                elementsSession: elementsSession,
+                surface: .paymentSheet
+            ) == .link && PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration)
+            let preselectLink = !isUpdate && PreselectLinkExperiment.shouldPreselectLink(
+                elementsSession: elementsSession,
+                configuration: configuration,
+                integrationShape: integrationShape,
+                hasExistingSelection: defaultPaymentMethod != nil || hasLastUsedLink,
+                isApplePayEnabled: isApplePayEnabled,
+                savedPaymentMethods: filteredSavedPaymentMethods,
+                paymentMethodTypes: paymentMethodTypes,
+                linkAccount: LinkAccountContext.shared.account,
+                analyticsHelper: analyticsHelper.experimentAnalyticsHelper
             )
 
             // Temporary band-aid for pre-loading card art: fire-and-forget fetch to warm the in-meory cache for PS.FC
@@ -188,7 +246,11 @@ final class PaymentSheetLoader {
                 savedPaymentMethods: filteredSavedPaymentMethods,
                 paymentMethodTypes: paymentMethodTypes,
                 paymentMethodMessagingPromotionsHelper: paymentMethodMessagingPromotionsHelper,
-                paymentMethodOrientation: paymentMethodOrientation
+                stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
+                paymentMethodOrientation: paymentMethodOrientation,
+                customerProvider: customerProvider,
+                featuredInstitutionsLoader: featuredInstitutionsLoader,
+                preselectLink: preselectLink
             )
             let confirmationChallenge = ConfirmationChallenge(
                 elementsSession: elementsSession,
@@ -200,17 +262,18 @@ final class PaymentSheetLoader {
             analyticsHelper.logLoadSucceeded(
                 intent: intent,
                 elementsSession: elementsSession,
-                defaultPaymentMethod: paymentOptionsViewModels.stp_boundSafeObject(at: defaultSelectedIndex),
+                defaultPaymentMethod: preselectLink ? .link : defaultPaymentMethod,
                 orderedPaymentMethodTypes: paymentMethodTypes,
                 paymentMethodOrientation: loadResult.paymentMethodOrientation,
                 loadTimings: loadTimings,
                 isUpdate: isUpdate,
+                customerProvider: customerProvider,
                 hasCardArt: hasCardArt(savedPaymentMethods: filteredSavedPaymentMethods),
                 didLinkLookupTimeOut: didLinkLookupTimeOut
             )
             return (loadResult, confirmationChallenge)
         } catch {
-            analyticsHelper.logLoadFailed(error: error, loadTimings: loadTimings, isUpdate: isUpdate)
+            analyticsHelper.logLoadFailed(error: error, loadTimings: loadTimings, isUpdate: isUpdate, customerProvider: customerProvider)
             throw error
         }
     }
@@ -236,7 +299,7 @@ final class PaymentSheetLoader {
 
     typealias ElementSessionAndIntent = (elementsSession: STPElementsSession, intent: Intent)
     @MainActor
-    static func fetchElementsSessionAndIntent(mode: PaymentSheet.InitializationMode, configuration: PaymentElementConfiguration, analyticsHelper: PaymentSheetAnalyticsHelper, loadTimings: LoadTimings) async throws -> ElementSessionAndIntent {
+    static func fetchElementsSessionAndIntent(mode: PaymentSheet.InitializationMode, configuration: PaymentElementConfiguration, customerProvider: CustomerProvider, analyticsHelper: PaymentSheetAnalyticsHelper, loadTimings: LoadTimings) async throws -> ElementSessionAndIntent {
         loadTimings.logStart("fetchElementsSession")
         defer {
             loadTimings.logEnd("fetchElementsSession")
@@ -244,10 +307,11 @@ final class PaymentSheetLoader {
         let intent: Intent
         let elementsSession: STPElementsSession
         let clientDefaultPaymentMethod: String? = {
-            guard let customer = configuration.customer else {
+            // Only send a default associated with a resolved customer.
+            guard let customerID = customerProvider.customerID else {
                 return nil
             }
-            return defaultStripePaymentMethodId(forCustomerID: customer.id)
+            return defaultStripePaymentMethodId(forCustomerID: customerID)
         }()
 
         switch mode {
@@ -256,19 +320,12 @@ final class PaymentSheetLoader {
             do {
                 (paymentIntent, elementsSession) = try await configuration.apiClient.retrieveElementsSession(paymentIntentClientSecret: clientSecret,
                                                                                                              clientDefaultPaymentMethod: clientDefaultPaymentMethod,
-                                                                                                             configuration: configuration)
+                                                                                                             configuration: configuration,
+                                                                                                             customerProvider: customerProvider,
+                                                                                                             sendsMobileSessionConfig: true)
             } catch let error {
-                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error)
-                guard shouldFallback(for: error) else {
-                    throw error
-                }
-                // Fallback to regular retrieve PI when retrieve PI with preferences fails
-                paymentIntent = try await configuration.apiClient.retrievePaymentIntent(clientSecret: clientSecret)
-                elementsSession = .makeBackupElementsSession(with: paymentIntent)
-            }
-            guard ![.succeeded, .canceled, .requiresCapture].contains(paymentIntent.status) else {
-                // Error if the PaymentIntent is in a terminal state
-                throw PaymentSheetError.paymentIntentInTerminalState(status: paymentIntent.status)
+                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error, customerProvider: customerProvider)
+                throw error
             }
             intent = .paymentIntent(paymentIntent)
         case .setupIntentClientSecret(let clientSecret):
@@ -276,73 +333,53 @@ final class PaymentSheetLoader {
             do {
                 (setupIntent, elementsSession) = try await configuration.apiClient.retrieveElementsSession(setupIntentClientSecret: clientSecret,
                                                                                                            clientDefaultPaymentMethod: clientDefaultPaymentMethod,
-                                                                                                           configuration: configuration)
+                                                                                                           configuration: configuration,
+                                                                                                           customerProvider: customerProvider,
+                                                                                                           sendsMobileSessionConfig: true)
             } catch let error {
-                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error)
-                guard shouldFallback(for: error) else {
-                    throw error
-                }
-                // Fallback to regular retrieve SI when retrieve SI with preferences fails
-                setupIntent = try await configuration.apiClient.retrieveSetupIntent(clientSecret: clientSecret)
-                elementsSession = .makeBackupElementsSession(with: setupIntent)
-            }
-            guard ![.succeeded, .canceled].contains(setupIntent.status) else {
-                // Error if the SetupIntent is in a terminal state
-                throw PaymentSheetError.setupIntentInTerminalState(status: setupIntent.status)
+                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error, customerProvider: customerProvider)
+                throw error
             }
             intent = .setupIntent(setupIntent)
         case .deferredIntent(let intentConfig):
             do {
                 elementsSession = try await configuration.apiClient.retrieveDeferredElementsSession(withIntentConfig: intentConfig,
                                                                                                 clientDefaultPaymentMethod: clientDefaultPaymentMethod,
-                                                                                                configuration: configuration)
+                                                                                                configuration: configuration,
+                                                                                                customerProvider: customerProvider,
+                                                                                                sendsMobileSessionConfig: true)
                 intent = .deferredIntent(intentConfig: intentConfig)
             } catch {
-                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error)
-                guard shouldFallback(for: error) else {
-                    throw error
-                }
-                // Fall back to a backup ElementsSession with the payment methods from the merchant's intent config or, if none were supplied, a card.
-                let paymentMethodTypes = intentConfig.paymentMethodTypes?.map { STPPaymentMethod.type(from: $0) } ?? [.card]
-                elementsSession = .makeBackupElementsSession(allResponseFields: [:], paymentMethodTypes: paymentMethodTypes)
-                intent = .deferredIntent(intentConfig: intentConfig)
+                analyticsHelper.log(event: .paymentSheetElementsSessionLoadFailed, error: error, customerProvider: customerProvider)
+                throw error
             }
-        case .checkout(let checkout):
-            elementsSession = checkout.session.elementsSession
-            intent = .checkout(checkout.session)
         }
 
-        warnAboutUnactivatedPaymentMethods(elementsSession: elementsSession)
+        logAvailabilityMessages(elementsSession: elementsSession)
         return (elementsSession, intent)
     }
 
-    static func warnAboutUnactivatedPaymentMethods(elementsSession: STPElementsSession) {
+    /// Prints availability messages for the merchant's developer. Tests replace it to capture them.
+    static var availabilityLogger: (String) -> Void = { print($0) }
+
+    /// Logs the server's `log_messages` when PaymentSheet uses the server's availability, since only the server knows
+    /// why it didn't offer a payment method. Otherwise, warns about unactivated payment method types.
+    static func logAvailabilityMessages(elementsSession: STPElementsSession) {
+        if elementsSession.serverPaymentMethodAvailability != nil {
+            elementsSession.mobileSession?.logMessages?.forEach(availabilityLogger)
+            return
+        }
         // Warn the merchant if we see unactivated payment method types in the Intent
         if !elementsSession.unactivatedPaymentMethodTypes.isEmpty {
             let message = """
             [Stripe SDK] Warning: Your Intent contains the following payment method types which are activated for test mode but not activated for live mode: \(elementsSession.unactivatedPaymentMethodTypes.map({ $0.displayName }).joined(separator: ",")). These payment method types will not be displayed in live mode until they are activated. To activate these payment method types visit your Stripe dashboard.
             More information: https://support.stripe.com/questions/activate-a-new-payment-method
             """
-            print(message)
+            availabilityLogger(message)
         }
     }
 
-    static func shouldFallback(for error: Error) -> Bool {
-        let error = error as NSError
-        // Show fallback for unknown server errors (500s).
-        // Otherwise, don't fall back in order to
-        // 1. avoid loading a potentially degraded UX instead of prompting the customer to retry loading (e.g. bad network).
-        // 2. let the merchant see potential integration errors (e.g. bad publishable key, invalid intent configuration)
-        if
-            let httpStatusCode = error.userInfo[STPError.httpStatusCodeKey] as? Int,
-            httpStatusCode >= 500
-        {
-            return true
-        }
-        return false
-    }
-
-    static func defaultStripePaymentMethodId(forCustomerID customerID: String?) -> String? {
+    static func defaultStripePaymentMethodId(forCustomerID customerID: String) -> String? {
         guard let defaultPaymentMethod = CustomerPaymentOption.localDefaultPaymentMethod(for: customerID),
               case .stripeId(let paymentMethodId) = defaultPaymentMethod else {
             return nil
@@ -355,30 +392,22 @@ final class PaymentSheetLoader {
         intent: Intent,
         elementsSession: STPElementsSession,
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         prefetchedSPMs: [STPPaymentMethod]?,
         loadTimings: LoadTimings? = nil
     ) -> [STPPaymentMethod] {
         loadTimings?.logStart("filterPaymentMethods")
         defer { loadTimings?.logEnd("filterPaymentMethods") }
         // Retrieve the payment methods from ElementsSession or by making direct API calls
-        var savedPaymentMethods: [STPPaymentMethod]
-        if let elementsSessionPaymentMethods = elementsSession.customer?.paymentMethods {
-            // A. SPMs are on ElementSessions object when using CustomerSession.
-            savedPaymentMethods = elementsSessionPaymentMethods
-        } else if case let .checkout(session) = intent,
-                  let customerPaymentMethods = session.customer?.paymentMethods {
-            // B. SPMs are on CheckoutSession object
-            savedPaymentMethods = customerPaymentMethods
-        } else if let prefetchedSPMs {
-            // C. SPMs are pre-fetched prior to this point when using Ephemeral Keys.
-            // Filter them manually now that we have the v1/e/s response. This step should ~mimick the filtering in v1/elements/sessions.
-            savedPaymentMethods = prefetchedSPMs
-        } else {
+        guard var savedPaymentMethods = customerProvider.savedPaymentMethods(
+            elementsSession: elementsSession,
+            prefetchedPaymentMethods: prefetchedSPMs
+        ) else {
             return []
         }
 
         // Move default PM to front
-        if let customerID = configuration.customer?.id {
+        if let customerID = customerProvider.customerID {
             let defaultPaymentMethodOption = CustomerPaymentOption.selectedPaymentMethod(for: customerID, elementsSession: elementsSession, surface: .paymentSheet)
             if let defaultPMIndex = savedPaymentMethods.firstIndex(where: {
                 $0.stripeId == defaultPaymentMethodOption?.value
@@ -437,12 +466,10 @@ final class PaymentSheetLoader {
     @MainActor
     static func fetchSavedPaymentMethodsWithEphemeralKey(
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         loadTimings: LoadTimings
     ) async throws -> [STPPaymentMethod]? {
-        guard
-            let customerID = configuration.customer?.id,
-            case .legacyCustomerEphemeralKey(let ephemeralKey) = configuration.customer?.customerAccessProvider
-        else {
+        guard let credentials = customerProvider.legacyEphemeralKeyCredentials else {
             return nil
         }
         loadTimings.logStart("fetchSavedPaymentMethods")
@@ -450,8 +477,8 @@ final class PaymentSheetLoader {
             loadTimings.logEnd("fetchSavedPaymentMethods")
         }
         var paymentMethods = try await configuration.apiClient.listPaymentMethods(
-            customerID: customerID,
-            ephemeralKeySecret: ephemeralKey
+            customerID: credentials.customerID,
+            ephemeralKeySecret: credentials.ephemeralKeySecret
         )
         // Remove unsupported types
         // We don't support Link payment methods with customer ephemeral keys

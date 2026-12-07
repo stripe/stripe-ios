@@ -8,9 +8,9 @@
 
 import Foundation
 import PassKit
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
 import UIKit
 
 /// The result of an attempt to confirm a PaymentIntent or SetupIntent
@@ -43,31 +43,24 @@ import UIKit
 }
 
 /// A drop-in class that presents a sheet for a customer to complete their payment
+@MainActor @preconcurrency
 public class PaymentSheet {
     enum InitializationMode {
         case paymentIntentClientSecret(String)
         case setupIntentClientSecret(String)
         case deferredIntent(PaymentSheet.IntentConfiguration)
-        case checkout(CheckoutController)
 
         var intentConfig: PaymentSheet.IntentConfiguration? {
             switch self {
             case .deferredIntent(let intentConfig):
                 return intentConfig
-            case .paymentIntentClientSecret, .setupIntentClientSecret, .checkout:
+            case .paymentIntentClientSecret, .setupIntentClientSecret:
                 return nil
             }
         }
 
         var isDeferred: Bool {
             if case .deferredIntent = self {
-                return true
-            }
-            return false
-        }
-
-        var isCheckout: Bool {
-            if case .checkout = self {
                 return true
             }
             return false
@@ -127,71 +120,71 @@ public class PaymentSheet {
         from presentingViewController: UIViewController,
         completion: @escaping (PaymentSheetResult) -> Void
     ) {
-        Task { @MainActor in
-            // Retain PaymentSheet until the presentation finishes.
-            self.completion = { [self] result in
-                dismissAndCompletePresentation(with: result, merchantCompletion: completion)
-            }
-
-            // Guard against basic user error
-            guard presentingViewController.presentedViewController == nil else {
-                assertionFailure(PaymentSheetError.alreadyPresented.debugDescription)
-                let error = PaymentSheetError.alreadyPresented
-                self.completion?(.failed(error: error))
-                return
-            }
-            // Configure the Payment Sheet VC after loading the PI/SI, Customer, etc.
-            PaymentSheetLoader.load(
-                mode: mode,
-                configuration: configuration,
-                analyticsHelper: analyticsHelper,
-                integrationShape: .paymentSheet
-            ) { result in
-                switch result {
-                case .success(let (loadResult, confirmationChallenge)):
-                    self.confirmationChallenge = confirmationChallenge
-                    let presentPaymentSheet: () -> Void = {
-                        let paymentSheetVC = self.makePaymentSheetVC(
-                            loadResult: loadResult,
-                            previousPaymentOption: nil
-                        )
-                        self.bottomSheetViewController.setViewControllers([paymentSheetVC])
-                    }
-                    if let linkAccount = LinkAccountContext.shared.account,
-                       loadResult.elementsSession.shouldShowLink2FABeforePaymentSheet(
-                           for: linkAccount,
-                           savedPaymentMethods: loadResult.savedPaymentMethods
-                       ) {
-                        let verificationController = LinkVerificationController(
-                            mode: .inlineLogin,
-                            linkAccount: linkAccount,
-                            brand: self.configuration.resolvedLinkBrand(elementsSession: loadResult.elementsSession, linkAccount: linkAccount),
-                            configuration: self.configuration
-                        )
-
-                        verificationController.present(from: self.bottomSheetViewController) { result in
-                            switch result {
-                            case .completed:
-                                self.presentPayWithNativeLinkController(from: self.bottomSheetViewController, intent: loadResult.intent, elementsSession: loadResult.elementsSession, shouldOfferApplePay: self.configuration.isApplePayEnabled, shouldFinishOnClose: false, onClose: {
-                                    presentPaymentSheet()
-                                })
-                            case .canceled, .switchAccount:
-                                presentPaymentSheet()
-                            case .failed:
-                                // Error is logged within LinkVerificationViewController
-                                presentPaymentSheet()
-                            }
-                        }
-                    } else {
-                        presentPaymentSheet()
-                    }
-                case .failure(let error):
-                    self.completion?(.failed(error: error))
-                }
-            }
-            self.bottomSheetViewController.setViewControllers([self.loadingViewController])
-            presentingViewController.presentAsSheet(bottomSheetViewController)
+        // Retain PaymentSheet until the presentation finishes.
+        self.completion = { [self] result in
+            dismissAndCompletePresentation(with: result, merchantCompletion: completion)
         }
+
+        // Guard against basic user error
+        guard presentingViewController.presentedViewController == nil else {
+            assertionFailure(PaymentSheetError.alreadyPresented.debugDescription)
+            let error = PaymentSheetError.alreadyPresented
+            self.completion?(.failed(error: error))
+            return
+        }
+        // Configure the Payment Sheet VC after loading the PI/SI, Customer, etc.
+        PaymentSheetLoader.load(
+            mode: mode,
+            configuration: configuration,
+            analyticsHelper: analyticsHelper,
+            integrationShape: .paymentSheet
+        ) { result in
+            switch result {
+            case .success(let (loadResult, confirmationChallenge)):
+                self.analyticsHelper.didLoad(loadResult)
+                self.confirmationChallenge = confirmationChallenge
+                let presentPaymentSheet: () -> Void = {
+                    let paymentSheetVC = self.makePaymentSheetVC(
+                        loadResult: loadResult,
+                        previousPaymentOption: nil
+                    )
+                    self.bottomSheetViewController.setViewControllers([paymentSheetVC])
+                }
+                if let linkAccount = LinkAccountContext.shared.account,
+                   loadResult.elementsSession.shouldShowLink2FABeforePaymentSheet(
+                       for: linkAccount,
+                       savedPaymentMethods: loadResult.savedPaymentMethods
+                   ) {
+                    let verificationController = LinkVerificationController(
+                        mode: .inlineLogin,
+                        linkAccount: linkAccount,
+                        brand: self.configuration.resolvedLinkBrand(elementsSession: loadResult.elementsSession, linkAccount: linkAccount),
+                        configuration: self.configuration,
+                        analyticsHelper: self.analyticsHelper.linkAnalytics
+                    )
+
+                    verificationController.present(from: self.bottomSheetViewController) { result in
+                        switch result {
+                        case .completed:
+                            self.presentPayWithNativeLinkController(from: self.bottomSheetViewController, intent: loadResult.intent, elementsSession: loadResult.elementsSession, customerProvider: loadResult.customerProvider, shouldOfferApplePay: self.configuration.isApplePayEnabled, shouldFinishOnClose: false, onClose: {
+                                presentPaymentSheet()
+                            })
+                        case .canceled, .switchAccount:
+                            presentPaymentSheet()
+                        case .failed:
+                            // Error is logged within LinkVerificationViewController
+                            presentPaymentSheet()
+                        }
+                    }
+                } else {
+                    presentPaymentSheet()
+                }
+            case .failure(let error):
+                self.completion?(.failed(error: error))
+            }
+        }
+        self.bottomSheetViewController.setViewControllers([self.loadingViewController])
+        presentingViewController.presentAsSheet(bottomSheetViewController)
     }
 
     private func dismissAndCompletePresentation(
@@ -246,10 +239,8 @@ public class PaymentSheet {
         from presentingViewController: UIViewController
     ) async -> PaymentSheetResult {
         return await withCheckedContinuation { continuation in
-            Task { @MainActor in
-                present(from: presentingViewController) { result in
-                    continuation.resume(returning: result)
-                }
+            present(from: presentingViewController) { result in
+                continuation.resume(returning: result)
             }
         }
     }
@@ -259,8 +250,8 @@ public class PaymentSheet {
     /// You must call this method when the user logs out from your app.
     /// This will ensure that any persisted authentication state in PaymentSheet
     /// is also cleared during logout.
-    public static func resetCustomer() {
-        UserDefaults.standard.clearLinkDefaults()
+    public nonisolated static func resetCustomer() {
+        LinkAccountContext.shared.resetCustomer()
     }
 
     // MARK: - Internal Properties
@@ -283,11 +274,15 @@ public class PaymentSheet {
     /// The STPPaymentHandler instance
     lazy var paymentHandler: STPPaymentHandler = { STPPaymentHandler(apiClient: configuration.apiClient) }()
 
+    /// Shared with Link so that its sheets match the PaymentSheet container.
+    lazy var nativeSheetPresentation = SheetImplementationResolver(
+        // The playground can opt in while complete PaymentSheet remains outside the server-controlled rollout.
+        isEnabled: NativeSheetFeatureFlags.nativeSheetEnabledOverride == true
+    )
+
     /// The parent view controller to present
     lazy var bottomSheetViewController: any PaymentSheetContainer = {
-        // The playground can opt in while complete PaymentSheet remains outside the server-controlled rollout.
-        let usesNativeSheet = NativeSheetFeatureFlags.nativeSheetEnabledOverride == true
-            && UIDevice.current.userInterfaceIdiom == .phone
+        let usesNativeSheet = nativeSheetPresentation.usesNativeSheet
 
         let vc = PaymentSheetContainerFactory.make(
             contentViewController: loadingViewController,
@@ -307,19 +302,12 @@ public class PaymentSheet {
     var confirmationChallenge: ConfirmationChallenge?
 
     // MARK: - Factory & Reload
-    @MainActor
     func makePaymentSheetVC(
         loadResult: PaymentSheetLoader.LoadResult,
         previousPaymentOption: PaymentOption?
     ) -> PaymentSheetViewControllerProtocol {
-        let checkoutBillingAddressUpdater: CheckoutSessionBillingAddressUpdater? = {
-            guard case .checkout(let checkout) = mode else {
-                return nil
-            }
-            return checkout
-        }()
         persistedSelectionSnapshotBeforePresentation = .init(
-            customerID: configuration.customer?.id,
+            customerID: loadResult.customerProvider.customerID,
             availableSavedPaymentMethods: loadResult.savedPaymentMethods
         )
         switch loadResult.paymentMethodOrientation {
@@ -338,7 +326,7 @@ public class PaymentSheet {
                 loadResult: loadResult,
                 isFlowController: false,
                 analyticsHelper: analyticsHelper,
-                checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
+                checkout: nil,
                 previousPaymentOption: previousPaymentOption
             )
             vc.paymentSheetDelegate = self
@@ -359,6 +347,8 @@ extension PaymentSheet: PaymentSheetViewControllerDelegate {
         let confirm: (@escaping (PaymentSheetResult, StripeCore.STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void) -> Void = { completion in
             PaymentSheet.confirm(
                 configuration: self.configuration,
+                customerProvider: paymentSheetViewController.loadResult.customerProvider,
+                nativeSheetPresentation: self.nativeSheetPresentation,
                 authenticationContext: self.bottomSheetViewController,
                 intent: paymentSheetViewController.intent,
                 elementsSession: paymentSheetViewController.elementsSession,
@@ -439,7 +429,7 @@ extension PaymentSheet: PaymentSheetViewControllerDelegate {
     func paymentSheetViewControllerDidSelectPayWithLink(_ paymentSheetViewController: PaymentSheetViewControllerProtocol) {
         let useNativeLink = deviceCanUseNativeLink(elementsSession: paymentSheetViewController.elementsSession, configuration: configuration)
         if useNativeLink {
-            presentPayWithNativeLinkController(from: paymentSheetViewController, intent: paymentSheetViewController.intent, elementsSession: paymentSheetViewController.elementsSession, shouldOfferApplePay: false, shouldFinishOnClose: false)
+            presentPayWithNativeLinkController(from: paymentSheetViewController, intent: paymentSheetViewController.intent, elementsSession: paymentSheetViewController.elementsSession, customerProvider: paymentSheetViewController.loadResult.customerProvider, shouldOfferApplePay: false, shouldFinishOnClose: false)
         } else {
             self.presentPayWithLinkController(
                 from: paymentSheetViewController,
@@ -460,13 +450,15 @@ extension PaymentSheet: LoadingViewControllerDelegate {
 }
 
 /// :nodoc:
-@_spi(STP) extension PaymentSheet: STPAnalyticsProtocol {
-    @_spi(STP) public static let stp_analyticsIdentifier: String = "PaymentSheet"
+@_spi(InternalOnlyAPI) extension PaymentSheet: STPAnalyticsProtocol {
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "PaymentSheet"
 }
 
 // MARK: - PaymentSheetViewControllerProtocol
 
 internal protocol PaymentSheetViewControllerProtocol: UIViewController, BottomSheetContentViewController {
+
+    var loadResult: PaymentSheetLoader.LoadResult { get }
     var intent: Intent { get }
     var elementsSession: STPElementsSession { get }
     var savedPaymentMethods: [STPPaymentMethod] { get }

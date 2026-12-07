@@ -8,8 +8,8 @@
 
 import UIKit
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 
 protocol LinkPaymentMethodPickerDelegate: AnyObject {
 
@@ -230,8 +230,8 @@ final class LinkPaymentMethodPicker: UIView {
 
     private func updateTintColors() {
         let linkAppearancePrimaryColor = linkAppearance?.colors?.primary
-        tintColor = linkAppearancePrimaryColor ?? .linkIconBrand
-        addPaymentMethodButton.tintColor = linkAppearancePrimaryColor ?? .linkTextBrand
+        tintColor = linkAppearancePrimaryColor ?? .linkAccent
+        addPaymentMethodButton.tintColor = linkAppearancePrimaryColor ?? .linkTextPrimary
     }
 }
 

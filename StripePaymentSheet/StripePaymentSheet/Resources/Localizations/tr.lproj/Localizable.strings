@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ kullanılabilir";
+
 "%@ will no longer be saved to your wallet." = "%@ artık cüzdanınıza kaydedilmeyecektir.";
 
 "+ Add" = "+ Ekle";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (%4$@%% dönüşüm ücretini içerir).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "Kabul et";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "Ödeme yöntemi ekle";
 
 "Add bank account" = "Banka hesabı ekle";
-
-"Add card" = "Kart ekle";
 
 "Add new card" = "Yeni kart ekle";
 
@@ -35,6 +31,10 @@
 "Bank account" = "Banka hesabı";
 
 "Bank account details cannot be changed." = "Banka hesabı ayrıntıları değiştirilemiyor.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "E-postanıza kod gönderebilmemiz için hakkınızda ek bilgileri doğrulamamız gerekiyor. Lütfen sonu ••%@ ile biten telefon numaranızı girin.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "E-postanıza kod gönderebilmemiz için hakkınızda ek bilgileri doğrulamamız gerekiyor. Lütfen telefon numaranızı girin.";
 
 "Buy Now, Pay Later with  <img/>" = "<img/> ile Şimdi Al Sonra Öde";
 
@@ -80,7 +80,7 @@
 
 "By continuing, you authorize %@ to automatically debit your Twint Balance on a recurring basis in accordance with your purchase or subscription plan." = "Devam ettiğinizde, %@ şirketine satın alma veya abonelik planınıza uygun olarak Twint Bakiyenizi otomatik olarak yinelenen bir şekilde borçlandırma yetkisi vermiş olursunuz.";
 
-"By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "Devam ederek %1$@ şirketinin bu ödeme ve gelecekteki ödemeler için Cash Uygulaması hesabınızı %2$@ şirketinin şartlarına uygun olarak borçlandırmasına izin vermiş olursunuz. Bu durum, izin iptal edilene kadar geçerli olur. İstediğiniz zaman Cash Uygulamasının Ayarlarından bu izni değiştirebilirsiniz.";
+"By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "Devam ederek, %1$@ şirketinin bu ödeme ve gelecekteki ödemeler için Cash App hesabınızı %2$@ şirketinin şartlarına uygun olarak borçlandırmasına izin vermiş olursunuz. Bu durum, izin iptal edilene kadar geçerli olur. İstediğiniz zaman Cash App Ayarlarından bu izni değiştirebilirsiniz.";
 
 "By joining %@, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "%@’e katılarak <terms>Koşulları</terms> ve <privacy>Gizlilik Politikasını</privacy> kabul etmiş olursunuz.";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "Kart tarayıcısını kapat";
 
-"Code sent" = "Kod gönderildi";
-
 "Complete the payment using Pix to finish the purchase." = "Satın alma işlemini bitirmek için Pix kullanarak ödemeyi tamamlayın.";
 
 "Confirm" = "Onayla";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Web genelinde daha hızlı ödeme için %@ ile bir hesap oluşturun";
 
+"Currency not supported" = "Para birimi desteklenmiyor";
+
 "Debit or credit card" = "Bankamatik ya da kredi kartı";
 
 "Declarations" = "Beyanlar";
@@ -166,13 +166,19 @@
 
 "Edit address" = "Adresi düzenle";
 
+"Email code" = "E-posta kodu";
+
 "Enter address manually" = "Adresi manuel olarak girin";
+
+"Enter the phone number on your Link account." = "Link hesabınızdaki telefon numarasını girin.";
 
 "Exchange rate and fees of your bank may apply." = "Bankanızın döviz kuru ve ücretleri geçerli olabilir.";
 
 "FPX Bank" = "FPX Bank";
 
 "Fast, secure checkout" = "Hızlı, güvenli ödeme";
+
+"Financial account · ...%@" = "Mali hesap · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Bankanızla ilk kez ödeme yaptığınızda %@ tutarını geri alın. <terms>Şartları görün</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "Yetersiz bakiye";
+
 "Invoice payment for business buyers." = "İşletme alıcıları için fatura ödemesi.";
 
 "Keep Editing" = "Düzenlemeye Devam Et";
 
 "Last 4 digits of SSN" = "SSN'nin son 4 hanesi";
+
+"Log in to another account" = "Başka bir hesaba oturum açın";
 
 "Manage SEPA debit" = "SEPA bankamatik hesabını yönet";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "Ödeme yöntemlerinizi yönetin";
 
+"More options" = "Daha fazla seçenek";
+
 "Name on card" = "Karttaki isim";
 
 "Naver Pay Card" = "Naver Pay Kartı";
@@ -217,6 +229,10 @@
 "New payment method" = "Yeni ödeme yöntemi";
 
 "No %@ promo" = "%@ promosyonu yok";
+
+"No code will be sent. Enter 000000 to continue." = "Kod gönderilmeyecek. Devam etmek için 000000 girin.";
+
+"None of the payment methods in your %@ account work with this business." = "%@ hesabınızdaki ödeme yöntemlerinden hiçbiri bu işletmeyle çalışmıyor.";
 
 "Not you?" = "Siz değil misiniz?";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "%@ kabul edildiği her yerde daha hızlı ödeme yapın.";
 
 "Pay faster everywhere Link is accepted." = "Link'in kabul edildiği her yerde daha hızlı ödeme yapın.";
+
+"Pay from" = "Şuradan ödeyin";
 
 "Pay over time with %@" = "%@ ile zaman içinde ödeyin";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "Ödeme yöntemini kaldır";
 
 "Remove payment method?" = "Ödeme yöntemi kaldırılsın mı?";
+
+"Resend code in %d seconds" = "Kodu %li saniye içinde yeniden gönderin";
 
 "SEPA debit details cannot be changed." = "SEPA bankamatik ayrıntıları değiştirilemiyor.";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "Ara toplam";
 
+"Switch accounts" = "Hesapları değiştirin";
+
 "Tap to close" = "Kapatmak için dokunun";
 
 "Tap to expand" = "Genişletmek için dokunun";
@@ -362,6 +384,8 @@
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "Bu ödeme yöntemi kaldırılacak ancak %@ abonelikleri için kullanılabilir kalacaktır.";
 
+"This phone number doesn't match your Link account. Please try again." = "Bu telefon numarası Link hesabınızla eşleşmiyor. Lütfen tekrar deneyin.";
+
 "Too many attempts. Please try again in a few minutes." = "Çok fazla deneme yapıldı. Lütfen birkaç dakika içinde tekrar deneyin.";
 
 "Unavailable for this purchase" = "Bu satın alım için kullanılamaz";
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "Gönderim için fatura adresini kullanın";
 
+"Use your saved information" = "Kayıtlı bilgilerinizi kullanın";
+
+"Verify your phone number" = "Telefon numaranızı doğrulayın";
+
+"Verifying your account…" = "Hesabınız doğrulanıyor…";
+
 "View more" = "Daha fazla göster";
 
+"We couldn't verify your account. Please close this window and try again." = "Hesabınızı doğrulayamadık. Lütfen bu pencereyi kapatın ve tekrar deneyin.";
+
 "Yes, update" = "Evet, güncelle";
+
+"You can't pay with %@ here" = "Burada %@ ile ödeme yapamazsınız";
 
 "Your IBAN should start with a two-letter country code." = "IBAN numaranız iki harfli bir ülke koduyla başlamalıdır.";
 
 "Your address changes won't be saved." = "Adres değişiklikleriniz kaydedilmeyecek.";
+
+"You’re in sandbox mode" = "Korumalı moddasınız";

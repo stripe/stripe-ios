@@ -7,7 +7,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 protocol IdentityAPIClient: AnyObject {
@@ -61,7 +61,7 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
     /// SDK is capable of using.
     ///
     /// - Note: Update this value when a new API version is ready for use in production.
-    static let productionApiVersion: Int = 7
+    static let productionApiVersion: Int = 8
 
     var betas: Set<String> {
         return ["identity_client_api=v\(apiVersion)"]
@@ -106,13 +106,19 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
     func getIdentityVerificationPage() -> Promise<StripeAPI.VerificationPage> {
         return apiClient.get(
             resource: APIEndpointVerificationPage(id: verificationSessionId),
-            parameters: ["app_identifier": Bundle.main.bundleIdentifier ?? ""]
+            parameters: [
+                "app_identifier": Bundle.main.bundleIdentifier ?? "",
+                // StripeIdentity doesn't build without MediaPipe. The backend still gates 3D face capture on this flag.
+                "media_pipe_available": true,
+            ]
         )
     }
 
     func updateIdentityVerificationPageData(
         updating verificationData: StripeAPI.VerificationPageDataUpdate
     ) -> Promise<StripeAPI.VerificationPageData> {
+        var verificationData = verificationData
+        verificationData.mediaPipeAvailable = verificationData.collectedData?.face == nil ? nil : true
         return apiClient.post(
             resource: APIEndpointVerificationPageData(id: verificationSessionId),
             object: verificationData

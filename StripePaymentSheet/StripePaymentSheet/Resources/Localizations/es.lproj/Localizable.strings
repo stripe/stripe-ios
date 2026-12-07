@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ disponible";
+
 "%@ will no longer be saved to your wallet." = "%@ ya no se guardará en tu monedero.";
 
 "+ Add" = "+ Añadir más datos";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (incluye %4$@%% comisión de conversión).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "Aceptar";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "Añadir un método de pago";
 
 "Add bank account" = "Añadir cuenta bancaria";
-
-"Add card" = "Añadir tarjeta";
 
 "Add new card" = "Añadir una nueva tarjeta";
 
@@ -35,6 +31,10 @@
 "Bank account" = "Cuenta bancaria";
 
 "Bank account details cannot be changed." = "Los datos de la cuenta bancaria no se pueden modificar.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Antes de enviar un código a tu correo electrónico, necesitamos verificar más información sobre ti. Introduce tu número de teléfono que termina en ••%@.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "Antes de enviar un código a tu correo electrónico, necesitamos comprobar más información sobre ti. Introduce tu número de teléfono.";
 
 "Buy Now, Pay Later with  <img/>" = "Compra ahora, paga después con <img/>";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "Cerrar el escáner de tarjetas";
 
-"Code sent" = "Código enviado";
-
 "Complete the payment using Pix to finish the purchase." = "Completa el pago con Pix para finalizar la compra.";
 
 "Confirm" = "Confirmar";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Crea una cuenta con %@ para un proceso de compra más rápido en la web";
 
+"Currency not supported" = "Divisa no aceptada";
+
 "Debit or credit card" = "Tarjeta de débito o crédito";
 
 "Declarations" = "Declaraciones";
@@ -166,13 +166,19 @@
 
 "Edit address" = "Modifica la dirección";
 
+"Email code" = "Código de correo electrónico";
+
 "Enter address manually" = "Introduce la dirección manualmente";
+
+"Enter the phone number on your Link account." = "Introduce el número de teléfono de tu cuenta de Link.";
 
 "Exchange rate and fees of your bank may apply." = "Es posible que se aplique el tipo de cambio y las comisiones de tu banco.";
 
 "FPX Bank" = "Banco para FPX";
 
 "Fast, secure checkout" = "Proceso de compra rápido y seguro";
+
+"Financial account · ...%@" = "Cuenta financiera · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Obtén %@ cuando pagues por primera vez con tu banco. <terms>Consulta las condiciones</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "Saldo insuficiente";
+
 "Invoice payment for business buyers." = "Pago de factura para compradores empresariales.";
 
 "Keep Editing" = "Seguir editando";
 
 "Last 4 digits of SSN" = "Últimos 4 dígitos del SSN";
+
+"Log in to another account" = "Iniciar sesión en otra cuenta";
 
 "Manage SEPA debit" = "Gestión de los adeudos SEPA";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "Gestiona tus métodos de pago";
 
+"More options" = "Más opciones";
+
 "Name on card" = "Nombre del titular de la tarjeta";
 
 "Naver Pay Card" = "Naver Pay Card";
@@ -217,6 +229,10 @@
 "New payment method" = "Nuevo método de pago";
 
 "No %@ promo" = "Sin promoción de %@";
+
+"No code will be sent. Enter 000000 to continue." = "No se enviará ningún código. Introduce 000000 para continuar.";
+
+"None of the payment methods in your %@ account work with this business." = "Ninguno de los métodos de pago de tu cuenta de %@ funciona con esta empresa.";
 
 "Not you?" = "¿No eres tú?";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Paga más rápido en todos los comercios que acepten %@.";
 
 "Pay faster everywhere Link is accepted." = "Paga más rápido en todos los comercios que acepten Link.";
+
+"Pay from" = "Pagar desde";
 
 "Pay over time with %@" = "Paga a plazos con %@";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "Eliminar método de pago";
 
 "Remove payment method?" = "Eliminar método de pago?";
+
+"Resend code in %d seconds" = "Reenvía el código en %li segundos";
 
 "SEPA debit details cannot be changed." = "Los datos del adeudo SEPA no se pueden modificar.";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "Subtotal";
 
+"Switch accounts" = "Cambia de cuenta";
+
 "Tap to close" = "Pulsa para cerrar";
 
 "Tap to expand" = "Pulsa para expandir";
@@ -362,6 +384,8 @@
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "Este método de pago se eliminará, pero seguirá disponible para %@ suscripciones.";
 
+"This phone number doesn't match your Link account. Please try again." = "Este número de teléfono no coincide con tu cuenta de Link. Vuelve a intentarlo.";
+
 "Too many attempts. Please try again in a few minutes." = "Demasiados intentos. Vuelve a intentarlo dentro de unos minutos.";
 
 "Unavailable for this purchase" = "No disponible para esta compra";
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "Usar dirección de facturación para el envío";
 
+"Use your saved information" = "Usa tu información guardada";
+
+"Verify your phone number" = "Verifica tu número de teléfono";
+
+"Verifying your account…" = "Verificando tu cuenta…";
+
 "View more" = "Ver más";
 
+"We couldn't verify your account. Please close this window and try again." = "No hemos podido verificar tu cuenta. Cierra esta ventana y vuelve a intentarlo.";
+
 "Yes, update" = "Sí, actualizar";
+
+"You can't pay with %@ here" = "No puedes pagar con %@ aquí";
 
 "Your IBAN should start with a two-letter country code." = "El IBAN debe empezar con un código de país de dos letras.";
 
 "Your address changes won't be saved." = "No se guardarán los cambios en la dirección.";
+
+"You’re in sandbox mode" = "Estás en modo de entorno de prueba";

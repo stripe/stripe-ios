@@ -5,7 +5,7 @@
 
 import AuthenticationServices
 @_spi(DashboardOnly) @testable import StripeConnect
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 import WebKit
 import XCTest
@@ -71,34 +71,6 @@ final class ConnectBridgeSourceValidationTests: XCTestCase {
         XCTAssertEqual(fetchCount, 1)
     }
 
-    func testContentHeightRequiresTrustedDocument() async throws {
-        // Given a controller using the production content-height registration
-        let trustedHeight = expectation(description: "Trusted content height is delivered")
-        let foreignHeight = expectation(description: "Foreign content height is ignored")
-        foreignHeight.isInverted = true
-        var expectedHeight: CGFloat?
-        let controller = makeController(
-            secretProvider: SecretProvider(secret: "unused-secret"),
-            layoutMode: .sizesToContent { height in
-                if height == 321 {
-                    expectedHeight = height
-                    trustedHeight.fulfill()
-                } else if height == 987 {
-                    foreignHeight.fulfill()
-                }
-            }
-        )
-
-        // When trusted content posts the registered height message
-        _ = try await loadBridgeFixture(in: controller.webView, baseURL: StripeConnectConstants.connectJSBaseURL, html: Self.contentHeightFixtureHTML(height: 321))
-        await fulfillment(of: [trustedHeight], timeout: TestHelpers.defaultTimeout)
-
-        // And foreign content posts the same message
-        _ = try await loadBridgeFixture(in: controller.webView, baseURL: URL(string: "https://foreign.test/height.html")!, html: Self.contentHeightFixtureHTML(height: 987))
-        await fulfillment(of: [foreignHeight], timeout: TestHelpers.defaultTimeout)
-        XCTAssertEqual(expectedHeight, 321)
-    }
-
     func testControllerAndWebViewAreNotRetainedBySourcePolicy() async throws {
         weak var controller: ConnectComponentWebViewController?
         weak var webView: WKWebView?
@@ -117,50 +89,6 @@ final class ConnectBridgeSourceValidationTests: XCTestCase {
         }
         XCTAssertNil(webView)
         XCTAssertFalse(policy.isAuthorized(source: nil, scheme: "https", host: "connect-js.stripe.com", port: 443))
-    }
-
-    func testForeignNotificationBannerTaskMessageDoesNotPresentTask() async throws {
-        let banner = makeNotificationBanner()
-        let host = BridgePresentationHost()
-        host.addChild(banner)
-        host.view.addSubview(banner.view)
-        banner.didMove(toParent: host)
-        let window = UIWindow()
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
-            host.dismiss(animated: false)
-            window.isHidden = true
-        }
-
-        XCTAssertNotNil(banner.view.window)
-        _ = try await loadBridgeFixture(in: banner.webVC.webView, baseURL: URL(string: "https://foreign.test/banner.html")!, html: Self.notificationBannerTaskFixtureHTML)
-        try await assertNoPresentationDuringWindow(from: host)
-        XCTAssertNil(host.requestedPresentation)
-    }
-
-    func testTrustedNotificationBannerTaskMessagePresentsTask() async throws {
-        let banner = makeNotificationBanner()
-        let host = BridgePresentationHost()
-        host.addChild(banner)
-        host.view.addSubview(banner.view)
-        banner.didMove(toParent: host)
-        let window = UIWindow()
-        window.rootViewController = host
-        window.makeKeyAndVisible()
-        defer {
-            host.dismiss(animated: false)
-            window.isHidden = true
-        }
-
-        XCTAssertNotNil(banner.view.window)
-        _ = try await withFixturePhase("trusted banner document and submission") {
-            try await loadBridgeFixture(in: banner.webVC.webView, baseURL: StripeConnectConstants.connectJSBaseURL, html: Self.notificationBannerTaskFixtureHTML)
-        }
-        let taskNavigation = try await withFixturePhase("trusted banner task presentation") {
-            try await waitForPresentation(from: host)
-        }
-        XCTAssertTrue(taskNavigation.topViewController is ConnectComponentWebViewController)
     }
 
     func testForeignMainDocumentCannotFetchClientSecret() async throws {
@@ -522,6 +450,29 @@ final class ConnectBridgeSourceValidationTests: XCTestCase {
         XCTAssertEqual(event.result, .resolved("stripe-connect://trusted-return"))
         XCTAssertEqual(sessionFactory.createdURLs, [URL(string: "https://example.test/auth")!])
     }
+
+    // MARK: - Inline sheets
+
+    func testSheetWebViewCannotFetchClientSecret() async throws {
+        // Given a sheet web view opened by an inline component
+        let secretProvider = SecretProvider(secret: "sheet-test-secret")
+        let controller = makeController(secretProvider: secretProvider, componentType: .notificationBanner)
+        let sheetWebView = try await openSheet(from: controller)
+
+        // When the sheet's document on the trusted origin fetches a client secret
+        let event = try await loadDocumentAndFetchClientSecret(
+            in: sheetWebView,
+            baseURL: InlineSheetTestURLs.accessoryLayer,
+            expectedComponentWebView: controller.webView
+        )
+
+        // Then the bridge rejects it because it didn't come from the component web view
+        XCTAssertFalse(event.wasSentByExpectedWebView)
+        assertExpectedHTTPSOrigin(event.document, host: "connect-js.stripe.com", isExpectedSource: false)
+        XCTAssertEqual(event.result, .rejected("Invalid message origin"))
+        let fetchCount = await secretProvider.fetchCount
+        XCTAssertEqual(fetchCount, 0)
+    }
 }
 
 private extension ConnectBridgeSourceValidationTests {
@@ -530,7 +481,7 @@ private extension ConnectBridgeSourceValidationTests {
         authenticatedWebViewManager: AuthenticatedWebViewManager = .init(),
         analyticsTransport: AnalyticsTransport = .init(),
         baseURL: URL = StripeConnectConstants.connectJSBaseURL,
-        layoutMode: ConnectComponentWebViewController.LayoutMode = .fillsAvailableSpace
+        componentType: ComponentType = .payouts
     ) -> BridgePresentationComponentController {
         let componentManager = EmbeddedComponentManager(
             apiClient: .init(publishableKey: "test"),
@@ -541,7 +492,7 @@ private extension ConnectBridgeSourceValidationTests {
         componentManager.baseURL = baseURL
         return BridgePresentationComponentController(
             componentManager: componentManager,
-            componentType: .payouts,
+            componentType: componentType,
             loadContent: false,
             analyticsClientFactory: { commonFields in
                 ComponentAnalyticsClient(
@@ -549,18 +500,23 @@ private extension ConnectBridgeSourceValidationTests {
                     commonFields: commonFields
                 )
             },
-            layoutMode: layoutMode,
             fetchInitProps: VoidPayload.init,
             didFailLoadWithError: { _ in },
             authenticatedWebViewManager: authenticatedWebViewManager
         )
     }
 
-    func makeNotificationBanner() -> NotificationBannerViewController {
-        let manager = EmbeddedComponentManager(apiClient: .init(publishableKey: "test"), fetchClientSecret: { nil })
-        manager.shouldLoadContent = false
-        manager.analyticsClientFactory = { ComponentAnalyticsClient(client: AnalyticsTransport(), commonFields: $0) }
-        return manager.createNotificationBannerViewController()
+    /// Opens a sheet the way WebKit does for a `window.open` from the component's Connect.js frame
+    func openSheet(from controller: BridgePresentationComponentController) async throws -> WKWebView {
+        let componentOrigin = try await inlineSheetSecurityOrigin(for: StripeConnectConstants.connectJSBaseURL)
+        let action = InlineSheetMockNavigationAction(
+            url: InlineSheetTestURLs.accessoryLayer,
+            sourceFrame: InlineSheetMockFrameInfo(isMainFrame: false, securityOrigin: componentOrigin)
+        )
+        return try XCTUnwrap(controller.webView(controller.webView,
+                                                createWebViewWith: controller.webView.configuration,
+                                                for: action,
+                                                windowFeatures: WKWindowFeatures()))
     }
 
     func withFixturePhase<Value>(_ phase: String, operation: () async throws -> Value) async throws -> Value {
@@ -568,27 +524,6 @@ private extension ConnectBridgeSourceValidationTests {
             return try await operation()
         } catch {
             throw BridgeFixturePhaseError(phase: phase, underlyingError: error)
-        }
-    }
-
-    func waitForPresentation(from controller: BridgePresentationHost) async throws -> UINavigationController {
-        try await TestHelpers.withTimeout {
-            while true {
-                if let navigation = controller.requestedPresentation as? UINavigationController {
-                    return navigation
-                }
-                try await Task.sleep(nanoseconds: 10_000_000)
-            }
-        }
-    }
-
-    func assertNoPresentationDuringWindow(from controller: BridgePresentationHost) async throws {
-        let deadline = Date().addingTimeInterval(0.2)
-        while Date() < deadline {
-            guard controller.requestedPresentation == nil else {
-                throw NotificationBannerPresentationError.unexpectedPresentation
-            }
-            try await Task.sleep(nanoseconds: 10_000_000)
         }
     }
 
@@ -779,21 +714,6 @@ private extension ConnectBridgeSourceValidationTests {
     </script>'></iframe>
     """
 
-    static func contentHeightFixtureHTML(height: Int) -> String {
-        """
-        <!doctype html>
-        <script>
-        window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({ kind: "ready" });
-        window.webkit.messageHandlers.connectContentHeight.postMessage({ height: \(height) });
-        window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({
-          kind: "result",
-          locationOrigin: window.location.origin,
-          result: { kind: "resolved", value: "submitted" }
-        });
-        </script>
-        """
-    }
-
     static let accountSessionClaimedFixtureHTML = """
     <!doctype html>
     <script>
@@ -812,19 +732,6 @@ private extension ConnectBridgeSourceValidationTests {
     <script>
     window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({ kind: "ready" });
     window.webkit.messageHandlers.onSetterFunctionCalled.postMessage({ setter: "setOnExit" });
-    window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({
-      kind: "result",
-      locationOrigin: window.location.origin,
-      result: { kind: "resolved", value: "submitted" }
-    });
-    </script>
-    """
-
-    static let notificationBannerTaskFixtureHTML = """
-    <!doctype html>
-    <script>
-    window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({ kind: "ready" });
-    window.webkit.messageHandlers.openNotificationBannerForm.postMessage({ testField: "fixture" });
     window.webkit.messageHandlers.connectBridgeTestObserver.postMessage({
       kind: "result",
       locationOrigin: window.location.origin,
@@ -1201,16 +1108,7 @@ private extension WKWebView {
 }
 
 // Capture UIKit presentation requests in hostless XCTest. The production handlers
-// still create the task/popup controllers and their real WebViews.
-private final class BridgePresentationHost: UIViewController {
-    private(set) var requestedPresentation: UIViewController?
-
-    override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
-        requestedPresentation = viewControllerToPresent
-        completion?()
-    }
-}
-
+// still create the popup controllers and their real WebViews.
 private final class BridgePresentationComponentController: ConnectComponentWebViewController {
     private(set) var requestedPresentation: UIViewController?
 
@@ -1227,10 +1125,6 @@ private struct BridgeFixturePhaseError: LocalizedError {
     var errorDescription: String? {
         "Connect bridge fixture failed during \(phase): \(underlyingError)"
     }
-}
-
-private enum NotificationBannerPresentationError: Error {
-    case unexpectedPresentation
 }
 
 private enum BridgeEventObserverError: Error {

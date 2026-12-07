@@ -5,8 +5,8 @@
 //  Created by Nick Porter on 1/30/25.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import SwiftUI
 
 struct EmbeddedViewRepresentable: UIViewRepresentable {
@@ -53,7 +53,8 @@ struct EmbeddedViewRepresentable: UIViewRepresentable {
             return
         }
 
-        if !(visibleVC is any StripePaymentSheet.PaymentSheetContainer) {
+        // Skip UI the element presents itself, like its sheets and the Link verification dialog.
+        if !(visibleVC is any StripePaymentSheet.PaymentSheetContainer), !(visibleVC is LinkAuthFlowViewController) {
             viewModel.embeddedPaymentElement?.presentingViewController = visibleVC
         }
     }

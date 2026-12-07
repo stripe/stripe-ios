@@ -9,7 +9,7 @@
 import Foundation
 
 /// Enumeration of all the analytic events logged by our SDK.
-@_spi(STP) public enum STPAnalyticEvent: String {
+@_spi(InternalOnlyAPI) public enum STPAnalyticEvent: String {
     // MARK: - Payment Creation
     case tokenCreation = "stripeios.token_creation"
 
@@ -175,6 +175,18 @@ import Foundation
     case link2FAResendCode = "link.2fa.resend_code"
     case linkNativeBailed = "link.native.bailed"
 
+    // MARK: - Link Embedded inline verification
+    case linkEmbeddedInlineAuthShown = "link.embedded_inline_auth.shown"
+    case linkEmbeddedInlineAuthFocused = "link.embedded_inline_auth.focused"
+    case linkEmbeddedInlineAuthDialogShown = "link.embedded_inline_auth.dialog_shown"
+    case linkEmbeddedInlineAuthDismissed = "link.embedded_inline_auth.dismissed"
+    case linkEmbeddedInlineAuthFellBack = "link.embedded_inline_auth.fell_back"
+    case linkEmbeddedInlineAuthWalletSelected = "link.embedded_inline_auth.wallet_selected"
+    case linkEmbeddedInlineAuthWalletClosed = "link.embedded_inline_auth.wallet_closed"
+    case linkEmbeddedInlineAuthPreselected = "link.embedded_inline_auth.preselected"
+    case linkEmbeddedInlineAuthPreselectionFellBack = "link.embedded_inline_auth.preselection_fell_back"
+    case linkEmbeddedInlineAuthIneligible = "link.embedded_inline_auth.ineligible"
+
     // MARK: - Link Misc
     case linkAccountLookupComplete = "link.account_lookup.complete"
     case linkAccountLookupFailure = "link.account_lookup.failure"
@@ -245,11 +257,23 @@ import Foundation
     case paymentMethodMessagingFetchBegin = "payment_method_messaging_fetch_begin"
     case paymentMethodMessagingDisplayed = "payment_method_messaging_displayed"
 
+    // MARK: - Stripe balance
+    case paymentSheetStripeBalanceFinancialAccountsLoadFailed = "mc_stripe_balance_financial_accounts_load_failed"
+    case paymentSheetStripeBalanceCheckoutSessionUnsupported = "mc_stripe_balance_checkout_session_unsupported"
+
+    // MARK: - PaymentSheet instant debits featured institutions
+    case paymentSheetFeaturedInstitutionsShown = "mc_instant_debits_featured_institutions_shown"
+    case paymentSheetFeaturedInstitutionsInsufficient = "mc_instant_debits_featured_institutions_insufficient"
+    case paymentSheetFeaturedInstitutionsLoadFailed = "mc_instant_debits_featured_institutions_load_failed"
+
     // MARK: - v1/elements/session
     case paymentSheetElementsSessionLoadFailed = "mc_elements_session_load_failed"
     case paymentSheetElementsSessionCustomerDeserializeFailed = "mc_elements_session_customer_deserialize_failed"
     case paymentSheetElementsSessionEPMLoadFailed = "mc_elements_session_epms_load_failed"
     case paymentSheetElementsSessionCPMLoadFailed = "mc_elements_session_cpms_load_failed"
+    case paymentSheetMobileSessionDecodeFailed = "mc_mobile_session_decode_failed"
+    case paymentSheetMobileSessionPaymentMethodDropped = "mc_mobile_session_payment_method_dropped"
+    case paymentSheetMobileSessionAvailabilityMismatch = "mc_mobile_session_availability_mismatch"
 
     // MARK: - PaymentSheet card brand choice
     case paymentSheetDisplayCardBrandChoiceIndicator = "mc_display_cbc_selector"
@@ -286,6 +310,7 @@ import Foundation
 
     // MARK: - Unexpected errors
     // ⚠️ Errors with the "unexpected_error" prefix should **never happen** and indicate a problem with the SDK or the Stripe backend and will trigger an assertion + cerberus alert.
+    // Don't use them for failures that merchant configuration, device state, or the network can cause; return or throw a specific error instead.
     case unexpectedPaymentSheetFormFactoryError = "unexpected_error.paymentsheet.formfactory"
     case unexpectedStripeUICoreAddressSpecProvider = "unexpected_error.stripeuicore.addressspecprovider"
     case unexpectedStripeUICoreBSBNumberProvider = "unexpected_error.stripeuicore.bsbnumberprovider"
@@ -363,6 +388,38 @@ import Foundation
     case adaptivePricingCurrencyToggled = "elements.adaptive_pricing.currency_toggled"
     case adaptivePricingCurrencyToggledFailed = "elements.adaptive_pricing.currency_toggled.failed"
     case adaptivePricingFlagImageLoadFailed = "elements.adaptive_pricing.flag_image_load.failed"
+
+    // MARK: - Checkout SDK operations
+    case checkoutElementsInitStarted = "checkout_elements.init.started"
+    case checkoutElementsInitSucceeded = "checkout_elements.init.succeeded"
+    case checkoutElementsInitFailed = "checkout_elements.init.failed"
+    case checkoutElementsConfirmStarted = "checkout_elements.confirm.started"
+    case checkoutElementsConfirmSucceeded = "checkout_elements.confirm.succeeded"
+    case checkoutElementsConfirmFailed = "checkout_elements.confirm.failed"
+    case checkoutElementsConfirmCanceled = "checkout_elements.confirm.canceled"
+    case checkoutElementsApplyPromotionCodeStarted = "checkout_elements.apply_promotion_code.started"
+    case checkoutElementsApplyPromotionCodeSucceeded = "checkout_elements.apply_promotion_code.succeeded"
+    case checkoutElementsApplyPromotionCodeFailed = "checkout_elements.apply_promotion_code.failed"
+    case checkoutElementsRemovePromotionCodeStarted = "checkout_elements.remove_promotion_code.started"
+    case checkoutElementsRemovePromotionCodeSucceeded = "checkout_elements.remove_promotion_code.succeeded"
+    case checkoutElementsRemovePromotionCodeFailed = "checkout_elements.remove_promotion_code.failed"
+    case checkoutElementsUpdateEmailStarted = "checkout_elements.update_email.started"
+    case checkoutElementsUpdateEmailSucceeded = "checkout_elements.update_email.succeeded"
+    case checkoutElementsUpdateEmailFailed = "checkout_elements.update_email.failed"
+    case checkoutElementsUpdateShippingAddressStarted = "checkout_elements.update_shipping_address.started"
+    case checkoutElementsUpdateShippingAddressSucceeded = "checkout_elements.update_shipping_address.succeeded"
+    case checkoutElementsUpdateShippingAddressFailed = "checkout_elements.update_shipping_address.failed"
+    case checkoutElementsUpdateBillingAddressStarted = "checkout_elements.update_billing_address.started"
+    case checkoutElementsUpdateBillingAddressSucceeded = "checkout_elements.update_billing_address.succeeded"
+    case checkoutElementsUpdateBillingAddressFailed = "checkout_elements.update_billing_address.failed"
+    case checkoutElementsUpdateCurrencyStarted = "checkout_elements.update_currency.started"
+    case checkoutElementsUpdateCurrencySucceeded = "checkout_elements.update_currency.succeeded"
+    case checkoutElementsUpdateCurrencyFailed = "checkout_elements.update_currency.failed"
+    case checkoutElementsRunServerUpdateStarted = "checkout_elements.run_server_update.started"
+    case checkoutElementsRunServerUpdateSucceeded = "checkout_elements.run_server_update.succeeded"
+    case checkoutElementsRunServerUpdateFailed = "checkout_elements.run_server_update.failed"
+    case checkoutElementsClearPaymentOption = "checkout_elements.clear_payment_option"
+    case checkoutElementsClearLocalCustomerData = "checkout_elements.clear_local_customer_data"
 
     // MARK: - Express Checkout Element
     case expressCheckoutElementInit = "elements.express_checkout_element.init"

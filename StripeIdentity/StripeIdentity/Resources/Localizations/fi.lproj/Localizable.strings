@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Seuraavassa vaiheessa otetaan automaattisesti muutama kuva sen vahvistamiseksi, että kyseessä olet sinä";
-
 "Accepted forms of ID include" = "Hyväksyttyjä henkilöllisyystodistusmuotoja ovat";
+
+"Allow" = "Salli";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Voit vaihtoehtoisesti ladata henkilöllisyysasiakirjan kuvan manuaalisesti.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera ei käytössä";
 
+"Captured front" = "Kuvattu etuosa";
+
+"Captured left" = "Kuvattu vasemmalta";
+
+"Captured right" = "Kuvattu oikealta";
+
 "Capturing…" = "Otetaan kuvaa...";
 
 "Center ID in view" = "Keskuksen tunnus näkyvillä";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Syntymäaika ei näytä kelvolliselta";
 
+"Decline" = "Hylkää";
+
 "Details not visible" = "Tiedot eivät ole näkyvillä";
 
 "Flip your %@ over to the other side" = "Käännä %@ ylösalaisin";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Käännä ajokortti tai valtion myöntämä kuvallinen henkilötodistus toisin päin";
 
 "Flip your identity card over to the other side" = "Käännä henkilökortti toisinpäin";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Seuraa ohjeita ja ota selfieitä, joita verrataan kuvallisen henkilöllisyystodistuksesi kuvaan.";
 
 "Front %@ photo successfully uploaded" = "Kohteen %@ etupuolen kuvan lataus onnistui";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Siirry takaisin";
 
+"Great! Checking your images...." = "Hienoa! Tarkistetaan kuviasi....";
+
+"Help us improve verifications" = "Auta meitä parantamaan varmennuksia";
+
 "Hold still, scanning" = "Odota, skannaus kesken";
+
+"Hold still..." = "Pysy paikallaan...";
 
 "I'm ready" = "Olen valmis";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Pidä henkilöllisyystodistus tasaisena";
 
 "Last 4 of Social Security number" = "Sosiaaliturvatunnuksen 4 viimeistä merkkiä";
-
-"Loading" = "Ladataan";
 
 "Make sure you're in a well lit space." = "Varmista, että olet hyvin valaistussa tilassa.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Vahvistus puhelimella";
 
 "Photo Library" = "Kuvakirjasto";
+
+"Place your face within the frame" = "Aseta kasvosi kehysten sisään";
 
 "Please upload images of the front and back of your %@" = "Lataa kohteen %@ etu- ja taustapuolen kuvat";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfiet";
-
 "Selfie captures are complete" = "Selfien ottaminen suortitettu";
 
 "Take Photo" = "Ota kuva";
@@ -167,6 +181,14 @@
 "Try Again" = "Yritä uudelleen";
 
 "Try reduce glare and make ID visible" = "Yritä vähentää häikäisyä niin että henkilöllisyystodistus näkyy";
+
+"Turn head left" = "Käännä päätä vasemmalle";
+
+"Turn head right" = "Käännä päätä oikealle";
+
+"Turn your head left." = "Käännä päätäsi vasemmalle.";
+
+"Turn your head right." = "Käännä päätäsi oikealle.";
 
 "Unable to establish a connection." = "Yhteyttä ei voida muodostaa.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Henkilöllisyystodistuksen etupuolen kuvaa ladataan";
 
+"Verify with a selfie" = "Todenna selfiellä";
+
 "Verify your identity" = "Vahvista henkilöllisyytesi";
 
 "We could not capture a high-quality image." = "Emme kyenneet ottamaan korkealaatuista kuvaa.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Tarvitsemme kameran käyttöoikeuden. Salli käyttöoikeus sovelluksen asetuksissa.";
 
 "Welcome" = "Tervetuloa";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Luvallasi Stripe voi käyttää kuviasi petosten tunnistamisen parantamiseen. Kieltäytyminen ei vaikuta todentamiseesi.";
 
 "You can either try again or upload an image from your device." = "Voit joko yrittää uudelleen tai ladata kuvan laitteestasi.";
 

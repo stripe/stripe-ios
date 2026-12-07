@@ -17,7 +17,7 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
 
     /// Represents the possible steps in the flow.
     enum Route: Hashable {
-        case registration(email: String, oAuthScopes: [OAuthScopes])
+        case registration(email: String)
         case kycInfo(collectionMode: KYCInfoView.CollectionMode, initialResidence: KYCResidence)
         case termsOfService
         case complianceIdentifiers(requirements: ComplianceIdentifierRequirements)
@@ -78,16 +78,14 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
     /// Begins the flow for a new, yet-to-be registered user.
     /// - Parameters:
     ///   - email: The user’s email.
-    ///   - selectedScopes: The OAuth scopes the user selected.
     ///   - kycInfoCollectionMode: The KYC info screen collection mode to use if KYC needs to be collected.
     func startForNewUser(
         email: String,
-        selectedScopes: [OAuthScopes],
         kycInfoCollectionMode: KYCInfoView.CollectionMode = .original
     ) {
         resetInternalState()
         self.kycInfoCollectionMode = kycInfoCollectionMode
-        path = [.registration(email: email, oAuthScopes: selectedScopes)]
+        path = [.registration(email: email)]
     }
 
     /// Advances to the next step of the flow post-registration.
@@ -203,9 +201,11 @@ final class CryptoOnrampFlowCoordinator: ObservableObject {
             }
             advanceToNextStep()
         } catch {
+            guard APIClient.shared.sessionRejectionError == nil else { return }
+
             presentAlert(
                 title: "Unable to determine KYC and identity verification statuses",
-                message: "Please ensure you have the required OAuth scopes selected and try again.\n\n\(error.localizedDescription)"
+                message: error.localizedDescription
             )
         }
     }

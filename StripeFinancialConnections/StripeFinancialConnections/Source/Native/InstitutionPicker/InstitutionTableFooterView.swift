@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 final class InstitutionTableFooterView: UIView {
@@ -24,16 +24,41 @@ final class InstitutionTableFooterView: UIView {
         super.init(frame: .zero)
 
         let institutionCellView = InstitutionCellView(appearance: appearance)
+        let isLinkTheme = appearance.colors == .link
+        let iconView = RoundedIconView(
+            image: .image(image),
+            style: .rounded,
+            appearance: appearance,
+            // Link: match the size of the institution icons above this row
+            diameter: isLinkTheme ? 44 : 56
+        )
+        if isLinkTheme {
+            iconView.backgroundColor = FinancialConnectionsAppearance.Colors.iconBackgroundOnCard
+        }
         institutionCellView.customize(
-            iconView: RoundedIconView(
-                image: .image(image),
-                style: .rounded,
-                appearance: appearance
-            ),
+            iconView: iconView,
             title: title,
             subtitle: subtitle
         )
-        addAndPinSubview(institutionCellView)
+
+        // Table footers aren't inset to the safe area like cell content views are, so inset the card
+        // to keep it aligned with the cells above (e.g. next to the iPhone Duo's side column).
+        let cardView = UIView()
+        if appearance.colors == .link {
+            cardView.backgroundColor = appearance.colors.surfaceSecondary
+            cardView.layer.cornerRadius = 12
+            cardView.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+            cardView.layer.masksToBounds = true
+        }
+        cardView.addAndPinSubview(institutionCellView)
+        cardView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(cardView)
+        NSLayoutConstraint.activate([
+            cardView.topAnchor.constraint(equalTo: topAnchor),
+            cardView.bottomAnchor.constraint(equalTo: bottomAnchor),
+            cardView.leadingAnchor.constraint(equalTo: safeAreaLayoutGuide.leadingAnchor),
+            cardView.trailingAnchor.constraint(equalTo: safeAreaLayoutGuide.trailingAnchor),
+        ])
 
         let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(didTapView))
         tapGestureRecognizer.delegate = self

@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Ett par foton kommer att tas automatiskt i nästa steg för att verifiera att det är du";
-
 "Accepted forms of ID include" = "Godkända former av id-handlingar inkluderar";
+
+"Allow" = "Tillåt";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Du kan även manuellt ladda upp ett foto av din id-handling.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera ej tillgänglig";
 
+"Captured front" = "Bild tagen framsida";
+
+"Captured left" = "Bild vänstervänd";
+
+"Captured right" = "Bild högervänd";
+
 "Capturing…" = "Tar bild …";
 
 "Center ID in view" = "Centrera id-handlingen";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Födelsedatumet verkar inte vara giltig";
 
+"Decline" = "Neka";
+
 "Details not visible" = "Detaljer syns inte";
 
 "Flip your %@ over to the other side" = "Vänd på %@ till andra sidan";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Vänd på ditt körkort eller myndighetsutfärdad id-handling med foto över till andra sidan";
 
 "Flip your identity card over to the other side" = "Vänd på id-handlingen";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Följ instruktionerna för att ta selfies att jämföra med bilden på din fotolegitimation.";
 
 "Front %@ photo successfully uploaded" = "Bilden på framsidan av %@ har laddats upp";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Gå tillbaka";
 
+"Great! Checking your images...." = "Bra! Kontrollerar dina bilder ....";
+
+"Help us improve verifications" = "Hjälp oss att förbättra verifiering";
+
 "Hold still, scanning" = "Rör dig inte, dokumentet skannas in";
+
+"Hold still..." = "Var stilla ...";
 
 "I'm ready" = "Jag är redo";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Se till att id-handlingen ligger rakt";
 
 "Last 4 of Social Security number" = "Fyra sista siffrorna i socialförsäkringsnumret";
-
-"Loading" = "Laddar";
 
 "Make sure you're in a well lit space." = "Se till att du befinner dig på en plats med bra belysning.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonverifiering";
 
 "Photo Library" = "Fotobibliotek";
+
+"Place your face within the frame" = "Placera ansiktet inom ramen";
 
 "Please upload images of the front and back of your %@" = "Ladda upp bilderna på fram- och baksidan av ditt %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfiebilder";
-
 "Selfie captures are complete" = "Selfiebilderna har tagits";
 
 "Take Photo" = "Ta bild";
@@ -167,6 +181,14 @@
 "Try Again" = "Försök igen";
 
 "Try reduce glare and make ID visible" = "Försök att minska bländningen och se till att id-handlingen är synlig";
+
+"Turn head left" = "Vrid huvudet åt vänster";
+
+"Turn head right" = "Vrid huvudet åt höger";
+
+"Turn your head left." = "Vrid huvudet åt vänster.";
+
+"Turn your head right." = "Vrid huvudet åt höger.";
 
 "Unable to establish a connection." = "Det gick inte att upprätta en anslutning.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Laddar upp bilden på framsidan av identitetshandlingen";
 
+"Verify with a selfie" = "Verifiera med en selfie";
+
 "Verify your identity" = "Verifiera din identitet";
 
 "We could not capture a high-quality image." = "Det gick inte att ta en bild av hög kvalitet.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Vi behöver behörighet att använda din kamera. Tillåt kameraåtkomst i appens inställningar.";
 
 "Welcome" = "Välkommen";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Om du tillåter kan Stripe använda dina bilder för att förbättra identifieringen av bedrägerier. Att neka påverkar inte din verifiering.";
 
 "You can either try again or upload an image from your device." = "Du kan antingen försöka igen eller ladda upp en bild från din enhet.";
 

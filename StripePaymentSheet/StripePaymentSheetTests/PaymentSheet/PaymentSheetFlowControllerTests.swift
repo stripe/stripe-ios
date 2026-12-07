@@ -5,11 +5,11 @@
 //  Created by Nick Porter on 6/13/25.
 //
 
-@_spi(STP) @testable import StripeCore
-@testable @_spi(STP) import StripePayments
-@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(STP) import StripePaymentSheet
-@testable @_spi(STP) import StripePaymentsTestUtils
-@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripePaymentsTestUtils
+@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
 @MainActor
@@ -76,9 +76,9 @@ class PaymentSheetFlowControllerTests: XCTestCase {
         // Given Link is the customer's default payment option
         let customerID = "cus_test_horizontal_link_default"
         defer {
-            CustomerPaymentOption.setDefaultPaymentMethod(nil, forCustomer: customerID)
+            CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: customerID)
         }
-        CustomerPaymentOption.setDefaultPaymentMethod(.link, forCustomer: customerID)
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(.link, forCustomer: customerID)
 
         // When horizontal FlowController is initialized with Link shown in the wallet header
         let sut = makeHorizontalFlowController(customerID: customerID)
@@ -92,7 +92,7 @@ class PaymentSheetFlowControllerTests: XCTestCase {
     func testHorizontalFlowControllerDoesNotDefaultToLinkWalletButtonWithoutLinkCustomerDefault() {
         // Given Link is not the customer's default payment option
         let customerID = "cus_test_horizontal_no_link_default"
-        CustomerPaymentOption.setDefaultPaymentMethod(nil, forCustomer: customerID)
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: customerID)
 
         // When horizontal FlowController is initialized with Link shown in the wallet header
         let sut = makeHorizontalFlowController(customerID: customerID)
@@ -280,7 +280,7 @@ class PaymentSheetFlowControllerTests: XCTestCase {
             }
         )
 
-        let externalPaymentOption = ExternalPaymentOption.from(externalPaymentMethod, configuration: configuration)!
+        let externalPaymentOption = ExternalPaymentOption.from(externalPaymentMethod, confirmHandler: configuration.externalPaymentMethodConfirmHandler)!
         let billingDetails = STPPaymentMethodBillingDetails()
 
         let paymentOption = PaymentSheet.PaymentOption.external(paymentMethod: externalPaymentOption, billingDetails: billingDetails)
@@ -431,7 +431,7 @@ class PaymentSheetFlowControllerTests: XCTestCase {
         let intent = Intent._testPaymentIntent(paymentMethodTypes: [.card])
         let elementsSession = STPElementsSession._testCardValue()
         let loadResult = PaymentSheetLoader.LoadResult(intent: intent, elementsSession: elementsSession, savedPaymentMethods: [], paymentMethodTypes: [.stripe(.card)], paymentMethodMessagingPromotionsHelper: ._testValue(),
- paymentMethodOrientation: .vertical)
+ paymentMethodOrientation: .vertical, customerProvider: CustomerProvider(customer: configuration.customer))
 
         let flowController = PaymentSheet.FlowController(
             configuration: configuration,
@@ -495,17 +495,18 @@ class PaymentSheetFlowControllerTests: XCTestCase {
 
     @MainActor
     private func makeHorizontalFlowController(customerID: String) -> PaymentSheet.FlowController {
+        var configuration = PaymentSheet.Configuration()
+        configuration.customer = .init(id: customerID, ephemeralKeySecret: "")
+        configuration.applePay = nil
         let loadResult = PaymentSheetLoader.LoadResult(
             intent: ._testPaymentIntent(paymentMethodTypes: [.card]),
             elementsSession: ._testValue(paymentMethodTypes: ["card"], isLinkPassthroughModeEnabled: true),
             savedPaymentMethods: [],
             paymentMethodTypes: [.stripe(.card)],
             paymentMethodMessagingPromotionsHelper: ._testValue(),
-            paymentMethodOrientation: .horizontal
+            paymentMethodOrientation: .horizontal,
+            customerProvider: CustomerProvider(customer: configuration.customer)
         )
-        var configuration = PaymentSheet.Configuration()
-        configuration.customer = .init(id: customerID, ephemeralKeySecret: "")
-        configuration.applePay = nil
         return PaymentSheet.FlowController(
             configuration: configuration,
             loadResult: loadResult,

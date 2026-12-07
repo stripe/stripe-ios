@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "下一步將自動拍攝一些相片來驗證是否是您本人";
-
 "Accepted forms of ID include" = "接受的身分證件類型包括";
+
+"Allow" = "允許";
 
 "Alternatively, you may manually upload a photo of your identity document." = "您也可以手動上傳您的身分證件的照片。";
 
@@ -14,6 +14,12 @@
 
 "Camera unavailable" = "相機不可用";
 
+"Captured front" = "已捕捉正面";
+
+"Captured left" = "已捕捉左側";
+
+"Captured right" = "已捕捉右側";
+
 "Capturing…" = "正在拍攝...";
 
 "Choose File" = "選擇檔案";
@@ -24,9 +30,13 @@
 
 "Date of birth does not look valid" = "出生日期看似無效";
 
+"Decline" = "拒絕";
+
 "Details not visible" = "細節不可見";
 
 "Flip your identity card over to the other side" = "將身份證翻到另一面";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "請按照指示自拍，以便與您附照片之身份證件上的影像進行比對。";
 
 "Front of identity document" = "身分證件正面";
 
@@ -36,7 +46,13 @@
 
 "Go Back" = "返回";
 
+"Great! Checking your images...." = "太好了！正在檢查您的影像…";
+
+"Help us improve verifications" = "協助我們改善驗證";
+
 "Hold still, scanning" = "保持不動，正在掃描";
+
+"Hold still..." = "保持靜止…";
 
 "I'm ready" = "我準備好了";
 
@@ -49,8 +65,6 @@
 "Keep ID level" = "保持證件水平";
 
 "Last 4 of Social Security number" = "社會安全號碼後 4 位";
-
-"Loading" = "正在載入";
 
 "Make sure you're in a well lit space." = "確保光線充足。";
 
@@ -78,6 +92,8 @@
 
 "Photo Library" = "照片庫";
 
+"Place your face within the frame" = "將臉部置於框架內";
+
 "Position your face in the center of the frame." = "將臉放在畫面正中間。";
 
 "Retake Photos" = "重新拍照";
@@ -94,8 +110,6 @@
 
 "Selfie" = "自拍照";
 
-"Selfie captures" = "自拍照拍攝";
-
 "Selfie captures are complete" = "已完成自拍照拍攝";
 
 "Take Photo" = "拍照";
@@ -108,6 +122,14 @@
 
 "Try reduce glare and make ID visible" = "嘗試減少眩光並使身分證件可見";
 
+"Turn head left" = "將頭向左轉";
+
+"Turn head right" = "將頭向右轉";
+
+"Turn your head left." = "將您的頭向左轉。";
+
+"Turn your head right." = "將您的頭向右轉。";
+
 "Unable to establish a connection." = "無法建立連接。";
 
 "Unsaved changes" = "未儲存的更改";
@@ -118,6 +140,8 @@
 
 "Upload your photo ID" = "上傳您帶照片的身分證件";
 
+"Verify with a selfie" = "使用自拍照進行驗證";
+
 "Verify your identity" = "驗證您的身份";
 
 "We could not capture a high-quality image." = "我們未能捕捉到高品質圖片。";
@@ -125,6 +149,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "我們需要使用您的相機的許可。請在應用設定中允許使用相機。";
 
 "Welcome" = "歡迎";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "經您的許可後，Stripe 可能會使用您的影像來改進欺詐偵測。若您拒絕，也不會影響您的驗證。";
 
 "You can either try again or upload an image from your device." = "您可以重試或從裝置上傳一張照片。";
 

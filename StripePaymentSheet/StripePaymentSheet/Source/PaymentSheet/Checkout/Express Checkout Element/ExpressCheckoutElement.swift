@@ -5,7 +5,7 @@
 //  Created by Joyce Qin on 7/22/26.
 //
 
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 /// Handles Checkout mutations requested by an ExpressCheckoutElement.
@@ -14,15 +14,15 @@ protocol ExpressCheckoutElementDelegate: AnyObject {
     func expressCheckoutElementShouldConfirm(
         _ paymentMethod: ExpressCheckoutElement.PaymentMethod,
         presentationWindow: UIWindow?
-    ) async -> CheckoutController.ConfirmResult
+    ) async -> CheckoutElementsController.ConfirmResult
 }
 
 /// An express checkout element backed by a Checkout Session.
 ///
-/// Obtain an instance from ``Checkout/getExpressCheckoutElement()`` and use
+/// Obtain an instance from ``CheckoutElementsController/getExpressCheckoutElement()`` and use
 /// ``view`` in SwiftUI or ``uiView`` in UIKit.
-@_spi(STP)
 @_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 @MainActor
 public final class ExpressCheckoutElement {
 
@@ -39,6 +39,7 @@ public final class ExpressCheckoutElement {
     init(
         sessionSource: CheckoutSessionSource,
         configuration: ExpressCheckoutElement.Configuration,
+        userInterfaceStyle: CheckoutElementsController.UserInterfaceStyle,
         delegate: ExpressCheckoutElementDelegate,
         apiClient: STPAPIClient
     ) {
@@ -46,6 +47,7 @@ public final class ExpressCheckoutElement {
         let uiView = ExpressCheckoutElementUIView(
             session: sessionSource.initialSession,
             configuration: configuration,
+            userInterfaceStyle: userInterfaceStyle,
             delegate: delegate,
             apiClient: apiClient
         )
@@ -57,6 +59,6 @@ public final class ExpressCheckoutElement {
 
 // MARK: - STPAnalyticsProtocol
 /// :nodoc:
-@_spi(STP) extension ExpressCheckoutElement: STPAnalyticsProtocol {
-    @_spi(STP) public nonisolated static let stp_analyticsIdentifier: String = "ExpressCheckoutElement"
+@_spi(InternalOnlyAPI) extension ExpressCheckoutElement: STPAnalyticsProtocol {
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "ExpressCheckoutElement"
 }

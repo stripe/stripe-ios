@@ -8,8 +8,8 @@
 
 import Foundation
 import MapKit
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol AutoCompleteViewControllerDelegate: AnyObject {
@@ -23,6 +23,7 @@ protocol AutoCompleteViewControllerDelegate: AnyObject {
 @objc(STP_Internal_AutoCompleteViewController)
 class AutoCompleteViewController: UIViewController {
     let configuration: AddressViewController.Configuration
+    private let checkoutSessionID: String?
     let initialLine1Text: String?
     let addressSpecProvider: AddressSpecProvider
     /// Vertical offset for the view controller content. Negative values move content up, positive values move content down.
@@ -35,7 +36,7 @@ class AutoCompleteViewController: UIViewController {
 
     private let minimumQueryLength: Int = 3
     private let indendationWidth: CGFloat = 5
-    private lazy var addressSearchCompleter: MKLocalSearchCompleter = {
+    lazy var addressSearchCompleter: MKLocalSearchCompleter = {
        let searchCompleter = MKLocalSearchCompleter()
         searchCompleter.delegate = self
         searchCompleter.resultTypes = .address
@@ -43,6 +44,9 @@ class AutoCompleteViewController: UIViewController {
     }()
 
     private var fetchTask: Task<Void, Never>?
+    var searchMapKit: (MKLocalSearch.Request) async throws -> [MKMapItem] = { request in
+        try await MKLocalSearch(request: request).start().mapItems
+    }
     private var debounceTask: Task<Void, Never>?
     private var lastFetchedQuery: String = ""
     var currentSource: String?
@@ -156,9 +160,11 @@ class AutoCompleteViewController: UIViewController {
         addressSpecProvider: AddressSpecProvider = .shared,
         verticalOffset: CGFloat = 0,
         keyboardAlreadyShowing: Bool = false,
-        useAutocompleteEndpoints: Bool = true
+        useAutocompleteEndpoints: Bool = true,
+        checkoutSessionID: String? = nil
     ) {
         self.configuration = configuration
+        self.checkoutSessionID = checkoutSessionID
         self.initialLine1Text = initialLine1Text
         self.selectedCountry = selectedCountry
         self.addressSpecProvider = addressSpecProvider
@@ -268,7 +274,7 @@ class AutoCompleteViewController: UIViewController {
         super.viewWillAppear(animated)
         registerForKeyboardNotifications()
         autocompleteStartTime = Date()
-        STPAnalyticsClient.sharedClient.logAddressAutocompleteStart(addressCountryCode: selectedCountry, sessionToken: sessionToken, apiClient: configuration.apiClient)
+        STPAnalyticsClient.sharedClient.logAddressAutocompleteStart(addressCountryCode: selectedCountry, sessionToken: sessionToken, checkoutSessionID: checkoutSessionID, apiClient: configuration.apiClient)
 
         if let transitionCoordinator, !keyboardAlreadyShowing {
             transitionCoordinator.animate(alongsideTransition: nil) { _ in
@@ -297,7 +303,8 @@ class AutoCompleteViewController: UIViewController {
                 sessionToken: sessionToken,
                 source: source,
                 sessionElapsed: elapsedTimeSinceAutocompleteStart,
-                msToFetch: requestLatency,
+                fetchDuration: requestLatency,
+                checkoutSessionID: checkoutSessionID,
                 apiClient: configuration.apiClient
             )
         }
@@ -363,6 +370,7 @@ extension AutoCompleteViewController: ElementDelegate {
                     error: error,
                     sessionToken: self.sessionToken,
                     sessionElapsed: self.elapsedTimeSinceAutocompleteStart,
+                    checkoutSessionID: self.checkoutSessionID,
                     apiClient: self.configuration.apiClient
                 )
                 // Fall back to MapKit on API failure
@@ -455,7 +463,8 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
                     source: source,
                     sessionElapsed: elapsedTimeSinceAutocompleteStart,
                     placeId: suggestion.placeId,
-                    msToFetch: nil,
+                    fetchDuration: nil,
+                    checkoutSessionID: checkoutSessionID,
                     apiClient: configuration.apiClient
                 )
                 delegate?.didSelectAddress(address)
@@ -474,6 +483,7 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
                             displayTitle: suggestion.title,
                             sessionToken: sessionToken
                         )
+                        guard !Task.isCancelled else { return }
                         let latency = Date().timeIntervalSince(requestStart)
                         STPAnalyticsClient.sharedClient.logAddressAutocompleteSelected(
                             addressCountryCode: selectedCountry,
@@ -482,19 +492,50 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
                             source: source,
                             sessionElapsed: elapsedTimeSinceAutocompleteStart,
                             placeId: placeId,
-                            msToFetch: latency,
+                            fetchDuration: latency,
+                            checkoutSessionID: checkoutSessionID,
                             apiClient: configuration.apiClient
                         )
                         delegate?.didSelectAddress(details.address)
                     } catch {
-                      STPAnalyticsClient.sharedClient.logAddressAutocompleteError(
+                        guard !Task.isCancelled else { return }
+                        STPAnalyticsClient.sharedClient.logAddressAutocompleteError(
                             addressCountryCode: selectedCountry,
                             error: error,
                             sessionToken: sessionToken,
                             sessionElapsed: elapsedTimeSinceAutocompleteStart,
+                            checkoutSessionID: checkoutSessionID,
                             apiClient: configuration.apiClient
                         )
-                        delegate?.didSelectAddress(nil)
+                        let request = MKLocalSearch.Request()
+                        request.naturalLanguageQuery = [suggestion.title, suggestion.subtitle]
+                            .filter { !$0.isEmpty }.joined(separator: ", ")
+                        request.resultTypes = .address
+                        let mapKitRequestStart = Date()
+                        let mapItems = try? await searchMapKit(request)
+                        guard !Task.isCancelled else { return }
+                        let mapKitLatency = Date().timeIntervalSince(mapKitRequestStart)
+                        #if !os(visionOS)
+                        let fallbackAddress = mapItems?.first?.placemark.asAddress
+                        #else
+                        let fallbackAddress: PaymentSheet.Address? = nil
+                        #endif
+                        if fallbackAddress != nil {
+                            // The address now came from MapKit, not `source`'s original API-based lookup.
+                            self.currentSource = "apple"
+                            STPAnalyticsClient.sharedClient.logAddressAutocompleteSelected(
+                                addressCountryCode: selectedCountry,
+                                queryLength: queryLength,
+                                sessionToken: sessionToken,
+                                source: "apple",
+                                sessionElapsed: elapsedTimeSinceAutocompleteStart,
+                                placeId: placeId,
+                                fetchDuration: mapKitLatency,
+                                checkoutSessionID: checkoutSessionID,
+                                apiClient: configuration.apiClient
+                            )
+                        }
+                        delegate?.didSelectAddress(fallbackAddress)
                     }
                 }
             }
@@ -509,7 +550,8 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
                         source: source,
                         sessionElapsed: self.elapsedTimeSinceAutocompleteStart,
                         placeId: nil,
-                        msToFetch: nil,
+                        fetchDuration: nil,
+                        checkoutSessionID: self.checkoutSessionID,
                         apiClient: self.configuration.apiClient
                     )
                     self.delegate?.didSelectAddress(address)

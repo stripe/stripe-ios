@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "Доступно: %@";
+
 "%@ will no longer be saved to your wallet." = "%@ более не хранится в вашем кошельке.";
 
 "+ Add" = "+ Добавить";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (включая сбор за конвертацию %4$@%%).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "Принять";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "Добавьте способ оплаты";
 
 "Add bank account" = "Добавить банковский счет";
-
-"Add card" = "Добавить карту";
 
 "Add new card" = "Добавить новую карту";
 
@@ -35,6 +31,10 @@
 "Bank account" = "Банковский счет";
 
 "Bank account details cannot be changed." = "Реквизиты банковского счета нельзя изменить.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Перед отправкой кода на вашу эл. почту нам нужно проверить дополнительную информацию. Введите свой номер телефона, заканчивающийся на ••%@.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "Перед отправкой кода на вашу эл. почту нам нужно проверить дополнительную информацию. Введите свой номер телефона.";
 
 "Buy Now, Pay Later with  <img/>" = "Покупка в рассрочку с помощью <img/>";
 
@@ -80,13 +80,13 @@
 
 "By continuing, you authorize %@ to automatically debit your Twint Balance on a recurring basis in accordance with your purchase or subscription plan." = "Продолжая использование, вы тем самым разрешаете %@ периодически списывать с вашего счета Twint суммы согласно вашему плану покупок или подписок.";
 
-"By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "Продолжая, вы уполномочиваете компанию %1$@ списывать с вашего счета Cash App суммы в соответствии с этим, а также будущими платежами согласно условиям компании %2$@, пока это разрешение не будет отозвано. Отозвать разрешение можно в любой момент в настройках приложения Cash App.";
+"By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "Продолжая, вы авторизируете %1$@ на списание средств с вашего счета Cash App для этого и будущих платежей в соответствии с условиями %2$@, пока данная авторизация не будет отозвана. Вы можете изменить это в любое время в настройках Cash App.";
 
 "By joining %@, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Присоединяясь к %@, вы принимаете <terms>Условия</terms> и <privacy>Политику конфиденциальности</privacy>.";
 
 "By providing phone number and email, you agree to create a %1$@ account subject to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Предоставляя номер телефона и электронный адрес, вы соглашаетесь создать учетную запись %1$@, на которую распространяются <terms>Условия</terms> и <privacy>Политика конфиденциальности</privacy> %1$@.";
 
-"By providing your bank account details and confirming this payment, you agree to this Direct Debit Request and the <terms>Direct Debit Request service agreement</terms>, and authorise Stripe Payments Australia Pty Ltd ACN 160 180 343 Direct Debit User ID number 507156 (“Stripe”) to debit your account through the Bulk Electronic Clearing System (BECS) on behalf of %@ (the \"Merchant\") for any amounts separately communicated to you by the Merchant. You certify that you are either an account holder or an authorised signatory on the account listed above." = "Предоставляя реквизиты вашего банковского счета и подтверждая этот платеж, вы принимаете этот запрос на прямое дебетование и <terms>сервисное соглашение о запросе прямого списания</terms>, а также разрешаете компании Stripe Payments Australia Pty Ltd ACN 160 180 343 с идентификационным номером пользователя системы прямого дебетования 507156 (далее — «Stripe») списывать средства с вашего счета через систему массовых электронных платежей (Bulk Electronic Clearing System, BECS) от имени %@ (далее — «Торговец») на любые суммы в соответствии с условиями вашего соглашения с Торговцем. Вы подтверждаете, что являетесь либо владельцем счета, либо уполномоченным лицом с правом подписи в отношении указанного выше счета.";
+"By providing your bank account details and confirming this payment, you agree to this Direct Debit Request and the <terms>Direct Debit Request service agreement</terms>, and authorise Stripe Payments Australia Pty Ltd ACN 160 180 343 Direct Debit User ID number 507156 (“Stripe”) to debit your account through the Bulk Electronic Clearing System (BECS) on behalf of %@ (the \"Merchant\") for any amounts separately communicated to you by the Merchant. You certify that you are either an account holder or an authorised signatory on the account listed above." = "Указывая свои банковские реквизиты и подтверждая этот платеж, вы принимаете данный запрос прямого дебетования и <terms>сервисное соглашение о запросе прямого списания</terms>, а также уполномочиваете компанию Stripe Payments Australia Pty Ltd ACN 160 180 343 с идентификационным номером пользователя системы прямого списания средств 507156 (далее — «Stripe») списывать средства с вашего счета через систему Bulk Electronic Clearing System (BECS) от имени %@ (далее — «Продавец») на суммы, отдельно указанные вам Продавцом. Вы подтверждаете, что являетесь либо владельцем указанного выше счета, либо его представителем с правом подписи.";
 
 "By providing your card information, you allow %@ to charge your card for future payments in accordance with their terms." = "Указывая реквизиты карты, вы разрешаете компании %@ списывать средства с карты в рамках будущих платежей в соответствии с условиями компании.";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "Закрыть сканер карт";
 
-"Code sent" = "Код отправлен";
-
 "Complete the payment using Pix to finish the purchase." = "Оплатите покупку с помощью Pix, чтобы завершить оформление.";
 
 "Confirm" = "Подтвердить";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Создание учетной записи в %@ для ускоренного оформления заказов в интернете";
 
+"Currency not supported" = "Валюта не поддерживается";
+
 "Debit or credit card" = "Дебетовая или кредитная карта";
 
 "Declarations" = "Заявления";
@@ -166,13 +166,19 @@
 
 "Edit address" = "Изменить адрес";
 
+"Email code" = "Код, отправленный на эл. почту";
+
 "Enter address manually" = "Введите адрес вручную";
+
+"Enter the phone number on your Link account." = "Введите номер телефона, указанный в вашей учетной записи Link.";
 
 "Exchange rate and fees of your bank may apply." = "Могут применяться обменный курс и комиссии вашего банка.";
 
 "FPX Bank" = "Банк FPX";
 
 "Fast, secure checkout" = "Быстрое и безопасное оформление заказа";
+
+"Financial account · ...%@" = "Финансовый счет · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Получите возврат в сумме %@, когда впервые оплатите заказ с банковского счета. <terms>См. условия</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "Недостаточно средств";
+
 "Invoice payment for business buyers." = "Оплата по счету для корпоративных покупателей.";
 
 "Keep Editing" = "Продолжить изменение";
 
 "Last 4 digits of SSN" = "Последние 4 цифры SSN";
+
+"Log in to another account" = "Войдите в другой счет";
 
 "Manage SEPA debit" = "Управление дебетованием SEPA";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "Управление способами оплаты";
 
+"More options" = "Другие варианты";
+
 "Name on card" = "Имя и фамилия, указанные на карте";
 
 "Naver Pay Card" = "Карта Naver Pay";
@@ -217,6 +229,10 @@
 "New payment method" = "Новый способ оплаты";
 
 "No %@ promo" = "Нет промоакции %@";
+
+"No code will be sent. Enter 000000 to continue." = "Отправка кода не предусмотрена. Введите 000000, чтобы продолжить.";
+
+"None of the payment methods in your %@ account work with this business." = "Ни один из способов оплаты в вашем счете %@ не поддерживается этой компанией.";
 
 "Not you?" = "Это не вы?";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Платите быстрее везде, где принимают %@.";
 
 "Pay faster everywhere Link is accepted." = "Платите быстрее везде, где принимают Link.";
+
+"Pay from" = "Оплатить с";
 
 "Pay over time with %@" = "Оплатить в рассрочку с помощью %@";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "Удалить способ оплаты";
 
 "Remove payment method?" = "Удалить способ оплаты?";
+
+"Resend code in %d seconds" = "Отправить код повторно через %li с.";
 
 "SEPA debit details cannot be changed." = "Реквизиты платежа дебетованием SEPA нельзя изменить.";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "Сумма без учета дополнительных сборов";
 
+"Switch accounts" = "Поменять счет";
+
 "Tap to close" = "Коснитесь, чтобы закрыть";
 
 "Tap to expand" = "Коснитесь, чтобы развернуть";
@@ -356,11 +378,13 @@
 
 "The provided verification code is incorrect." = "Указанный код подтверждения недействителен.";
 
-"This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>." = "Это международная покупка, которая не облагается сбором IOF в размере 3,5 %. Продолжая, вы подтверждаете и принимаете <terms>условия и положения Ebanx</terms>.";
+"This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>." = "Это международная покупка. Сбор IOF в размере 3,5 % не включен в сумму. Продолжая, вы подтверждаете и принимаете <terms>условия и положения Ebanx</terms>.";
 
 "This is your default" = "Это ваше значение по умолчанию";
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "Этот способ оплаты будет удален, но останется доступным для подписок (%@).";
+
+"This phone number doesn't match your Link account. Please try again." = "Этот номер телефона не соответствует вашей учетной записи Link. Повторите попытку.";
 
 "Too many attempts. Please try again in a few minutes." = "Превышено разрешенное число попыток. Попробуйте еще раз через несколько минут.";
 
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "Использовать для доставки адрес для выставления счетов";
 
+"Use your saved information" = "Использовать вашу сохраненную информацию";
+
+"Verify your phone number" = "Подтвердите свой номер телефона";
+
+"Verifying your account…" = "Проверка аккаунта…";
+
 "View more" = "Показать ещё";
 
+"We couldn't verify your account. Please close this window and try again." = "Не удалось проверить аккаунт. Закройте это окно и повторите попытку.";
+
 "Yes, update" = "Да, обновить";
+
+"You can't pay with %@ here" = "Оплата через %@ здесь недоступна";
 
 "Your IBAN should start with a two-letter country code." = "Код IBAN должен начинаться с двухбуквенного кода страны.";
 
 "Your address changes won't be saved." = "Изменения адреса не будут сохранены.";
+
+"You’re in sandbox mode" = "Вы в режиме тестовой среды";

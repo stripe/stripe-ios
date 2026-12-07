@@ -1,7 +1,7 @@
 // Copyright © 2026 Stripe, Inc. All rights reserved.
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 final class LinkPhoneMatchViewController: UIViewController, ElementDelegate {
@@ -10,7 +10,7 @@ final class LinkPhoneMatchViewController: UIViewController, ElementDelegate {
     private let coordinator: LinkAuthFlowCoordinator
     private let hint: String
     private let errorLabel = UILabel()
-    private let submitButton = Button(configuration: .linkPrimary(), title: String.Localized.continue)
+    private let submitButton = Button.linkPrimary(title: String.Localized.continue)
 
     init(account: PaymentSheetLinkAccount, coordinator: LinkAuthFlowCoordinator, appearance: LinkAppearance?) {
         self.coordinator = coordinator

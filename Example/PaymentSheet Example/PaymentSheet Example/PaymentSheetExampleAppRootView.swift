@@ -87,9 +87,9 @@ struct PaymentSheetExampleAppRootView: View {
         case linkController
         case linkControllerPreviewDemo
         case linkStandaloneDemo
-        case linkPayoutsDemo
         case embeddedPaymentElement
         case embeddedPaymentElement_swiftUI
+        case embeddedPaymentElement_inlineLinkOTPHosts
         case walletButtonsView_swiftUI
         case addressCollection_swiftUI
 
@@ -118,9 +118,9 @@ struct PaymentSheetExampleAppRootView: View {
                      .linkController,
                      .linkControllerPreviewDemo,
                      .linkStandaloneDemo,
-                     .linkPayoutsDemo,
                      .embeddedPaymentElement,
                      .embeddedPaymentElement_swiftUI,
+                     .embeddedPaymentElement_inlineLinkOTPHosts,
                      .walletButtonsView_swiftUI,
                      .addressCollection_swiftUI:
                     result[.examples]?.append(destination)
@@ -160,12 +160,12 @@ struct PaymentSheetExampleAppRootView: View {
                 return "LinkControllerPreview Demo"
             case .linkStandaloneDemo:
                 return "Link Standalone Demo"
-            case .linkPayoutsDemo:
-                return "Link Payouts Demo"
             case .embeddedPaymentElement:
                 return "EmbeddedPaymentElement"
             case .embeddedPaymentElement_swiftUI:
                 return "EmbeddedPaymentElement (SwiftUI)"
+            case .embeddedPaymentElement_inlineLinkOTPHosts:
+                return "EmbeddedPaymentElement inline Link OTP hosts"
             case .walletButtonsView_swiftUI:
                 return "WalletButtonsView (SwiftUI)"
             case .addressCollection_swiftUI:
@@ -251,18 +251,13 @@ struct PaymentSheetExampleAppRootView: View {
                 Text("Sorry, only available on >= iOS 16.0")
                     .font(.title2)
             }
-        case .linkPayoutsDemo:
-            if #available(iOS 26.0, *) {
-                LinkPayoutsDemoView()
-            } else {
-                Text("Sorry, only available on >= iOS 26.0")
-                    .font(.title2)
-            }
         case .embeddedPaymentElement:
             StoryboardSceneView<ExampleEmbeddedElementCheckoutViewController>(sceneIdentifier: "ExampleEmbeddedElementCheckoutViewController")
 
         case .embeddedPaymentElement_swiftUI:
             MyEmbeddedCheckoutView()
+        case .embeddedPaymentElement_inlineLinkOTPHosts:
+            InlineLinkOTPHostsDemoView()
         case .walletButtonsView_swiftUI:
             ExampleWalletButtonsContainerView()
         case .addressCollection_swiftUI:

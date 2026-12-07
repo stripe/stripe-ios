@@ -5,9 +5,9 @@
 //  Created by Yuki Tokuhiro on 5/16/24.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol PaymentMethodFormViewControllerDelegate: AnyObject {
@@ -16,6 +16,7 @@ protocol PaymentMethodFormViewControllerDelegate: AnyObject {
 }
 
 class PaymentMethodFormViewController: UIViewController {
+
     let form: PaymentMethodElement
     let intent: Intent
     let elementsSession: STPElementsSession
@@ -101,10 +102,12 @@ class PaymentMethodFormViewController: UIViewController {
         previousCustomerInput: IntentConfirmParams?,
         formCache: PaymentMethodFormCache,
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         paymentMethodOrientation: PaymentSheet.PaymentMethodLayout.ResolvedLayout,
         headerView: UIView?,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         paymentMethodMessagingPromotionsHelper: PaymentMethodMessagingPromotionsHelper? = nil,
+        stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts? = nil,
         isLinkUI: Bool = false,
         delegate: PaymentMethodFormViewControllerDelegate,
         linkAppearance: LinkAppearance? = nil,
@@ -124,14 +127,15 @@ class PaymentMethodFormViewController: UIViewController {
             self.form = PaymentSheetFormFactory(
                 intent: intent,
                 elementsSession: elementsSession,
-                configuration: .paymentElement(configuration, isLinkUI: isLinkUI),
+                configuration: .paymentElement(configuration, customerProvider: customerProvider, isLinkUI: isLinkUI),
                 paymentMethod: paymentMethodType,
                 paymentMethodOrientation: paymentMethodOrientation,
                 previousCustomerInput: previousCustomerInput,
                 linkAccount: LinkAccountContext.shared.account,
-                accountService: LinkAccountService(apiClient: configuration.apiClient, elementsSession: elementsSession),
+                accountService: LinkAccountService(apiClient: configuration.apiClient, elementsSession: elementsSession, analyticsHelper: analyticsHelper.linkAnalytics),
                 analyticsHelper: analyticsHelper,
                 paymentMethodMessagingPromotionsHelper: paymentMethodMessagingPromotionsHelper,
+                stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
                 linkAppearance: linkAppearance,
                 previousLinkInlineSignupAction: previousLinkInlineSignupAction
             ).make()
@@ -192,8 +196,7 @@ class PaymentMethodFormViewController: UIViewController {
         form.clearTextFields()
     }
 
-    /// Sets up the autocomplete button callback for any AddressSectionElement in the form
-    /// TODO(porter) Make this more generic for when we have shipping address section in here too
+    /// Sets up the autocomplete button callback for the billing address section in the form
     private func setupAddressSectionAutocompleteCallback() {
         let formElement = (form as? PaymentMethodElementWrapper<FormElement>)?.element ?? form
         if let addressSection = formElement.getAllUnwrappedSubElements()
@@ -224,7 +227,8 @@ class PaymentMethodFormViewController: UIViewController {
             selectedCountry: addressSectionElement.selectedCountryCode,
             addressSpecProvider: AddressSpecProvider.shared,
             verticalOffset: PaymentSheetUI.navBarPadding(appearance: configuration.appearance),
-            useAutocompleteEndpoints: elementsSession.shouldUseAutocompleteProxyEndpoints
+            useAutocompleteEndpoints: elementsSession.shouldUseAutocompleteProxyEndpoints,
+            checkoutSessionID: analyticsHelper.checkoutSessionID
         )
         autoCompleteViewController.delegate = self
 
@@ -354,7 +358,7 @@ extension PaymentMethodFormViewController {
         }
     }
 
-    private var elementsSessionContext: ElementsSessionContext {
+    var elementsSessionContext: ElementsSessionContext {
         let intentId: ElementsSessionContext.IntentID? = {
             switch intent {
             case .paymentIntent(let paymentIntent):
@@ -387,7 +391,12 @@ extension PaymentMethodFormViewController {
         let paymentMethodType: STPPaymentMethodType = elementsSession.useCardPaymentMethodTypeForIBP ? .card : .USBankAccount
         let isSettingUp = intent.isSetupFutureUsageSet(for: paymentMethodType) || elementsSession.forceSaveFutureUseBehaviorAndNewMandateText
         let allowRedisplay = elementsSession.computeAllowRedisplay(isSettingUp: isSettingUp)
-        let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadataIfNecessary(analyticsHelper: analyticsHelper, intent: intent, elementsSession: elementsSession)
+        let clientAttributionMetadata = analyticsHelper.shouldIncludeClientAttributionMetadata
+            ? STPClientAttributionMetadata.makeClientAttributionMetadata(
+                intent: intent,
+                elementsSession: elementsSession,
+                checkoutAttribution: analyticsHelper.checkoutAttribution
+            ) : nil
 
         return ElementsSessionContext(
             amount: intent.amount,
@@ -763,6 +772,6 @@ extension PaymentMethodFormViewController: AutoCompleteViewControllerDelegate {
         if let autoCompleteAddress = selectedAutoCompleteAddress {
             editDistance = submittedAddress.editDistance(from: autoCompleteAddress)
         }
-        STPAnalyticsClient.sharedClient.logBillingAddressCompleted(addressCountryCode: addressSectionElement.selectedCountryCode, autoCompleteResultedSelected: selectedAutoCompleteAddress != nil, editDistance: editDistance, apiClient: configuration.apiClient)
+        STPAnalyticsClient.sharedClient.logBillingAddressCompleted(addressCountryCode: addressSectionElement.selectedCountryCode, autoCompleteResultedSelected: selectedAutoCompleteAddress != nil, editDistance: editDistance, checkoutSessionID: analyticsHelper.checkoutSessionID, apiClient: configuration.apiClient)
     }
 }

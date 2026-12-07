@@ -5,8 +5,8 @@
 //  Created by Joyce Qin on 7/28/26.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 
 enum ExpressCheckoutElementUtilities {
     enum LinkDisabledReason: String {
@@ -18,8 +18,8 @@ enum ExpressCheckoutElementUtilities {
     }
 
     static func availablePaymentMethods(
-        for apiResponse: PaymentPagesAPIResponse,
-        configuration: CheckoutController.Configuration
+        for apiResponse: CheckoutClientAPIResponse,
+        configuration: CheckoutElementsController.Configuration
     ) -> [ExpressCheckoutElement.PaymentMethod] {
         guard let expressCheckoutConfiguration = configuration.expressCheckoutElement else {
             return []
@@ -30,6 +30,7 @@ enum ExpressCheckoutElementUtilities {
         return availablePaymentMethods(
             for: elementsSession,
             configuration: expressCheckoutConfiguration,
+            applePayMerchantId: configuration.applePayMerchantId,
             usesWebLink: usesWebLink,
             requiresShippingAddress: apiResponse.shippingAddressCollection != nil,
             billingDetailsCollectionRequired: apiResponse.billingAddressCollection == "required"
@@ -39,6 +40,7 @@ enum ExpressCheckoutElementUtilities {
     static func availablePaymentMethods(
         for elementsSession: STPElementsSession,
         configuration: ExpressCheckoutElement.Configuration,
+        applePayMerchantId: String?,
         usesWebLink: Bool,
         requiresShippingAddress: Bool,
         billingDetailsCollectionRequired: Bool
@@ -47,7 +49,7 @@ enum ExpressCheckoutElementUtilities {
         for paymentMethod in availablePaymentMethodTypes(for: elementsSession) {
             switch paymentMethod {
             case .applePay:
-                if configuration.applePayConfiguration != nil,
+                if applePayMerchantId != nil,
                    StripeAPI.deviceSupportsApplePay() {
                     paymentMethods.append(paymentMethod)
                 }
@@ -93,7 +95,8 @@ enum ExpressCheckoutElementUtilities {
         if configuration.linkConfiguration.display == .never {
             reasons.append(.linkConfiguration)
         }
-        if elementsSession.disableLinkForAutomaticTaxBilling {
+        // Native Link can update its total when the billing address changes, but web Link can't.
+        if elementsSession.disableLinkForAutomaticTaxBilling && usesWebLink {
             reasons.append(.automaticTaxAddress)
         }
         if requiresShippingAddress {

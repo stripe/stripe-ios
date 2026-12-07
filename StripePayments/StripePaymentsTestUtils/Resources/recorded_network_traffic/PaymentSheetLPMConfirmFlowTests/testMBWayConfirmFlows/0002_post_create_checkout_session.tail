@@ -5,17 +5,17 @@ application/json
 Server: Google Frontend
 Content-Type: application/json; charset=utf-8
 x-powered-by: Express
-x-cloud-trace-context: 3c5d1cd458d0c97ae5bb7fc70ca7abe3;o=1
+x-cloud-trace-context: 6e645c04a9158e7304273db968822cdd;o=1
 Via: 1.1 google
-Date: Tue, 20 Oct 2026 17:52:51 GMT
-Content-Length: 2567
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
-Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
+Date: Wed, 25 Nov 2026 01:17:37 GMT
+Content-Length: 2561
+Alt-Svc: h3=":443"; ma=2592000
+Etag: W/"a01-fbO9nsgCUmS8rmiOHgb0i4iMEm8"
 
 {
   "billing_address_collection" : null,
-  "id" : "cs_test_a18XpjFIx6qU7ptnqrjm8EU966sgjfEezdKNfwJjSnByko6aQGKcVcrplM",
-  "client_secret" : "cs_test_a18XpjFIx6qU7ptnqrjm8EU966sgjfEezdKNfwJjSnByko6aQGKcVcrplM_secret_fidnandhYHdWcXxpYCc%2FJ2FgY2RwaXEnKSdwbEhqYWAnPydoamdsaWBaYGlgaGBrcXYneCUl",
+  "id" : "cs_test_a0DY6CIxsVgcsVa3TiMIeGOi176mBR0X4xy8IH1eyvVd363alUrh6SfzRB",
+  "client_secret" : "cs_test_a0DY6CIxsVgcsVa3TiMIeGOi176mBR0X4xy8IH1eyvVd363alUrh6SfzRB_secret_Th1Z6uxq4Zfnpn06f2VEoj2yw",
   "discounts" : [
 
   ],
@@ -32,7 +32,7 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
   "payment_method_configuration_details" : null,
   "payment_method_options" : null,
   "ui_mode" : "mobile_elements",
-  "created" : 1792518770,
+  "created" : 1795569457,
   "client_reference_id" : null,
   "allowed_payment_method_types" : [
     "mb_way"
@@ -41,19 +41,20 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
   "allow_promotion_codes" : null,
   "items" : [
     {
-      "key" : "checkout_item_VTeW4tMu",
+      "key" : "checkout_item_VgsbRVp1",
       "one_time_price" : {
         "items" : [
           {
             "quantity" : 1,
             "adjustable_quantity" : null,
-            "price" : "price_1UShDSKG6vc7r7YCG2XSBF1B",
+            "price" : "price_1UfUq5KG6vc7r7YCb8M42Gf9",
             "tax_rates" : null
           }
         ],
         "metadata" : {
 
-        }
+        },
+        "description" : null
       },
       "type" : "one_time_price"
     }
@@ -89,6 +90,7 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
 
   ],
   "amount_subtotal" : 2000,
+  "on_behalf_of" : null,
   "submit_type" : null,
   "locale" : null,
   "permissions" : null,
@@ -108,12 +110,11 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
   "recovered_from" : null,
   "customer_creation" : "always",
   "object" : "checkout.session",
-  "checkout_items" : [
-
-  ],
   "invoice" : null,
   "customer_account" : null,
-  "managed_payments" : null,
+  "managed_payments" : {
+    "enabled" : false
+  },
   "shipping_cost" : null,
   "cancel_url" : null,
   "automatic_tax" : {
@@ -132,7 +133,9 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
     "enabled" : false,
     "invoice_data" : {
       "footer" : null,
-      "issuer" : null,
+      "issuer" : {
+        "type" : "self"
+      },
       "custom_fields" : null,
       "rendering_options" : null,
       "account_tax_ids" : null,
@@ -153,6 +156,6 @@ Etag: W/"a07-zVYkxEzQZLbB4ol3aDS876lhrbc"
   },
   "livemode" : false,
   "customer_email" : null,
-  "expires_at" : 1792605170,
+  "expires_at" : 1795655857,
   "marketing_attributions" : null
 }

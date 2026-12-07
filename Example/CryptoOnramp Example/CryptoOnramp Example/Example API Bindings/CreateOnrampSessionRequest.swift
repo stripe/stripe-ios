@@ -13,15 +13,12 @@ struct CreateOnrampSessionRequest: Encodable {
         case standard
     }
 
-    let uiMode = "headless"
+    let cryptoCustomerId: String
     let paymentToken: String
     let sourceAmount: Decimal
     let sourceCurrency: String
     let destinationCurrency: String
     let destinationNetwork: String
-    let destinationCurrencies: [String]
-    let destinationNetworks: [String]
     let walletAddress: String
-    let customerIpAddress: String
     let settlementSpeed: SettlementSpeed
 }

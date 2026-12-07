@@ -8,13 +8,27 @@
 
 import XCTest
 
-@testable@_spi(STP) import Stripe
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import Stripe
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 class STPPaymentCardTextFieldTestsSwift: XCTestCase {
+
+    func testCornerRadiusSetterUpdatesStoredValueAndLayer() {
+        let textField = STPPaymentCardTextField()
+
+        // Given
+        XCTAssertEqual(5.0, textField.cornerRadius, accuracy: 0.001)
+
+        // When
+        textField.cornerRadius = 12
+
+        // Then
+        XCTAssertEqual(12, textField.cornerRadius, accuracy: 0.001)
+        XCTAssertEqual(12, textField.layer.cornerRadius, accuracy: 0.001)
+    }
 
     func testClearMaintainsPostalCodeEntryEnabled() {
         let textField = STPPaymentCardTextField()

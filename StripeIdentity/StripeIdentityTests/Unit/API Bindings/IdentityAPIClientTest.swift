@@ -8,11 +8,11 @@
 
 import OHHTTPStubs
 import OHHTTPStubsSwift
-@_spi(STP) import StripeCoreTestUtils
+@_spi(InternalOnlyAPI) import StripeCoreTestUtils
 import XCTest
 
 // swift-format-ignore
-@testable @_spi(STP) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCore
 
 @testable import StripeIdentity
 
@@ -75,9 +75,27 @@ final class IdentityAPIClientTest: APIStubbedTestCase {
     }
 
     func testUpdateVerificationPageData() throws {
-        let mockVerificationData = VerificationPageDataUpdateMock.default
+        try testUpdateVerificationPageData(
+            with: VerificationPageDataUpdateMock.default,
+            expectedMediaPipeAvailable: true
+        )
+    }
+
+    func testUpdateVerificationPageDataWithoutFaceOmitsMediaPipeAvailability() throws {
+        try testUpdateVerificationPageData(
+            with: VerificationPageDataUpdateMock.frontOnly,
+            expectedMediaPipeAvailable: nil
+        )
+    }
+
+    private func testUpdateVerificationPageData(
+        with mockVerificationData: StripeAPI.VerificationPageDataUpdate,
+        expectedMediaPipeAvailable: Bool?
+    ) throws {
+        var expectedParameters = try mockVerificationData.encodeJSONDictionary()
+        expectedParameters["media_pipe_available"] = expectedMediaPipeAvailable
         let encodedMockVerificationData = URLEncoder.queryString(
-            from: try mockVerificationData.encodeJSONDictionary()
+            from: expectedParameters
         )
 
         let mockVerificationPageData = VerificationPageDataMock.response200
@@ -270,7 +288,7 @@ final class IdentityAPIClientTest: APIStubbedTestCase {
         stub { urlRequest in
             XCTAssertEqual(
                 urlRequest.url?.absoluteString.hasSuffix(
-                    "v1/identity/verification_pages/\(IdentityAPIClientTest.mockId)?app_identifier=\(Bundle.main.bundleIdentifier ?? "")"
+                    "v1/identity/verification_pages/\(IdentityAPIClientTest.mockId)?app_identifier=\(Bundle.main.bundleIdentifier ?? "")&media_pipe_available=true"
                 ),
                 true
             )
@@ -407,7 +425,7 @@ final class IdentityAPIClientTest: APIStubbedTestCase {
 
 private func verifyHeaders(
     urlRequest: URLRequest,
-    apiVersion: Int = 7,
+    apiVersion: Int = 8,
     file: StaticString = #file,
     line: UInt = #line
 ) {
@@ -419,7 +437,7 @@ private func verifyHeaders(
     )
     XCTAssertEqual(
         urlRequest.allHTTPHeaderFields?["Stripe-Version"],
-        "2020-08-27; identity_client_api=v\(apiVersion)",
+        "2026-09-30.endive; identity_client_api=v\(apiVersion)",
         file: file,
         line: line
     )

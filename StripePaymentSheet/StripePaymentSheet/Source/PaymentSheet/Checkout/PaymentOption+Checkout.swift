@@ -1,12 +1,12 @@
 //
-//  PaymentOption+CheckoutController.swift
+//  PaymentOption+CheckoutElementsController.swift
 //  StripePaymentSheet
 //
 //  Created by Nick Porter on 7/16/26.
 //
 
 import Foundation
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripePayments
 
 extension PaymentOption {
     /// The billing details used to sync a CheckoutSession's billing address for tax calculation.
@@ -24,11 +24,10 @@ extension PaymentOption {
         case .external(_, let billingDetails):
             return billingDetails
         case .applePay:
-            // TODO(porter) Get Apple Pay working with automatic tax
             return nil
-        case .link:
-            // Link does not support automatic tax with billing address as source
-            return nil
+        case .link(let confirmOption):
+            // For `.wallet`, the payment details aren't known yet. Native Link updates the tax region while it's open.
+            return confirmOption.billingDetails
         }
     }
 }

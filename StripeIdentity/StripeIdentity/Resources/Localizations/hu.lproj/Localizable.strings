@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Automatikusan elkészítünk néhány fényképet a következő lépés során, hogy ellenőrizhessük a személyazonosságát";
-
 "Accepted forms of ID include" = "Elfogadott igazolványok, többek között";
+
+"Allow" = "Engedélyezés";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Emellett lehetősége van arra is, hogy fotót töltsön fel az azonosító okmányáról.";
 
@@ -8,11 +8,11 @@
 
 "Auto" = "Auto";
 
-"Back %@ photo successfully uploaded" = "Vissza %@ fotó sikeresen feltöltve";
+"Back %@ photo successfully uploaded" = "Hátlapi %@ fénykép sikeresen feltöltve";
 
-"Back identity document photo successfully uploaded" = "Vissza azonosító dokumentum fénykép sikeresen feltöltve";
+"Back identity document photo successfully uploaded" = "Hátlapi azonosító dokumentum fénykép sikeresen feltöltve";
 
-"Back of %@" = "%@-a vissza";
+"Back of %@" = "Hátlapi %@";
 
 "Back of ID not detected" = "Az igazolvány hátlapja nem észlelhető";
 
@@ -23,6 +23,12 @@
 "Camera permission" = "Kameraengedély";
 
 "Camera unavailable" = "A kamera nem érhető el";
+
+"Captured front" = "Elülső oldal rögzítve";
+
+"Captured left" = "Bal oldal lefényképezve";
+
+"Captured right" = "Jobb oldal lefényképezve";
 
 "Capturing…" = "Felvétel...";
 
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "A születési idő megadása kötelező";
 
+"Decline" = "Elutasítás";
+
 "Details not visible" = "A részletek nem láthatók";
 
 "Flip your %@ over to the other side" = "Fordítsa a %@ -át a másik oldalra";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Fordítsa a vezetői engedélyét vagy más hivatalos fényképes igazolványát a másik oldalára";
 
 "Flip your identity card over to the other side" = "Fordítsa személyazonosító igazolványát a másik oldalára";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Kövesse az utasításokat a szelfik elkészítéséhez, hogy összevethessük azokat a fényképes igazolványán lévő képpel.";
 
 "Front %@ photo successfully uploaded" = "Elülső oldal %@ fotó sikeresen feltöltve";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Visszalépés";
 
+"Great! Checking your images...." = "Remek! Képek ellenőrzése....";
+
+"Help us improve verifications" = "Segítsen nekünk az ellenőrzések fejlesztésében";
+
 "Hold still, scanning" = "Ne mozgassa, beolvasás folyamatban";
+
+"Hold still..." = "Tartsa mozdulatlanul...";
 
 "I'm ready" = "Készen állok";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Tartsa egyenesen az igazolványt";
 
 "Last 4 of Social Security number" = "A társadalombiztosítási szám utolsó 4 számjegye";
-
-"Loading" = "Betöltés folyamatban";
 
 "Make sure you're in a well lit space." = "Válasszon jól megvilágított helyet.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonos ellenőrzés";
 
 "Photo Library" = "Képek";
+
+"Place your face within the frame" = "Legyen az arca a kereten belül";
 
 "Please upload images of the front and back of your %@" = "Kérjük, töltse fel %@-ja elülső és hátsó oldalának képét";
 
@@ -144,17 +160,15 @@
 
 "Select a location to upload the front of your identity document from" = "Válassza ki, hogy honnan szeretné feltölteni a személyazonosító okmányának előlapját";
 
-"Select back %@ photo" = "Válassza vissza %@ fénykép";
+"Select back %@ photo" = "Hátlapi %@ fénykép kiválasztása";
 
-"Select back identity document photo" = "Válassza vissza azonosító dokumentum fénykép";
+"Select back identity document photo" = "Hátlapi azonosító dokumentum fénykép kiválasztása";
 
 "Select front %@ photo" = "Válassza elülső %@ fénykép";
 
 "Select front identity document photo" = "Válassza az azonosító okmány elülső oldalának fényképét";
 
 "Selfie" = "Szelfi";
-
-"Selfie captures" = "Szelfi készítése";
 
 "Selfie captures are complete" = "Szelfi felvétel kész";
 
@@ -167,6 +181,14 @@
 "Try Again" = "Újrapróbálkozás";
 
 "Try reduce glare and make ID visible" = "Próbálja csökkenteni a csillogást, hogy jól látható legyen az igazolvány";
+
+"Turn head left" = "Fordítsa a fejét balra";
+
+"Turn head right" = "Fordítsa a fejét jobbra";
+
+"Turn your head left." = "Fordítsa a fejét balra.";
+
+"Turn your head right." = "Fordítsa a fejét jobbra.";
 
 "Unable to establish a connection." = "Nem létesíthető kapcsolat.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Elülső oldali azonosító dokumentum fényképének feltöltése";
 
+"Verify with a selfie" = "Hitelesítés szelfivel";
+
 "Verify your identity" = "A személyazonosság igazolása";
 
 "We could not capture a high-quality image." = "Nem tudtunk jó minőségű képet készíteni.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Engedélyre van szükségünk, hogy hozzáférjünk a kamerához. Engedélyezze a kamerához való hozzáférést az alkalmazásbeállításokban.";
 
 "Welcome" = "Üdvözöljük!";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Az Ön engedélyével a Stripe felhasználhatja a képeit a csalásfelderítés javítása érdekében. Az elutasítás nem befolyásolja a hitelesítését.";
 
 "You can either try again or upload an image from your device." = "Próbálkozhat újra vagy feltölthet egy képet eszközéről is.";
 

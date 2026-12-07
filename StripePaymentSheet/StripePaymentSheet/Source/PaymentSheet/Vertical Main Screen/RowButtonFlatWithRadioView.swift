@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// A `RowButton` subclass that presents a flat layout featuring a radio button for the selected state.
@@ -65,7 +65,7 @@ final class RowButtonFlatWithRadioView: RowButton {
         let horizontalStackView = UIStackView(arrangedSubviews: [arrangedLabelAndSubLabel,
                                                                  defaultBadgeLabel,
                                                                  UIView.makeSpacerView(),
-                                                                 promoBadge,
+                                                                 trailingBadge,
                                                                  accessoryView, ].compactMap { $0 })
         horizontalStackView.spacing = 8
 

@@ -5,8 +5,8 @@
 //  Created by Vardges Avetisyan on 10/5/22.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 final class ContinueStateViews {
@@ -40,7 +40,8 @@ final class ContinueStateViews {
                 "You haven't finished linking your account. Press continue to finish the process.",
                 "Title for a label explaining that the linking process hasn't finished yet."
             ),
-            contentView: nil
+            contentView: nil,
+            appearance: appearance
         )
         let footerViewTuple = PaneLayoutView.createFooterView(
             primaryButtonConfiguration: PaneLayoutView.ButtonConfiguration(

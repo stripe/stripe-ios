@@ -5,10 +5,10 @@
 //  Created by Yuki Tokuhiro on 10/10/24.
 //
 import SafariServices
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 extension EmbeddedPaymentElement {
@@ -25,6 +25,8 @@ extension EmbeddedPaymentElement {
         analyticsHelper: PaymentSheetAnalyticsHelper,
         previousSelection: RowButtonType? = nil,
         previousSelectedRowChangeButtonState: (shouldShowChangeButton: Bool, sublabel: String?)? = nil,
+        placesLinkFirst: Bool = false,
+        linkInlineVerificationView: EmbeddedLinkInlineVerificationView? = nil,
         delegate: EmbeddedPaymentMethodsViewDelegate? = nil
     ) -> EmbeddedPaymentMethodsView {
         // Restore the customer's previous payment method.
@@ -39,8 +41,8 @@ extension EmbeddedPaymentElement {
             isFirstCardCoBranded: loadResult.savedPaymentMethods.first?.isCoBrandedCard ?? false,
             isCBCEligible: loadResult.elementsSession.isCardBrandChoiceEligible,
             allowsRemovalOfLastSavedPaymentMethod: loadResult.elementsSession.paymentMethodRemoveLast(configuration: configuration),
-            allowsPaymentMethodRemoval: loadResult.intent.allowsPaymentMethodRemoval(elementsSession: loadResult.elementsSession),
-            allowsPaymentMethodUpdate: loadResult.intent.allowsPaymentMethodUpdate(elementsSession: loadResult.elementsSession),
+            allowsPaymentMethodRemoval: loadResult.customerProvider.allowsPaymentMethodRemoval(elementsSession: loadResult.elementsSession),
+            allowsPaymentMethodUpdate: loadResult.customerProvider.allowsPaymentMethodUpdate(elementsSession: loadResult.elementsSession),
             omitChevron: configuration.appearance.embeddedPaymentElement.row.style.omitChevronInAccessoryButton
         )
         let initialSelection: RowButtonType? = {
@@ -49,8 +51,12 @@ extension EmbeddedPaymentElement {
                 return previousSelection
             }
 
+            if loadResult.preselectLink {
+                return .link
+            }
+
             // If there's no previous customer input, default to the customer's default or the first saved payment method, if any
-            let customerDefault = CustomerPaymentOption.selectedPaymentMethod(for: configuration.customer?.id, elementsSession: loadResult.elementsSession, surface: .paymentSheet)
+            let customerDefault = CustomerPaymentOption.selectedPaymentMethod(for: loadResult.customerProvider.customerID, elementsSession: loadResult.elementsSession, surface: .paymentSheet)
             switch customerDefault {
             case .applePay:
                 return .applePay
@@ -60,14 +66,20 @@ extension EmbeddedPaymentElement {
                 return loadResult.savedPaymentMethods.first.map { .saved(paymentMethod: $0) }
             }
         }()
+        // The Link row is hidden while it's expanded for verification, so it can't start out selected.
+        let resolvedInitialSelection = linkInlineVerificationView != nil && initialSelection == .link ? nil : initialSelection
         let mandateProvider = VerticalListMandateProvider(
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             elementsSession: loadResult.elementsSession,
             intent: loadResult.intent,
-            analyticsHelper: analyticsHelper
+            analyticsHelper: analyticsHelper,
+            shouldShowForm: {
+                EmbeddedPaymentElement.shouldShowForm($0, configuration: configuration)
+            }
         )
         return EmbeddedPaymentMethodsView(
-            initialSelectedRowType: initialSelection,
+            initialSelectedRowType: resolvedInitialSelection,
             initialSelectedRowChangeButtonState: previousSelectedRowChangeButtonState,
             paymentMethodTypes: loadResult.paymentMethodTypes,
             savedPaymentMethod: loadResult.savedPaymentMethods.first,
@@ -78,6 +90,8 @@ extension EmbeddedPaymentElement {
             linkBrandProvider: { [configuration, elementsSession = loadResult.elementsSession] in
                 configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
             },
+            placesLinkFirst: placesLinkFirst,
+            linkInlineVerificationView: linkInlineVerificationView,
             savedPaymentMethodAccessoryType: savedPaymentMethodAccessoryType,
             mandateProvider: mandateProvider,
             shouldShowMandate: configuration.embeddedViewDisplaysMandateText,
@@ -85,6 +99,7 @@ extension EmbeddedPaymentElement {
             currency: loadResult.intent.currency,
             incentive: loadResult.elementsSession.incentive,
             paymentMethodMessagingPromotionsHelper: loadResult.paymentMethodMessagingPromotionsHelper,
+            featuredInstitutionsLoader: loadResult.featuredInstitutionsLoader,
             analyticsHelper: analyticsHelper,
             delegate: delegate
         )
@@ -106,11 +121,13 @@ extension EmbeddedPaymentElement {
         selection: RowButtonType?,
         previousPaymentOption: PaymentOption?,
         configuration: Configuration,
+        customerProvider: CustomerProvider,
         intent: Intent,
         elementsSession: STPElementsSession,
         savedPaymentMethods: [STPPaymentMethod],
         analyticsHelper: PaymentSheetAnalyticsHelper,
         paymentMethodMessagingPromotionsHelper: PaymentMethodMessagingPromotionsHelper?,
+        stripeBalanceFinancialAccounts: StripeBalanceFinancialAccounts?,
         checkoutBillingAddressUpdater: CheckoutSessionBillingAddressUpdater?,
         formCache: PaymentMethodFormCache,
         delegate: EmbeddedFormViewControllerDelegate
@@ -121,6 +138,7 @@ extension EmbeddedPaymentElement {
 
         let formViewController = EmbeddedFormViewController(
             configuration: configuration,
+            customerProvider: customerProvider,
             intent: intent,
             elementsSession: elementsSession,
             shouldUseNewCardNewCardHeader: savedPaymentMethods.first?.type == .card,
@@ -128,6 +146,7 @@ extension EmbeddedPaymentElement {
             previousPaymentOption: previousPaymentOption,
             analyticsHelper: analyticsHelper,
             paymentMethodMessagingPromotionsHelper: paymentMethodMessagingPromotionsHelper,
+            stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
             checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
             formCache: formCache,
             delegate: delegate
@@ -150,9 +169,13 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
     }
 
     func embeddedPaymentMethodsViewWillSelect(_ rowButtonType: RowButtonType) {
+        linkInlineAuth?.endInlineEntry()
         guard checkout != nil,
               case .saved(let paymentMethod) = rowButtonType else {
-            persistDefaultPaymentMethodSelection(rowButtonType)
+            // Link is saved as the default once something is picked in the Link wallet.
+            if !(rowButtonType == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.selectedRowButton?.type == .link)) {
+                persistDefaultPaymentMethodSelection(rowButtonType)
+            }
             return
         }
         // Save the current selection now; the tap callback uses it after the selected row changes.
@@ -164,6 +187,12 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
     }
 
     func embeddedPaymentMethodsViewDidUpdateSelection() {
+        let selection = embeddedPaymentMethodsView.selectedRowButton?.type
+        if selection == .link && linkRowOpensWallet {
+            // Link has no form, so keep the previous form's accepted option in case the wallet is closed.
+            paymentOptionToRestoreAfterLinkWallet = selectedFormViewController?.paymentOptionToRestoreOnCancellation
+        }
+
         // 1. Update the currently selection's form VC to match the selection.
         // Note `paymentOption` derives from this property
         self.selectedFormViewController = Self.makeFormViewControllerIfNecessary(
@@ -171,20 +200,30 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
             // Carry the accepted option into the next form so cancel can restore the previous row.
             previousPaymentOption: selectedFormViewController?.paymentOptionToRestoreOnCancellation,
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             intent: intent,
             elementsSession: elementsSession,
             savedPaymentMethods: savedPaymentMethods,
             analyticsHelper: analyticsHelper,
             paymentMethodMessagingPromotionsHelper: loadResult.paymentMethodMessagingPromotionsHelper,
+            stripeBalanceFinancialAccounts: loadResult.stripeBalanceFinancialAccounts,
             checkoutBillingAddressUpdater: checkout,
             formCache: formCache,
             delegate: self
         )
 
         // 2. Inform the delegate of the updated payment option if there is no form. If there is a form, we don't want to inform the delegate b/c the paymentOption is in an indeterminate state until the customer completes or cancels out of the form.
-        if self.selectedFormViewController == nil {
+        // The same goes for a Link row that opens the Link wallet.
+        if self.selectedFormViewController == nil,
+           !(selection == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link)) {
             informDelegateIfPaymentOptionUpdated()
         }
+    }
+
+    func embeddedPaymentMethodsViewLinkMandateText() -> NSAttributedString? {
+        // The Link wallet already showed the mandate for payment details picked there.
+        guard let linkPaymentDetails, linkPaymentDetails.stripeID == preselectedLinkPaymentDetailsID else { return nil }
+        return Self.linkMandateText(for: linkPaymentDetails, context: makeLinkContext(linkAccount: LinkAccountContext.shared.account))
     }
 
     func embeddedPaymentMethodsViewDidTapPaymentMethodRow() {
@@ -196,10 +235,8 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         // Present the current selection's form VC
         delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
         let bottomSheet = bottomSheetController(with: selectedFormViewController)
-        let presentingViewController = resolvedPresentingViewController
-        assert(presentingViewController != nil, "Presenting view controller not found, set EmbeddedPaymentElement.presentingViewController.")
         stpAssert(selectedFormViewController.delegate != nil)
-        presentingViewController?.presentAsSheet(bottomSheet)
+        presentSheet(bottomSheet)
     }
 
     private func handleSelectionWithoutForm() {
@@ -207,6 +244,16 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         guard let pendingSelection = pendingBillingAddressSyncSelection,
               let checkout else {
             pendingBillingAddressSyncSelection = nil
+            if embeddedPaymentMethodsView.selectedRowButton?.type == .link {
+                let linkWasSelected = embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link
+                if linkRowSelectionOpensWallet(linkWasSelected: linkWasSelected) {
+                    // A tap that newly selected Link is undone if the customer closes the wallet; "Change" keeps what they had.
+                    presentLinkWallet(revertsSelectionOnClose: !linkWasSelected)
+                    return
+                }
+                // Show the Link payment details it pays with again, if any.
+                updateChangeButtonAndSublabelState(for: .link)
+            }
             persistDefaultPaymentMethodSelection(embeddedPaymentMethodsView.selectedRowButton?.type)
             informDelegateIfPaymentOptionUpdated()
             completeImmediateRowSelectionIfNeeded()
@@ -279,13 +326,13 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
 #endif
     }
 
-    private func completeImmediateRowSelectionIfNeeded() {
+    func completeImmediateRowSelectionIfNeeded() {
         if case .immediateAction(let didSelectPaymentOption) = configuration.rowSelectionBehavior {
             didSelectPaymentOption()
         }
     }
 
-    private func persistDefaultPaymentMethodSelection(_ rowButtonType: RowButtonType?) {
+    func persistDefaultPaymentMethodSelection(_ rowButtonType: RowButtonType?) {
         let paymentOption: CustomerPaymentOption
         switch rowButtonType {
         case .applePay:
@@ -297,9 +344,9 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         case .new, nil:
             return
         }
-        CustomerPaymentOption.setDefaultPaymentMethod(
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(
             paymentOption,
-            forCustomer: configuration.customer?.id
+            forCustomer: loadResult.customerProvider.customerID
         )
     }
 
@@ -311,9 +358,10 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
                                                                                appearance: configuration.appearance,
                                                                                billingDetailsCollectionConfiguration: configuration.billingDetailsCollectionConfiguration,
                                                                                hostedSurface: .paymentSheet,
+                                                                               checkoutSessionID: analyticsHelper.checkoutSessionID,
                                                                                cardBrandFilter: configuration.cardBrandFilter,
-                                                                               canRemove: elementsSession.paymentMethodRemoveLast(configuration: configuration) && intent.allowsPaymentMethodRemoval(elementsSession: elementsSession),
-                                                                               canUpdate: intent.allowsPaymentMethodUpdate(elementsSession: elementsSession),
+                                                                               canRemove: elementsSession.paymentMethodRemoveLast(configuration: configuration) && loadResult.customerProvider.allowsPaymentMethodRemoval(elementsSession: elementsSession),
+                                                                               canUpdate: loadResult.customerProvider.allowsPaymentMethodUpdate(elementsSession: elementsSession),
                                                                                isCBCEligible: paymentMethod.isCoBrandedCard && elementsSession.isCardBrandChoiceEligible,
                                                                                allowsSetAsDefaultPM: elementsSession.paymentMethodSetAsDefaultForPaymentSheet,
                                                                                isDefault: paymentMethod == defaultPaymentMethod)
@@ -325,14 +373,15 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
                                                                          configuration: updateConfig)
             updateViewController.delegate = self
             let bottomSheetVC = bottomSheetController(with: updateViewController)
-            resolvedPresentingViewController?.presentAsSheet(bottomSheetVC)
+            presentSheet(bottomSheetVC)
             return
         }
 
         let verticalSavedPaymentMethodsViewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: intent,
+            customerProvider: loadResult.customerProvider,
             checkout: checkout,
+            checkoutSavedPaymentMethodUpdater: checkout,
             selectedPaymentMethod: selectedSavedPaymentMethod,
             paymentMethods: savedPaymentMethods,
             elementsSession: elementsSession,
@@ -341,7 +390,27 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         )
         verticalSavedPaymentMethodsViewController.delegate = self
         let bottomSheetVC = bottomSheetController(with: verticalSavedPaymentMethodsViewController)
-        resolvedPresentingViewController?.presentAsSheet(bottomSheetVC)
+        presentSheet(bottomSheetVC)
+    }
+
+    private func presentSheet(_ sheet: any PaymentSheetContainer) {
+        guard let presentingViewController = resolvedPresentingViewController else {
+            if checkout != nil {
+                // Checkout merchants can't set `presentingViewController`, and we only present in response to the customer interacting with `view`, so we should always find one.
+                // Logging an unexpected error also fires an stpAssertionFailure.
+                STPAnalyticsClient.sharedClient.log(
+                    analytic: UnexpectedCheckoutElementsErrorAnalytic(
+                        errorCode: .paymentElementViewPresentingViewControllerUnavailable,
+                        errorMessage: "Payment Element couldn't find a view controller to present from."
+                    )
+                )
+            } else {
+                assertionFailure("Presenting view controller not found, set EmbeddedPaymentElement.presentingViewController.")
+            }
+            return
+        }
+        presentedSheet = sheet
+        presentingViewController.presentAsSheet(sheet)
     }
 
     func willDisplayForm(for rowButtonType: RowButtonType?) -> Bool {
@@ -350,11 +419,13 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
             selection: rowButtonType,
             previousPaymentOption: nil, // This is just to check if there's a form, so this data isn't necessary
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             intent: intent,
             elementsSession: elementsSession,
             savedPaymentMethods: savedPaymentMethods,
             analyticsHelper: analyticsHelper,
             paymentMethodMessagingPromotionsHelper: nil, // This is just to check if there's a form, so this data isn't necessary
+            stripeBalanceFinancialAccounts: nil,
             checkoutBillingAddressUpdater: checkout,
             formCache: .init(),  // Use a fresh form cache to ensure forms aren't re-added to a different view controller's hierarchy
             delegate: self
@@ -366,7 +437,12 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
 extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
     func didRemove(viewController: UpdatePaymentMethodViewController, paymentMethod: StripePayments.STPPaymentMethod) {
         // Detach the payment method from the customer
-        savedPaymentMethodManager.detach(paymentMethod: paymentMethod)
+        loadResult.customerProvider.detach(
+            paymentMethod: paymentMethod,
+            elementsSession: elementsSession,
+            apiClient: configuration.apiClient,
+            checkoutSavedPaymentMethodUpdater: checkout
+        )
         analyticsHelper.logSavedPaymentMethodRemoved(paymentMethod: paymentMethod)
 
         // if it's the default pm, unset it
@@ -381,7 +457,7 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
         embeddedPaymentMethodsView.updateSavedPaymentMethodRow(savedPaymentMethods,
                                                                isSelected: false,
                                                                accessoryType: accessoryType)
-        presentingViewController?.dismiss(animated: true)
+        presentedSheet?.presentingViewController?.dismiss(animated: true)
     }
 
     func didUpdate(viewController: UpdatePaymentMethodViewController,
@@ -418,7 +494,7 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
         embeddedPaymentMethodsView.updateSavedPaymentMethodRow(savedPaymentMethods,
                                                                isSelected: isSelected,
                                                                accessoryType: accessoryType)
-        presentingViewController?.dismiss(animated: true)
+        presentedSheet?.presentingViewController?.dismiss(animated: true)
         return .success
     }
 
@@ -426,7 +502,13 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
                             updateParams: StripePayments.STPPaymentMethodUpdateParams,
                             hasOnlyChangedCardBrand: Bool) async -> Result<Void, Error> {
         do {
-            let updatedPaymentMethod = try await savedPaymentMethodManager.update(paymentMethod: paymentMethod, with: updateParams)
+            let updatedPaymentMethod = try await loadResult.customerProvider.update(
+                paymentMethod: paymentMethod,
+                with: updateParams,
+                elementsSession: elementsSession,
+                apiClient: configuration.apiClient,
+                checkoutSavedPaymentMethodUpdater: checkout
+            )
 
             // Update savedPaymentMethods
             if let row = self.savedPaymentMethods.firstIndex(where: { $0.stripeId == updatedPaymentMethod.stripeId }) {
@@ -440,7 +522,11 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
 
     private func updateDefault(paymentMethod: StripePayments.STPPaymentMethod) async -> Result<Void, Error> {
         do {
-            _ = try await savedPaymentMethodManager.setAsDefaultPaymentMethod(defaultPaymentMethodId: paymentMethod.stripeId)
+            _ = try await loadResult.customerProvider.setAsDefaultPaymentMethod(
+                paymentMethod.stripeId,
+                elementsSession: elementsSession,
+                apiClient: configuration.apiClient
+            )
             defaultPaymentMethod = paymentMethod
             return .success(())
         } catch {
@@ -449,7 +535,7 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
     }
 
     func shouldCloseSheet(_: UpdatePaymentMethodViewController) {
-        presentingViewController?.dismiss(animated: true)
+        presentedSheet?.presentingViewController?.dismiss(animated: true)
     }
 
     private func getAccessoryButton(savedPaymentMethods: [STPPaymentMethod]) -> RowButton.RightAccessoryButton.AccessoryType? {
@@ -458,8 +544,8 @@ extension EmbeddedPaymentElement: UpdatePaymentMethodViewControllerDelegate {
             isFirstCardCoBranded: savedPaymentMethods.first?.isCoBrandedCard ?? false,
             isCBCEligible: elementsSession.isCardBrandChoiceEligible,
             allowsRemovalOfLastSavedPaymentMethod: elementsSession.paymentMethodRemoveLast(configuration: configuration),
-            allowsPaymentMethodRemoval: intent.allowsPaymentMethodRemoval(elementsSession: elementsSession),
-            allowsPaymentMethodUpdate: intent.allowsPaymentMethodUpdate(elementsSession: elementsSession),
+            allowsPaymentMethodRemoval: loadResult.customerProvider.allowsPaymentMethodRemoval(elementsSession: elementsSession),
+            allowsPaymentMethodUpdate: loadResult.customerProvider.allowsPaymentMethodUpdate(elementsSession: elementsSession),
             omitChevron: configuration.appearance.embeddedPaymentElement.row.style.omitChevronInAccessoryButton
         )
     }
@@ -488,7 +574,7 @@ extension EmbeddedPaymentElement: VerticalSavedPaymentMethodsViewControllerDeleg
         embeddedPaymentMethodsView.updateSavedPaymentMethodRow(savedPaymentMethods,
                                                                isSelected: isSelected,
                                                                accessoryType: accessoryType)
-        presentingViewController?.dismiss(animated: true)
+        presentedSheet?.presentingViewController?.dismiss(animated: true)
     }
 }
 
@@ -549,7 +635,7 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
         }
     }
 
-    private func restoreAcceptedForm(
+    func restoreAcceptedForm(
         from paymentOption: PaymentOption?,
         for selection: RowButtonType?
     ) -> Bool {
@@ -565,11 +651,13 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
             selection: selection,
             previousPaymentOption: paymentOption,
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             intent: intent,
             elementsSession: elementsSession,
             savedPaymentMethods: savedPaymentMethods,
             analyticsHelper: analyticsHelper,
             paymentMethodMessagingPromotionsHelper: loadResult.paymentMethodMessagingPromotionsHelper,
+            stripeBalanceFinancialAccounts: loadResult.stripeBalanceFinancialAccounts,
             checkoutBillingAddressUpdater: checkout,
             formCache: formCache,
             delegate: self
@@ -621,6 +709,10 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
 
     // Updates whether or not the change button shows and what sublabel (if any) the selected row button shows
     func updateChangeButtonAndSublabelState(for type: RowButtonType) {
+        if type == .link {
+            updateLinkChangeButtonAndSublabelState()
+            return
+        }
         guard let _paymentOption,
               let displayData = paymentOption,
               case .new = type,
@@ -657,6 +749,29 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
         }
 
         embeddedPaymentMethodsView.selectedRowChangeButtonState = (shouldShowChangeButton, sublabel)
+    }
+
+    /// The selected Link row shows the payment details picked in the Link wallet, e.g. "Visa •••• 4242", and a "Change" button.
+    private func updateLinkChangeButtonAndSublabelState() {
+        guard let linkRowButton = embeddedPaymentMethodsView.selectedRowButton, linkRowButton.type == .link else { return }
+        // The mandate depends on the payment details too.
+        defer { embeddedPaymentMethodsView.updateMandate() }
+        let linkBrand = configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
+        guard let sublabel = linkConfirmOption?.displayPaymentSheetSubLabel(brand: linkBrand) else {
+            embeddedPaymentMethodsView.selectedRowChangeButtonState = (false, nil)
+            if linkRowButton.isDisplayingAccessoryView {
+                linkRowButton.removeChangeButton(shouldClearSublabel: false)
+            }
+            embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account)
+            return
+        }
+        // Don't show the change button for the disclosure style
+        let shouldShowChangeButton = configuration.appearance.embeddedPaymentElement.row.style != .flatWithDisclosure
+        if shouldShowChangeButton, !linkRowButton.isDisplayingAccessoryView {
+            linkRowButton.addChangeButton()
+        }
+        embeddedPaymentMethodsView.selectedRowChangeButtonState = (shouldShowChangeButton, sublabel)
+        linkRowButton.setSublabel(text: sublabel)
     }
 }
 
@@ -698,6 +813,7 @@ extension EmbeddedPaymentElement {
 
         let (result, deferredIntentConfirmationType) = await PaymentSheet.confirm(
             configuration: configuration,
+            customerProvider: loadResult.customerProvider,
             nativeSheetPresentation: nativeSheetPresentation,
             authenticationContext: authContext,
             intent: intent,
@@ -730,6 +846,7 @@ extension EmbeddedPaymentElement {
             contentViewController: viewController,
             appearance: configuration.appearance,
             usesNativeSheet: nativeSheetPresentation.usesNativeSheet,
+            checkoutSessionID: analyticsHelper.checkoutSessionID,
             didCancelNative3DS2: {
             stpAssertionFailure("3DS2 was triggered unexpectedly")
         })
@@ -744,10 +861,13 @@ extension EmbeddedPaymentElement {
         clearPaymentOption()
     }
 
-    static func validateRowSelectionConfiguration(configuration: Configuration) throws {
+    static func validateRowSelectionConfiguration(
+        configuration: Configuration,
+        customerProvider: CustomerProvider
+    ) throws {
         switch configuration.rowSelectionBehavior {
         case .immediateAction:
-            if case .confirm = configuration.formSheetAction, configuration.applePay != nil || configuration.customer != nil {
+            if case .confirm = configuration.formSheetAction, configuration.applePay != nil || customerProvider.hasCustomer {
                 // Fail init if the merchant is using immediateAction and confirm form sheet action along w/ either a Customer or Apple Pay configuration
                 throw PaymentSheetError.integrationError(nonPIIDebugDescription: "Using .immediateAction with .confirm form sheet action is not supported when Apple Pay or a customer configuration is provided. Use .default row selection behavior or disable Apple Pay and saved payment methods.")
             }
@@ -821,9 +941,15 @@ extension PaymentSheetAuthenticationContextViewController: PaymentSheetAuthentic
     }
 
     func presentPollingVCForAction(action: StripePayments.STPPaymentHandlerActionParams, type: StripePayments.STPPaymentMethodType, safariViewController: SFSafariViewController?) {
-        // Initialize the polling view controller and flag it for presentation
-        self.pollingVC = PollingViewController(currentAction: action, viewModel: PollingViewModel(paymentMethodType: type),
-                                                      appearance: self.appearance, safariViewController: safariViewController)
+        let pollingVC = PollingViewController(currentAction: action, viewModel: PollingViewModel(paymentMethodType: type),
+                                              appearance: self.appearance, safariViewController: safariViewController)
+        // Without a web view in front (e.g. BLIK, MB WAY, Bizum), present the polling view controller right away
+        guard safariViewController != nil else {
+            self._presentingViewController.present(pollingVC, animated: true)
+            return
+        }
+        // Otherwise, flag it for presentation once the web view is dismissed
+        self.pollingVC = pollingVC
         shouldPresentPollingVC = true
     }
 
@@ -843,7 +969,7 @@ extension PaymentSheetAuthenticationContextViewController: PaymentSheetAuthentic
 }
 
 extension EmbeddedPaymentElement.Configuration.RowSelectionBehavior: Equatable {
-   @_spi(STP) public static func == (lhs: EmbeddedPaymentElement.Configuration.RowSelectionBehavior, rhs: EmbeddedPaymentElement.Configuration.RowSelectionBehavior) -> Bool {
+   @_spi(InternalOnlyAPI) public static func == (lhs: EmbeddedPaymentElement.Configuration.RowSelectionBehavior, rhs: EmbeddedPaymentElement.Configuration.RowSelectionBehavior) -> Bool {
         switch (lhs, rhs) {
         case (.default, .default):
             return true

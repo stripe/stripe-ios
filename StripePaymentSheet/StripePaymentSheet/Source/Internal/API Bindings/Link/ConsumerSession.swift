@@ -8,9 +8,9 @@
 
 import UIKit
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 
 /// For internal SDK use only
 final class ConsumerSession: Decodable {
@@ -307,7 +307,7 @@ extension ConsumerSession {
 
     func createPaymentDetails(
         linkedAccountId: String,
-        with apiClient: STPAPIClient = STPAPIClient.shared,
+        with apiClient: STPAPIClient,
         isDefault: Bool,
         clientAttributionMetadata: STPClientAttributionMetadata?,
         requestSurface: LinkRequestSurface = .default,
@@ -355,7 +355,7 @@ extension ConsumerSession {
     }
 
     func createLinkAccountSession(
-        with apiClient: STPAPIClient = STPAPIClient.shared,
+        with apiClient: STPAPIClient,
         linkMode: LinkMode? = nil,
         intentToken: String? = nil,
         permissions: [String]? = nil,
@@ -464,7 +464,7 @@ extension ConsumerSession {
     }
 
     func logout(
-        with apiClient: STPAPIClient = STPAPIClient.shared,
+        with apiClient: STPAPIClient,
         requestSurface: LinkRequestSurface = .default,
         completion: @escaping (Result<ConsumerSession, Error>) -> Void
     ) {

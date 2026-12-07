@@ -6,11 +6,18 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 
 /// The parameters sent to the Checkout Session `/confirm` endpoint.
 struct CheckoutSessionConfirmationRequestParameters {
+    /// Legacy customer information sent when confirming without a PaymentMethod.
+    /// TODO: Remove this once the server can construct no-PaymentMethod CustomerInfo from
+    /// fixed and independently collected information.
+    struct CustomerData {
+        let email: String?
+    }
+
     struct CollectedInformation {
         let email: String?
 
@@ -26,146 +33,179 @@ struct CheckoutSessionConfirmationRequestParameters {
     /// The ID of the Checkout Session (e.g., `cs_test_xxx`).
     let sessionId: String
 
-    private enum PaymentMethod {
-        case id(String)
-        case data(STPPaymentMethodParams)
+    /// The full client secret supplied by the merchant for this Checkout Session.
+    let clientSecret: String
+
+    private enum ConfirmationInput {
+        case withoutPaymentMethod(customerData: CustomerData)
+        case withPaymentMethodID(id: String, expectedType: String, details: PaymentMethodConfirmationDetails)
+        case withPaymentMethodData(data: STPPaymentMethodParams, details: PaymentMethodConfirmationDetails)
     }
 
-    private let paymentMethod: PaymentMethod?
+    private struct PaymentMethodConfirmationDetails {
+        /// Omit when no save checkbox is shown; false represents an explicit choice not to save.
+        let savePaymentMethod: Bool?
+        let paymentMethodOptions: STPConfirmPaymentMethodOptions?
+        /// Email collected independently of PaymentMethod billing details.
+        let collectedInformation: CollectedInformation
 
-    /// The ID of the PaymentMethod to use for confirmation.
-    var paymentMethodId: String? {
-        guard case .id(let id) = paymentMethod else { return nil }
-        return id
+        var parameters: [String: Any] {
+            var parameters: [String: Any] = [:]
+            // TODO(porter) BLIK: CheckoutClient /confirm does not support BLIK's blik_code yet.
+            if let blikCode = paymentMethodOptions?.blikOptions?.code {
+                parameters["blik_code"] = blikCode
+            }
+            var collectedInformation = collectedInformation.parameters
+            if let savePaymentMethod {
+                collectedInformation["save_payment_method"] = savePaymentMethod
+            }
+            if !collectedInformation.isEmpty {
+                parameters["collected_information"] = collectedInformation
+            }
+            return parameters
+        }
     }
 
-    /// The data used to create a new PaymentMethod during confirmation, instead of a PaymentMethod ID.
-    var paymentMethodData: STPPaymentMethodParams? {
-        guard case .data(let data) = paymentMethod else { return nil }
-        return data
+    private let input: ConfirmationInput
+
+    var inputParameters: [String: Any] {
+        switch input {
+        case .withoutPaymentMethod(let customerData):
+            return customerData.email.map { ["customer_data": ["email": $0]] } ?? [:]
+        case .withPaymentMethodID(let id, let expectedType, let details):
+            var parameters = details.parameters
+            parameters["payment_method"] = id
+            parameters["expected_payment_method_type"] = expectedType
+            return parameters
+        case .withPaymentMethodData(let paymentMethodData, let details):
+            var parameters = details.parameters
+            var data = STPFormEncoder.dictionary(forObject: paymentMethodData)
+            // Build payment_user_agent fresh for the confirming Checkout Elements component,
+            // rather than inheriting identifiers from unrelated SDK components.
+            data["payment_user_agent"] = confirmationSource.paymentUserAgent
+            STPTelemetryClient.shared.addTelemetryFields(toParams: &data)
+            parameters["payment_method_data"] = data
+            parameters["expected_payment_method_type"] = paymentMethodData.rawTypeString
+            return parameters
+        }
     }
 
     /// The Checkout Elements component confirming. Used to tag
     /// `payment_method_data[payment_user_agent]` for payment/attribution purposes. Required on
     /// every factory so all Checkout confirmation paths identify their confirming element.
-    let confirmationSource: CheckoutController.ConfirmingElement
+    let confirmationSource: CheckoutElementsController.ConfirmingElement
 
     /// The expected amount for validation. `nil` for setup-style Sessions.
     let expectedAmount: Int?
 
-    /// The expected PaymentMethod type (e.g., `card`).
-    let expectedPaymentMethodType: String?
-
-    /// The optional top-level `save_payment_method` value that controls whether confirmation
-    /// attaches the PaymentMethod to the Checkout Session's customer.
-    let savePaymentMethod: Bool?
-
-    /// The optional return URL for redirect-based payment methods.
-    let returnURL: String?
+    /// CheckoutClient requires a return URL for confirmation.
+    let returnURL: String
 
     /// The optional shipping details.
     let shipping: STPPaymentIntentShippingDetailsParams?
 
-    /// The optional PaymentMethod options. The BLIK code is extracted and passed as the
-    /// top-level `blik_code` parameter.
-    let paymentMethodOptions: STPConfirmPaymentMethodOptions?
+    /// The client attribution metadata for analytics.
+    let clientAttributionMetadata: STPClientAttributionMetadata
 
-    /// The optional client attribution metadata for analytics.
-    let clientAttributionMetadata: STPClientAttributionMetadata?
-
-    /// The optional hCaptcha challenge response token.
+    /// The passive hCaptcha token. CheckoutClient's captcha check reads only this top-level field,
+    /// not `payment_method_data[radar_options][hcaptcha_token]`.
+    ///
+    /// Matching Android Checkout and PaymentSheet, this is only sent when the session has passive captcha
+    /// enabled and the confirm uses a card or Link PaymentMethod that is either new or was just created by
+    /// Link for this confirm (e.g. Link inline signup in passthrough mode, or web Link). Previously saved
+    /// PaymentMethods, Apple Pay, and confirms without a PaymentMethod don't send it.
     let passiveCaptchaToken: String?
-
-    /// Customer information collected independently of PaymentMethod billing details.
-    let collectedInformation: CollectedInformation?
-
-    /// Legacy customer information required today when confirming without a PaymentMethod.
-    /// TODO: Remove this once the server can construct no-PaymentMethod `CustomerInfo` entirely
-    /// from fixed and independently collected information.
-    let customerData: [String: Any]?
 
     static func createWithoutPaymentMethod(
         sessionId: String,
-        confirmationSource: CheckoutController.ConfirmingElement,
+        clientSecret: String,
+        confirmationSource: CheckoutElementsController.ConfirmingElement,
         expectedAmount: Int?,
-        returnURL: String? = nil,
-        clientAttributionMetadata: STPClientAttributionMetadata? = nil,
-        customerData: [String: Any]? = nil
+        returnURL: String,
+        shipping: STPPaymentIntentShippingDetailsParams?,
+        clientAttributionMetadata: STPClientAttributionMetadata,
+        customerData: CustomerData
     ) -> Self {
         Self(
             sessionId: sessionId,
-            paymentMethod: nil,
+            clientSecret: clientSecret,
+            input: .withoutPaymentMethod(customerData: customerData),
             confirmationSource: confirmationSource,
             expectedAmount: expectedAmount,
-            expectedPaymentMethodType: nil,
-            savePaymentMethod: nil,
             returnURL: returnURL,
-            shipping: nil,
-            paymentMethodOptions: nil,
+            shipping: shipping,
             clientAttributionMetadata: clientAttributionMetadata,
-            passiveCaptchaToken: nil,
-            collectedInformation: nil,
-            customerData: customerData
+            passiveCaptchaToken: nil
         )
     }
 
     static func createWithPaymentMethodID(
         sessionId: String,
+        clientSecret: String,
         paymentMethodId: String,
-        confirmationSource: CheckoutController.ConfirmingElement,
+        confirmationSource: CheckoutElementsController.ConfirmingElement,
         expectedAmount: Int?,
         expectedPaymentMethodType: String,
-        savePaymentMethod: Bool? = nil,
-        returnURL: String? = nil,
-        shipping: STPPaymentIntentShippingDetailsParams? = nil,
-        paymentMethodOptions: STPConfirmPaymentMethodOptions? = nil,
-        clientAttributionMetadata: STPClientAttributionMetadata? = nil,
-        passiveCaptchaToken: String? = nil,
-        collectedInformation: CollectedInformation? = nil
+        savePaymentMethod: Bool?,
+        returnURL: String,
+        shipping: STPPaymentIntentShippingDetailsParams?,
+        paymentMethodOptions: STPConfirmPaymentMethodOptions?,
+        clientAttributionMetadata: STPClientAttributionMetadata,
+        collectedInformation: CollectedInformation,
+        passiveCaptchaToken: String?
     ) -> Self {
         Self(
             sessionId: sessionId,
-            paymentMethod: .id(paymentMethodId),
+            clientSecret: clientSecret,
+            input: .withPaymentMethodID(
+                id: paymentMethodId,
+                expectedType: expectedPaymentMethodType,
+                details: .init(
+                    savePaymentMethod: savePaymentMethod,
+                    paymentMethodOptions: paymentMethodOptions,
+                    collectedInformation: collectedInformation
+                )
+            ),
             confirmationSource: confirmationSource,
             expectedAmount: expectedAmount,
-            expectedPaymentMethodType: expectedPaymentMethodType,
-            savePaymentMethod: savePaymentMethod,
             returnURL: returnURL,
             shipping: shipping,
-            paymentMethodOptions: paymentMethodOptions,
             clientAttributionMetadata: clientAttributionMetadata,
-            passiveCaptchaToken: passiveCaptchaToken,
-            collectedInformation: collectedInformation,
-            customerData: nil
+            passiveCaptchaToken: passiveCaptchaToken
         )
     }
 
     static func createWithPaymentMethodData(
         sessionId: String,
+        clientSecret: String,
         paymentMethodData: STPPaymentMethodParams,
-        confirmationSource: CheckoutController.ConfirmingElement,
+        confirmationSource: CheckoutElementsController.ConfirmingElement,
         expectedAmount: Int?,
-        savePaymentMethod: Bool? = nil,
-        returnURL: String? = nil,
-        shipping: STPPaymentIntentShippingDetailsParams? = nil,
-        paymentMethodOptions: STPConfirmPaymentMethodOptions? = nil,
-        clientAttributionMetadata: STPClientAttributionMetadata? = nil,
-        collectedInformation: CollectedInformation? = nil
+        savePaymentMethod: Bool?,
+        returnURL: String,
+        shipping: STPPaymentIntentShippingDetailsParams?,
+        paymentMethodOptions: STPConfirmPaymentMethodOptions?,
+        clientAttributionMetadata: STPClientAttributionMetadata,
+        collectedInformation: CollectedInformation,
+        passiveCaptchaToken: String?
     ) -> Self {
         Self(
             sessionId: sessionId,
-            paymentMethod: .data(paymentMethodData),
+            clientSecret: clientSecret,
+            input: .withPaymentMethodData(
+                data: paymentMethodData,
+                details: .init(
+                    savePaymentMethod: savePaymentMethod,
+                    paymentMethodOptions: paymentMethodOptions,
+                    collectedInformation: collectedInformation
+                )
+            ),
             confirmationSource: confirmationSource,
             expectedAmount: expectedAmount,
-            expectedPaymentMethodType: paymentMethodData.rawTypeString,
-            savePaymentMethod: savePaymentMethod,
             returnURL: returnURL,
             shipping: shipping,
-            paymentMethodOptions: paymentMethodOptions,
             clientAttributionMetadata: clientAttributionMetadata,
-            passiveCaptchaToken: nil,
-            collectedInformation: collectedInformation,
-            customerData: nil
+            passiveCaptchaToken: passiveCaptchaToken
         )
     }
 }
@@ -176,71 +216,54 @@ extension STPAPIClient {
     /// - Parameters:
     ///   - checkoutSessionId: The ID of the checkout session (e.g., "cs_test_xxx")
     ///   - adaptivePricingAllowed: Whether the integration allows adaptive pricing for this session.
-    /// - Returns: Internal Payment Pages API response for the checkout session.
+    /// - Returns: Internal Checkout response for the checkout session.
     func initCheckoutSession(
         checkoutSessionId: String,
+        clientSecret: String,
         adaptivePricingAllowed: Bool
-    ) async throws -> PaymentPagesAPIResponse {
-        var elementsSessionParameters: [String: Any] = [
-            "is_aggregation_expected": true,
-            "locale": Locale.current.toLanguageTag(),
-        ]
-        if let sessionId = AnalyticsHelper.shared.sessionID {
-            elementsSessionParameters["mobile_session_id"] = sessionId
-        }
-        if let appId = Bundle.main.bundleIdentifier {
-            elementsSessionParameters["mobile_app_id"] = appId
-        }
-        let parameters: [String: Any] = [
-            "browser_locale": Locale.current.toLanguageTag(),
-            "browser_timezone": TimeZone.current.identifier,
-            "eid": UUID().uuidString,
-            "redirect_type": "embedded",
-            "elements_session_client": elementsSessionParameters,
-            "adaptive_pricing": [
-                "allowed": adaptivePricingAllowed,
-            ],
-        ]
+    ) async throws -> CheckoutClientAPIResponse {
+        var parameters = Self.checkoutClientParameters(clientSecret: clientSecret)
+        parameters["adaptive_pricing"] = ["allowed": adaptivePricingAllowed]
 
-        let checkoutSession = try await post(
-            endpoint: "payment_pages/\(checkoutSessionId)/init",
+        return try await post(
+            endpoint: "checkout_client/\(checkoutSessionId)/init",
             parameters: parameters
         )
-
-        return checkoutSession
     }
 
     /// Updates a CheckoutSession with the provided parameters.
     /// - Parameters:
     ///   - checkoutSessionId: The ID of the checkout session (e.g., "cs_test_xxx")
     ///   - parameters: The update parameters (e.g., promotion_code)
-    /// - Returns: The updated Payment Pages API response.
+    /// - Returns: The updated Checkout response.
     func updateCheckoutSession(
         checkoutSessionId: String,
+        clientSecret: String,
         parameters: [String: Any]
-    ) async throws -> PaymentPagesAPIResponse {
-        var params = parameters
-        params["elements_session_client"] = [
-            "is_aggregation_expected": true,
-        ]
+    ) async throws -> CheckoutClientAPIResponse {
+        // TODO(porter) promo codes: CheckoutClient update does not support promotion codes yet.
+        var params = Self.checkoutClientParameters(clientSecret: clientSecret)
+        params.merge(parameters) { _, value in value }
         return try await post(
-            endpoint: "payment_pages/\(checkoutSessionId)",
+            endpoint: "checkout_client/\(checkoutSessionId)/update",
             parameters: params
         )
     }
 
     /// Retrieves the latest full Checkout Session.
     func retrieveCheckoutSession(
-        checkoutSessionId: String
-    ) async throws -> PaymentPagesAPIResponse {
+        checkoutSessionId: String,
+        clientSecret: String,
+        timeout: TimeInterval? = nil,
+        retriesEnabled: Bool = true
+    ) async throws -> CheckoutClientAPIResponse {
         return try await get(
-            endpoint: "payment_pages/\(checkoutSessionId)",
-            parameters: [
-                "elements_session_client": [
-                    "is_aggregation_expected": true,
-                ],
-            ],
-            useServerErrorMessage: true
+            endpoint: "checkout_client/\(checkoutSessionId)/retrieve",
+            parameters: Self.checkoutClientParameters(clientSecret: clientSecret),
+            timeout: timeout,
+            retriesEnabled: retriesEnabled,
+            useServerErrorMessage: true,
+            parsingErrorCode: .checkoutClientResponseParsingFailed
         )
     }
 
@@ -248,26 +271,30 @@ extension STPAPIClient {
     /// Session transition is still in progress.
     func pollCheckoutSession(
         checkoutSessionId: String,
+        clientSecret: String,
         timeout: TimeInterval
-    ) async throws -> PaymentPagePollResponse {
+    ) async throws -> CheckoutClientPollResponse {
         return try await get(
-            endpoint: "payment_pages/\(checkoutSessionId)/poll",
-            parameters: [:],
+            endpoint: "checkout_client/\(checkoutSessionId)/poll",
+            parameters: ["client_secret": clientSecret],
             timeout: timeout,
-            retriesEnabled: false
+            retriesEnabled: false,
+            parsingErrorCode: .checkoutClientPollResponseParsingFailed
         )
     }
 
+    /// Detaches a saved payment method from a Checkout Session's Customer.
+    /// - Returns: The updated Checkout response.
     func detachPaymentMethod(
         _ paymentMethodId: String,
-        fromCheckoutSession checkoutSessionId: String
-    ) async throws {
-        _ = try await post(
-            endpoint: "payment_pages/\(checkoutSessionId)",
-            parameters: [
-                "payment_method_to_detach": paymentMethodId,
-                "elements_session_client": ["is_aggregation_expected": true],
-            ]
+        fromCheckoutSession checkoutSessionId: String,
+        clientSecret: String
+    ) async throws -> CheckoutClientAPIResponse {
+        var params = Self.checkoutClientParameters(clientSecret: clientSecret)
+        params["payment_method_to_detach"] = paymentMethodId
+        return try await post(
+            endpoint: "checkout_client/\(checkoutSessionId)/update",
+            parameters: params
         )
     }
 
@@ -277,29 +304,30 @@ extension STPAPIClient {
     ///   - checkoutSessionId: The ID of the checkout session (e.g., "cs_test_xxx").
     ///   - billingDetails: Optional billing details to update (name, email, phone, address).
     ///   - expiryDetails: Optional card expiry to update (month and year).
-    /// - Returns: The updated Payment Pages API response.
+    /// - Returns: The updated Checkout response.
     func updatePaymentMethod(
         _ paymentMethodId: String,
         inCheckoutSession checkoutSessionId: String,
-        billingDetails: CheckoutController.PaymentMethodBillingDetails? = nil,
-        expiryDetails: CheckoutController.PaymentMethodExpiryDetails? = nil
-    ) async throws -> PaymentPagesAPIResponse {
+        clientSecret: String,
+        billingDetails: CheckoutElementsController.PaymentMethodBillingDetails? = nil,
+        expiryDetails: CheckoutElementsController.PaymentMethodExpiryDetails? = nil
+    ) async throws -> CheckoutClientAPIResponse {
         var params = Self.updatePaymentMethodParameters(
             paymentMethodId: paymentMethodId,
             billingDetails: billingDetails,
             expiryDetails: expiryDetails
         )
-        params["elements_session_client"] = ["is_aggregation_expected": true]
+        params.merge(Self.checkoutClientParameters(clientSecret: clientSecret)) { current, _ in current }
         return try await post(
-            endpoint: "payment_pages/\(checkoutSessionId)",
+            endpoint: "checkout_client/\(checkoutSessionId)/update",
             parameters: params
         )
     }
 
     static func updatePaymentMethodParameters(
         paymentMethodId: String,
-        billingDetails: CheckoutController.PaymentMethodBillingDetails?,
-        expiryDetails: CheckoutController.PaymentMethodExpiryDetails?
+        billingDetails: CheckoutElementsController.PaymentMethodBillingDetails?,
+        expiryDetails: CheckoutElementsController.PaymentMethodExpiryDetails?
     ) -> [String: Any] {
         var params: [String: Any] = [
             "payment_method_to_update[payment_method_id]": paymentMethodId,
@@ -328,80 +356,38 @@ extension STPAPIClient {
     }
 
     /// Confirms a Checkout Session with the provided request parameters.
-    /// - Returns: Payment Pages API response containing the full confirmed session with expanded intents.
+    /// - Returns: The full confirmed session with expanded intents.
     func confirmCheckoutSession(
         with requestParameters: CheckoutSessionConfirmationRequestParameters
-    ) async throws -> PaymentPagesAPIResponse {
-        var parameters: [String: Any] = [
-            "elements_session_client": ["is_aggregation_expected": true],
-            "expand": [
-                "payment_intent",
-                "payment_intent.payment_method",
-                "setup_intent",
-                "setup_intent.payment_method",
-            ],
-        ]
+    ) async throws -> CheckoutClientAPIResponse {
+        var parameters = Self.checkoutClientParameters(clientSecret: requestParameters.clientSecret)
+        parameters.removeValue(forKey: "timezone")
 
-        if let paymentMethodId = requestParameters.paymentMethodId {
-            parameters["payment_method"] = paymentMethodId
-        }
-
-        if let paymentMethodData = requestParameters.paymentMethodData {
-            var data = STPFormEncoder.dictionary(forObject: paymentMethodData)
-            // Build payment_user_agent fresh for the confirming Checkout Elements component,
-            // rather than appending to it, so it's never contaminated by whatever classes have
-            // registered into the global STPAnalyticsClient.sharedClient.productUsage set (e.g.
-            // PaymentSheet.FlowController/EmbeddedPaymentElement, which PaymentElement wraps
-            // internally) — see CheckoutController.ConfirmingElement.
-            data["payment_user_agent"] = requestParameters.confirmationSource.paymentUserAgent
-            STPTelemetryClient.shared.addTelemetryFields(toParams: &data)
-            parameters["payment_method_data"] = data
-        }
-
-        if let expectedPaymentMethodType = requestParameters.expectedPaymentMethodType {
-            parameters["expected_payment_method_type"] = expectedPaymentMethodType
-        }
+        parameters.merge(requestParameters.inputParameters) { _, value in value }
 
         if let expectedAmount = requestParameters.expectedAmount {
             parameters["expected_amount"] = expectedAmount
         }
 
-        if let savePaymentMethod = requestParameters.savePaymentMethod {
-            parameters["save_payment_method"] = savePaymentMethod
-        }
+        parameters["return_url"] = requestParameters.returnURL
 
-        if let returnURL = requestParameters.returnURL {
-            parameters["return_url"] = returnURL
+        if let passiveCaptchaToken = requestParameters.passiveCaptchaToken {
+            parameters["passive_captcha_token"] = passiveCaptchaToken
         }
 
         if let shipping = requestParameters.shipping {
             parameters["shipping"] = STPFormEncoder.dictionary(forObject: shipping)
         }
 
-        // Checkout session confirm API uses top-level parameters for payment method specific options
-        if let blikCode = requestParameters.paymentMethodOptions?.blikOptions?.code {
-            parameters["blik_code"] = blikCode
-        }
-
-        if let clientAttributionMetadata = requestParameters.clientAttributionMetadata {
-            parameters["client_attribution_metadata"] = try clientAttributionMetadata.encodeJSONDictionary()
-        }
-
-        if let passiveCaptchaToken = requestParameters.passiveCaptchaToken {
-            parameters["passive_captcha_token"] = passiveCaptchaToken
-        }
-
-        if let collectedInformation = requestParameters.collectedInformation?.parameters,
-           !collectedInformation.isEmpty {
-            parameters["collected_information"] = collectedInformation
-        }
-
-        if let customerData = requestParameters.customerData {
-            parameters["customer_data"] = customerData
-        }
+        parameters["client_attribution_metadata"] = try requestParameters.clientAttributionMetadata.encodeJSONDictionary()
+        // STPPaymentHandler requires the Intent's PaymentMethod to be expanded to handle next actions.
+        parameters["expand"] = [
+            "payment_response.payment_intent.payment_method",
+            "payment_response.setup_intent.payment_method",
+        ]
 
         return try await post(
-            endpoint: "payment_pages/\(requestParameters.sessionId)/confirm",
+            endpoint: "checkout_client/\(requestParameters.sessionId)/confirm",
             parameters: parameters
         )
     }
@@ -409,7 +395,7 @@ extension STPAPIClient {
     private func post(
         endpoint: String,
         parameters: [String: Any]
-    ) async throws -> PaymentPagesAPIResponse {
+    ) async throws -> CheckoutClientAPIResponse {
         do {
             return try await withCheckedThrowingContinuation { continuation in
                 post(resource: endpoint, parameters: parameters) { result in
@@ -420,10 +406,25 @@ extension STPAPIClient {
             throw checkoutSessionError(from: apiError)
         } catch {
             if error is DecodingError {
-                reportUnexpectedPaymentPagesParsingError(error, apiClient: self)
+                reportUnexpectedCheckoutClientParsingError(error, errorCode: .checkoutClientResponseParsingFailed, apiClient: self)
             }
             throw error
         }
+    }
+
+    private static func checkoutClientParameters(clientSecret: String) -> [String: Any] {
+        var parameters: [String: Any] = [
+            "client_secret": clientSecret,
+            "locale": Locale.current.toLanguageTag(),
+            "timezone": TimeZone.current.identifier,
+        ]
+        if let sessionId = AnalyticsHelper.shared.sessionID {
+            parameters["mobile_session_id"] = sessionId
+        }
+        if let appId = Bundle.main.bundleIdentifier {
+            parameters["mobile_app_id"] = appId
+        }
+        return parameters
     }
 
     private func get<T: Decodable>(
@@ -431,7 +432,8 @@ extension STPAPIClient {
         parameters: [String: Any],
         timeout: TimeInterval? = nil,
         retriesEnabled: Bool = true,
-        useServerErrorMessage: Bool = false
+        useServerErrorMessage: Bool = false,
+        parsingErrorCode: UnexpectedCheckoutElementsErrorAnalytic.ErrorCode
     ) async throws -> T {
         do {
             return try await withCheckedThrowingContinuation { continuation in
@@ -448,7 +450,7 @@ extension STPAPIClient {
             throw checkoutSessionError(from: apiError)
         } catch {
             if error is DecodingError {
-                reportUnexpectedPaymentPagesParsingError(error, apiClient: self)
+                reportUnexpectedCheckoutClientParsingError(error, errorCode: parsingErrorCode, apiClient: self)
             }
             throw error
         }
@@ -456,7 +458,7 @@ extension STPAPIClient {
 
     private func checkoutSessionError(from apiError: StripeAPIError) -> StripeError {
         // During private preview, Checkout cannot distinguish buyer-actionable API errors.
-        // Let the shared formatter expose the server's optional message for every error type.
+        // Let the shared formatter expose the server's message, or a generic fallback, for every error type.
         var apiError = apiError
         apiError.useServerErrorMessage = true
         // Keep the original error so analytics and other internal consumers retain all API data.

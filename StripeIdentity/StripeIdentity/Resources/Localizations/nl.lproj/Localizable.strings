@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "In de volgende stap worden er automatisch een paar foto's gemaakt om te verifiëren dat jij het bent";
-
 "Accepted forms of ID include" = "Geaccepteerde identiteitsbewijzen";
+
+"Allow" = "Toestaan";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Als alternatief kun je ook handmatig een foto van je identiteitsbewijs uploaden.";
 
@@ -8,9 +8,9 @@
 
 "Auto" = "Automatisch";
 
-"Back %@ photo successfully uploaded" = "Terug %@ foto succesvol geüpload";
+"Back %@ photo successfully uploaded" = "Foto van achterkant van %@ succesvol geüpload";
 
-"Back identity document photo successfully uploaded" = "Foto van identiteitsbewijs succesvol geüpload";
+"Back identity document photo successfully uploaded" = "Foto van achterkant van identiteitsbewijs succesvol geüpload";
 
 "Back of %@" = "Achterkant van %@";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Camera niet beschikbaar";
 
+"Captured front" = "Voorkant vastgelegd";
+
+"Captured left" = "Links vastgelegd";
+
+"Captured right" = "Rechts vastgelegd";
+
 "Capturing…" = "Selfie wordt gemaakt...";
 
 "Center ID in view" = "Centreer het identiteitsbewijs";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Geboortedatum lijkt ongeldig te zijn";
 
+"Decline" = "Weigeren";
+
 "Details not visible" = "Details niet zichtbaar";
 
 "Flip your %@ over to the other side" = "Draai je %@ naar de andere kant om";
@@ -44,9 +52,11 @@
 
 "Flip your identity card over to the other side" = "Draai je identiteitskaart om, zodat de andere kant zichtbaar is";
 
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Volg de instructies om een selfie te maken en deze te vergelijken met de afbeelding op je identiteitsbewijs met foto.";
+
 "Front %@ photo successfully uploaded" = "Voorkant %@ foto succesvol geüpload";
 
-"Front identity document photo successfully uploaded" = "Foto voor identiteitsbewijs succesvol geüpload";
+"Front identity document photo successfully uploaded" = "Foto van voorkant van identiteitsbewijs succesvol geüpload";
 
 "Front of %@" = "Voorkant van %@";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Terug";
 
+"Great! Checking your images...." = "Geweldig! Je afbeeldingen controleren....";
+
+"Help us improve verifications" = "Help ons verificaties te verbeteren";
+
 "Hold still, scanning" = "Niet bewegen, het document wordt gescand";
+
+"Hold still..." = "Stilhouden...";
 
 "I'm ready" = "Ik ben klaar";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Houd het identiteitsbewijs recht";
 
 "Last 4 of Social Security number" = "Laatste vier cijfers van socialezekerheidsnummer";
-
-"Loading" = "Bezig met laden";
 
 "Make sure you're in a well lit space." = "Zorg dat er voldoende belichting is.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonische verificatie";
 
 "Photo Library" = "Fotobibliotheek";
+
+"Place your face within the frame" = "Plaats je gezicht binnen het kader";
 
 "Please upload images of the front and back of your %@" = "Upload afbeeldingen van de voor- en achterkant van je %@.";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfieopnamen";
-
 "Selfie captures are complete" = "Selfieopnamen zijn voltooid";
 
 "Take Photo" = "Foto maken";
@@ -167,6 +181,14 @@
 "Try Again" = "Opnieuw proberen";
 
 "Try reduce glare and make ID visible" = "Probeer de glans te verminderen en zorg dat de ID zichtbaar is";
+
+"Turn head left" = "Draai hoofd naar links";
+
+"Turn head right" = "Draai hoofd naar rechts";
+
+"Turn your head left." = "Draai je hoofd naar links";
+
+"Turn your head right." = "Draai je hoofd naar rechts";
 
 "Unable to establish a connection." = "Kan geen verbinding maken";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Foto voor voorkant identiteitsbewijs uploaden";
 
+"Verify with a selfie" = "Verifiëren met een selfie";
+
 "Verify your identity" = "Je identiteit verifiëren";
 
 "We could not capture a high-quality image." = "We kunnen geen afbeelding in hoge kwaliteit vastleggen.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "We hebben toestemming nodig om je camera te gebruiken. Sta dit toe via de app-instellingen.";
 
 "Welcome" = "Welkom";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Met jouw toestemming mag Stripe je afbeeldingen gebruiken om fraudedetectie te verbeteren. Weigeren heeft geen invloed op je verificatie.";
 
 "You can either try again or upload an image from your device." = "Probeer het nogmaals of upload een afbeelding van je apparaat.";
 

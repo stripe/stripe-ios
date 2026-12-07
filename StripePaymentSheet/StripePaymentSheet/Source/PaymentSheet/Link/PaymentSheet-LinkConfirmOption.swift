@@ -7,9 +7,9 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 
 extension PaymentSheet {
 
@@ -118,7 +118,7 @@ extension PaymentSheet.LinkConfirmOption {
         case .withPaymentMethod(_, let paymentMethod):
             return paymentMethod.billingDetails
         case .withPaymentDetails(_, _, let paymentDetails, _, _):
-            return STPPaymentMethodBillingDetails(billingAddress: paymentDetails.billingAddress, email: paymentDetails.billingEmailAddress)
+            return paymentDetails.billingDetails
         }
     }
 

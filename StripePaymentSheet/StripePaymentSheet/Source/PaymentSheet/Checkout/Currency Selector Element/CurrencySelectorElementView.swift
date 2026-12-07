@@ -9,8 +9,8 @@ import Combine
 import SwiftUI
 
 /// A SwiftUI view that displays an Adaptive Pricing currency selector.
-@_spi(STP)
 @_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 public struct CurrencySelectorElementView: View {
     @ObservedObject private var viewModel: CurrencySelectorElementViewModel
 
@@ -25,7 +25,7 @@ public struct CurrencySelectorElementView: View {
     }
 }
 
-/// Bridges CurrencySelectorElement's UIKit state into SwiftUI without retaining CheckoutController.
+/// Bridges CurrencySelectorElement's UIKit state into SwiftUI without retaining CheckoutElementsController.
 @MainActor
 final class CurrencySelectorElementViewModel: ObservableObject {
     let uiView: CurrencySelectorElementUIView

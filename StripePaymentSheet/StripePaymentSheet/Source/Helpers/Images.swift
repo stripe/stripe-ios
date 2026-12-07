@@ -7,8 +7,8 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 // TODO(yuki|https://jira.corp.stripe.com/browse/MOBILESDK-309): Refactor STPImageLibrary's images to live here as well
@@ -56,6 +56,7 @@ enum Image: String, CaseIterable, ImageMaker {
     case pm_type_ng_ussd = "icon-pm-ng_ussd"
     case pm_type_ng_wallet = "icon-pm-ng_wallet"
     case pm_type_mondu = "icon-pm-mondu"
+    case pm_type_stripe_balance = "icon-pm-stripe_balance"
     case pm_type_touch_n_go = "icon-pm-touch_n_go"
     case pm_type_gopay = "icon-pm-gopay"
     case pm_type_grabpay = "icon-pm-grabpay"

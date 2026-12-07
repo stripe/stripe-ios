@@ -9,10 +9,10 @@
 import StripeCoreTestUtils
 import XCTest
 
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP)@_spi(SharedPaymentToken) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI)@_spi(SharedPaymentToken) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_DeferredPayment() throws {
@@ -38,10 +38,15 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: config.externalPaymentMethodConfiguration,
+            externalPaymentMethods: config.externalPaymentMethodConfiguration?.externalPaymentMethods ?? [],
             cpmConfiguration: config.customPaymentMethodConfiguration,
             clientDefaultPaymentMethod: "pm_12345",
-            customerAccessProvider: .customerSession("cs_12345"),
+            customerProvider: CustomerProvider(
+                customer: .init(
+                    id: "cus_12345",
+                    customerSessionClientSecret: "cuss_12345"
+                )
+            ),
             linkDisallowFundingSourceCreation: []
         )
         XCTAssertNotNil(parameters["mobile_session_id"])
@@ -49,7 +54,7 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
         XCTAssertEqual(parameters["locale"] as? String, Locale.current.toLanguageTag())
         XCTAssertEqual(parameters["external_payment_methods"] as? [String], ["external_foo", "external_bar"])
         XCTAssertEqual(parameters["custom_payment_methods"] as? [String], ["cpmt_123", "cpmt_789"])
-        XCTAssertEqual(parameters["customer_session_client_secret"] as? String, "cs_12345")
+        XCTAssertEqual(parameters["customer_session_client_secret"] as? String, "cuss_12345")
         XCTAssertEqual(parameters["client_default_payment_method"] as? String, "pm_12345")
 
         let deferredIntent = try XCTUnwrap(parameters["deferred_intent"] as?  [String: Any])
@@ -63,6 +68,37 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
         XCTAssertEqual((deferredIntent["payment_method_configuration"] as? [String: Any])?["id"] as? String, "pmc_234")
     }
 
+    func testElementsSessionParameters_DeferredIntent_AllowedAndExcludedPaymentMethodTypes() throws {
+        // Given IntentConfigurations that use allowed and excluded payment method types
+        let allowedIntentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 2000, currency: "USD", captureMethod: .automaticAsync),
+                                                                   allowedPaymentMethodTypes: ["card", "cashapp"],
+                                                                   confirmHandler: { _, _ in return "" })
+        let excludedIntentConfig = PaymentSheet.IntentConfiguration(mode: .setup(currency: "USD"),
+                                                                    excludedPaymentMethodTypes: ["us_bank_account"],
+                                                                    confirmationTokenConfirmHandler: { _ in return "" })
+
+        // When making elements/sessions parameters for each
+        let deferredIntents = try [allowedIntentConfig, excludedIntentConfig].map { intentConfig in
+            let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
+                mode: .deferredIntent(intentConfig),
+                externalPaymentMethods: [],
+                cpmConfiguration: nil,
+                clientDefaultPaymentMethod: nil,
+                customerProvider: CustomerProvider(customer: nil),
+                linkDisallowFundingSourceCreation: []
+            )
+            return try XCTUnwrap(parameters["deferred_intent"] as? [String: Any])
+        }
+
+        // Then each sends only the payment method type parameter it was configured with
+        XCTAssertEqual(deferredIntents[0]["allowed_payment_method_types"] as? [String], ["card", "cashapp"])
+        XCTAssertNil(deferredIntents[0]["excluded_payment_method_types"])
+        XCTAssertNil(deferredIntents[0]["payment_method_types"])
+        XCTAssertEqual(deferredIntents[1]["excluded_payment_method_types"] as? [String], ["us_bank_account"])
+        XCTAssertNil(deferredIntents[1]["allowed_payment_method_types"])
+        XCTAssertNil(deferredIntents[1]["payment_method_types"])
+    }
+
     func testElementsSessionParameters_DeferredSetup() throws {
         let intentConfig = PaymentSheet.IntentConfiguration(mode: .setup(currency: "USD",
                                                                            setupFutureUsage: .offSession),
@@ -74,10 +110,12 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: .legacyCustomerEphemeralKey("ek_12345"),
+            customerProvider: CustomerProvider(
+                customer: .init(id: "cus_12345", ephemeralKeySecret: "ek_12345")
+            ),
             linkDisallowFundingSourceCreation: []
         )
         XCTAssertNotNil(parameters["mobile_session_id"])
@@ -107,10 +145,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
 
@@ -133,10 +171,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
 
@@ -147,6 +185,8 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testMakeDeferredElementsSessionsParamsForCustomerSheet() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeDeferredElementsSessionsParamsForCustomerSheet(
             paymentMethodTypes: ["card"],
+            allowedPaymentMethodTypes: nil,
+            excludedPaymentMethodTypes: nil,
             onBehalfOf: nil,
             clientDefaultPaymentMethod: "pm_12345",
             customerSessionClientSecret: CustomerSessionClientSecret(customerId: "cus_12345", clientSecret: "cuss_54321"))
@@ -164,6 +204,8 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testMakeDeferredElementsSessionsParamsForCustomerSheet_nilable() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeDeferredElementsSessionsParamsForCustomerSheet(
             paymentMethodTypes: nil,
+            allowedPaymentMethodTypes: nil,
+            excludedPaymentMethodTypes: nil,
             onBehalfOf: nil,
             clientDefaultPaymentMethod: nil,
             customerSessionClientSecret: nil)
@@ -181,6 +223,8 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testMakeDeferredElementsSessionsParamsForCustomerSheet_withOnBehalfOf() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeDeferredElementsSessionsParamsForCustomerSheet(
             paymentMethodTypes: ["card"],
+            allowedPaymentMethodTypes: nil,
+            excludedPaymentMethodTypes: nil,
             onBehalfOf: "acct_connect",
             clientDefaultPaymentMethod: "pm_12345",
             customerSessionClientSecret: CustomerSessionClientSecret(customerId: "cus_12345", clientSecret: "cuss_54321"))
@@ -194,6 +238,34 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
         XCTAssertEqual(deferredIntent["mode"] as? String, "setup")
         XCTAssertEqual(deferredIntent["payment_method_types"] as? [String], ["card"])
         XCTAssertEqual(deferredIntent["on_behalf_of"] as? String, "acct_connect")
+    }
+
+    func testMakeDeferredElementsSessionsParamsForCustomerSheet_AllowedAndExcludedPaymentMethodTypes() throws {
+        // Given CustomerSheet IntentConfigurations that use allowed and excluded payment method types
+        let allowedIntentConfig = CustomerSheet.IntentConfiguration(allowedPaymentMethodTypes: ["card", "us_bank_account"],
+                                                                    setupIntentClientSecretProvider: { return "" })
+        let excludedIntentConfig = CustomerSheet.IntentConfiguration(excludedPaymentMethodTypes: ["sepa_debit"],
+                                                                     setupIntentClientSecretProvider: { return "" })
+
+        // When making elements/sessions parameters for each
+        let deferredIntents = try [allowedIntentConfig, excludedIntentConfig].map { intentConfig in
+            let parameters = STPAPIClient(publishableKey: "pk_test").makeDeferredElementsSessionsParamsForCustomerSheet(
+                paymentMethodTypes: intentConfig.paymentMethodTypes,
+                allowedPaymentMethodTypes: intentConfig.allowedPaymentMethodTypes,
+                excludedPaymentMethodTypes: intentConfig.excludedPaymentMethodTypes,
+                onBehalfOf: intentConfig.onBehalfOf,
+                clientDefaultPaymentMethod: nil,
+                customerSessionClientSecret: nil)
+            return try XCTUnwrap(parameters["deferred_intent"] as? [String: Any])
+        }
+
+        // Then each sends only the payment method type parameter it was configured with
+        XCTAssertEqual(deferredIntents[0]["allowed_payment_method_types"] as? [String], ["card", "us_bank_account"])
+        XCTAssertNil(deferredIntents[0]["excluded_payment_method_types"])
+        XCTAssertNil(deferredIntents[0]["payment_method_types"])
+        XCTAssertEqual(deferredIntents[1]["excluded_payment_method_types"] as? [String], ["sepa_debit"])
+        XCTAssertNil(deferredIntents[1]["allowed_payment_method_types"])
+        XCTAssertNil(deferredIntents[1]["payment_method_types"])
     }
 
     func testMakeElementsSessionsParamsForCustomerSheet() throws {
@@ -226,10 +298,12 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_sendsLegacyCustomerEphemeralKey() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .paymentIntentClientSecret("pi_123_secret_456"),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: .legacyCustomerEphemeralKey("ek_123"),
+            customerProvider: CustomerProvider(
+                customer: .init(id: "cus_123", ephemeralKeySecret: "ek_123")
+            ),
             linkDisallowFundingSourceCreation: []
         )
         XCTAssertEqual(parameters["legacy_customer_ephemeral_key"] as? String, "ek_123")
@@ -239,10 +313,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_sendsNoLegacyCustomerEphemeralKey() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .paymentIntentClientSecret("pi_123_secret_456"),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
         XCTAssertNil(parameters["legacy_customer_ephemeral_key"])
@@ -252,10 +326,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_sendsLinkDisallowFundingSourceCreation() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .paymentIntentClientSecret("pi_123_secret_456"),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: ["usInstantBankPayment"]
         )
         let linkParams = try XCTUnwrap(parameters["link"] as? [String: Any])
@@ -265,10 +339,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_doesntSendLinkDisallowFundingSourceCreationIfEmpty() throws {
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .paymentIntentClientSecret("pi_123_secret_456"),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
         XCTAssertNil(parameters["link"])
@@ -277,7 +351,7 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
     func testElementsSessionParameters_DeferredPayment_WithSellerDetails() throws {
         let sellerDetails = PaymentSheet.IntentConfiguration.SellerDetails(networkId: "network_123", externalId: "external_456", businessName: "Till's Pills")
         let intentConfig = PaymentSheet.IntentConfiguration(
-            sharedPaymentTokenSessionWithMode: .payment(amount: 2000, currency: "USD"),
+            sharedPaymentTokenSessionWithMode: .payment(amount: 2000, currency: "USD", captureMethod: .automatic),
             sellerDetails: sellerDetails,
             paymentMethodTypes: ["card"],
             preparePaymentMethodHandler: { _, _ in }
@@ -285,10 +359,10 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
 
@@ -300,17 +374,17 @@ class STPAPIClient_PaymentSheetTest: XCTestCase {
 
     func testElementsSessionParameters_DeferredPayment_WithoutSellerDetails() throws {
         let intentConfig = PaymentSheet.IntentConfiguration(
-            mode: .payment(amount: 2000, currency: "USD"),
+            mode: .payment(amount: 2000, currency: "USD", captureMethod: .automatic),
             paymentMethodTypes: ["card"],
             confirmHandler: { _, _ in return "" }
         )
 
         let parameters = STPAPIClient(publishableKey: "pk_test").makeElementsSessionsParams(
             mode: .deferredIntent(intentConfig),
-            epmConfiguration: nil,
+            externalPaymentMethods: [],
             cpmConfiguration: nil,
             clientDefaultPaymentMethod: nil,
-            customerAccessProvider: nil,
+            customerProvider: CustomerProvider(customer: nil),
             linkDisallowFundingSourceCreation: []
         )
 

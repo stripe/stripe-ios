@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ × %2$li";
 
+"%@ available" = "%@ が利用可能";
+
 "%@ will no longer be saved to your wallet." = "%@ はウォレットに保存されなくなります。";
 
 "+ Add" = "+ 追加";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (%4$@%% の換算手数料を含む).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "同意する";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "決済手段を追加";
 
 "Add bank account" = "銀行口座を追加する";
-
-"Add card" = "カードを追加";
 
 "Add new card" = "新しいカードを追加";
 
@@ -35,6 +31,10 @@
 "Bank account" = "銀行口座";
 
 "Bank account details cannot be changed." = "銀行口座の詳細は変更できません。";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "メールアドレスにコードを送信する前に、お客様に関する追加情報の確認が必要です。末尾が ••%@ の電話番号を入力してください。";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "メールアドレスにコードを送信する前に、お客様に関する追加情報の確認が必要です。電話番号を入力してください。";
 
 "Buy Now, Pay Later with  <img/>" = "<img/> で後払い";
 
@@ -72,7 +72,7 @@
 
 "By continuing, you agree to authorize payments pursuant to <terms>these terms</terms>." = "続行すると、<terms>これらの規約</terms>に従って支払いをオーソリすることに同意したものとみなされます。";
 
-"By continuing, you agree to save your information for future purchases with %1$@ and <link>%2$@</link> according to %2$@ <terms>terms</terms> and <privacy>privacy</privacy>." = "%1$@ および <link>%2$@</link> での今後の購入に利用するためのお客様の情報の保存、ならびに%2$@ の<terms>規約</terms>と<privacy>プライバシー</privacy>に同意した上で、続行してください。";
+"By continuing, you agree to save your information for future purchases with %1$@ and <link>%2$@</link> according to %2$@ <terms>terms</terms> and <privacy>privacy</privacy>." = "続行すると、%2$@ の<terms>規約</terms>および<privacy>プライバシー</privacy>に従い、今後 %1$@ と <link>%2$@</link> で購入できるよう、お客様の情報が保存されることに同意したものとみなされます。";
 
 "By continuing, you agree to save your information for future purchases with %@." = "続行することで、あなたは、%@ での今後の購入のために情報を保存することに同意したことになります。";
 
@@ -82,7 +82,7 @@
 
 "By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "続行すると、%2$@ の利用規約に従って、この許可が取り消されない限り、お客様は今回の支払いおよび今後の支払いを、Cash App のアカウントから引き落とすことを %1$@ に許可したものとみなされます。これは、Cash App の設定でいつでも変更することができます。";
 
-"By joining %@, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "%@ に参加するには、<terms>規約</terms>と<privacy>プライバシーポリシー</privacy>に同意する必要があります。";
+"By joining %@, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "%@ に参加すると、<terms>規約</terms>と<privacy>プライバシーポリシー</privacy>に同意したものとみなされます。";
 
 "By providing phone number and email, you agree to create a %1$@ account subject to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "電話番号とメールアドレスを提供するには、%1$@ の <terms>規約</terms> と <privacy>プライバシーポリシー</privacy> に同意した上で、%1$@ アカウントを作成します。";
 
@@ -90,7 +90,7 @@
 
 "By providing your card information, you allow %@ to charge your card for future payments in accordance with their terms." = "カード情報を提供すると、%@ がその規約に従って今後の支払いをお客様のカードに請求することを許可することになります。";
 
-"By providing your email, you agree to create a %1$@ account and save your payment info to %1$@, according to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "メールアドレスを提供するには、%1$@ の<terms>規約</terms>と<privacy>プライバシーポリシー</privacy>に同意した上で、%1$@ アカウントを作成し、決済情報を %1$@ に保存してください。";
+"By providing your email, you agree to create a %1$@ account and save your payment info to %1$@, according to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "メールアドレスを入力すると、%1$@ の<terms>規約</terms>と<privacy>プライバシーポリシー</privacy>に基づき、%1$@ アカウントを作成し、決済情報を %1$@ に保存することに同意したものとみなされます。";
 
 "By providing your payment information and confirming this payment, you authorise (A) %@ and Stripe, our payment service provider, to send instructions to your bank to debit your account and (B) your bank to debit your account in accordance with those instructions. As part of your rights, you are entitled to a refund from your bank under the terms and conditions of your agreement with your bank. A refund must be claimed within 8 weeks starting from the date on which your account was debited. Your rights are explained in a statement that you can obtain from your bank. You agree to receive notifications for future debits up to 2 days before they occur." = "支払い情報を提供し、この支払いを確定することで、お客様は (A) %@ および決済サービスプロバイダーである Stripe がお客様の銀行に口座引き落としの指図を送り、(B) 銀行がこの指図に従ってお客様の口座から引き落としを行うことを承認することになります。お客様の権利の一部として、銀行との契約条件に基づき、お客様は銀行からの返金を受ける権利を有します。返金は口座の引き落とし日から 8 週間以内に請求する必要があります。お客様の権利は、銀行から得られる明細書内で説明されています。お客様は今後の引き落としに関する通知を引き落としの実行日の 2 日前までに受け取ることに同意するものとします。";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "カードスキャナを閉じる";
 
-"Code sent" = "コードが送信されました";
-
 "Complete the payment using Pix to finish the purchase." = "Pix を使用して支払い、購入を完了してください。";
 
 "Confirm" = "確定する";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "%@ でアカウントを作成すると、ウェブ上でよりスムーズに決済できるようになります";
 
+"Currency not supported" = "通貨がサポートされていません";
+
 "Debit or credit card" = "デビットカードまたはクレジットカード";
 
 "Declarations" = "表明事項";
@@ -166,13 +166,19 @@
 
 "Edit address" = "住所を編集";
 
+"Email code" = "メールコード";
+
 "Enter address manually" = "住所を手動で入力";
+
+"Enter the phone number on your Link account." = "Link アカウントの電話番号を入力してください。";
 
 "Exchange rate and fees of your bank may apply." = "お客様の銀行の為替レートや手数料が適用される場合があります。";
 
 "FPX Bank" = "FPX 銀行";
 
 "Fast, secure checkout" = "迅速で安全な決済";
+
+"Financial account · ...%@" = "金融口座 · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "ご利用の銀行での初回支払い時に %@ を受け取れます。<terms>規約を表示</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "残高不足";
+
 "Invoice payment for business buyers." = "法人の購入者向けの請求書払い。";
 
 "Keep Editing" = "編集を続ける";
 
 "Last 4 digits of SSN" = "SSN の末尾 4 桁";
+
+"Log in to another account" = "別のアカウントにログイン";
 
 "Manage SEPA debit" = "SEPA デビットの管理";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "決済手段を管理する";
 
+"More options" = "その他のオプション";
+
 "Name on card" = "カード名義人";
 
 "Naver Pay Card" = "Naver Pay カード";
@@ -217,6 +229,10 @@
 "New payment method" = "新しい決済手段";
 
 "No %@ promo" = "%@ のプロモーションはありません";
+
+"No code will be sent. Enter 000000 to continue." = "コードは送信されません。続行するには 000000 を入力してください。";
+
+"None of the payment methods in your %@ account work with this business." = "%@ アカウントの決済手段は、このビジネスではご利用いただけません。";
 
 "Not you?" = "ご本人ではありませんか？";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "%@ に対応しているすべての場所で、より迅速に支払う。";
 
 "Pay faster everywhere Link is accepted." = "Link に対応している店舗でスピーディーに支払うことができます。";
+
+"Pay from" = "支払い元";
 
 "Pay over time with %@" = "%@ で時間をかけて支払う";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "決済手段の削除";
 
 "Remove payment method?" = "決済手段を削除しますか？";
+
+"Resend code in %d seconds" = "%li 秒後にコードを再送";
 
 "SEPA debit details cannot be changed." = "SEPA デビットの詳細は変更できません。";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "小計";
 
+"Switch accounts" = "アカウントを切り替える";
+
 "Tap to close" = "タップして閉じます";
 
 "Tap to expand" = "タップして展開します";
@@ -362,6 +384,8 @@
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "この決済手段は削除されますが、%@ のサブスクリプションでは引き続き使用できます。";
 
+"This phone number doesn't match your Link account. Please try again." = "この電話番号は Link アカウントと一致しません。もう一度お試しください。";
+
 "Too many attempts. Please try again in a few minutes." = "試行回数が多すぎます。数分後に再度お試しください。";
 
 "Unavailable for this purchase" = "この購入には利用できません";
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "請求先住所を配送先として使用";
 
+"Use your saved information" = "保存した情報を使用";
+
+"Verify your phone number" = "電話番号を確認";
+
+"Verifying your account…" = "アカウントを確認中…";
+
 "View more" = "さらに表示";
 
+"We couldn't verify your account. Please close this window and try again." = "アカウントを確認できませんでした。このウィンドウを閉じて、もう一度お試しください。";
+
 "Yes, update" = "はい、更新します";
+
+"You can't pay with %@ here" = "ここでは %@ でお支払いいただけません";
 
 "Your IBAN should start with a two-letter country code." = "IBANコードの先頭には 2 文字の国コードを入力してください。";
 
 "Your address changes won't be saved." = "住所の変更内容は保存されません。";
+
+"You’re in sandbox mode" = "サンドボックスモードです";

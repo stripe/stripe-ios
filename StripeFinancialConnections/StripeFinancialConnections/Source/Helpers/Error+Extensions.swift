@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 
 extension Error {
     /// The `extra_fields` object of a Stripe API error response, if there is one.
@@ -21,6 +21,16 @@ extension Error {
             return nil
         }
         return apiError.allResponseFields["extra_fields"] as? [String: Any]
+    }
+
+    /// Whether a polled request is still being processed (HTTP 202) and should be retried.
+    /// A response without an error object is surfaced as a decoding error.
+    var isPollingInProgress: Bool {
+        if let error = self as? StripeError,
+           case .apiError(let apiError) = error {
+            return apiError.httpStatusCode == 202
+        }
+        return self is DecodingError
     }
 
     /// Whether this is a Stripe API error with a `4xx` status code, excluding ones that are

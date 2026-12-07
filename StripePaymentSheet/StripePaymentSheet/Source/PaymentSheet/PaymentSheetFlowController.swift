@@ -9,10 +9,10 @@
 import Combine
 import Foundation
 import SafariServices
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 typealias PaymentOption = PaymentSheet.PaymentOption
@@ -154,6 +154,7 @@ extension PaymentSheet {
     }
 
     /// A class that presents the individual steps of a payment flow
+    @MainActor @preconcurrency
     public class FlowController: ObservableObject {
         // MARK: - Public properties
         /// Contains details about a payment method that can be displayed to the customer
@@ -167,7 +168,7 @@ extension PaymentSheet {
             public let billingDetails: PaymentSheet.BillingDetails?
 
             /// The shipping details associated with the current customer.
-            @_spi(STP) public let shippingDetails: AddressViewController.Configuration.DefaultAddressDetails?
+            @_spi(InternalOnlyAPI) public let shippingDetails: AddressViewController.Configuration.DefaultAddressDetails?
 
             /// A string representation of the customer's desired payment method
             /// - If this is a Stripe payment method, see https://stripe.com/docs/api/payment_methods/object#payment_method_object-type for possible values.
@@ -176,10 +177,10 @@ extension PaymentSheet {
             public let paymentMethodType: String
 
             /// An expanded label containing additional information about the payment option.
-            @_spi(STP) public let labels: Labels
+            @_spi(InternalOnlyAPI) public let labels: Labels
 
             /// A type that holds additional display data
-            @_spi(STP) public struct Labels: Equatable {
+            @_spi(InternalOnlyAPI) public struct Labels: Equatable {
                 /// Primary label for the payment option. This will primarily describe
                 /// the type of the payment option being used. For cards, this could
                 /// be 'Mastercard', 'Visa', or others. For other payment methods, this is typically the
@@ -344,7 +345,7 @@ extension PaymentSheet {
             }
         }
 
-        weak var checkout: CheckoutController?
+        weak var checkout: CheckoutElementsController?
         private var isPresented = false
         private var pendingPresentTask: Task<Void, Never>?
         private(set) var didPresentAndContinue: Bool = false
@@ -368,6 +369,7 @@ extension PaymentSheet {
             )
             self.configuration = configuration
             self.analyticsHelper = analyticsHelper
+            self.analyticsHelper.didLoad(loadResult)
             self.analyticsHelper.logInitialized()
             self.analyticsHelper.startTimeMeasurement(.checkout)
             self.viewController = Self.makeViewController(
@@ -376,11 +378,13 @@ extension PaymentSheet {
                 loadResult: loadResult,
                 analyticsHelper: analyticsHelper,
                 walletButtonsViewState: self.walletButtonsViewState,
-                checkoutBillingAddressUpdater: nil
+                checkout: nil
             )
             self.viewController.flowControllerDelegate = self
             self.confirmationChallenge = confirmationChallenge
             self.linkAccountObserver = LinkAccountContextObserver { [weak self] _ in
+                // LinkAccountContext.account can be set from any thread, so this observer
+                // isn't guaranteed to fire on the main actor.
                 DispatchQueue.main.async {
                     self?.updatePaymentOption()
                 }
@@ -522,7 +526,7 @@ extension PaymentSheet {
             // Capture the accepted selection before presenting payment options.
             selectionSnapshotBeforePresentation = FlowControllerSelectionSnapshot(
                 viewController: viewController,
-                customerID: configuration.customer?.id
+                customerID: viewController.loadResult.customerProvider.customerID
             )
 
             // Overwrite completion closure to retain self until called
@@ -537,8 +541,7 @@ extension PaymentSheet {
             presentPaymentOptionsCompletionWithResult = wrappedCompletion
 
             // Mutations in-flight: show loading, await them, then present payment options internally.
-            // TODO(porter): Remove assumeIsolated once presentPaymentOptions is @MainActor (blocked on new FC API designs)
-            if let checkout, MainActor.assumeIsolated({ !checkout.pendingOperations.isEmpty }) {
+            if let checkout, !checkout.pendingOperations.isEmpty {
                 presentPaymentOptionsAwaitingMutations(
                     from: presentingViewController,
                     checkout: checkout,
@@ -556,6 +559,7 @@ extension PaymentSheet {
                     self.viewController,
                     configuration: self.configuration,
                     nativeSheetPresentation: self.nativeSheetPresentation,
+                    checkoutSessionID: self.analyticsHelper.checkoutSessionID,
                     // TODO(MOBILESDK-864): didCancelNative3DS2 is not used in FlowController
                     didCancelNative3DS2: { [weak self] in
                         self?.paymentHandler.cancel3DS2ChallengeFlow()
@@ -583,7 +587,7 @@ extension PaymentSheet {
         /// then swaps to the payment options view controller on success or dismisses on failure.
         private func presentPaymentOptionsAwaitingMutations(
             from presentingViewController: UIViewController,
-            checkout: CheckoutController,
+            checkout: CheckoutElementsController,
             completion: @escaping (Bool) -> Void
         ) {
             let loadingVC = LoadingViewController(
@@ -594,6 +598,7 @@ extension PaymentSheet {
                 loadingVC,
                 configuration: configuration,
                 nativeSheetPresentation: nativeSheetPresentation,
+                checkoutSessionID: analyticsHelper.checkoutSessionID,
                 // TODO(MOBILESDK-864): didCancelNative3DS2 is not used in FlowController
                 didCancelNative3DS2: { [weak self] in
                     self?.paymentHandler.cancel3DS2ChallengeFlow()
@@ -601,7 +606,7 @@ extension PaymentSheet {
             )
             presentingViewController.presentAsSheet(bottomSheetVC)
 
-            pendingPresentTask = Task { @MainActor [weak self] in
+            pendingPresentTask = Task { [weak self] in
                 guard let self else { return }
                 do {
                     try await checkout.awaitPendingOperations()
@@ -625,38 +630,65 @@ extension PaymentSheet {
             returnToPaymentSheet: @escaping () -> Void
         ) {
             let completionCallback: (PaymentSheet.LinkConfirmOption?, Bool, Error?) -> Void = { [weak self] confirmOption, shouldReturnToPaymentSheet, _ in
-                guard let self else { return }
-
-                if let confirmOption {
-                    self.viewController.linkConfirmOption = confirmOption
-                    self.updatePaymentOption()
-                }
-
-                if shouldReturnToPaymentSheet {
-                    self.viewController.linkConfirmOption = nil
-                    if case .link(let option) = self.internalPaymentOption, case .wallet = option {
-                        // The Link row was selected before we launched the Link flow, but the user decided to drop out
-                        // of the Link flow. We clear the selection to avoid having Link stay selected.
-                        self.viewController.clearSelection()
-                    }
-                    self.updatePaymentOption()
-                    returnToPaymentSheet()
-                    return
-                }
-
-                self.presentPaymentOptionsCompletionWithResult?(false)
-                self.isPresented = false
+                self?.handleNativeLinkSelection(
+                    confirmOption: confirmOption,
+                    shouldReturnToPaymentSheet: shouldReturnToPaymentSheet,
+                    returnToPaymentSheet: returnToPaymentSheet
+                )
             }
 
             presentingViewController.presentNativeLink(
                 selectedPaymentDetailsID: selectedPaymentDetailsID,
                 configuration: configuration,
+                customerProvider: viewController.loadResult.customerProvider,
                 nativeSheetPresentation: nativeSheetPresentation,
                 intent: intent,
                 elementsSession: elementsSession,
                 analyticsHelper: analyticsHelper,
                 callback: completionCallback
             )
+        }
+
+        /// Handles the result of native Link presented in place of FlowController.
+        func handleNativeLinkSelection(
+            confirmOption: PaymentSheet.LinkConfirmOption?,
+            shouldReturnToPaymentSheet: Bool,
+            returnToPaymentSheet: @escaping () -> Void
+        ) {
+            if let confirmOption {
+                viewController.linkConfirmOption = confirmOption
+                updatePaymentOption()
+            }
+
+            if shouldReturnToPaymentSheet {
+                viewController.linkConfirmOption = nil
+                if case .link(let option) = internalPaymentOption, case .wallet = option {
+                    // The Link row was selected before we launched the Link flow, but the user decided to drop out
+                    // of the Link flow. We clear the selection to avoid having Link stay selected.
+                    viewController.clearSelection()
+                }
+                updatePaymentOption()
+                returnToPaymentSheet()
+                return
+            }
+
+            guard let confirmOption, let checkout = viewController.checkout else {
+                presentPaymentOptionsCompletionWithResult?(false)
+                isPresented = false
+                return
+            }
+            // For Checkout, sync the selected payment details' billing address first so tax reflects it.
+            Task { @MainActor [weak self] in
+                do {
+                    try await checkout.syncBillingAddress(from: confirmOption.billingDetails)
+                } catch {
+                    // Keep the selection and show the payment options so the customer can try again.
+                    returnToPaymentSheet()
+                    return
+                }
+                self?.presentPaymentOptionsCompletionWithResult?(false)
+                self?.isPresented = false
+            }
         }
 
         /// Completes the payment or setup.
@@ -666,8 +698,6 @@ extension PaymentSheet {
             from presentingViewController: UIViewController,
             completion: @escaping (PaymentSheetResult) -> Void
         ) {
-            assert(Thread.isMainThread, "PaymentSheet.FlowController.confirm must be called from the main thread.")
-
             switch latestUpdateContext?.status {
             case .inProgress:
                 stpAssertionFailure("`confirm` should only be called when the last update has completed.")
@@ -697,7 +727,8 @@ extension PaymentSheet {
                 SepaMandateViewController.present(
                     from: presentingViewController,
                     configuration: configuration,
-                    nativeSheetPresentation: nativeSheetPresentation
+                    nativeSheetPresentation: nativeSheetPresentation,
+                    checkoutSessionID: analyticsHelper.checkoutSessionID
                 ) { didAcceptMandate in
                     if didAcceptMandate {
                         confirm()
@@ -712,6 +743,7 @@ extension PaymentSheet {
             func confirm() {
                 PaymentSheet.confirm(
                     configuration: self.configuration,
+                    customerProvider: self.viewController.loadResult.customerProvider,
                     nativeSheetPresentation: self.nativeSheetPresentation,
                     authenticationContext: authenticationContext,
                     intent: self.intent,
@@ -729,7 +761,7 @@ extension PaymentSheet {
                     )
                     if case .completed = result, case .link = paymentOption {
                         // Remember Link as default payment method for users who just created an account.
-                        CustomerPaymentOption.setDefaultPaymentMethod(.link, forCustomer: self.configuration.customer?.id)
+                        CustomerPaymentOption.setLocalDefaultPaymentMethod(.link, forCustomer: self.viewController.loadResult.customerProvider.customerID)
                     }
 
                     completion(result)
@@ -743,7 +775,6 @@ extension PaymentSheet {
         /// - Parameter completion: Called when the update completes with an optional error. Your implementation should get the customer's updated payment option by using the `paymentOption` property and update your UI. If an error occurred, retry.
         /// - Note: Don't call `confirm` or `present` until the update succeeds. Don't call this method while PaymentSheet is being presented.
         public func update(intentConfiguration: IntentConfiguration, completion: @escaping (Error?) -> Void) {
-            assert(Thread.isMainThread, "PaymentSheet.FlowController.update must be called from the main thread.")
             assert(!isPresented, "PaymentSheet.FlowController.update must be when PaymentSheet is not presented.")
             performUpdate(mode: .deferredIntent(intentConfiguration), completion: completion)
         }
@@ -769,7 +800,6 @@ extension PaymentSheet {
                 integrationShape: .flowController,
                 isUpdate: true
             ) { [weak self] result in
-                assert(Thread.isMainThread, "PaymentSheet.FlowController.update load callback must be called from the main thread.")
                 guard let self = self else {
                     assertionFailure("The PaymentSheet.FlowController instance was destroyed during a call to `update`")
                     return
@@ -799,14 +829,14 @@ extension PaymentSheet {
             confirmationChallenge: ConfirmationChallenge?
         ) {
             // Re-initialize PaymentSheetFlowControllerViewController to update the UI to match the newly loaded data e.g. payment method types may have changed.
-
+            self.analyticsHelper.didLoad(loadResult)
             self.viewController = Self.makeViewController(
                 configuration: self.configuration,
                 nativeSheetPresentation: self.nativeSheetPresentation,
                 loadResult: loadResult,
                 analyticsHelper: analyticsHelper,
                 walletButtonsViewState: walletButtonsViewState,
-                checkoutBillingAddressUpdater: self.checkout,
+                checkout: self.checkout,
                 initialState: .preservingFormInput(from: self.internalPaymentOption)
             )
             self.viewController.flowControllerDelegate = self
@@ -819,14 +849,13 @@ extension PaymentSheet {
 
         func updateForWalletButtonsView() {
             // Rebuild with the current saved methods so deleted methods don't reappear.
-            let checkoutBillingAddressUpdater = viewController.checkoutBillingAddressUpdater
             self.viewController = Self.makeViewController(
                 configuration: self.configuration,
                 nativeSheetPresentation: nativeSheetPresentation,
                 loadResult: makeLoadResultWithCurrentSavedPaymentMethods(),
                 analyticsHelper: analyticsHelper,
                 walletButtonsViewState: self.walletButtonsViewState,
-                checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
+                checkout: viewController.checkout,
                 initialState: .preservingFormInput(from: internalPaymentOption)
             )
             self.viewController.flowControllerDelegate = self
@@ -849,7 +878,10 @@ extension PaymentSheet {
                 savedPaymentMethods: savedPaymentMethods,
                 paymentMethodTypes: viewController.loadResult.paymentMethodTypes,
                 paymentMethodMessagingPromotionsHelper: viewController.loadResult.paymentMethodMessagingPromotionsHelper,
-                paymentMethodOrientation: viewController.loadResult.paymentMethodOrientation
+                stripeBalanceFinancialAccounts: viewController.loadResult.stripeBalanceFinancialAccounts,
+                paymentMethodOrientation: viewController.loadResult.paymentMethodOrientation,
+                customerProvider: viewController.loadResult.customerProvider,
+                preselectLink: viewController.loadResult.preselectLink
             )
         }
 
@@ -869,7 +901,6 @@ extension PaymentSheet {
                 return
             }
 
-            let checkoutBillingAddressUpdater = viewController.checkoutBillingAddressUpdater
             self.viewController = Self.makeViewController(
                 configuration: configuration,
                 nativeSheetPresentation: nativeSheetPresentation,
@@ -878,7 +909,7 @@ extension PaymentSheet {
                 ),
                 analyticsHelper: analyticsHelper,
                 walletButtonsViewState: walletButtonsViewState,
-                checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
+                checkout: viewController.checkout,
                 initialState: .restoringAfterCancellation(selection)
             )
             self.viewController.flowControllerDelegate = self
@@ -912,16 +943,15 @@ extension PaymentSheet {
             _ contentViewController: BottomSheetContentViewController,
             configuration: PaymentElementConfiguration,
             nativeSheetPresentation: SheetImplementationResolver?,
+            checkoutSessionID: String? = nil,
             didCancelNative3DS2: (() -> Void)? = nil
         ) -> any PaymentSheetContainer {
-            // FlowController's presentation APIs require the main thread but are not yet actor-isolated.
-            let usesNativeSheet = MainActor.assumeIsolated {
-                nativeSheetPresentation?.usesNativeSheet ?? false
-            }
+            let usesNativeSheet = nativeSheetPresentation?.usesNativeSheet ?? false
             let sheet = PaymentSheetContainerFactory.make(
                 contentViewController: contentViewController,
                 appearance: configuration.appearance,
                 usesNativeSheet: usesNativeSheet,
+                checkoutSessionID: checkoutSessionID,
                 didCancelNative3DS2: didCancelNative3DS2 ?? { } // TODO(MOBILESDK-864): Refactor this out.
             )
 
@@ -935,7 +965,7 @@ extension PaymentSheet {
             loadResult: PaymentSheetLoader.LoadResult,
             analyticsHelper: PaymentSheetAnalyticsHelper,
             walletButtonsViewState: PaymentSheet.WalletButtonsViewState,
-            checkoutBillingAddressUpdater: CheckoutSessionBillingAddressUpdater?,
+            checkout: CheckoutSessionUpdater?,
             initialState: FlowControllerViewControllerInitialState = .preservingFormInput(from: nil)
         ) -> FlowControllerViewControllerProtocol {
             let controller: FlowControllerViewControllerProtocol
@@ -946,7 +976,7 @@ extension PaymentSheet {
                     nativeSheetPresentation: nativeSheetPresentation,
                     loadResult: loadResult,
                     analyticsHelper: analyticsHelper,
-                    checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
+                    checkout: checkout,
                     initialState: initialState
                 )
             case .vertical:
@@ -957,7 +987,7 @@ extension PaymentSheet {
                     isFlowController: true,
                     analyticsHelper: analyticsHelper,
                     walletButtonsViewState: walletButtonsViewState,
-                    checkoutBillingAddressUpdater: checkoutBillingAddressUpdater,
+                    checkout: checkout,
                     previousPaymentOption: initialState.paymentOption
                 )
             }
@@ -1020,6 +1050,7 @@ extension PaymentSheet.FlowController: LoadingViewControllerDelegate {
 
 // MARK: - FlowControllerViewControllerDelegate
 
+@MainActor
 protocol FlowControllerViewControllerDelegate: AnyObject {
     func flowControllerViewControllerShouldClose(
         _ PaymentSheetFlowControllerViewController: FlowControllerViewControllerProtocol, didCancel: Bool)
@@ -1045,8 +1076,8 @@ extension PaymentSheet.FlowController: FlowControllerViewControllerDelegate {
 
 // MARK: - STPAnalyticsProtocol
 /// :nodoc:
-@_spi(STP) extension PaymentSheet.FlowController: STPAnalyticsProtocol {
-    @_spi(STP) public static let stp_analyticsIdentifier: String = "PaymentSheet.FlowController"
+@_spi(InternalOnlyAPI) extension PaymentSheet.FlowController: STPAnalyticsProtocol {
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "PaymentSheet.FlowController"
 }
 
 // MARK: - PaymentSheetAuthenticationContext
@@ -1098,7 +1129,7 @@ internal protocol FlowControllerViewControllerProtocol: BottomSheetContentViewCo
     /// Note that, unlike selectedPaymentOption, this is non-nil even if the PM form is invalid.
     var selectedPaymentMethodType: PaymentSheet.PaymentMethodType? { get }
     var flowControllerDelegate: FlowControllerViewControllerDelegate? { get set }
-    var checkoutBillingAddressUpdater: CheckoutSessionBillingAddressUpdater? { get set }
+    var checkout: CheckoutSessionUpdater? { get set }
     func clearSelection()
     func clearErrorForReuseAfterCancellation()
 }

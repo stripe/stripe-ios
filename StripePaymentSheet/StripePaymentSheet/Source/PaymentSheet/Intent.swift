@@ -11,8 +11,8 @@
 import Foundation
 import UIKit
 
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 // MARK: - Intent
 
@@ -21,7 +21,12 @@ enum Intent {
     case paymentIntent(STPPaymentIntent)
     case setupIntent(STPSetupIntent)
     case deferredIntent(intentConfig: PaymentSheet.IntentConfiguration)
-    case checkout(CheckoutController.Session)
+    case checkout(CheckoutElementsController.Session)
+
+    var checkoutSessionID: String? {
+        guard case .checkout(let session) = self else { return nil }
+        return session.id
+    }
 
     var stripeId: String? {
         switch self {
@@ -136,8 +141,10 @@ enum Intent {
                 return setupFutureUsage?.rawValue
             }
             return nil
-        case .checkout(let session):
-            return session.noPaymentRequired ? nil : session.setupFutureUsage
+        case .checkout:
+            // CheckoutClient only exposes resolved SFU per payment method, so the global analytics value is unavailable.
+            // Saving behavior uses isSetupFutureUsageSet(for:) to read the per-method map.
+            return nil
         case .setupIntent:
             return nil
         }
@@ -189,22 +196,4 @@ enum Intent {
         }
     }
 
-    func allowsPaymentMethodRemoval(elementsSession: STPElementsSession) -> Bool {
-        switch self {
-        case .checkout(let session):
-            return session.customer?.canDetachPaymentMethod ?? false
-        case .paymentIntent, .setupIntent, .deferredIntent:
-            return elementsSession.allowsRemovalOfPaymentMethodsForPaymentSheet()
-        }
-    }
-
-    func allowsPaymentMethodUpdate(elementsSession: STPElementsSession) -> Bool {
-        switch self {
-        case .checkout:
-            // Checkout sessions always support PM updates
-            return true
-        case .paymentIntent, .setupIntent, .deferredIntent:
-            return elementsSession.paymentMethodUpdateForPaymentSheet
-        }
-    }
 }

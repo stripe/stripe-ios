@@ -4,21 +4,21 @@
 //
 //  Created by George Birch on 8/4/26.
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// Handles Checkout mutations requested by a ShippingAddressElement.
 @MainActor
 protocol ShippingAddressElementDelegate: AnyObject {
     /// Sets or clears the customer's shipping address.
-    func updateShippingAddress(name: String?, address: CheckoutController.Address?) async throws
+    func updateShippingAddressFromElement(name: String?, address: CheckoutElementsController.Address?) async throws
 }
 
 /// A shipping address form backed by a Checkout Session.
 @MainActor
-@_spi(STP)
 @_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 public final class ShippingAddressElement {
 
     private(set) var addressViewController: AddressViewController!
@@ -30,8 +30,8 @@ public final class ShippingAddressElement {
 
     init(
         configuration: Configuration,
-        userInterfaceStyle: CheckoutController.UserInterfaceStyle,
-        initialShippingAddress: CheckoutController.Session.ShippingAddress?,
+        userInterfaceStyle: CheckoutElementsController.UserInterfaceStyle,
+        initialShippingAddress: CheckoutElementsController.Session.ShippingAddress?,
         allowedCountries: [String]?,
         checkoutSessionId: String,
         apiClient: STPAPIClient,
@@ -53,14 +53,14 @@ public final class ShippingAddressElement {
         userInterfaceStyle.configure(addressViewController)
     }
 
-    func normalizedInitialShippingAddress() async -> CheckoutController.Session.ShippingAddress? {
+    func normalizedInitialShippingAddress() async -> CheckoutElementsController.Session.ShippingAddress? {
         // Read the address back from the form to include its validation and normalization.
         guard let addressDetails = await addressViewController.initialAddressDetails() else {
             return nil
         }
-        return CheckoutController.Session.ShippingAddress(
+        return CheckoutElementsController.Session.ShippingAddress(
             name: addressDetails.name,
-            address: CheckoutController.Address(
+            address: CheckoutElementsController.Address(
                 country: addressDetails.address.country,
                 line1: addressDetails.address.line1,
                 line2: addressDetails.address.line2,
@@ -150,9 +150,9 @@ extension ShippingAddressElement: AddressViewController.IntegrationDelegate {
         let addressAnalyticData = addressViewController.addressAnalyticData(for: addressDetails)
         log(event: .shippingAddressElementSaveStarted, addressAnalyticData: addressAnalyticData)
         do {
-            try await delegate.updateShippingAddress(
+            try await delegate.updateShippingAddressFromElement(
                 name: addressDetails.name,
-                address: CheckoutController.Address(
+                address: CheckoutElementsController.Address(
                     country: addressDetails.address.country,
                     line1: addressDetails.address.line1.nonEmpty,
                     line2: addressDetails.address.line2,
@@ -187,9 +187,9 @@ extension ShippingAddressElement: AddressViewController.IntegrationDelegate {
     }
 }
 
-extension ShippingAddressElement: AddressViewControllerDelegate {
+@_spi(InternalOnlyAPI) extension ShippingAddressElement: AddressViewControllerDelegate {
 
-    public func addressViewControllerDidFinish(
+    @_spi(InternalOnlyAPI) public func addressViewControllerDidFinish(
         _ addressViewController: AddressViewController,
         with address: AddressViewController.AddressDetails?
     ) {

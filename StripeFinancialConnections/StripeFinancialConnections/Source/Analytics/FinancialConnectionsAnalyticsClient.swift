@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 protocol FinancialConnectionsAnalyticsClientDelegate: AnyObject {
@@ -210,6 +210,8 @@ extension FinancialConnectionsAnalyticsClient {
             return .consent
         case is IDConsentContentViewController:
             return .idConsentContent
+        case is StreamlinedConsentViewController:
+            return .streamlinedConsent
         case is InstitutionPickerViewController:
             return .institutionPicker
         case let partnerAuthViewController as PartnerAuthViewController:

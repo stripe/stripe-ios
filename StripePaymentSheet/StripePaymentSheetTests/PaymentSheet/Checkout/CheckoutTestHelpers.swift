@@ -10,25 +10,32 @@ import Combine
 import OHHTTPStubs
 import OHHTTPStubsSwift
 import PassKit
-@testable @_spi(STP) import StripeCore
-@testable @_spi(STP) import StripeCoreTestUtils
-@testable @_spi(STP) import StripePayments
-@testable @_spi(STP) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import UIKit
 import XCTest
 
-extension PaymentPagesAPIResponse {
+extension CheckoutClientAPIResponse {
     /// Convenience for fixtures that contain no client-local session state.
     func makePublicSession(
-        expressCheckoutConfiguration: ExpressCheckoutElement.Configuration? = nil
-    ) -> CheckoutController.Session {
+        clientSecret: String? = nil,
+        expressCheckoutConfiguration: ExpressCheckoutElement.Configuration? = nil,
+        applePayMerchantId: String? = nil
+    ) -> CheckoutElementsController.Session {
         let configuration = expressCheckoutConfiguration.map { expressConfiguration in
-            var configuration = CheckoutController.Configuration(clientSecret: "\(sessionId)_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+            var configuration = CheckoutElementsController.Configuration(
+                clientSecret: "\(sessionId)_secret_abc",
+                returnURL: "stripe-ios-test://checkout-return"
+            )
             configuration.expressCheckoutElement = expressConfiguration
+            configuration.applePayMerchantId = applePayMerchantId
             return configuration
         }
-        return CheckoutController.Session(
+        return CheckoutElementsController.Session(
             apiResponse: self,
+            clientSecret: clientSecret ?? "\(sessionId)_secret_abc",
             localState: .empty,
             configuration: configuration
         )
@@ -38,11 +45,13 @@ extension PaymentPagesAPIResponse {
 extension ExpressCheckoutElementUtilities {
     static func availablePaymentMethodsWithoutCheckoutRequirements(
         for elementsSession: STPElementsSession,
-        configuration: ExpressCheckoutElement.Configuration
+        configuration: ExpressCheckoutElement.Configuration,
+        applePayMerchantId: String? = nil
     ) -> [ExpressCheckoutElement.PaymentMethod] {
         availablePaymentMethods(
             for: elementsSession,
             configuration: configuration,
+            applePayMerchantId: applePayMerchantId,
             usesWebLink: false,
             requiresShippingAddress: false,
             billingDetailsCollectionRequired: false
@@ -63,12 +72,12 @@ extension ExpressCheckoutElementUtilities {
     }
 }
 
-extension PaymentPagesAPIResponse {
+extension CheckoutClientAPIResponse {
     static func decode(
         fromAPIResponse response: [AnyHashable: Any]
-    ) throws -> PaymentPagesAPIResponse {
+    ) throws -> CheckoutClientAPIResponse {
         let data = try JSONSerialization.data(withJSONObject: response)
-        return try StripeJSONDecoder().decode(PaymentPagesAPIResponse.self, from: data)
+        return try StripeJSONDecoder().decode(CheckoutClientAPIResponse.self, from: data)
     }
 
 }
@@ -77,11 +86,11 @@ extension PaymentPagesAPIResponse {
 
 @MainActor
 class CheckoutEmissionRecorder {
-    var sessions: [CheckoutController.Session] = []
+    var sessions: [CheckoutElementsController.Session] = []
     var loading: [Bool] = []
     private var subscriptions = Set<AnyCancellable>()
 
-    init(_ checkout: CheckoutController) {
+    init(_ checkout: CheckoutElementsController) {
         checkout.$session.dropFirst().sink { [weak self] in self?.sessions.append($0) }
             .store(in: &subscriptions)
         checkout.$isUpdating.dropFirst().sink { [weak self] in self?.loading.append($0) }
@@ -138,10 +147,12 @@ enum CheckoutTestHelpers {
 
     // MARK: - Base JSON building blocks
 
-    static let minimalElementsSessionJSON: [String: Any] = [
-        "session_id": "es_test",
-        "merchant_country": "US",
-        "payment_method_preference": ["ordered_payment_method_types": ["card"]],
+    static let minimalCheckoutClientConfigurationJSON: [String: Any] = [
+        "ordered_payment_method_types_and_wallets": ["card"],
+        "elements_session_id": "es_test",
+        "merchant_info": [
+            "country": "US"
+        ],
     ]
 
     static func makeOneTimePriceCheckoutItems(
@@ -157,13 +168,15 @@ enum CheckoutTestHelpers {
                         [
                             "inner_item_key": "checkout_item_inner_test",
                             "quantity": 1,
-                            "subtotal": unitAmount,
-                            "total": unitAmount,
                             "unit_amount": unitAmount,
                             "unit_amount_decimal": String(unitAmount),
-                            "tax_amounts": [],
-                            "tax_inclusive": 0,
-                            "tax_exclusive": 0,
+                            "amount_details": [
+                                "subtotal": unitAmount,
+                                "total": unitAmount,
+                                "tax_amounts": [],
+                                "tax_inclusive": 0,
+                                "tax_exclusive": 0,
+                            ],
                             "price": [
                                 "id": "price_test",
                                 "currency": currency,
@@ -182,24 +195,44 @@ enum CheckoutTestHelpers {
         ]
     }
 
+    static func makeTotalSummaryJSON(
+        subtotal: Int = 1000,
+        total: Int? = nil,
+        taxExclusive: Int = 0,
+        taxInclusive: Int = 0,
+        totalTaxAmounts: [[String: Any]] = []
+    ) -> [String: Any] {
+        let total = total ?? subtotal + taxExclusive
+        return [
+            "subtotal": subtotal,
+            "total": total,
+            "due": total,
+            "tax_exclusive": taxExclusive,
+            "tax_inclusive": taxInclusive,
+            "total_tax_amounts": totalTaxAmounts,
+        ]
+    }
+
     static let baseSessionJSON: [String: Any] = [
-        "session_id": "cs_test",
-        "object": "checkout.session",
+        "id": "cs_test",
+        "ui_mode": "mobile_elements",
         "livemode": false,
-        "mode": "modeless",
         "status": "open",
         "payment_status": "unpaid",
-        "payment_method_types": ["card"],
-        "currency": "usd",
-        "checkout_items": makeOneTimePriceCheckoutItems(),
-        "elements_session": minimalElementsSessionJSON,
+        "presentment_currency": "usd",
+        "integration_currency": "usd",
+        "items": makeOneTimePriceCheckoutItems(),
+        "total_summary": makeTotalSummaryJSON(),
+        "merchant_info": ["country": "US"],
+        "elements_session_id": "es_test",
+        "ordered_payment_method_types_and_wallets": ["card"],
     ]
 
-    /// Creates a `PaymentPagesAPIResponse` from `baseSessionJSON` with top-level key overrides.
+    /// Creates a `CheckoutClientAPIResponse` from `baseSessionJSON` with top-level key overrides.
     /// To test field *absence*, mutate `baseSessionJSON` directly instead.
-    static func makeSession(_ overrides: [String: Any] = [:]) -> PaymentPagesAPIResponse {
+    static func makeSession(_ overrides: [String: Any] = [:]) -> CheckoutClientAPIResponse {
         let json = makeSessionJSON(overrides)
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
     }
 
     static func makeSessionWithWalletTypes(
@@ -208,27 +241,24 @@ enum CheckoutTestHelpers {
         linkUseAttestation: Bool? = nil,
         automaticTaxAddressSource: String? = nil,
         customerEmail: String? = nil
-    ) -> PaymentPagesAPIResponse {
-        var elementsSession: [String: Any] = [
-            "session_id": "es_test",
-            "merchant_country": "US",
-            "payment_method_preference": ["ordered_payment_method_types": ["card"]],
+    ) -> CheckoutClientAPIResponse {
+        var session: [String: Any] = [
             "ordered_payment_method_types_and_wallets": walletTypes,
         ]
         if let applePayPreference {
-            elementsSession["apple_pay_preference"] = applePayPreference
+            session["apple_pay_preference"] = applePayPreference
         }
         if let linkUseAttestation {
-            elementsSession["link_settings"] = [
+            session["link_settings"] = [
                 "link_funding_sources": ["CARD"],
                 "link_mobile_use_attestation_endpoints": linkUseAttestation,
             ]
         }
-        var session: [String: Any] = ["elements_session": elementsSession]
         if let automaticTaxAddressSource {
-            session["tax_context"] = [
-                "automatic_tax_enabled": true,
-                "automatic_tax_address_source": automaticTaxAddressSource,
+            session["automatic_tax"] = [
+                "enabled": true,
+                "status": "ready",
+                "address_source": automaticTaxAddressSource,
             ]
         }
         if let customerEmail {
@@ -241,9 +271,51 @@ enum CheckoutTestHelpers {
         baseSessionJSON.merging(overrides) { _, new in new }
     }
 
+    /// A native Link selection with verified-account card payment details.
+    static func makeLinkConfirmOption() -> PaymentSheet.LinkConfirmOption {
+        .withPaymentDetails(
+            brand: .link,
+            account: .init(
+                email: "test@example.com",
+                session: .make(
+                    clientSecret: "cs_xxx",
+                    emailAddress: "test@example.com",
+                    redactedFormattedPhoneNumber: "(***) *** **55",
+                    unredactedPhoneNumber: "(555) 555-5555",
+                    phoneNumberCountry: "US",
+                    verificationSessions: [.init(type: .sms, state: .verified)],
+                    supportedPaymentDetailsTypes: [ParsedEnum(.card)],
+                    mobileFallbackWebviewParams: nil
+                ),
+                publishableKey: "pk_xxx",
+                displayablePaymentDetails: nil,
+                useMobileEndpoints: false,
+                canSyncAttestationState: false
+            ),
+            paymentDetails: .init(
+                stripeID: "pd1",
+                details: .card(card: .init(
+                    expiryYear: 2055,
+                    expiryMonth: 12,
+                    brand: "visa",
+                    networks: ["visa"],
+                    last4: "1234",
+                    funding: .credit,
+                    checks: nil
+                )),
+                billingAddress: nil,
+                billingEmailAddress: "test@example.com",
+                nickname: nil,
+                isDefault: true
+            ),
+            confirmationExtras: nil,
+            shippingAddress: nil
+        )
+    }
+
     // MARK: - Checkout-flow helpers
 
-    /// Builds a `CheckoutController.Configuration`, replacing its `apiClient` with one that uses test stubs.
+    /// Builds a `CheckoutElementsController.Configuration`, replacing its `apiClient` with one that uses test stubs.
     ///
     /// - Parameters:
     ///   - apiResponse: The Checkout Session response returned by the stubbed `/init` request.
@@ -252,15 +324,20 @@ enum CheckoutTestHelpers {
     ///   - stubAllOutgoingRequests: Whether to stub every outgoing API request made by the client, or only the initialization request.
     @MainActor
     static func makeConfiguration(
-        apiResponse: PaymentPagesAPIResponse = makeOpenSession(),
-        configuration: CheckoutController.Configuration? = nil,
+        apiResponse: CheckoutClientAPIResponse = makeOpenSession(),
+        configuration: CheckoutElementsController.Configuration? = nil,
         paymentElementConfiguration: PaymentElement.Configuration? = .init(),
         expressCheckoutElementConfiguration: ExpressCheckoutElement.Configuration? = .init { _ in },
         stubAllOutgoingRequests: Bool = true
-    ) -> CheckoutController.Configuration {
+    ) -> CheckoutElementsController.Configuration {
         // Use the production Checkout initializer with a test-controlled API client.
         let clientSecret = configuration?.clientSecret ?? "\(apiResponse.sessionId)_secret_abc"
-        var resolvedConfiguration = configuration ?? CheckoutController.Configuration(clientSecret: clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var resolvedConfiguration =
+            configuration
+            ?? CheckoutElementsController.Configuration(
+                clientSecret: clientSecret,
+                returnURL: "stripe-ios-test://checkout-return"
+            )
         if resolvedConfiguration.paymentElement == nil {
             resolvedConfiguration.paymentElement = paymentElementConfiguration
         }
@@ -278,11 +355,16 @@ enum CheckoutTestHelpers {
     /// Builds a stubbed Checkout configuration that enables Currency Selector Element.
     @MainActor
     static func makeCurrencySelectorConfiguration(
-        apiResponse: PaymentPagesAPIResponse = makeOpenSession(),
-        configuration: CheckoutController.Configuration? = nil
-    ) -> CheckoutController.Configuration {
+        apiResponse: CheckoutClientAPIResponse = makeOpenSession(),
+        configuration: CheckoutElementsController.Configuration? = nil
+    ) -> CheckoutElementsController.Configuration {
         let clientSecret = configuration?.clientSecret ?? "\(apiResponse.sessionId)_secret_abc"
-        var resolvedConfiguration = configuration ?? CheckoutController.Configuration(clientSecret: clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var resolvedConfiguration =
+            configuration
+            ?? CheckoutElementsController.Configuration(
+                clientSecret: clientSecret,
+                returnURL: "stripe-ios-test://checkout-return"
+            )
         if resolvedConfiguration.currencySelectorElement == nil {
             resolvedConfiguration.currencySelectorElement = .init()
         }
@@ -291,12 +373,12 @@ enum CheckoutTestHelpers {
 
     @MainActor
     static func makeStubbedAPIClient(
-        apiResponse: PaymentPagesAPIResponse = makeOpenSession(),
+        apiResponse: CheckoutClientAPIResponse = makeOpenSession(),
         clientSecret: String? = nil,
         stubAllOutgoingRequests: Bool = true
     ) -> STPAPIClient {
         let resolvedClientSecret = clientSecret ?? "\(apiResponse.sessionId)_secret_abc"
-        let sessionId = CheckoutController.extractSessionId(from: resolvedClientSecret)
+        let sessionId = CheckoutElementsController.extractSessionId(from: resolvedClientSecret)
         let apiClient = APIStubbedTestCase.stubbedAPIClient()
         apiClient.publishableKey = "pk_test_123"
 
@@ -314,25 +396,30 @@ enum CheckoutTestHelpers {
         }
         stub(condition: { request in
             request.httpMethod == "POST"
-                && request.url?.path == "/v1/payment_pages/\(sessionId)/init"
+                && request.url?.path == "/v1/checkout_client/\(sessionId)/init"
         }) { _ in
-            // Feed CheckoutController(configuration:) the session fixture this test requested.
+            // Feed CheckoutElementsController(configuration:) the session fixture this test requested.
             var responseJSON = jsonObject(apiResponse.allResponseFields) as? [String: Any] ?? [:]
-            responseJSON["session_id"] = responseJSON["session_id"] ?? sessionId
-            let data = try! JSONSerialization.data(withJSONObject: responseJSON, options: [])
+            responseJSON["id"] = responseJSON["id"] ?? sessionId
+            let data = try! JSONSerialization.data(
+                withJSONObject: (responseJSON),
+                options: []
+            )
             return HTTPStubsResponse(data: data, statusCode: 200, headers: nil)
         }
         // Init can trigger a session update (e.g. billing address tax sync); just echo the session back.
         stub(condition: { request in
             request.httpMethod == "POST"
-                && request.url?.path == "/v1/payment_pages/\(sessionId)"
+                && request.url?.path == "/v1/checkout_client/\(sessionId)/update"
         }) { _ in
             var responseJSON = jsonObject(apiResponse.allResponseFields) as? [String: Any] ?? [:]
-            responseJSON["session_id"] = responseJSON["session_id"] ?? sessionId
-            let data = try! JSONSerialization.data(withJSONObject: responseJSON, options: [])
+            responseJSON["id"] = responseJSON["id"] ?? sessionId
+            let data = try! JSONSerialization.data(
+                withJSONObject: (responseJSON),
+                options: []
+            )
             return HTTPStubsResponse(data: data, statusCode: 200, headers: nil)
         }
-
         return apiClient
     }
 
@@ -348,7 +435,7 @@ enum CheckoutTestHelpers {
     ///     sessionJSON: { CheckoutTestHelpers.openSessionJSON }
     /// )
     ///
-    /// _ = try await CheckoutController(configuration: configuration)
+    /// _ = try await CheckoutElementsController(configuration: configuration)
     /// XCTAssertEqual(recorder.requests.map(\.kind), [.initSession, .updateSession])
     /// XCTAssertEqual(recorder.requests[1].params["tax_region[country]"], "US")
     /// ```
@@ -360,7 +447,7 @@ enum CheckoutTestHelpers {
         updateStatusCode: @escaping (_ requestNumber: Int) -> Int32 = { _ in 200 }
     ) {
         stub { request in
-            request.url?.path == "/v1/payment_pages/\(sessionId)/init"
+            request.url?.path == "/v1/checkout_client/\(sessionId)/init"
         } response: { request in
             requestRecorder.append(
                 .init(
@@ -368,11 +455,15 @@ enum CheckoutTestHelpers {
                     params: RequestBodyTestHelpers.formEncodedBodyParams(from: request)
                 )
             )
-            return HTTPStubsResponse(jsonObject: sessionJSON(), statusCode: initStatusCode, headers: nil)
+            return HTTPStubsResponse(
+                jsonObject: (jsonObject(sessionJSON()) as? [String: Any] ?? [:]),
+                statusCode: initStatusCode,
+                headers: nil
+            )
         }
 
         stub { request in
-            request.url?.path == "/v1/payment_pages/\(sessionId)"
+            request.url?.path == "/v1/checkout_client/\(sessionId)/update"
         } response: { request in
             requestRecorder.append(
                 .init(
@@ -382,71 +473,62 @@ enum CheckoutTestHelpers {
             )
             let updateRequestNumber = requestRecorder.requests.filter { $0.kind == .updateSession }.count
             return HTTPStubsResponse(
-                jsonObject: sessionJSON(),
+                jsonObject: (jsonObject(sessionJSON()) as? [String: Any] ?? [:]),
                 statusCode: updateStatusCode(updateRequestNumber),
                 headers: nil
             )
         }
     }
 
-    static let openSessionJSON: [AnyHashable: Any] = [
-        "session_id": "cs_test_123",
-        "object": "checkout.session",
-        "livemode": false,
-        "mode": "modeless",
-        "status": "open",
-        "payment_status": "unpaid",
-        "payment_method_types": ["card"],
-        "currency": "usd",
-        "checkout_items": makeOneTimePriceCheckoutItems(),
-        "elements_session": minimalElementsSessionJSON,
-    ]
+    /// Presents the shared Checkout Client test session using the CheckoutClient init field names.
+    static let openSessionJSON: [AnyHashable: Any] = baseSessionJSON.merging(["id": "cs_test_123"]) { _, new in new }
 
-    static func makeOpenSession(customerEmail: String? = nil, billingAddressCollection: String? = nil) -> PaymentPagesAPIResponse {
+    static func makeOpenSession(customerEmail: String? = nil, billingAddressCollection: String? = nil) -> CheckoutClientAPIResponse {
         var json = openSessionJSON
         json["customer_email"] = customerEmail
         json["billing_address_collection"] = billingAddressCollection
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
     }
 
-    static func makeClosedSession() -> PaymentPagesAPIResponse {
+    static func makeClosedSession() -> CheckoutClientAPIResponse {
         var json = openSessionJSON
         json["status"] = "complete"
         json["payment_status"] = "paid"
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
     }
 
-    static func makeOpenSession(allowedCountries: [String]) -> PaymentPagesAPIResponse {
+    static func makeOpenSession(allowedCountries: [String]) -> CheckoutClientAPIResponse {
         var json = openSessionJSON
         json["shipping_address_collection"] = ["allowed_countries": allowedCountries]
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
     }
 
     static func makeAdaptivePricingSession(
         currency: String = "usd",
         integrationAmount: Int = 1200,
         localAmount: Int = 1000
-    ) -> PaymentPagesAPIResponse {
+    ) -> CheckoutClientAPIResponse {
         var json: [AnyHashable: Any] = openSessionJSON
-        json["currency"] = currency
-        json["checkout_items"] = makeOneTimePriceCheckoutItems(
+        json["presentment_currency"] = currency
+        json["items"] = makeOneTimePriceCheckoutItems(
             currency: currency,
             unitAmount: integrationAmount
         )
+        json["total_summary"] = makeTotalSummaryJSON(subtotal: integrationAmount)
         let localCurrencyOption: [AnyHashable: Any] = [
             "currency": "gbp",
             "amount": localAmount,
-            "presentment_exchange_rate": "0.776917",
-            "conversion_markup_bps": 400,
+            "disclosure": [
+                "caption": "1 GBP = 1.2871 USD (includes 4% conversion fee).",
+                "details": "This string will come from the translation layer in the future",
+            ],
         ]
         json["adaptive_pricing_info"] = [
-            "integration_currency": "usd",
-            "integration_amount": integrationAmount,
-            "active_presentment_currency": currency,
+            "integration_currency_option": ["currency": "usd", "amount": integrationAmount],
             "local_currency_options": [localCurrencyOption],
         ]
 
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
     }
 
     private static func jsonObject(_ value: Any) -> Any {
@@ -483,14 +565,16 @@ class MockPKPaymentAuthorizationController: PKPaymentAuthorizationController {
 
 @MainActor
 class MockCheckoutSessionWalletUpdater: CheckoutSessionWalletUpdater {
-    private(set) var currentTaxRegion: CheckoutController.Address?
+    private(set) var currentTaxRegion: CheckoutElementsController.Address?
     private(set) var updateCallCount = 0
-    private(set) var lastAddress: CheckoutController.Address?
+    private(set) var lastAddress: CheckoutElementsController.Address?
     private(set) var lastCanUpdateWhileSheetPresented: Bool?
-    private let sessionToReturn: CheckoutController.Session?
+    private let sessionToReturn: CheckoutElementsController.Session?
     private let errorToThrow: Error?
+    /// Errors thrown by the first updates, in order, before the mock returns `sessionToReturn`.
+    private var errorsToThrowFirst: [Error]
     private let suspendsFirstUpdate: Bool
-    private var continuation: CheckedContinuation<CheckoutController.Session, Error>?
+    private var continuation: CheckedContinuation<CheckoutElementsController.Session, Error>?
     private var didSuspend = false
 
     var isWaiting: Bool {
@@ -498,31 +582,37 @@ class MockCheckoutSessionWalletUpdater: CheckoutSessionWalletUpdater {
     }
 
     init(
-        sessionToReturn: CheckoutController.Session? = nil,
+        sessionToReturn: CheckoutElementsController.Session? = nil,
         errorToThrow: Error? = nil,
-        currentTaxRegion: CheckoutController.Address? = nil,
+        errorsToThrowFirst: [Error] = [],
+        currentTaxRegion: CheckoutElementsController.Address? = nil,
         suspendsFirstUpdate: Bool = false
     ) {
         self.sessionToReturn = sessionToReturn
         self.errorToThrow = errorToThrow
+        self.errorsToThrowFirst = errorsToThrowFirst
         self.currentTaxRegion = currentTaxRegion
         self.suspendsFirstUpdate = suspendsFirstUpdate
     }
 
     func updateTaxRegionWithoutEnqueueing(
-        address: CheckoutController.Address,
-        canUpdateWhileSheetPresented: Bool
-    ) async throws -> CheckoutController.Session {
+        address: CheckoutElementsController.Address?,
+        canUpdateWhileSheetPresented: Bool,
+        confirmationSource: CheckoutElementsController.ConfirmingElement
+    ) async throws -> CheckoutElementsController.Session {
         updateCallCount += 1
         lastAddress = address
         lastCanUpdateWhileSheetPresented = canUpdateWhileSheetPresented
+        if !errorsToThrowFirst.isEmpty {
+            throw errorsToThrowFirst.removeFirst()
+        }
         if let errorToThrow {
             throw errorToThrow
         }
         guard let sessionToReturn else {
             throw CheckoutError.unknown(debugDescription: "MockCheckoutSessionWalletUpdater has no session configured")
         }
-        let session: CheckoutController.Session
+        let session: CheckoutElementsController.Session
         if suspendsFirstUpdate && !didSuspend {
             didSuspend = true
             session = try await withCheckedThrowingContinuation { continuation in
@@ -546,22 +636,22 @@ class MockCheckoutSessionWalletUpdater: CheckoutSessionWalletUpdater {
     }
 }
 
-extension CheckoutController.ApplePayConfirmationParameters {
+extension CheckoutElementsController.ApplePayConfirmationParameters {
     static func makeMock(
         apiClient: STPAPIClient,
         returnURL: String = "stripe-ios-test://checkout-return",
         merchantDisplayName: String = "Test Merchant",
-        applePayConfiguration: CheckoutApplePayConfiguration = PaymentElement.Configuration.ApplePayConfiguration(merchantId: "merchant.com.test"),
+        merchantId: String = "merchant.com.test",
         shippingAddressRequired: Bool = false,
-        defaultBillingDetails: CheckoutController.Configuration.Defaults.BillingDetails? = nil,
+        defaultBillingDetails: CheckoutElementsController.Configuration.Defaults.BillingDetails? = nil,
         presentationWindow: UIWindow? = nil,
-        confirmationHandler: @escaping CheckoutController.ApplePayConfirmationParameters.ConfirmationHandler = { _ in
+        confirmationHandler: @escaping CheckoutElementsController.ApplePayConfirmationParameters.ConfirmationHandler = { _ in
             .failed(CheckoutError.unknown(debugDescription: "Unexpected Apple Pay confirmation in test."))
         },
-        confirmationSource: CheckoutController.ConfirmingElement = .paymentElement
-    ) -> CheckoutController.ApplePayConfirmationParameters {
-        CheckoutController.ApplePayConfirmationParameters(
-            applePayConfiguration: applePayConfiguration,
+        attribution: CheckoutAttributionContext = .init(confirmingElement: .paymentElement, configuredElements: [.paymentElement])
+    ) -> CheckoutElementsController.ApplePayConfirmationParameters {
+        CheckoutElementsController.ApplePayConfirmationParameters(
+            merchantId: merchantId,
             apiClient: apiClient,
             returnURL: returnURL,
             merchantDisplayName: merchantDisplayName,
@@ -569,25 +659,41 @@ extension CheckoutController.ApplePayConfirmationParameters {
             defaultBillingDetails: defaultBillingDetails,
             presentationWindow: presentationWindow,
             confirmationHandler: confirmationHandler,
-            confirmationSource: confirmationSource
+            attribution: attribution
         )
     }
 }
 
-// MARK: - PaymentPagesAPIResponse decorator helpers
+// MARK: - CheckoutClientAPIResponse decorator helpers
 
-extension PaymentPagesAPIResponse {
-    func withCustomer(id: String = "cus_123") -> PaymentPagesAPIResponse {
+extension CheckoutClientAPIResponse {
+    func withCustomer(id: String = "cus_123") -> CheckoutClientAPIResponse {
         withOverrides(["customer": ["id": id]])
     }
 
-    func withSessionId(_ id: String) -> PaymentPagesAPIResponse {
-        withOverrides(["session_id": id])
+    func withSessionId(_ id: String) -> CheckoutClientAPIResponse {
+        withOverrides(["id": id])
     }
 
-    private func withOverrides(_ overrides: [String: Any]) -> PaymentPagesAPIResponse {
-        let json = (allResponseFields as? [String: Any] ?? [:])
-            .merging(overrides) { _, new in new }
-        return try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+    private func withOverrides(_ overrides: [String: Any]) -> CheckoutClientAPIResponse {
+        let json = allResponseFields.merging(overrides) { _, new in new }
+        return try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
+    }
+}
+
+// MARK: - PaymentElement sheet helpers
+
+@MainActor
+extension XCTestCase {
+    /// Presents the Payment Element's sheet, runs `customerActions` while it's open, and taps its primary button.
+    func presentAndContinue(_ paymentElement: PaymentElement, customerActions: () -> Void = {}) {
+        let closed = expectation(description: "PaymentElement sheet closed")
+        paymentElement.present(from: UIViewController()) {
+            closed.fulfill()
+        }
+        customerActions()
+        let flowController = paymentElement.paymentSheetFlowController
+        flowController.flowControllerViewControllerShouldClose(flowController.viewController, didCancel: false)
+        wait(for: [closed], timeout: 2)
     }
 }

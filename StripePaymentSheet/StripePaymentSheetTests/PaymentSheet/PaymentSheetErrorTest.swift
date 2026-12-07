@@ -5,8 +5,8 @@
 //  Created by Chris Mays on 11/2/23.
 //
 
-@testable@_spi(STP) import StripeCore
-@testable import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
 import XCTest
 
 final class PaymentSheetErrorTest: XCTestCase {

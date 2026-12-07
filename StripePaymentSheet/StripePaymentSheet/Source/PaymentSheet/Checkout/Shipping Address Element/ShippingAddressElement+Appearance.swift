@@ -4,12 +4,12 @@
 //
 //  Created by George Birch on 8/4/26.
 
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
-@_spi(STP)
 @_spi(ReactNativeSDK)
-extension ShippingAddressElement {
+@_spi(CheckoutSessionPreview)
+extension ShippingAddressElement.Configuration {
     /// Appearance configuration for ``ShippingAddressElement``.
     public struct Appearance: Equatable {
         /// Describes the appearance of fonts in the shipping address form.

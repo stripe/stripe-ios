@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Įveskite kodą, išsiųstą %@";
 
+"Exit" = "Išeiti";
+
 "Exit without connecting?" = "Išeiti nesusiejus?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, tas kodas neveikė. Dar kartą jį patikrinkite ir bandykite iš naujo.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Jūsų sąskaitos buvo susietos, tačiau nepavyko išsaugoti „Link“.";
 
 "Your accounts were connected." = "Jūsų sąskaitos buvo susietos.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Jūsų banko sąskaita nebus prijungta ir visa pažanga bus prarasta.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Jūsų banko sąskaita nebus prijungta prie %@ ir visa pažanga bus prarasta.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Jūsų banko informacija bus patikrinta naudojant jūsų sąskaitoje esančius mikroindėlius (paprastai per 1–2 darbo dienas). Palaikomos tik einamosios sąskaitos.";
 

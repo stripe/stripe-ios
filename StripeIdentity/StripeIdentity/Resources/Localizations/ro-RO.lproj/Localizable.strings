@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Câteva fotografii vor fi efectuate automat la următorul pas pentru a verifica dacă sunteți dvs.";
-
 "Accepted forms of ID include" = "Formele de identificare acceptate includ";
+
+"Allow" = "Permiteți";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Alternativ, puteți încărca manual o fotografie a documentului dvs. de identitate.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Cameră indisponibilă";
 
+"Captured front" = "Captură față";
+
+"Captured left" = "Captură stânga";
+
+"Captured right" = "Captură dreapta";
+
 "Capturing…" = "Se captează…";
 
 "Center ID in view" = "Centru act de identitate vizibil";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Data nașterii pare a nu fi validă";
 
+"Decline" = "Refuzare";
+
 "Details not visible" = "Datele nu sunt vizibile";
 
 "Flip your %@ over to the other side" = "Întoarceți %@ pe cealaltă parte";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Întoarceți permisul de conducere sau documentul de identitate cu fotografie emis de guvern pe cealaltă parte";
 
 "Flip your identity card over to the other side" = "Întoarceți cartea de identitate pe partea cealaltă";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Urmați instrucțiunile pentru a face selfie-uri care să fie comparate cu imaginea de pe actul de identitate cu fotografie.";
 
 "Front %@ photo successfully uploaded" = "Fotografia cu fața %@ a fost încărcată cu succes";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Înapoi";
 
+"Great! Checking your images...." = "Excelent! Vă verificăm imaginile....";
+
+"Help us improve verifications" = "Ajutați-ne să îmbunătățim verificările";
+
 "Hold still, scanning" = "Nu mișcați, se scanează";
+
+"Hold still..." = "Nu vă mișcați...";
 
 "I'm ready" = "Sunt gata";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Țineți documentul de identitate drept";
 
 "Last 4 of Social Security number" = "Ultimele 4 cifre ale numărului de securitate socială";
-
-"Loading" = "Se încarcă";
 
 "Make sure you're in a well lit space." = "Asigurați-vă că vă aflați într-un spațiu bine luminat.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verificare număr de telefon";
 
 "Photo Library" = "Galerie foto";
+
+"Place your face within the frame" = "Așezați-vă fața în cadru";
 
 "Please upload images of the front and back of your %@" = "Vă rugăm să încărcați imagini cu fața și spatele %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Capturi de tip selfie";
-
 "Selfie captures are complete" = "Capturile de tip selfie sunt complete";
 
 "Take Photo" = "Faceți o fotografie";
@@ -167,6 +181,14 @@
 "Try Again" = "Încercați din nou";
 
 "Try reduce glare and make ID visible" = "Încercați să reduceți strălucirea și să faceți vizibil documentul de identitate";
+
+"Turn head left" = "Întoarceți capul spre stânga";
+
+"Turn head right" = "Întoarceți capul spre dreapta";
+
+"Turn your head left." = "Întoarceți capul la stânga.";
+
+"Turn your head right." = "Întoarceți capul la dreapta.";
 
 "Unable to establish a connection." = "Nu s-a putut stabili o conexiune.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Se încarcă fotografia cu fața documentului de identitate";
 
+"Verify with a selfie" = "Verificați cu un selfie";
+
 "Verify your identity" = "Verificați-vă identitatea";
 
 "We could not capture a high-quality image." = "Nu am putut captura o imagine de înaltă calitate.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Avem nevoie de permisiunea de a utiliza camera dvs. Vă rugăm să permiteți accesul la cameră în setările aplicației.";
 
 "Welcome" = "Bine ați venit";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Cu permisiunea dvs., Stripe vă poate utiliza imaginile pentru a îmbunătăți detectarea de fraudă. Refuzul nu vă va afecta verificarea.";
 
 "You can either try again or upload an image from your device." = "Puteți să încercați din nou sau să încărcați o imagine de pe dispozitivul dvs.";
 

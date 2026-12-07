@@ -5,8 +5,8 @@
 //  Created by Vardges Avetisyan on 6/6/22.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 class FinancialConnectionsNavigationController: UINavigationController {
@@ -127,17 +127,23 @@ extension FinancialConnectionsNavigationController: UINavigationBarDelegate {
 extension FinancialConnectionsNavigationController {
 
     func configureAppearanceForNative() {
+        // UIKit can expose the navigation controller's view above the navigation bar
+        // during push transitions when presented as a sheet on physical devices.
+        // Keep it opaque so the presentation controller's dimming view does not show through.
+        view.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
+
         let backButtonImage = Image
             .back_arrow
             .makeImage(template: false)
             .applyFinancialConnectionsBackButtonEdgeInsets()
-        let appearance = UINavigationBarAppearance()
-        appearance.setBackIndicatorImage(backButtonImage, transitionMaskImage: backButtonImage)
-        appearance.backgroundColor = FinancialConnectionsAppearance.Colors.background
-        appearance.shadowColor = .clear  // remove border
-        navigationBar.standardAppearance = appearance
-        navigationBar.scrollEdgeAppearance = appearance
-        navigationBar.compactAppearance = appearance
+
+        let navBarAppearance = UINavigationBarAppearance()
+        navBarAppearance.setBackIndicatorImage(backButtonImage, transitionMaskImage: backButtonImage)
+        navBarAppearance.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
+        navBarAppearance.shadowColor = .clear  // remove border
+        navigationBar.standardAppearance = navBarAppearance
+        navigationBar.scrollEdgeAppearance = navBarAppearance
+        navigationBar.compactAppearance = navBarAppearance
 
         // change the back button color
         navigationBar.tintColor = FinancialConnectionsAppearance.Colors.icon
@@ -148,14 +154,18 @@ extension FinancialConnectionsNavigationController {
         _ navigationItem: UINavigationItem?,
         closeItem: UIBarButtonItem,
         shouldHideLogo: Bool,
-        appearance: FinancialConnectionsAppearance
+        appearance: FinancialConnectionsAppearance,
+        didSelectLogo: (() -> Void)? = nil
     ) {
         let iconHeight: CGFloat = 20
-        let logoView: UIView? = {
-            guard !shouldHideLogo else { return nil }
+        let logoView: UIView = {
+            guard !shouldHideLogo else {
+                // When bar buttons move into the iPhone Duo's side column, a navigation bar without
+                // a title collapses. Keep an empty title so the bar height doesn't change between panes.
+                return UIView(frame: CGRect(x: 0, y: 0, width: 1, height: iconHeight))
+            }
 
-            let logoImage = UIImageView(image: appearance.logo.makeImage(template: true))
-            logoImage.tintColor = appearance.logoTintColor
+            let logoImage = FinancialConnectionsLogoImageView(appearance: appearance)
             logoImage.contentMode = .scaleAspectFit
             logoImage.sizeToFit()
 
@@ -167,12 +177,123 @@ extension FinancialConnectionsNavigationController {
                 height: iconHeight
             )
             // Use a container to preserve the logo's size when used as a title view.
-            let containerView = UIView(frame: logoImage.bounds)
-            containerView.addSubview(logoImage)
-            return containerView
+            let contentView: UIView
+            if let didSelectLogo {
+                contentView = LogoButtonView(frame: logoImage.bounds, didSelect: didSelectLogo)
+                contentView.addSubview(logoImage)
+            } else {
+                contentView = logoImage
+            }
+            return SafeAreaCenteredTitleView(contentView: contentView)
         }()
         navigationItem?.titleView = logoView
         navigationItem?.backButtonTitle = ""
         navigationItem?.rightBarButtonItem = closeItem
+    }
+}
+
+/// Centers its content in the navigation bar's safe area instead of the full bar width, so the
+/// logo stays centered over the pane content when a side column insets it (e.g. on iPhone Duo).
+private final class SafeAreaCenteredTitleView: UIView {
+    private let contentView: UIView
+
+    init(contentView: UIView) {
+        self.contentView = contentView
+        super.init(frame: contentView.bounds)
+        addSubview(contentView)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        var centerX = bounds.midX
+        if let navigationBar = enclosingNavigationBar {
+            let safeAreaFrame = navigationBar.bounds.inset(by: navigationBar.safeAreaInsets)
+            centerX = convert(CGPoint(x: safeAreaFrame.midX, y: 0), from: navigationBar).x
+        }
+        contentView.center = CGPoint(x: centerX, y: bounds.midY)
+    }
+
+    // This view usually lies inside the safe area, so its own insets don't change when the bar's
+    // do. Re-center whenever UIKit moves it or it moves into a bar.
+    override var frame: CGRect {
+        didSet { setNeedsLayout() }
+    }
+
+    override var center: CGPoint {
+        didSet { setNeedsLayout() }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        setNeedsLayout()
+    }
+
+    private var enclosingNavigationBar: UINavigationBar? {
+        var view = superview
+        while let currentView = view {
+            if let navigationBar = currentView as? UINavigationBar {
+                return navigationBar
+            }
+            view = currentView.superview
+        }
+        return nil
+    }
+}
+
+private final class FinancialConnectionsLogoImageView: UIImageView {
+    private let appearance: FinancialConnectionsAppearance
+
+    init(appearance: FinancialConnectionsAppearance) {
+        self.appearance = appearance
+        super.init(frame: .zero)
+        tintColor = appearance.logoTintColor
+        updateImage()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateImage()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
+        updateImage()
+    }
+
+    private func updateImage() {
+        image = appearance.logoImage(for: traitCollection.userInterfaceStyle)
+    }
+}
+
+// A navigation bar title view that makes the logo tappable.
+private final class LogoButtonView: UIView {
+    private let didSelect: () -> Void
+
+    init(frame: CGRect, didSelect: @escaping () -> Void) {
+        self.didSelect = didSelect
+        super.init(frame: frame)
+        isUserInteractionEnabled = true
+        isAccessibilityElement = true
+        accessibilityTraits = .button
+        accessibilityLabel = String.Localized.learn_more
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(didTap)))
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func didTap() {
+        FeedbackGeneratorAdapter.buttonTapped()
+        didSelect()
     }
 }

@@ -4,7 +4,7 @@
 //
 //
 
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import SwiftUI
 
 extension View {
@@ -63,6 +63,7 @@ extension CustomerSheet {
             context.coordinator.presented = presented
         }
 
+        @MainActor
         class Coordinator {
 
             var parent: CustomerSheetPresenter

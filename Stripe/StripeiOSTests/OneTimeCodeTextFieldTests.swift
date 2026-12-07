@@ -8,12 +8,12 @@
 
 import XCTest
 
-@testable@_spi(STP) import Stripe
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsUI
-@testable@_spi(STP) import StripeUICore
+@testable@_spi(InternalOnlyAPI) import Stripe
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import StripeUICore
 
 class OneTimeCodeTextFieldTests: XCTestCase {
 
@@ -298,6 +298,53 @@ class OneTimeCodeTextFieldTests: XCTestCase {
         XCTAssertEqual(frame.minY, 20.47, accuracy: 0.2)
         XCTAssertEqual(frame.width, 2, accuracy: 0.2)
         XCTAssertEqual(frame.height, 19.04, accuracy: 0.2)
+    }
+
+    func test_itemMaxWidth() throws {
+        // Given a wide field with a maximum digit width
+        let sut = OneTimeCodeTextField(
+            configuration: OneTimeCodeTextField.Configuration(
+                itemSpacing: 8,
+                enableDigitGrouping: false,
+                itemMaxWidth: 48
+            ),
+            theme: .default
+        )
+        sut.frame = CGRect(x: 0, y: 0, width: 400, height: 60)
+
+        // When the field lays out its digits
+        sut.layoutIfNeeded()
+
+        // Then the digits are capped at the configured width and centered
+        let stackView = try XCTUnwrap(sut.subviews.first as? UIStackView)
+        XCTAssertEqual(stackView.frame.width, 328, accuracy: 0.2)
+        XCTAssertEqual(stackView.frame.midX, sut.bounds.midX, accuracy: 0.2)
+        for digitView in stackView.arrangedSubviews {
+            XCTAssertEqual(digitView.frame.width, 48, accuracy: 0.2)
+        }
+    }
+
+    func test_itemMaxWidthAllowsDigitsToShrink() throws {
+        // Given a field narrower than the maximum width of its digits
+        let sut = OneTimeCodeTextField(
+            configuration: OneTimeCodeTextField.Configuration(
+                itemSpacing: 8,
+                enableDigitGrouping: false,
+                itemMaxWidth: 48
+            ),
+            theme: .default
+        )
+        sut.frame = CGRect(x: 0, y: 0, width: 300, height: 60)
+
+        // When the field lays out its digits
+        sut.layoutIfNeeded()
+
+        // Then the row fills the available width without overflowing
+        let stackView = try XCTUnwrap(sut.subviews.first as? UIStackView)
+        XCTAssertEqual(stackView.frame.width, sut.bounds.width, accuracy: 0.2)
+        for digitView in stackView.arrangedSubviews {
+            XCTAssertLessThanOrEqual(digitView.frame.width, 48)
+        }
     }
 
 }

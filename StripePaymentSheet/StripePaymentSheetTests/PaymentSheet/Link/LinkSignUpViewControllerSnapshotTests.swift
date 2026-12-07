@@ -8,10 +8,10 @@
 import Foundation
 import StripeCoreTestUtils
 import StripePaymentsTestUtils
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
-@testable@_spi(STP) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
 
 // @iOS26
 final class LinkSignUpViewControllerSnapshotTests: STPSnapshotTestCase {
@@ -81,10 +81,11 @@ extension LinkSignUpViewControllerSnapshotTests {
         linkAccount.suggestedEmail = suggestedEmail
 
         return LinkSignUpViewController(
-            accountService: LinkAccountService(elementsSession: elementsSession),
+            accountService: LinkAccountService(elementsSession: elementsSession, analyticsHelper: .init()),
             linkAccount: linkAccount,
             brand: brand,
-            defaultBillingDetails: nil
+            defaultBillingDetails: nil,
+            analyticsHelper: .init()
         )
     }
 }

@@ -5,10 +5,10 @@
 //  Created by Yuki Tokuhiro on 9/25/24.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// An object that manages a view that displays payment methods and completes a checkout.
@@ -47,7 +47,7 @@ public final class EmbeddedPaymentElement {
         /// If you set `configuration.embeddedViewDisplaysMandateText = false`, this text must be displayed in a `UITextView` (so that URLs in the text are handled) to the customer near your “Buy” button to comply with regulations.
         public let mandateText: NSAttributedString?
         /// The shipping details associated with the current customer.
-        @_spi(STP) public let shippingDetails: AddressViewController.Configuration.DefaultAddressDetails?
+        @_spi(InternalOnlyAPI) public let shippingDetails: AddressViewController.Configuration.DefaultAddressDetails?
     }
 
     /// Contains information about the customer's selected payment option.
@@ -78,7 +78,7 @@ public final class EmbeddedPaymentElement {
         intentConfiguration: IntentConfiguration,
         configuration: Configuration
     ) async throws -> EmbeddedPaymentElement {
-        try validateRowSelectionConfiguration(configuration: configuration)
+        try validateRowSelectionConfiguration(configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer))
 
         AnalyticsHelper.shared.generateSessionID()
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: EmbeddedPaymentElement.self)
@@ -135,18 +135,20 @@ public final class EmbeddedPaymentElement {
             return result
         }
 
-        // If we currently have a sheet presented, fail the update (unless it's a checkout session update, which may occur during billing sync)
-        if !mode.isCheckout,
-           isPresentingPaymentUI {
+        // If we currently have a sheet presented, fail the update
+        if isPresentingPaymentUI {
             let result: EmbeddedPaymentElement.UpdateResult = .failed(error: PaymentSheetError.embeddedPaymentElementUpdateWithFormPresented)
             analyticsHelper.logEmbeddedUpdateFinished(result: result, duration: Date().timeIntervalSince(startTime))
             return result
         }
 
         embeddedPaymentMethodsView.isUserInteractionEnabled = false
+        linkInlineAuth?.endInlineEntry()
         // Cancel the old task and let it finish so that merchants receive update results in order
         latestUpdateTask?.cancel()
         _ = await latestUpdateTask?.value
+        // An inline Link verification in progress keeps its account, so the code the customer was sent stays valid.
+        let preservedLinkAccount = linkInlineAuth?.accountToPreserveOnUpdate
         // Start the new update task
         let currentUpdateTask: Task<UpdateResult, Never> = Task { @MainActor [weak self, configuration, analyticsHelper] in
             // ⚠️ Don't modify `self` until after all `awaits` to avoid being canceled halfway through and leaving self in a partially updated state.
@@ -160,7 +162,8 @@ public final class EmbeddedPaymentElement {
                     configuration: configuration,
                     analyticsHelper: analyticsHelper,
                     integrationShape: .embedded,
-                    isUpdate: true
+                    isUpdate: true,
+                    preservingLinkAccount: preservedLinkAccount
                 )
             } catch {
                 return UpdateResult.failed(error: error)
@@ -192,7 +195,7 @@ public final class EmbeddedPaymentElement {
             clearPaymentOptionIfNeeded()
         }
         // A billing sync may still be running when this update finishes.
-        embeddedPaymentMethodsView.isUserInteractionEnabled = pendingBillingAddressSyncSelection == nil
+        embeddedPaymentMethodsView.isUserInteractionEnabled = pendingBillingAddressSyncSelection == nil && linkPreselectionTask == nil
         analyticsHelper.logEmbeddedUpdateFinished(result: updateResult, duration: Date().timeIntervalSince(startTime))
         return updateResult
     }
@@ -206,6 +209,7 @@ public final class EmbeddedPaymentElement {
     ) {
         let previousPaymentOption = self._paymentOption
         self.loadResult = loadResult
+        self.analyticsHelper.didLoad(loadResult)
         self.confirmationChallenge = confirmationChallenge
         self.savedPaymentMethods = loadResult.savedPaymentMethods
         self.formCache = .init() // Clear the cache because the form may have changed e.g. different mandate or different fields.
@@ -215,9 +219,19 @@ public final class EmbeddedPaymentElement {
                 return true
             case .applePay:
                 return PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration)
-            case .link:
+            case .link(let confirmOption):
+                // If `signupConfirmParams` exists, `confirmOption` is `PaymentSheet.LinkConfirmOption.signUp`: a card the customer
+                // entered in the card form while opting in to Link signup. It's shown in the card row, so check that row, not the Link button.
+                if let signupConfirmParams = confirmOption.signupConfirmParams {
+                    return loadResult.paymentMethodTypes.contains(signupConfirmParams.paymentMethodType)
+                }
                 return PaymentSheet.shouldShowLinkButton(elementsSession: loadResult.elementsSession, configuration: configuration)
-            case .saved(paymentMethod: let paymentMethod, confirmParams: _):
+            case .saved(paymentMethod: let paymentMethod, confirmParams: let confirmParams):
+                // If `instantDebitsLinkedBank` exists, this is a bank the customer linked in the Instant Debits or Link Card Brand
+                // form, not a saved payment method. It's shown in that form's row, so check that row, not the saved payment methods.
+                if let confirmParams, confirmParams.instantDebitsLinkedBank != nil {
+                    return loadResult.paymentMethodTypes.contains(confirmParams.paymentMethodType)
+                }
                 return loadResult.savedPaymentMethods.contains(paymentMethod)
             case .new(confirmParams: let confirmParams):
                 return loadResult.paymentMethodTypes.contains(confirmParams.paymentMethodType)
@@ -226,17 +240,24 @@ public final class EmbeddedPaymentElement {
             }
         }()
         let previousSelectedRowType = self.embeddedPaymentMethodsView.selectedRowButton?.type
-        let previousSelectedRowChangeButtonState = self.embeddedPaymentMethodsView.selectedRowChangeButtonState
+        var previousSelectedRowChangeButtonState = self.embeddedPaymentMethodsView.selectedRowChangeButtonState
+        if previousSelectedRowType == .link, let linkConfirmOption, !isLinkConfirmOptionStillValid(linkConfirmOption) {
+            // Fall back to paying through the Link wallet.
+            self.linkConfirmOption = nil
+            previousSelectedRowChangeButtonState = nil
+        }
         // Make the new form VC for the previously selected row type if it's still in the list
         let selectedFormViewController = Self.makeFormViewControllerIfNecessary(
             selection: isPreviousPaymentOptionStillDisplayed ? previousSelectedRowType : nil,
             previousPaymentOption: previousPaymentOption,
             configuration: self.configuration,
+            customerProvider: loadResult.customerProvider,
             intent: loadResult.intent,
             elementsSession: loadResult.elementsSession,
             savedPaymentMethods: loadResult.savedPaymentMethods,
             analyticsHelper: self.analyticsHelper,
             paymentMethodMessagingPromotionsHelper: loadResult.paymentMethodMessagingPromotionsHelper,
+            stripeBalanceFinancialAccounts: loadResult.stripeBalanceFinancialAccounts,
             checkoutBillingAddressUpdater: self.checkout,
             formCache: self.formCache,
             delegate: self
@@ -251,18 +272,28 @@ public final class EmbeddedPaymentElement {
                 return true
             }
         }()
+        if !shouldSelectPreviousRow || previousSelectedRowType != .link {
+            linkConfirmOption = nil
+        }
+        refreshLinkInlineAuth(loadResult: loadResult)
         self.embeddedPaymentMethodsView = Self.makeView(
             configuration: configuration,
             loadResult: loadResult,
             analyticsHelper: analyticsHelper,
             previousSelection: shouldSelectPreviousRow ? previousSelectedRowType : nil,
             previousSelectedRowChangeButtonState: shouldSelectPreviousRow ? previousSelectedRowChangeButtonState : nil,
+            placesLinkFirst: placesLinkFirst,
+            linkInlineVerificationView: linkInlineAuth?.makeCardView(appearance: configuration.appearance),
             delegate: self
         )
         // Keep the rebuilt view loading while the billing sync finishes.
         if self.pendingBillingAddressSyncSelection != nil {
             self.embeddedPaymentMethodsView.isUserInteractionEnabled = false
             self.embeddedPaymentMethodsView.selectedRowButton?.setLoading(true, animated: false)
+        }
+        // Likewise while Link payment details are being preselected.
+        if self.linkPreselectionTask != nil {
+            self.embeddedPaymentMethodsView.setLinkRowLoading(true, animated: false)
         }
         self.containerView.updateEmbeddedPaymentMethodsView(embeddedPaymentMethodsView)
         informDelegateIfPaymentOptionUpdated()
@@ -274,8 +305,8 @@ public final class EmbeddedPaymentElement {
     /// - Note: This method requires that the last call to `update` succeeded. If the last `update` call failed, this call will fail. If this method is called while a call to `update` is in progress, it waits until the `update` call completes.
     public func confirm() async -> EmbeddedPaymentElementResult {
         analyticsHelper.log(event: .mcConfirmEmbedded)
-        // TODO: stpAssert + log error if resolvedPresentingViewController == nil when this is called from Checkout SDK.
-        guard let presentingViewController = resolvedPresentingViewController else {
+        linkInlineAuth?.endInlineEntry()
+        guard let presentingViewController = confirmPresentingViewController else {
             let errorMessage = "Presenting view controller is nil. Please set EmbeddedPaymentElement.presentingViewController."
             assertionFailure(errorMessage)
             return .failed(error: PaymentSheetError.integrationError(nonPIIDebugDescription: errorMessage))
@@ -284,6 +315,18 @@ public final class EmbeddedPaymentElement {
             assertionFailure("`confirm` should only be called when `paymentOption` is not nil")
             return .failed(error: PaymentSheetError.confirmingWithInvalidPaymentOption)
         }
+        if let linkInlineAuth {
+            guard !linkInlineAuth.isPresentingUI else {
+                return .failed(error: PaymentSheetError.integrationError(nonPIIDebugDescription: "confirm was called while Link verification is presented."))
+            }
+            // Verify a Link customer who closed the card in the Link dialog, which reuses the code they were sent.
+            if case .link(let linkConfirmOption) = paymentOption, case .wallet = linkConfirmOption,
+               await linkInlineAuth.verifyBeforeConfirming() == .canceled {
+                clearPaymentOptionIfNeeded()
+                return .canceled
+            }
+        }
+        await recordLinkBankAccountConsentIfNeeded(for: paymentOption)
         let authContext = PaymentSheetAuthenticationContextViewController(presentingViewController: presentingViewController, appearance: configuration.appearance)
         let confirmResult = await _confirm(paymentOption: paymentOption, authContext: authContext).result
         if confirmResult.isCanceledOrFailed {
@@ -302,6 +345,7 @@ public final class EmbeddedPaymentElement {
 
         // Clear out the form controller to clear any payment option
         selectedFormViewController = nil
+        linkConfirmOption = nil
 
         // Reset the selection on the `embeddedPaymentMethodsView`
         embeddedPaymentMethodsView.resetSelection()
@@ -334,6 +378,8 @@ public final class EmbeddedPaymentElement {
         loadResult: loadResult,
         analyticsHelper: analyticsHelper,
         previousSelection: initialSelection,
+        placesLinkFirst: placesLinkFirst,
+        linkInlineVerificationView: linkInlineAuth?.makeCardView(appearance: configuration.appearance),
         delegate: self
        )
     }()
@@ -350,13 +396,17 @@ public final class EmbeddedPaymentElement {
     internal private(set) var formCache: PaymentMethodFormCache = .init()
     /// The form view controller for the currently selected payment method.
     internal var selectedFormViewController: EmbeddedFormViewController?
-    /// The saved payment method waiting for its billing address to sync to CheckoutController.
+    /// The saved payment method waiting for its billing address to sync to CheckoutElementsController.
     internal var pendingBillingAddressSyncSelection: PendingBillingAddressSyncSelection?
+    /// The accepted option of the form that was selected before the Link row, restored if the customer closes the Link wallet.
+    internal var paymentOptionToRestoreAfterLinkWallet: PaymentOption?
     /// Indicates if a payment has been successfully completed.
     internal var hasConfirmedIntent = false
     /// Tracks info about the currently in-flight or most recent update attempt.
     internal var latestUpdateContext: EmbeddedUpdateContext?
-    internal weak var checkout: CheckoutController?
+    internal weak var checkout: CheckoutElementsController?
+    /// The sheet we last presented, e.g. a form.
+    internal weak var presentedSheet: (any PaymentSheetContainer)?
 #if DEBUG
     internal var _test_paymentOption: PaymentOption? // for testing only
 #endif
@@ -378,6 +428,9 @@ public final class EmbeddedPaymentElement {
         case .applePay:
             return .applePay
         case .link:
+            if let linkConfirmOption, isLinkConfirmOptionStillValid(linkConfirmOption) {
+                return .link(option: linkConfirmOption)
+            }
             return .link(option: .wallet(brand: configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)))
         case let .new(paymentMethodType: paymentMethodType):
             let params = IntentConfirmParams(type: paymentMethodType)
@@ -399,14 +452,23 @@ public final class EmbeddedPaymentElement {
             return nil
         }
     }
-    internal private(set) lazy var savedPaymentMethodManager: SavedPaymentMethodManager = {
-        SavedPaymentMethodManager(configuration: configuration, elementsSession: elementsSession, intent: intent)
-    }()
-
     internal private(set) lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(apiClient: configuration.apiClient)
 
     internal var confirmationChallenge: ConfirmationChallenge?
     internal var linkAccountObserver: LinkAccountContextObserver?
+    /// A returning Link customer's inline verification, kept across updates.
+    internal var linkInlineAuth: EmbeddedLinkInlineAuthController?
+    /// Detects when the element is first on screen, which is when inline verification sends its code.
+    internal var linkInlineAuthVisibilityMonitor: EmbeddedVisibilityMonitor?
+    /// Link stays first once inline verification showed it there, so later updates don't reorder the rows.
+    internal var placesLinkFirst = false
+    /// The Link payment details last picked in the Link wallet, used while the Link row is selected. Nil means Link pays through the wallet.
+    /// It's kept while another row's form is open, so canceling the form restores Link as it was.
+    internal var linkConfirmOption: PaymentSheet.LinkConfirmOption?
+    /// Loads and selects Link payment details after inline verification.
+    internal var linkPreselectionTask: Task<Void, Never>?
+    /// The Link payment details last preselected after inline verification rather than picked in the Link wallet.
+    internal var preselectedLinkPaymentDetailsID: String?
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight
@@ -432,11 +494,17 @@ public final class EmbeddedPaymentElement {
         self.savedPaymentMethods = loadResult.savedPaymentMethods
         self.defaultPaymentMethod = loadResult.elementsSession.customer?.getDefaultPaymentMethod()
         self.analyticsHelper = analyticsHelper
+        self.analyticsHelper.didLoad(loadResult)
         self.initialSelection = initialSelection
         self.confirmationChallenge = confirmationChallenge
 
         analyticsHelper.logInitialized()
         analyticsHelper.startTimeMeasurement(.checkout)
+        // Before the list view is created, since it shows the card.
+        setUpLinkInlineAuthIfEligible(loadResult: loadResult, logsIneligibility: true)
+        self.containerView.didMoveToWindowHandler = { [weak self] in
+            self?.linkInlineAuthVisibilityMonitor?.viewDidMoveToWindow()
+        }
         self.containerView.needsUpdateSuperviewHeight = { [weak self] in
             guard let self else { return }
             self.delegate?.embeddedPaymentElementDidUpdateHeight(embeddedPaymentElement: self)
@@ -444,6 +512,11 @@ public final class EmbeddedPaymentElement {
         self.linkAccountObserver = LinkAccountContextObserver { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                self.linkInlineAuth?.linkAccountDidChange(LinkAccountContext.shared.account)
+                if let linkConfirmOption = self.linkConfirmOption, !self.isLinkConfirmOptionStillValid(linkConfirmOption) {
+                    self.linkConfirmOption = nil
+                    self.updateChangeButtonAndSublabelState(for: .link)
+                }
                 self.embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: true)
                 self.informDelegateIfPaymentOptionUpdated()
             }
@@ -457,17 +530,33 @@ public final class EmbeddedPaymentElement {
 
 extension EmbeddedPaymentElement {
 
-    var isPresentingPaymentUI: Bool {
-        return presentingViewController?.presentedViewController?.bottomSheetController != nil
+    /// Picked Link payment details stay usable while the account that picked them is still the verified current account.
+    func isLinkConfirmOptionStillValid(_ linkConfirmOption: PaymentSheet.LinkConfirmOption) -> Bool {
+        guard let account = linkConfirmOption.account else { return true }
+        return account === LinkAccountContext.shared.account && account.sessionState == .verified
     }
 
-    /// Returns the explicitly configured presenting view controller or tries to find one if nil.
+    var isPresentingPaymentUI: Bool {
+        return presentedSheet?.presentingViewController != nil
+            || linkInlineAuth?.isPresentingUI == true
+    }
+
+    /// The view controller `confirm()` presents authentication screens from.
+    var confirmPresentingViewController: UIViewController? {
+        // While our sheet is presented or dismissing, e.g. if the merchant confirms right after the customer taps Continue, present from whatever presented it.
+        // Otherwise fall back to the key window: confirming isn't tied to `view`, e.g. the merchant can confirm from a later screen.
+        return presentingViewController ?? presentedSheet?.presentingViewController ?? UIWindow.visibleViewController
+    }
+
+    /// Returns the merchant's `presentingViewController`, or the topmost view controller of the window displaying `view`.
+    /// - Note: Don't store the result. The merchant can move `view` to a new screen, e.g. by dismissing and re-presenting the sheet holding it.
     var resolvedPresentingViewController: UIViewController? {
-        guard presentingViewController == nil else {
+        if let presentingViewController {
             return presentingViewController
         }
 
-        guard let visibleViewController = UIWindow.visibleViewController else {
+        // `presentingViewController` isn't set, e.g. in Checkout, where merchants can't set it. Present from the window displaying `view`.
+        guard let visibleViewController = view.window?.rootViewController?.findTopMostPresentedViewController() else {
             return nil
         }
 
@@ -481,15 +570,14 @@ extension EmbeddedPaymentElement {
             return nil
         }
 
-        presentingViewController = visibleViewController
         return visibleViewController
     }
 }
 
 // MARK: - STPAnalyticsProtocol
 /// :nodoc:
-@_spi(STP) extension EmbeddedPaymentElement: STPAnalyticsProtocol {
-    @_spi(STP) public nonisolated static let stp_analyticsIdentifier: String = "EmbeddedPaymentElement"
+@_spi(InternalOnlyAPI) extension EmbeddedPaymentElement: STPAnalyticsProtocol {
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "EmbeddedPaymentElement"
 }
 
 // MARK: - Completion-block based APIs
@@ -568,6 +656,11 @@ extension EmbeddedPaymentElement {
     public typealias BillingDetails = PaymentSheet.BillingDetails
     public typealias Address = PaymentSheet.Address
     public typealias BillingDetailsCollectionConfiguration = PaymentSheet.BillingDetailsCollectionConfiguration
+    @available(
+        *,
+        deprecated,
+        message: "External payment methods are deprecated. Use [custom payment methods](https://docs.stripe.com/payments/mobile/custom-payment-methods) instead."
+    )
     public typealias ExternalPaymentMethodConfiguration = PaymentSheet.ExternalPaymentMethodConfiguration
     public typealias CustomPaymentMethodConfiguration = PaymentSheet.CustomPaymentMethodConfiguration
     @_spi(CardFundingFilteringPrivatePreview) public typealias CardFundingType = PaymentSheet.CardFundingType

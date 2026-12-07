@@ -6,16 +6,16 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 public typealias STPLinkAccountSessionBlock = (LinkAccountSession?, Error?) -> Void
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 public typealias STPLinkAccountSessionsAttachPaymentIntentBlock = (STPPaymentIntent?, Error?) -> Void
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 public typealias STPLinkAccountSessionsAttachSetupIntentBlock = (STPSetupIntent?, Error?) -> Void
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 public extension STPAPIClient {
 
     func createLinkAccountSession(
@@ -77,15 +77,15 @@ public extension STPAPIClient {
         var parameters = additionalParameters
         parameters["unique_id"] = sessionId
         parameters["verification_method"] = STPPaymentMethodOptions.USBankAccount.VerificationMethod.automatic.rawValue // Hardcoded b/c the merchant can't choose in the deferred flow
-        parameters["amount"] = amount
+        parameters["amount"] = amount.flatMap { $0 > 0 ? $0 : nil }
         parameters["currency"] = currency
         parameters["on_behalf_of"] = onBehalfOf
-        
+
         let hostedSurface = parameters["hosted_surface"]
         if hostedSurface != nil {
             parameters["link_mode"] = linkMode?.rawValue ?? "LINK_DISABLED"
         }
-        
+
         APIRequest<LinkAccountSession>.post(
             with: self,
             endpoint: endpoint,
@@ -118,7 +118,7 @@ public extension STPAPIClient {
         if let customerEmailAddress = customerEmailAddress {
             parameters["payment_method_data[billing_details][email]"] = customerEmailAddress
         }
-        
+
         let hostedSurface = parameters["hosted_surface"]
         if hostedSurface != nil {
             parameters["link_mode"] = linkMode?.rawValue ?? "LINK_DISABLED"

@@ -36,11 +36,13 @@
 
 "Enter the code sent to %@" = "Voer de code in die is verstuurd naar %@";
 
+"Exit" = "Afsluiten";
+
 "Exit without connecting?" = "Afsluiten zonder te koppelen?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "De code werkt niet. Controleer de code en probeer het nogmaals.";
 
-"Invalid bank account number: must be at most %d digits long, containing only numbers." = "Ongeldig bankrekeningnummer: moet minstens %li tekens (alleen cijfers) bevatten.";
+"Invalid bank account number: must be at most %d digits long, containing only numbers." = "Ongeldig bankrekeningnummer: mag maximaal %li cijfers lang zijn en uitsluitend uit getallen bestaan.";
 
 "Invalid routing number." = "Ongeldig routingnummer.";
 
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Je rekeningen zijn gekoppeld, maar kunnen niet worden opgeslagen met Link.";
 
 "Your accounts were connected." = "Je rekeningen zijn gekoppeld.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Je bankrekening wordt niet gekoppeld en alle voortgang gaat verloren.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Je bankrekening wordt niet gekoppeld aan %@ en alle voortgang gaat verloren.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Je bankgegevens worden gecontroleerd met microstortingen op je rekening. Dit duurt meestal 1-2 werkdagen. Alleen betaalrekeningen worden ondersteund.";
 

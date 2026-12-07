@@ -8,12 +8,12 @@
 import Contacts
 import Foundation
 import PassKit
-@_spi(STP) @testable import StripeCore
-@_spi(STP) import StripeCoreTestUtils
-@_spi(STP) import StripePayments
-@_spi(STP) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @_spi(AppearanceAPIAdditionsPreview) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @_spi(AppearanceAPIAdditionsPreview) @testable @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import StripePaymentsTestUtils
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 
 public extension PaymentSheet.Configuration {
     /// Provides a Configuration that allows all pm types available
@@ -21,7 +21,6 @@ public extension PaymentSheet.Configuration {
         var configuration = PaymentSheet.Configuration()
         configuration.returnURL = "https://foo.com"
         configuration.allowsDelayedPaymentMethods = true
-        configuration.allowsPaymentMethodsRequiringShippingAddress = true
         if isApplePayEnabled {
             configuration.applePay = .init(merchantId: "merchant id", merchantCountryCode: "US")
         }
@@ -38,7 +37,6 @@ public extension EmbeddedPaymentElement.Configuration {
         var configuration = EmbeddedPaymentElement.Configuration()
         configuration.returnURL = "https://foo.com"
         configuration.allowsDelayedPaymentMethods = true
-        configuration.allowsPaymentMethodsRequiringShippingAddress = true
         if isApplePayEnabled {
             configuration.applePay = .init(merchantId: "merchant id", merchantCountryCode: "US")
         }
@@ -140,7 +138,8 @@ extension STPElementsSession {
         linkSuppress2FA: Bool? = nil,
         linkEnableMFAAuthFlow: Bool? = nil,
         hasLinkConsumerIncentive: Bool = false,
-        linkSupportedPaymentMethodsOnboardingEnabled: [String] = ["CARD"]
+        linkSupportedPaymentMethodsOnboardingEnabled: [String] = ["CARD"],
+        linkPaymentMethodBankAccountDataConsent: String? = nil
     ) -> STPElementsSession {
         var json = STPTestUtils.jsonNamed("ElementsSession")!
         json[jsonDict: "payment_method_preference"]?["ordered_payment_method_types"] = paymentMethodTypes
@@ -214,6 +213,12 @@ extension STPElementsSession {
         }
 
         json[jsonDict: "link_settings"]!["link_supported_payment_methods_onboarding_enabled"] = linkSupportedPaymentMethodsOnboardingEnabled
+
+        if let linkPaymentMethodBankAccountDataConsent {
+            var linkPaymentSessionContext = json[jsonDict: "link_settings"]?["link_payment_session_context"] as? [String: Any] ?? [:]
+            linkPaymentSessionContext["link_payment_method_bank_account_data_consent"] = linkPaymentMethodBankAccountDataConsent
+            json[jsonDict: "link_settings"]!["link_payment_session_context"] = linkPaymentSessionContext
+        }
 
         let elementsSession = STPElementsSession.decodedObject(fromAPIResponse: json)!
         return elementsSession
@@ -306,7 +311,7 @@ extension Intent {
         setupFutureUsage: PaymentSheet.IntentConfiguration.SetupFutureUsage? = nil,
         paymentMethodOptionsSetupFutureUsage: [STPPaymentMethodType: PaymentSheet.IntentConfiguration.SetupFutureUsage]? = nil
     ) -> Intent {
-        return .deferredIntent(intentConfig: .init(mode: .payment(amount: 1010, currency: "USD", setupFutureUsage: setupFutureUsage, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: paymentMethodOptionsSetupFutureUsage)), confirmHandler: { _, _ in return "" }))
+        return .deferredIntent(intentConfig: .init(mode: .payment(amount: 1010, currency: "USD", setupFutureUsage: setupFutureUsage, captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: paymentMethodOptionsSetupFutureUsage)), confirmHandler: { _, _ in return "" }))
     }
 
     @MainActor static func _testCheckoutSession(
@@ -318,25 +323,25 @@ extension Intent {
         subtotal: Int? = nil,
         taxAmount: Int = 0,
         automaticTaxEnabled: Bool? = nil,
-        automaticTaxAddressSource: String? = nil,
-        discountAmount: Int = 0
+        automaticTaxAddressSource: String? = nil
     ) -> Intent {
         var json = CheckoutTestHelpers.makeSessionJSON([
             "status": "open",
             "payment_status": hasPaymentDue ? "unpaid" : "no_payment_required",
-            "currency": currency.lowercased(),
+            "presentment_currency": currency.lowercased(),
+            "integration_currency": currency.lowercased(),
         ])
         if let email {
             json["customer_email"] = email
         }
         if automaticTaxEnabled != nil || automaticTaxAddressSource != nil {
-            var taxContext: [String: Any] = [
-                "automatic_tax_enabled": automaticTaxEnabled ?? false,
+            var automaticTax: [String: Any] = [
+                "enabled": automaticTaxEnabled ?? false,
             ]
             if let automaticTaxAddressSource {
-                taxContext["automatic_tax_address_source"] = automaticTaxAddressSource
+                automaticTax["address_source"] = automaticTaxAddressSource
             }
-            json["tax_context"] = taxContext
+            json["automatic_tax"] = automaticTax
         }
 
         let oneTimePriceItems = oneTimePriceItems ?? [
@@ -351,11 +356,13 @@ extension Intent {
             return [
                 "inner_item_key": "checkout_item_inner_\(index)",
                 "quantity": item.quantity,
-                "subtotal": item.unitAmount * item.quantity,
-                "total": item.unitAmount * item.quantity,
-                "tax_amounts": [],
-                "tax_inclusive": 0,
-                "tax_exclusive": 0,
+                "amount_details": [
+                    "subtotal": item.unitAmount * item.quantity,
+                    "total": item.unitAmount * item.quantity,
+                    "tax_amounts": [],
+                    "tax_inclusive": 0,
+                    "tax_exclusive": 0,
+                ],
                 "price": [
                     "id": "price_\(item.key)",
                     "currency": currency.lowercased(),
@@ -365,14 +372,15 @@ extension Intent {
             ]
         }
         let oneTimePriceSubtotal = rawOneTimePriceItems.reduce(0) {
-            $0 + ($1["subtotal"] as? Int ?? 0)
+            $0 + (($1["amount_details"] as? [String: Any])?["subtotal"] as? Int ?? 0)
         }
         if taxAmount != 0 {
-            rawOneTimePriceItems[0]["tax_exclusive"] = taxAmount
-            rawOneTimePriceItems[0]["total"] =
-                (rawOneTimePriceItems[0]["total"] as? Int ?? 0) + taxAmount
+            var amountDetails = rawOneTimePriceItems[0]["amount_details"] as! [String: Any]
+            amountDetails["tax_exclusive"] = taxAmount
+            amountDetails["total"] = (amountDetails["total"] as? Int ?? 0) + taxAmount
+            rawOneTimePriceItems[0]["amount_details"] = amountDetails
         }
-        json["checkout_items"] = [
+        json["items"] = [
             [
                 "key": "checkout_item_test",
                 "type": "one_time_price",
@@ -383,41 +391,26 @@ extension Intent {
                 ],
             ],
         ]
-        var recurringTotalSummary: [String: Any] = [
-            "total_discount_amounts": [],
-            "total_tax_amounts": [],
-        ]
-        if taxAmount != 0 {
-            recurringTotalSummary["total_tax_amounts"] = [[
-                "amount": taxAmount,
-                "inclusive": false,
-                "tax_rate": [
+        json["total_summary"] = CheckoutTestHelpers.makeTotalSummaryJSON(
+            subtotal: oneTimePriceSubtotal,
+            taxExclusive: taxAmount,
+            totalTaxAmounts: taxAmount == 0 ? [] : [
+                [
+                    "amount": taxAmount,
+                    "inclusive": false,
                     "display_name": "Tax",
                     "percentage": 0.0,
-                    "rate_type": "percentage",
                 ],
-                "taxable_amount": (subtotal ?? amount ?? 0),
-            ], ]
-        }
-        if discountAmount != 0 {
-            recurringTotalSummary["total_discount_amounts"] = [[
-                "amount": discountAmount,
-                "coupon": [
-                    "code": "coupon_test",
-                ],
-            ], ]
-        }
-        if taxAmount != 0 || discountAmount != 0 {
-            json["recurring_details"] = ["total_summary": recurringTotalSummary]
-        }
-        let checkoutSession = try! PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+            ]
+        )
+        let checkoutSession = try! CheckoutClientAPIResponse.decode(fromAPIResponse: json)
         return .checkout(checkoutSession.makePublicSession())
     }
 }
 
 extension PaymentSheet.IntentConfiguration {
     static func _testValue() -> Self {
-        return .init(mode: .payment(amount: 100, currency: "USD")) { _, _ in return "" }
+        return .init(mode: .payment(amount: 100, currency: "USD", captureMethod: .automatic)) { _, _ in return "" }
     }
 }
 
@@ -472,7 +465,7 @@ extension PaymentSheet.Appearance {
 extension PaymentSheetLoader.LoadResult {
     @MainActor
     static func _testValue(paymentMethodTypes: [String], savedPaymentMethods: [STPPaymentMethod]) -> Self {
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD")) { _, _ in return "" }
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic)) { _, _ in return "" }
         let elementsSession = STPElementsSession._testValue(
             paymentMethodTypes: paymentMethodTypes
         )
@@ -493,7 +486,8 @@ extension PaymentSheetLoader.LoadResult {
             savedPaymentMethods: savedPaymentMethods,
             paymentMethodTypes: pmTypes,
             paymentMethodMessagingPromotionsHelper: promotionsHelper,
-            paymentMethodOrientation: .vertical
+            paymentMethodOrientation: .vertical,
+            customerProvider: CustomerProvider(customer: nil)
         )
     }
 }
@@ -501,7 +495,7 @@ extension PaymentSheetLoader.LoadResult {
 extension PaymentMethodMessagingPromotionsHelper {
     @MainActor
     static func _testValue() -> PaymentMethodMessagingPromotionsHelper? {
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD")) { _, _ in return "" }
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic)) { _, _ in return "" }
         let elementsSession = STPElementsSession._testValue(paymentMethodTypes: ["card"])
         let intent = Intent.deferredIntent(intentConfig: intentConfig)
         return PaymentMethodMessagingPromotionsHelper(
@@ -515,7 +509,7 @@ extension PaymentMethodMessagingPromotionsHelper {
     }
 
     static func _testValueInTreatment(promotionText: String? = nil) -> PaymentMethodMessagingPromotionsHelper {
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD")) { _, _ in return "" }
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 1000, currency: "USD", captureMethod: .automatic)) { _, _ in return "" }
         let experimentsData = ExperimentsData(
             arbId: "test_arb_id",
             experimentAssignments: [PaymentMethodMessagingPromotionsExperiment.experimentName: .treatment],
@@ -596,7 +590,26 @@ extension PaymentSheetFormFactory {
 
 extension LinkAccountService {
     static func _testValue() -> Self {
-        .init(apiClient: STPAPIClient(publishableKey: "pk_test"), elementsSession: .emptyElementsSession)
+        .init(apiClient: STPAPIClient(publishableKey: "pk_test"), elementsSession: .emptyElementsSession, analyticsHelper: .init())
+    }
+}
+
+extension InstantDebitsLinkedBank {
+    /// A linked bank whose payment method decodes, so forms can restore it.
+    static func _testValue() -> InstantDebitsLinkedBank {
+        let paymentMethod = STPPaymentMethod._testUSBankAccount()
+        var linkBankPaymentMethod = LinkBankPaymentMethod(id: paymentMethod.stripeId)
+        linkBankPaymentMethod._allResponseFieldsStorage = NonEncodableParameters(
+            storage: paymentMethod.allResponseFields as? [String: Any] ?? [:]
+        )
+        return InstantDebitsLinkedBank(
+            paymentMethod: linkBankPaymentMethod,
+            bankName: "StripeBank",
+            last4: "6789",
+            linkMode: .linkPaymentMethod,
+            incentiveEligible: false,
+            linkAccountSessionId: "fcsess_123"
+        )
     }
 }
 

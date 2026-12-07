@@ -5,12 +5,12 @@
 //  Created by Yuki Tokuhiro on 10/2/24.
 //
 
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsTestUtils
-@testable@_spi(STP) import StripePaymentsUI
-@testable@_spi(STP) import StripeUICore
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsTestUtils
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
 @MainActor
@@ -27,6 +27,7 @@ final class USBankAccountPaymentMethodElementTest: XCTestCase {
                 previousCustomerInput: previousCustomerInput,
                 formCache: .init(),
                 configuration: configuration,
+                customerProvider: CustomerProvider(customer: configuration.customer),
                 paymentMethodOrientation: .vertical,
                 headerView: nil,
                 analyticsHelper: ._testValue(),

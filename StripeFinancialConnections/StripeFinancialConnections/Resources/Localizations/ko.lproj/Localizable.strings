@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "%@에 전송된 코드를 입력하십시오.";
 
+"Exit" = "종료";
+
 "Exit without connecting?" = "연결하지 않고 종료하시겠습니까?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "이 코드는 작동하지 않는 것 같습니다. 한 번 더 확인하고 다시 시도하십시오.";
@@ -50,7 +52,7 @@
 
 "Maintenance is scheduled to end at %@." = "유지관리는 %@에 종료될 예정입니다.";
 
-"Maintenance is scheduled to end on %@ at %@." = "유지관리는 %2$@의 %1$@에 종료될 예정입니다.";
+"Maintenance is scheduled to end on %@ at %@." = "유지 보수는 %1$@ %2$@에 종료될 예정입니다.";
 
 "Manually enter details" = "직접 세부사항 입력";
 
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "귀하의 계정이 연결되었지만 Link로 저장할 수 없습니다.";
 
 "Your accounts were connected." = "귀하의 계정이 연결되었습니다.";
+
+"Your bank account won’t be connected and all progress will be lost." = "귀하의 은행 계좌가 연결되지 않으며 모든 진행 상황이 소실됩니다.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "귀하의 은행 계좌가 %@에 연결되지 않으며 모든 진행 상황이 소실됩니다.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "귀하의 은행 정보는 일반적으로 영업일 기준 1-2일 내에 귀하의 계좌에 소액 입금하여 확인합니다. 당좌 계좌만 지원됩니다.";
 

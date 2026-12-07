@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "W kolejnym kroku zostanie zrobionych kilka zdjęć, aby potwierdzić Twoją tożsamość";
-
 "Accepted forms of ID include" = "Akceptowane formy dokumentu tożsamości to";
+
+"Allow" = "Zezwól";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Można też ręcznie przesłać zdjęcie dokumentu tożsamości.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Aparat niedostępny";
 
+"Captured front" = "Zrobiono zdjęcie od przodu";
+
+"Captured left" = "Zrobiono zdjęcie lewej strony";
+
+"Captured right" = "Zrobiono zdjęcie prawej strony";
+
 "Capturing…" = "Przechwytywanie…";
 
 "Center ID in view" = "Środek dokumentu tożsamości w widoku";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Data urodzenia wygląda na nieprawidłową";
 
+"Decline" = "Odrzuć";
+
 "Details not visible" = "Szczegóły nie są widoczne";
 
 "Flip your %@ over to the other side" = "Odwróć swój dokument %@ na drugą stronę";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Odwróć swoje prawo jazdy lub dokument tożsamości ze zdjęciem wydany przez organ państwowy na drugą stronę";
 
 "Flip your identity card over to the other side" = "Obróć dowód tożsamości na drugą stronę";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Postępuj zgodnie z instrukcjami, aby zrobić selfie do porównania ze zdjęciem na dowodzie tożsamości.";
 
 "Front %@ photo successfully uploaded" = "Zdjęcie przedniej strony dokumentu %@ zostało przesłane pomyślnie";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Wróć";
 
+"Great! Checking your images...." = "Świetnie! Sprawdzanie Twoich obrazów...";
+
+"Help us improve verifications" = "Pomóż nam ulepszyć proces weryfikacji";
+
 "Hold still, scanning" = "Zaczekaj, trwa skanowanie";
+
+"Hold still..." = "Zaczekaj...";
 
 "I'm ready" = "Gotowe";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Utrzymaj dokument tożsamości w poziomie";
 
 "Last 4 of Social Security number" = "Ostatnie 4 cyfry numeru ubezpieczenia społecznego";
-
-"Loading" = "Wczytywanie";
 
 "Make sure you're in a well lit space." = "Upewnij się, że znajdujesz się w dobrze oświetlonym miejscu.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Weryfikacja numeru telefonu";
 
 "Photo Library" = "Biblioteka zdjęć";
+
+"Place your face within the frame" = "Umieść twarz w ramce";
 
 "Please upload images of the front and back of your %@" = "Prześlij zdjęcia przedniej i tylnej strony swojego dokumentu %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Przechwytywanie selfie";
-
 "Selfie captures are complete" = "Zakończono przechwytywanie selfie";
 
 "Take Photo" = "Zrób zdjęcie";
@@ -167,6 +181,14 @@
 "Try Again" = "Spróbuj ponownie";
 
 "Try reduce glare and make ID visible" = "Spróbuj zmniejszyć oświetlenie i upewnij się, że dokument tożsamości jest widoczny.";
+
+"Turn head left" = "Obróć głowę w lewo";
+
+"Turn head right" = "Obróć głowę w prawo";
+
+"Turn your head left." = "Obróć głowę w lewo.";
+
+"Turn your head right." = "Obróć głowę w prawo.";
 
 "Unable to establish a connection." = "Nie można nawiązać połączenia.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Przesyłanie przedniej strony dokumentu tożsamości";
 
+"Verify with a selfie" = "Zweryfikuj za pomocą selfie";
+
 "Verify your identity" = "Zweryfikuj tożsamość";
 
 "We could not capture a high-quality image." = "Nie można zarejestrować obrazu wysokiej jakości.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Potrzebujemy pozwolenia na używanie Twojego aparatu. Zezwól w ustawieniach aplikacji na dostęp do aparatu.";
 
 "Welcome" = "Witamy";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Za Twoją zgodą Stripe może użyć Twoich zdjęć, aby poprawić wykrywanie oszustw. Odmowa nie wpływa na Twoją weryfikację.";
 
 "You can either try again or upload an image from your device." = "Możesz spróbować ponownie lub przesłać obraz z urządzenia.";
 

@@ -7,9 +7,9 @@
 
 import UIKit
 
-@_spi(STP)
 @_spi(ReactNativeSDK)
-extension CurrencySelectorElement {
+@_spi(CheckoutSessionPreview)
+extension CurrencySelectorElement.Configuration {
     /// Appearance configuration for ``CurrencySelectorElement``.
     public struct Appearance {
 

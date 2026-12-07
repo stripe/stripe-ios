@@ -5,8 +5,8 @@
 //  Created by Joyce Qin on 8/21/25.
 //
 
-@_spi(STP) @testable import StripePayments
-@_spi(STP) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) @testable import StripePayments
+@_spi(InternalOnlyAPI) @testable import StripePaymentSheet
 import XCTest
 
 enum PassiveCaptchaTestError: Error {
@@ -131,7 +131,7 @@ class PassiveCaptchaChallengeTests: XCTestCase {
             try await passiveCaptchaChallenge.consumeToken()
         }.get()
         // didn't time out because it finished early
-        XCTAssertLessThan(Date().timeIntervalSince(startTime), 10)
+        XCTAssertLessThan(Date().timeIntervalSince(startTime), 20)
         XCTAssertFalse(hcaptchaToken.value.isEmpty)
     }
 

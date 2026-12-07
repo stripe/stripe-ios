@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "U sljedećem koraku automatski će se snimiti nekoliko fotografija kako bi se potvrdilo da ste to vi";
-
 "Accepted forms of ID include" = "Prihvaćeni oblici identifikacijskih dokumenata uključuju";
+
+"Allow" = "Dopusti";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Umjesto toga možete ručno prenijeti fotografiju svog osobnog dokumenta.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera nije dostupna";
 
+"Captured front" = "Snimljena prednja strana";
+
+"Captured left" = "Snimljeno lijevo";
+
+"Captured right" = "Snimljeno desno";
+
 "Capturing…" = "Snimanje…";
 
 "Center ID in view" = "Središte ID-ja u prikazu";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Datum rođenja ne izgleda ispravno";
 
+"Decline" = "Odbij";
+
 "Details not visible" = "Pojedinosti nisu vidljive";
 
 "Flip your %@ over to the other side" = "Okrenite %@ na drugu stranu";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Okrenite svoju vozačku dozvolu ili službeni identifikacijski dokument s fotografijom na drugu stranu";
 
 "Flip your identity card over to the other side" = "Okrenite svoju osobnu iskaznicu na drugu stranu";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Pridržavajte se uputa za snimanje samoslika (engl. „selfie”) kako biste ih usporedili sa slikom na osobnoj iskaznici s fotografijom.";
 
 "Front %@ photo successfully uploaded" = "Fotografija prednje strane %@ uspješno je prenesena";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Vrati se natrag";
 
+"Great! Checking your images...." = "Odlično! Provjeravamo vaše slike…";
+
+"Help us improve verifications" = "Pomozite nam poboljšati provjere";
+
 "Hold still, scanning" = "Ne pomičite se, skeniranje u tijeku";
+
+"Hold still..." = "Budite mirni…";
 
 "I'm ready" = "Spreman sam";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Držite osobni dokument ravno";
 
 "Last 4 of Social Security number" = "4 zadnja broja socijalnog osiguranja";
-
-"Loading" = "Učitavanje";
 
 "Make sure you're in a well lit space." = "Provjerite jeste li u dobro osvijetljenom prostoru.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Provjera uz pomoć telefona";
 
 "Photo Library" = "Biblioteka fotografija";
+
+"Place your face within the frame" = "Postavite lice unutar kadra";
 
 "Please upload images of the front and back of your %@" = "Prenesite slike prednje strane i poleđine vaše %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Snimanje selfie slika";
-
 "Selfie captures are complete" = "Snimanje selfi slika je završeno";
 
 "Take Photo" = "Snimi fotografiju";
@@ -167,6 +181,14 @@
 "Try Again" = "Pokušaj ponovno";
 
 "Try reduce glare and make ID visible" = "Pokušajte smanjiti odsjaj i pobrinite se da je osobni dokument vidljiv.";
+
+"Turn head left" = "Okrenite glavu prema lijevo";
+
+"Turn head right" = "Okrenite glavu prema desno";
+
+"Turn your head left." = "Okrenite glavu prema lijevo.";
+
+"Turn your head right." = "Okrenite glavu prema desno.";
 
 "Unable to establish a connection." = "Nije moguće uspostaviti vezu.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Učitavanje fotografije prednje strane osobnog dokumenta";
 
+"Verify with a selfie" = "Potvrdite uz selfie";
+
 "Verify your identity" = "Potvrdite svoj identitet";
 
 "We could not capture a high-quality image." = "Nismo uspjeli snimiti fotografiju visoke kvalitete.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Potrebna nam je dozvola za uporabu kamere. Molimo dozvolite pristup kameri u postavkama aplikacije.";
 
 "Welcome" = "Dobrodošli";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "S vašim dopuštenjem, Stripe može upotrijebiti vaše slike za poboljšanje otkrivanja prijevara. Odbijanje ne utječe na vašu provjeru.";
 
 "You can either try again or upload an image from your device." = "Možete pokušati ponovno ili prenijeti sliku sa svog uređaja.";
 

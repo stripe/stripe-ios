@@ -6,8 +6,8 @@
 //  Copyright © 2022 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripePaymentsUI
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol LinkMandateViewDelegate: AnyObject {
@@ -35,7 +35,7 @@ final class LinkMandateView: UIView {
     }()
 
     init(delegate: LinkMandateViewDelegate? = nil, linkAppearance: LinkAppearance? = nil) {
-        linkTextColor = linkAppearance?.colors?.primary ?? .linkTextBrand
+        linkTextColor = linkAppearance?.colors?.primary ?? .linkTextPrimary
         super.init(frame: .zero)
         self.delegate = delegate
         addAndPinSubview(textView)

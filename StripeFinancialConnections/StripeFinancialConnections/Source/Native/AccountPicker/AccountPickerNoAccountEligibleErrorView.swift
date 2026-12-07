@@ -6,8 +6,8 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 // Same as Stripe.js `AccountNoneEligibleForPaymentMethodFailure`
@@ -148,7 +148,8 @@ final class AccountPickerNoAccountEligibleErrorView: UIView {
                     }
                 }(),
                 subtitle: subtitleFirstSentence + " " + subtitleSecondSentence,
-                contentView: nil
+                contentView: nil,
+                appearance: appearance
             ),
             footerView: PaneLayoutView.createFooterView(
                 primaryButtonConfiguration: PaneLayoutView.ButtonConfiguration(

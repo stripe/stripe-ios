@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 enum PanePresentationStyle {
@@ -53,7 +53,7 @@ class SheetViewController: UIViewController {
     // The sheet/drawer handle at the top of the sheet
     private lazy var handleView: UIView = {
         let handleView = CreateCustomSheetHandleView()
-        handleView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        handleView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
         return handleView
     }()
 
@@ -85,7 +85,7 @@ class SheetViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = panePresentationStyle == .sheet ? .clear : FinancialConnectionsAppearance.Colors.background
+        view.backgroundColor = panePresentationStyle == .sheet ? .clear : FinancialConnectionsAppearance.Colors.surfacePrimary
 
         if panePresentationStyle == .sheet {
             view.addSubview(contentView)
@@ -121,6 +121,44 @@ class SheetViewController: UIViewController {
             view.addAndPinSubview(contentView)
             contentView.addAndPinSubview(contentStackView)
         }
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        updateHorizontalSafeAreaInsets()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        updateHorizontalSafeAreaInsets()
+    }
+
+    /// Sheets cover the iPhone Duo's side column, so their content can ignore its horizontal safe area inset.
+    private func updateHorizontalSafeAreaInsets() {
+        let ignoredEdges: UIRectEdge = panePresentationStyle == .sheet ? sideColumnEdges : []
+        // `safeAreaInsets` already includes `additionalSafeAreaInsets`, so remove them to get the system insets.
+        // A view controller's root view doesn't clamp its safe area at 0, so this works even while they're negated.
+        let systemLeftInset = view.safeAreaInsets.left - additionalSafeAreaInsets.left
+        let systemRightInset = view.safeAreaInsets.right - additionalSafeAreaInsets.right
+        let insets = UIEdgeInsets(
+            top: 0,
+            left: ignoredEdges.contains(.left) ? -systemLeftInset : 0,
+            bottom: 0,
+            right: ignoredEdges.contains(.right) ? -systemRightInset : 0
+        )
+        if additionalSafeAreaInsets != insets {
+            additionalSafeAreaInsets = insets
+        }
+    }
+
+    /// The physical edges where the system can place the iPhone Duo's side column.
+    private var sideColumnEdges: UIRectEdge {
+        if let verticalBarEdges = view.stp_verticalBarEdges {
+            return verticalBarEdges
+        }
+        // Without the trait, assume portrait insets come from the side column. In landscape,
+        // horizontal insets come from the sensor housing instead, which the sheet doesn't cover.
+        return traitCollection.verticalSizeClass == .regular ? [.left, .right] : []
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -192,7 +230,7 @@ class SheetViewController: UIViewController {
 
         let paneLayoutView = PaneLayoutView(contentView: contentView, footerView: footerView)
         let paneContainerView = UIView()
-        paneContainerView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        paneContainerView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
         paneLayoutView.addTo(view: paneContainerView)
         contentStackView.addArrangedSubview(paneContainerView)
 
@@ -357,7 +395,7 @@ class SheetViewController: UIViewController {
     private static func addBottomExtensionView(toView view: UIView) {
         view.clipsToBounds = false
         let extensionBottomView = UIView()
-        extensionBottomView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        extensionBottomView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
         view.insertSubview(extensionBottomView, at: 0)
         extensionBottomView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -415,7 +453,7 @@ private func CreateCustomSheetHandleView() -> UIView {
     let handleHeight: CGFloat = 4
 
     let containerView = UIView()
-    containerView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+    containerView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
     containerView.translatesAutoresizingMaskIntoConstraints = false
     NSLayoutConstraint.activate([
         containerView.heightAnchor.constraint(equalToConstant: topPadding + handleHeight + bottomPadding),

@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "V naslednjem koraku bo samodejno posnetih nekaj fotografij, da bomo lahko preverili vašo identiteto.";
-
 "Accepted forms of ID include" = "Med sprejemljive oblike osebnih dokumentov spadajo";
+
+"Allow" = "Dovoli";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Fotografijo svojega osebnega dokumenta pa lahko tudi ročno naložite.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera ni na voljo";
 
+"Captured front" = "Zajeta sprednja stran";
+
+"Captured left" = "Zajeta leva stran";
+
+"Captured right" = "Zajeta desna stran";
+
 "Capturing…" = "Zajemanje ...";
 
 "Center ID in view" = "Sredinski ID v vidnem polju";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Videti je, da datum rojstva ni veljaven";
 
+"Decline" = "Zavrnite";
+
 "Details not visible" = "Podrobnosti niso vidne";
 
 "Flip your %@ over to the other side" = "Obrnite svojo %@ na drugo stran";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Obrnite vozniško dovoljenje ali osebni dokument s fotografijo, ki ga je izdal državni organ, na drugo stran";
 
 "Flip your identity card over to the other side" = "Obrnite osebno izkaznico na drugo stran";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Sledite navodilom in posnemite selfije za primerjavo s fotografijo na vašem osebnem dokumentu.";
 
 "Front %@ photo successfully uploaded" = "Fotografija na sprednji strani %@ je bila uspešno naložena";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Nazaj";
 
+"Great! Checking your images...." = "Odlično! Preverjanje vaših slik …";
+
+"Help us improve verifications" = "Pomagajte nam izboljšati preverjanje";
+
 "Hold still, scanning" = "Optično branje – držite pri miru";
+
+"Hold still..." = "Držite pri miru ...";
 
 "I'm ready" = "Pripravljen(-a) sem";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Osebni dokument naj ostane raven";
 
 "Last 4 of Social Security number" = "Zadnje 4 števke številke socialnega zavarovanja";
-
-"Loading" = "Nalaganje";
 
 "Make sure you're in a well lit space." = "Poskrbite, da ste v dobro osvetljenem prostoru.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Preverjanje po telefonu";
 
 "Photo Library" = "Knjižnica fotografij";
+
+"Place your face within the frame" = "Namestite obraz v okvir";
 
 "Please upload images of the front and back of your %@" = "Prosimo, naložite slike sprednjo in zadnjo stran vašega %@";
 
@@ -146,15 +162,13 @@
 
 "Select back %@ photo" = "Izberite fotografijo na zadnji strani %@";
 
-"Select back identity document photo" = "Izberite fotografijo osebnega dokumenta";
+"Select back identity document photo" = "Izberite fotografijo zadnje strani osebnega dokumenta";
 
 "Select front %@ photo" = "Izberite fotografijo na sprednji strani %@";
 
 "Select front identity document photo" = "Izberite fotografijo na sprednji strani osebnega dokumenta";
 
 "Selfie" = "Selfi";
-
-"Selfie captures" = "Posnetki selfija";
 
 "Selfie captures are complete" = "Selfiji so posneti";
 
@@ -167,6 +181,14 @@
 "Try Again" = "Poskusi znova";
 
 "Try reduce glare and make ID visible" = "Poskusite zmanjšati bleščanje in se prepričajte, da je osebni dokument viden";
+
+"Turn head left" = "Obrnite glavo v levo";
+
+"Turn head right" = "Obrnite glavo v desno";
+
+"Turn your head left." = "Obrnite glavo v levo.";
+
+"Turn your head right." = "Obrnite glavo v desno.";
 
 "Unable to establish a connection." = "Povezave ni mogoče vzpostaviti.";
 
@@ -182,11 +204,13 @@
 
 "Uploading back %@ photo" = "Nalaganje fotografije %@ na zadnji strani";
 
-"Uploading back identity document photo" = "Nalaganje fotografije osebnega dokumenta";
+"Uploading back identity document photo" = "Nalaganje fotografije zadnje strani osebnega dokumenta";
 
 "Uploading front %@ photo" = "Nalaganje fotografije %@ na sprednji strani";
 
 "Uploading front identity document photo" = "Nalaganje fotografije na sprednji strani osebnega dokumenta";
+
+"Verify with a selfie" = "Preverite s selfijem";
 
 "Verify your identity" = "Preverite svojo identiteto";
 
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Potrebujemo dovoljenje za uporabo vaše kamere. Dovolite dostop do kamere v nastavitvah aplikacije.";
 
 "Welcome" = "Dobrodošli";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Z vašim dovoljenjem lahko Stripe uporabi vaše slike za izboljšanje odkrivanja goljufij. Zavrnitev ne vpliva na vaše preverjanje.";
 
 "You can either try again or upload an image from your device." = "Poskusite znova ali pa naložite sliko iz svoje naprave.";
 

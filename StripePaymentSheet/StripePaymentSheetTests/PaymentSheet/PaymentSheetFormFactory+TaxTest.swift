@@ -8,11 +8,11 @@
 
 import XCTest
 
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsTestUtils
-@testable@_spi(STP) import StripeUICore
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsTestUtils
+@testable@_spi(InternalOnlyAPI) import StripeUICore
 
 @MainActor
 final class PaymentSheetFormFactoryTaxTest: XCTestCase {
@@ -68,7 +68,7 @@ final class PaymentSheetFormFactoryTaxTest: XCTestCase {
             let form = PaymentSheetFormFactory(
                 intent: makeCheckoutIntent(),
                 elementsSession: ._testCardValue(),
-                configuration: .paymentElement(makeConfiguration(country: "US")),
+                configuration: .paymentElement(makeConfiguration(country: "US"), customerProvider: CustomerProvider(customer: makeConfiguration(country: "US").customer)),
                 paymentMethod: paymentMethod
             ).make()
 
@@ -82,7 +82,7 @@ final class PaymentSheetFormFactoryTaxTest: XCTestCase {
         let cases: [(intent: Intent, expectsAddress: Bool)] = [
             (._testValue(), false),
             (makeCheckoutIntent(automaticTaxEnabled: false), false),
-            (makeCheckoutIntent(addressSource: "session.shipping"), false),
+            (makeCheckoutIntent(addressSource: "shipping"), false),
             (makeCheckoutIntent(), true),
         ]
 
@@ -144,7 +144,7 @@ final class PaymentSheetFormFactoryTaxTest: XCTestCase {
 
     private func makeCheckoutIntent(
         automaticTaxEnabled: Bool = true,
-        addressSource: String = "session.billing"
+        addressSource: String = "billing"
     ) -> Intent {
         ._testCheckoutSession(
             automaticTaxEnabled: automaticTaxEnabled,
@@ -179,7 +179,7 @@ final class PaymentSheetFormFactoryTaxTest: XCTestCase {
         PaymentSheetFormFactory(
             intent: intent,
             elementsSession: ._testCardValue(),
-            configuration: .paymentElement(configuration),
+            configuration: .paymentElement(configuration, customerProvider: CustomerProvider(customer: configuration.customer)),
             paymentMethod: .stripe(paymentMethod)
         )
     }

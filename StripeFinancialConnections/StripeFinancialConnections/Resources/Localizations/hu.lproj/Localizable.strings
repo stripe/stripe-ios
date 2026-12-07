@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Adja meg a(z) %@ telefonszámra küldött kódot.";
 
+"Exit" = "Kilépés";
+
 "Exit without connecting?" = "Kilép csatlakoztatás nélkül?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Nem jó kód, ellenőrizze és próbálja újra.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Számlái csatlakoztatva lettek, de nem sikerült menteni a Linkbe.";
 
 "Your accounts were connected." = "Számlái csatlakoztatva lettek.";
+
+"Your bank account won’t be connected and all progress will be lost." = "A bankszámlája nem lesz csatlakoztatva, és az előrehaladás teljes egészében elvész.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "A bankszámlája nem lesz csatlakoztatva a(z) %@ szolgáltatáshoz, és az előrehaladás teljes egészében elvész.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "A banki adatait mikroösszegek bankszámlájára való utalásával ellenőrizzük, jellemzően 1-2 munkanapon belül. Csak csekkszámlák támogatottak.";
 

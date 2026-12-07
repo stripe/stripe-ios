@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Beberapa foto akan diambil secara otomatis pada langkah berikutnya untuk memverifikasi diri Anda";
-
 "Accepted forms of ID include" = "Bentuk identifikasi yang diterima antara lain";
+
+"Allow" = "Izinkan";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Atau, Anda dapat mengunggah foto dokumen identitas secara manual";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera tidak tersedia";
 
+"Captured front" = "Tampak depan berhasil diambil";
+
+"Captured left" = "Tampak kiri berhasil diambil";
+
+"Captured right" = "Tampak kanan berhasil diambil";
+
 "Capturing…" = "Mengambil gambar...";
 
 "Center ID in view" = "Pusatkan ID sampai terlihat";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Tanggal lahir sepertinya tidak valid";
 
+"Decline" = "Tolak";
+
 "Details not visible" = "Detail tidak terlihat";
 
 "Flip your %@ over to the other side" = "Balikkan %@ Anda ke sisi lain";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Balikkan SIM atau identitas berfoto yang dikeluarkan pemerintah ke sisi lainnya";
 
 "Flip your identity card over to the other side" = "Balikkan kartu identitas Anda ke sisi yang lain";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Ikuti petunjuk untuk mengambil swafoto guna dibandingkan dengan foto pada kartu identitas Anda.";
 
 "Front %@ photo successfully uploaded" = "Bagian depan %@ foto berhasil diunggah";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Kembali";
 
+"Great! Checking your images...." = "Bagus! Memeriksa foto Anda....";
+
+"Help us improve verifications" = "Bantu kami meningkatkan verifikasi";
+
 "Hold still, scanning" = "Jangan bergerak, memindai";
+
+"Hold still..." = "Jangan bergerak...";
 
 "I'm ready" = "Saya siap";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Sejajarkan identitas";
 
 "Last 4 of Social Security number" = "4 angka terakhir Nomor Jaminan Sosial";
-
-"Loading" = "Memuat";
 
 "Make sure you're in a well lit space." = "Pastikan Anda berada di ruang yang cukup terang.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verifikasi Telepon";
 
 "Photo Library" = "Pustaka Foto";
+
+"Place your face within the frame" = "Posisikan wajah Anda di dalam bingkai";
 
 "Please upload images of the front and back of your %@" = "Silakan unggah gambar bagian depan dan belakang %@ Anda";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Swafoto";
 
-"Selfie captures" = "Pengambilan gambar swafoto";
-
 "Selfie captures are complete" = "Pengambilan gambar swafoto selesai";
 
 "Take Photo" = "Ambil Foto";
@@ -167,6 +181,14 @@
 "Try Again" = "Coba Lagi";
 
 "Try reduce glare and make ID visible" = "Coba kurangi silau cahaya dan pastikan identitas terlihat";
+
+"Turn head left" = "Tolehkan kepala ke kiri";
+
+"Turn head right" = "Tolehkan kepala ke kanan";
+
+"Turn your head left." = "Tolehkan kepala Anda ke kiri.";
+
+"Turn your head right." = "Tolehkan kepala Anda ke kanan.";
 
 "Unable to establish a connection." = "Tidak dapat membuat koneksi.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Mengunggah bagian depan foto dokumen identitas";
 
+"Verify with a selfie" = "Verifikasikan dengan swafoto";
+
 "Verify your identity" = "Verifikasikan identitas Anda";
 
 "We could not capture a high-quality image." = "Kami tidak dapat mengambil gambar berkualitas tinggi.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Kami memerlukan izin Anda untuk menggunakan kamera. Harap izinkan akses kamera di pengaturan aplikasi.";
 
 "Welcome" = "Selamat datang";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Dengan seizin Anda, Stripe mungkin menggunakan gambar Anda untuk meningkatkan deteksi penipuan. Penolakan tidak memengaruhi verifikasi Anda.";
 
 "You can either try again or upload an image from your device." = "Anda dapat mencoba lagi atau mengunggah gambar dari perangkat.";
 

@@ -4,7 +4,7 @@
 //
 
 import StripeCoreTestUtils
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripePayments
 @testable import StripePaymentSheet
 import XCTest
 
@@ -256,7 +256,6 @@ class SavedPaymentOptionsViewControllerTests: XCTestCase {
             ],
             configuration: configuration,
             paymentSheetConfiguration: paymentSheetConfiguration,
-            intent: Intent._testValue(),
             appearance: .default,
             elementsSession: .emptyElementsSession,
             analyticsHelper: ._testValue()
@@ -326,7 +325,6 @@ class SavedPaymentOptionsViewControllerTests: XCTestCase {
         let controller = SavedPaymentOptionsViewController(savedPaymentMethods: savedPaymentMethods,
                                                            configuration: configuration,
                                                            paymentSheetConfiguration: paymentSheetConfiguration,
-                                                           intent: Intent._testValue(),
                                                            appearance: .default,
                                                            elementsSession: .emptyElementsSession,
                                                            cbcEligible: cbcEligible,

@@ -5,8 +5,8 @@
 //  Created by Ramon Torres on 11/12/21.
 //  Copyright © 2021 Stripe, Inc. All rights reserved.
 //
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 enum LinkUI {
@@ -44,6 +44,10 @@ enum LinkUI {
     static let oneTimeCodeTextFieldCornerRadius: CGFloat = 12
     static let nestedInlineSignupSectionCornerRadius: CGFloat = 16
 
+    // MARK: - Size
+
+    static let oneTimeCodeItemMaxWidth: CGFloat = 48
+
     // MARK: - Border
 
     static let borderWidth: CGFloat = 1.5
@@ -76,7 +80,7 @@ enum LinkUI {
 
     // MARK: - Margins
 
-    static let buttonMargins: NSDirectionalEdgeInsets = .insets(amount: 16)
+    static let buttonMargins: NSDirectionalEdgeInsets = .insets(top: 14, leading: 16, bottom: 14, trailing: 16)
 
     static let compactButtonMargins: NSDirectionalEdgeInsets = .insets(top: 12, leading: 16, bottom: 12, trailing: 16)
 
@@ -137,7 +141,7 @@ extension LinkUI {
 
 }
 
-@_spi(STP) public func resetLinkUI() {
+@_spi(InternalOnlyAPI) public func resetLinkUI() {
     // We should refactor LinkUI to not be a singleton anymore, now that it's dependent
     // on the dynamic configuration. That being said, we still want to be able to accurately
     // reset it in the playground. That's what this method is for.
@@ -276,9 +280,9 @@ extension LinkUI {
         appearance.shadow = .disabled
 
         // Primary button
-        appearance.primaryButton.textColor = .linkContentOnPrimaryButton
-        appearance.primaryButton.backgroundColor = .linkButtonBrand
-        appearance.primaryButton.successBackgroundColor = .linkButtonBrand
+        appearance.primaryButton.textColor = .linkContentOnButtonPrimary
+        appearance.primaryButton.backgroundColor = .linkButtonPrimary
+        appearance.primaryButton.successBackgroundColor = .linkButtonPrimary
         appearance.primaryButton.borderWidth = 0
         appearance.primaryButton.cornerRadius = LinkUI.cornerRadius
         appearance.primaryButton.font = LinkUI.font(forTextStyle: .bodyEmphasized)

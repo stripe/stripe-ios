@@ -6,9 +6,9 @@
 //  Copyright © 2022 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol LinkInlineSignupViewModelDelegate: AnyObject {
@@ -35,6 +35,7 @@ final class LinkInlineSignupViewModel {
     private let resolvedLinkBrand: (PaymentSheetLinkAccount?) -> LinkBrand
 
     let analyticsHelper: PaymentSheetAnalyticsHelper?
+    private var linkAnalytics: LinkAnalyticsHelper { analyticsHelper?.linkAnalytics ?? .init() }
 
     private let accountLookupDebouncer = OperationDebouncer(debounceTime: LinkUI.accountLookupDebounceTime)
 
@@ -58,13 +59,13 @@ final class LinkInlineSignupViewModel {
                 notifyUpdate()
 
                 if saveCheckboxChecked, mode == .checkbox {
-                    STPAnalyticsClient.sharedClient.logLinkSignupCheckboxChecked()
+                    linkAnalytics.logSignupCheckboxChecked()
                 }
             }
         }
     }
 
-    private var didInteractWithSaveCheckbox = false
+    private(set) var didInteractWithSaveCheckbox = false
 
     var emailAddress: String? {
         didSet {
@@ -138,7 +139,7 @@ final class LinkInlineSignupViewModel {
 
                 if let linkAccount = linkAccount,
                    !linkAccount.isRegistered {
-                        STPAnalyticsClient.sharedClient.logLinkSignupStart()
+                        linkAnalytics.logSignupStart()
                 }
             }
         }
@@ -271,7 +272,7 @@ final class LinkInlineSignupViewModel {
         if linkAccount?.isRegistered ?? false {
             // User already has a Link account, they can't sign up
             if !UserDefaults.standard.customerHasUsedLink {
-                STPAnalyticsClient.sharedClient.logLinkSignupFailureAccountExists()
+                linkAnalytics.logSignupFailureAccountExists()
                 // Don't bother them again
                 UserDefaults.standard.markLinkAsUsed()
             }
@@ -397,6 +398,8 @@ final class LinkInlineSignupViewModel {
         allowsDefaultOptIn: Bool,
         signupOptInFeatureEnabled: Bool,
         signupOptInInitialValue: Bool,
+        restoredCheckboxState: IntentConfirmParams.CheckboxState = .hidden,
+        restoredDidInteractWithSaveCheckbox: Bool = false,
         linkAccount: PaymentSheetLinkAccount? = nil,
         country: String? = nil,
         analyticsHelper: PaymentSheetAnalyticsHelper? = nil
@@ -424,7 +427,17 @@ final class LinkInlineSignupViewModel {
         self.legalName = configuration.defaultBillingDetails.name
         self.country = country
 
+        self.didInteractWithSaveCheckbox = restoredDidInteractWithSaveCheckbox
         self.saveCheckboxChecked = {
+            // Restore the customer's choice if the form was rebuilt, e.g. if they unchecked a checkbox that defaults to checked.
+            switch restoredCheckboxState {
+            case .selected:
+                return true
+            case .deselected:
+                return false
+            case .hidden:
+                break
+            }
             switch mode {
             case .checkbox, .textFieldsOnlyEmailFirst, .textFieldsOnlyPhoneFirst:
                 return false
@@ -437,7 +450,7 @@ final class LinkInlineSignupViewModel {
     }
 
     func logInlineSignupShown() {
-        analyticsHelper?.analyticsClient.logLinkInlineSignupShown(mode: self.mode)
+        analyticsHelper?.linkAnalytics.logInlineSignupShown(mode: self.mode)
     }
 }
 

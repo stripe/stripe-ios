@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "ระบบจะถ่ายภาพ 2-3 รายการโดยอัตโนมัติในขั้นตอนถัดไปเพื่อยืนยันว่าเป็นคุณจริงๆ";
-
 "Accepted forms of ID include" = "รูปแบบเอกสารประจำตัวที่ยอมรับประกอบด้วย";
+
+"Allow" = "อนุญาต";
 
 "Alternatively, you may manually upload a photo of your identity document." = "หรือคุณจะทำการอัปโหลดรูปภาพเอกสารประจำตัวด้วยตนเองก็ได้";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "กล้องไม่พร้อมใช้งาน";
 
+"Captured front" = "จับภาพด้านหน้าแล้ว";
+
+"Captured left" = "จับภาพด้านซ้ายแล้ว";
+
+"Captured right" = "จับภาพด้านขวาแล้ว";
+
 "Capturing…" = "กำลังจับภาพ...";
 
 "Center ID in view" = "วางเอกสารให้อยู่ตรงกลาง";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "ดูเหมือนว่าวันเกิดไม่ถูกต้อง";
 
+"Decline" = "ปฏิเสธ";
+
 "Details not visible" = "รายละเอียดไม่ชัดเจน";
 
 "Flip your %@ over to the other side" = "พลิก %@ ของคุณเป็นอีกด้าน";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "พลิกใบอนุญาตขับขี่หรือบัตรประจำตัวที่มีรูปถ่ายที่ออกโดยรัฐบาลไปอีกด้านหนึ่ง";
 
 "Flip your identity card over to the other side" = "พลิกไปยังอีกด้านของบัตรประจำตัว";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "ทำตามคำแนะนำเพื่อถ่ายเซลฟีสำหรับเปรียบเทียบกับรูปถ่ายบนเอกสารประจำตัวของคุณ";
 
 "Front %@ photo successfully uploaded" = "อัปโหลดรูปภาพ %@ ด้านหน้าเรียบร้อย";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "ย้อนกลับ";
 
+"Great! Checking your images...." = "เยี่ยม! กำลังตรวจสอบรูปภาพของคุณ....";
+
+"Help us improve verifications" = "ช่วยเราปรับปรุงการตรวจสอบยืนยัน";
+
 "Hold still, scanning" = "ถือไว้ให้นิ่ง ระบบกำลังสแกน";
+
+"Hold still..." = "อยู่นิ่งๆ...";
 
 "I'm ready" = "ฉันพร้อมแล้ว";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "วางเอกสารให้อยู่ในมุมที่พอดี";
 
 "Last 4 of Social Security number" = "ตัวเลข 4 หลักสุดท้ายของหมายเลขประกันสังคม";
-
-"Loading" = "กำลังโหลด";
 
 "Make sure you're in a well lit space." = "ตรวจสอบว่าคุณอยู่ในสภาพแวดล้อมที่มีแสงสว่างเพียงพอ";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "การยืนยันหมายเลขโทรศัพท์";
 
 "Photo Library" = "คลังภาพ";
+
+"Place your face within the frame" = "วางใบหน้าของคุณภายในกรอบ";
 
 "Please upload images of the front and back of your %@" = "โปรดอัปโหลดรูปภาพด้านหน้าและด้านหลังของ %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "เซลฟี";
 
-"Selfie captures" = "ถ่ายเซลฟี";
-
 "Selfie captures are complete" = "ถ่ายเซลฟีเรียบร้อยแล้ว";
 
 "Take Photo" = "ถ่ายภาพ";
@@ -167,6 +181,14 @@
 "Try Again" = "ลองอีกครั้ง";
 
 "Try reduce glare and make ID visible" = "ลองลดแสงสะท้อนในรูปภาพและตรวจสอบว่ามองเห็นเอกสารประจำตัวครบทุกส่วน";
+
+"Turn head left" = "หันศีรษะไปทางซ้าย";
+
+"Turn head right" = "หันศีรษะไปทางขวา";
+
+"Turn your head left." = "หันศีรษะของคุณไปทางซ้าย";
+
+"Turn your head right." = "หันศีรษะของคุณไปทางขวา";
 
 "Unable to establish a connection." = "เชื่อมต่อไม่ได้";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "กำลังอัปโหลดรูปภาพเอกสารประจำตัวด้านหน้า";
 
+"Verify with a selfie" = "ยืนยันตัวตนด้วยภาพเซลฟี";
+
 "Verify your identity" = "ยืนยันตัวตนของคุณ";
 
 "We could not capture a high-quality image." = "ไม่สามารถถ่ายรูปคุณภาพสูงได้";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "เราต้องการสิทธิ์เข้าถึงกล้องถ่ายรูปของคุณ โปรดให้สิทธิ์ดังกล่าวในการตั้งค่าแอป";
 
 "Welcome" = "ยินดีต้อนรับ";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "หากคุณอนุญาต Stripe อาจใช้รูปภาพของคุณเพื่อช่วยปรับปรุงการตรวจจับการฉ้อโกงให้มีประสิทธิภาพยิ่งขึ้น การปฏิเสธจะไม่มีผลกระทบต่อการยืนยันตัวตนของคุณ";
 
 "You can either try again or upload an image from your device." = "โปรดลองอีกครั้งหรืออัปโหลดรูปภาพจากอุปกรณ์";
 

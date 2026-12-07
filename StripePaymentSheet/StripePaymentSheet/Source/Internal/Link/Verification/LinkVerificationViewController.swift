@@ -6,8 +6,8 @@
 //  Copyright © 2021 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// The OTP screen shared by SMS, email, and both auth presentations.
@@ -31,6 +31,7 @@ final class LinkVerificationViewController: UIViewController {
         verificationView = LinkVerificationView(
             mode: mode,
             linkAccount: linkAccount,
+            isTestMode: linkAccount.apiClient.isTestmode,
             brand: brand,
             appearance: appearance,
             allowLogoutInDialog: allowLogoutInDialog,

@@ -7,8 +7,8 @@
 
 import Foundation
 import StripeCoreTestUtils
-@_spi(STP) import StripePayments
-@_spi(STP) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) @testable import StripePaymentSheet
 import UIKit
 
 @MainActor
@@ -96,6 +96,34 @@ class PaymentMethodRowButtonSnapshotTests: STPSnapshotTestCase {
             shouldAnimateOnPress: false,
             didTap: { _ in }
         )
+        verify(rowButton)
+    }
+
+    func testPaymentMethodRowButton_newPaymentMethod_withFeaturedInstitutions_unselected() {
+        let rowButton = RowButton.makeForPaymentMethodType(
+            paymentMethodType: .instantDebits,
+            hasSavedCard: false,
+            promotionsHelper: nil,
+            featuredInstitutionsLoader: ._testValue(),
+            appearance: .default,
+            shouldAnimateOnPress: false,
+            didTap: { _ in }
+        )
+        verify(rowButton)
+    }
+
+    func testPaymentMethodRowButton_newPaymentMethod_withFeaturedInstitutions_selected() {
+        // Given the row is selected, then the icons stay visible
+        let rowButton = RowButton.makeForPaymentMethodType(
+            paymentMethodType: .instantDebits,
+            hasSavedCard: false,
+            promotionsHelper: nil,
+            featuredInstitutionsLoader: ._testValue(),
+            appearance: .default,
+            shouldAnimateOnPress: false,
+            didTap: { _ in }
+        )
+        rowButton.updateSelectedState(true, willDisplayForm: false)
         verify(rowButton)
     }
 

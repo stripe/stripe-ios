@@ -10,7 +10,7 @@ import SwiftUI
 @_spi(CryptoOnrampAlpha)
 import StripeCryptoOnramp
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 import StripePaymentSheet
 
 /// A wrapper view used for Swift UI previews to reduce duplication around views that require a publishable key and `CryptoOnrampCoordinator` instance to be set up.
@@ -33,8 +33,11 @@ struct PreviewWrapperView<Content: View>: View {
             }
         }
         .onAppear {
-            STPAPIClient.shared.setUpPublishableKey(livemode: false)
             Task {
+                guard let configuration = try? await APIClient.shared.fetchConfiguration(livemode: false) else { return }
+
+                STPAPIClient.shared.publishableKey = configuration.publishableKey
+
                 let coordinator = try? await CryptoOnrampCoordinator.create()
 
                 await MainActor.run {

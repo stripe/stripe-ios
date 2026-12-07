@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "V ďalšom kroku sa automaticky urobí pár fotografií na overenie, že ste to vy.";
-
 "Accepted forms of ID include" = "K prijateľným formám dokladu totožnosti patria";
+
+"Allow" = "Povoliť";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Prípadne môžete nahrať fotografiu vášho dokladu totožnosti.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Fotoaparát je nedostupný";
 
+"Captured front" = "Zachytená predná strana";
+
+"Captured left" = "Zachytená ľavá strana";
+
+"Captured right" = "Zachytená pravá strana";
+
 "Capturing…" = "Zaznamenáva sa...";
 
 "Center ID in view" = "Umiestnite doklad totožnosti do stredu v zobrazení";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Zdá sa, že dátum narodenia je neplatný";
 
+"Decline" = "Odmietnuť";
+
 "Details not visible" = "Podrobnosti nie sú viditeľné";
 
 "Flip your %@ over to the other side" = "Otočte %@ aj na druhú stranu";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Otočte vodičský preukaz alebo vládou vydaný preukaz totožnosti s fotografiou na druhú stranu";
 
 "Flip your identity card over to the other side" = "Otočte svoj preukaz totožnosti na druhú stranu";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Postupujte podľa pokynov a vytvorte si selfie na porovnanie s fotografiou na vašom doklade totožnosti.";
 
 "Front %@ photo successfully uploaded" = "Fotografia prednej strany %@ bola úspešne nahraná";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Späť";
 
+"Great! Checking your images...." = "Skvelé! Kontrolujeme vaše snímky....";
+
+"Help us improve verifications" = "Pomôžte nám zlepšiť overenia";
+
 "Hold still, scanning" = "Držte pokojne, skenuje sa";
+
+"Hold still..." = "Nehybne...";
 
 "I'm ready" = "Som pripravený/-á";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Udržiavajte úroveň dokladu totožnosti";
 
 "Last 4 of Social Security number" = "Posledné 4 číslice čísla sociálneho poistenia";
-
-"Loading" = "Nahrávanie";
 
 "Make sure you're in a well lit space." = "Uistite sa, že ste v dobre osvetlenom priestore.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonické overenie";
 
 "Photo Library" = "Knižnica fotografií";
+
+"Place your face within the frame" = "Umiestnite tvár do rámika";
 
 "Please upload images of the front and back of your %@" = "Nahrajte fotografie prednej a zadnej strany %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfie zábery";
-
 "Selfie captures are complete" = "Selfie zábery sú dokončené";
 
 "Take Photo" = "Odfotiť";
@@ -167,6 +181,14 @@
 "Try Again" = "Skúste to znova";
 
 "Try reduce glare and make ID visible" = "Skúste obmedziť odlesky a zviditeľnite doklad totožnosti";
+
+"Turn head left" = "Otočte hlavu doľava";
+
+"Turn head right" = "Otočte hlavu doprava";
+
+"Turn your head left." = "Otočte hlavu doľava.";
+
+"Turn your head right." = "Otočte hlavu doprava.";
 
 "Unable to establish a connection." = "Nepodarilo sa vytvoriť spojenie.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Nahrávanie fotografie prednej strany dokladu totožnosti";
 
+"Verify with a selfie" = "Overiť pomocou selfie";
+
 "Verify your identity" = "Overiť totožnosť";
 
 "We could not capture a high-quality image." = "Nepodarilo sa nasnímať obrázok vo vysokej kvalite.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Potrebujeme povolenie na použitie vášho fotoaparátu. Povoľte prístup k fotoaparátu v nastaveniach aplikácie.";
 
 "Welcome" = "Vitajte";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "S vaším povolením môže Stripe použiť vaše obrázky na zlepšenie detekcie podvodov. Odmietnutie neovplyvní vaše overenie.";
 
 "You can either try again or upload an image from your device." = "Môžete to skúsiť znova alebo nahrať obrázok zo svojho zariadenia.";
 

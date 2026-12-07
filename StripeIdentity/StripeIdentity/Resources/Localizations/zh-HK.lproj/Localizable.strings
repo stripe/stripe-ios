@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "下一步將自動拍攝一些照片來驗證是否是您本人";
-
 "Accepted forms of ID include" = "接受的身份證件類型包括";
+
+"Allow" = "允許";
 
 "Alternatively, you may manually upload a photo of your identity document." = "您也可以手動上載您的身份證件的照片。";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "相機不可用";
 
+"Captured front" = "已捕捉正面";
+
+"Captured left" = "已捕捉左側";
+
+"Captured right" = "已捕捉右側";
+
 "Capturing…" = "正在拍攝...";
 
 "Center ID in view" = "將身份證明文件置於中心";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "出生日期看似無效";
 
+"Decline" = "拒絕";
+
 "Details not visible" = "細節不可見";
 
 "Flip your %@ over to the other side" = "將%@翻到另一面";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "將您的駕照或政府核發附有照片的身分證翻到另一面";
 
 "Flip your identity card over to the other side" = "將身份證翻到另一面";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "請按照指示拍攝自拍照，以便與閣下附相片之身份證明文件上的影像進行比對。";
 
 "Front %@ photo successfully uploaded" = "%@正面照片已成功上載";
 
@@ -58,7 +68,7 @@
 
 "Front of driver's license, passport, or government-issued photo ID" = "駕照、護照或政府核發附有照片的身分證正面";
 
-"Front of identity document" = "身份證件背面";
+"Front of identity document" = "身份證明文件正面";
 
 "Front of passport or government-issued photo ID" = "護照或政府核發附有照片的身分證正面";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "返回";
 
+"Great! Checking your images...." = "很好！正在檢查閣下的圖像⋯";
+
+"Help us improve verifications" = "幫助我們改善驗證流程";
+
 "Hold still, scanning" = "保持不動，正在掃描";
+
+"Hold still..." = "保持靜止⋯";
 
 "I'm ready" = "我準備好了";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "保持證件水平";
 
 "Last 4 of Social Security number" = "社會安全號碼後 4 位";
-
-"Loading" = "正在載入";
 
 "Make sure you're in a well lit space." = "確保光線充足。";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "電話驗證";
 
 "Photo Library" = "照片庫";
+
+"Place your face within the frame" = "請將面部置於框架之內";
 
 "Please upload images of the front and back of your %@" = "請上載%@的正面和背面圖像";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "自拍照";
 
-"Selfie captures" = "自拍照拍攝";
-
 "Selfie captures are complete" = "已完成自拍照拍攝";
 
 "Take Photo" = "拍照";
@@ -167,6 +181,14 @@
 "Try Again" = "重試";
 
 "Try reduce glare and make ID visible" = "嘗試減少眩光並使身份證件可見";
+
+"Turn head left" = "將頭部向左轉";
+
+"Turn head right" = "將頭部向右轉";
+
+"Turn your head left." = "將頭部轉向左邊。";
+
+"Turn your head right." = "將頭部轉向右邊。";
 
 "Unable to establish a connection." = "無法建立連接。";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "上載身份證明文件正面照片";
 
+"Verify with a selfie" = "透過自拍照核實";
+
 "Verify your identity" = "驗證您的身份";
 
 "We could not capture a high-quality image." = "我們未能捕捉到高品質圖片。";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "我們需要使用您的相機的許可。請在應用設定中允許使用相機。";
 
 "Welcome" = "歡迎";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "在獲得閣下的授權後，Stripe 可能會使用閣下的圖片來改善欺詐偵測。拒絕不會影響閣下的核實。";
 
 "You can either try again or upload an image from your device." = "您可以重試或從設備上載一張照片。";
 

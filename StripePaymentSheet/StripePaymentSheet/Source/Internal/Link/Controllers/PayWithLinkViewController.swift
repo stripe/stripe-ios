@@ -8,9 +8,9 @@
 
 import UIKit
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 
 @MainActor
 protocol PayWithLinkViewControllerDelegate: AnyObject {
@@ -62,7 +62,6 @@ protocol PayWithLinkCoordinating: AnyObject {
     func handlePaymentDetailsSelected(_ paymentDetails: ConsumerPaymentDetails, confirmationExtras: LinkConfirmationExtras)
     func logout(cancel: Bool)
     func bailToWebFlow()
-    func allowSheetDismissal(_ enable: Bool)
     func cancel3DS2ChallengeFlow()
 }
 
@@ -76,36 +75,43 @@ final class PayWithLinkViewController: NSObject {
 
     enum LinkAccountError: LocalizedError {
         case noLinkAccount
-        case noFundingSources
 
         var errorDescription: String? {
             switch self {
             case .noLinkAccount:
                 return "No Link account is set"
-            case .noFundingSources:
-                return "No supported payment methods available for this Link session"
             }
         }
     }
 
     @MainActor
     final class Context {
+
         let intent: Intent
         let elementsSession: STPElementsSession
         let configuration: PaymentElementConfiguration
+        let customerProvider: CustomerProvider
         var linkBrand: LinkBrand
         let shouldOfferApplePay: Bool
         let shouldFinishOnClose: Bool
         let canContinueWithoutLink: Bool
         let launchedFromFlowController: Bool
         let initiallySelectedPaymentDetailsID: String?
-        let callToAction: ConfirmButton.CallToActionType
+        private let originalCallToAction: ConfirmButton.CallToActionType
         let supportedPaymentMethodTypes: [LinkPaymentMethodType]?
+        /// Updates the displayed total when it depends on the billing address (e.g. automatic tax). Only used in full mode.
+        let totalUpdater: LinkTotalUpdater?
+
+        var callToAction: ConfirmButton.CallToActionType {
+            guard let totalUpdater, case .pay(_, let currency, let withLock) = originalCallToAction else {
+                return originalCallToAction
+            }
+            return .pay(amount: totalUpdater.amount, currency: currency, withLock: withLock)
+        }
         var lastAddedPaymentDetails: ConsumerPaymentDetails?
         var analyticsHelper: PaymentSheetAnalyticsHelper
         let linkAppearance: LinkAppearance?
         let linkConfiguration: LinkConfiguration?
-        let confirmationSource: CheckoutController.ConfirmingElement?
 
         var isDismissible: Bool = true
 
@@ -142,6 +148,7 @@ final class PayWithLinkViewController: NSObject {
         ///   - intent: Intent.
         ///   - elementsSession: elements/session response.
         ///   - configuration: PaymentSheet configuration.
+        ///   - customerProvider: The customer resolved for this load.
         ///   - shouldOfferApplePay: Whether or not to show Apple Pay as a payment option.
         ///   - shouldFinishOnClose: Whether or not Link should finish with `.canceled` result instead of returning to Payment Sheet when the close button is tapped.
         ///   - canContinueWithoutLink: Whether the user can exit Link and pay with a different method (e.g. via PaymentSheet).
@@ -152,11 +159,11 @@ final class PayWithLinkViewController: NSObject {
         ///   - analyticsHelper: An instance of `AnalyticsHelper` to use for logging.
         ///   - linkAppearance: Optional appearance overrides for Link UI.
         ///   - linkConfiguration: Configuration for Link behavior and content.
-        ///   - confirmationSource: The confirming Checkout element, preserved if native Link falls back to web.
         init(
             intent: Intent,
             elementsSession: STPElementsSession,
             configuration: PaymentElementConfiguration,
+            customerProvider: CustomerProvider,
             linkBrand: LinkBrand,
             shouldOfferApplePay: Bool,
             shouldFinishOnClose: Bool,
@@ -168,23 +175,24 @@ final class PayWithLinkViewController: NSObject {
             analyticsHelper: PaymentSheetAnalyticsHelper,
             linkAppearance: LinkAppearance? = nil,
             linkConfiguration: LinkConfiguration? = nil,
-            confirmationSource: CheckoutController.ConfirmingElement? = nil
+            totalUpdater: LinkTotalUpdater? = nil
         ) {
             self.intent = intent
             self.elementsSession = elementsSession
             self.configuration = configuration
+            self.customerProvider = customerProvider
             self.linkBrand = linkBrand
             self.shouldOfferApplePay = shouldOfferApplePay
             self.shouldFinishOnClose = shouldFinishOnClose
             self.canContinueWithoutLink = canContinueWithoutLink
             self.launchedFromFlowController = launchedFromFlowController
             self.initiallySelectedPaymentDetailsID = initiallySelectedPaymentDetailsID
-            self.callToAction = callToAction ?? .makeDefaultType(intent: intent, withLock: false)
+            self.originalCallToAction = callToAction ?? .makeDefaultType(intent: intent, withLock: false)
             self.supportedPaymentMethodTypes = supportedPaymentMethodTypes
             self.analyticsHelper = analyticsHelper
             self.linkAppearance = linkAppearance
             self.linkConfiguration = linkConfiguration
-            self.confirmationSource = confirmationSource
+            self.totalUpdater = totalUpdater
         }
     }
 
@@ -215,6 +223,7 @@ final class PayWithLinkViewController: NSObject {
         linkAccount: PaymentSheetLinkAccount?,
         elementsSession: STPElementsSession,
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         nativeSheetPresentation: SheetImplementationResolver? = nil,
         shouldOfferApplePay: Bool = false,
         shouldFinishOnClose: Bool = false,
@@ -226,7 +235,7 @@ final class PayWithLinkViewController: NSObject {
         supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil,
         linkAppearance: LinkAppearance? = nil,
         linkConfiguration: LinkConfiguration? = nil,
-        confirmationSource: CheckoutController.ConfirmingElement? = nil
+        totalUpdater: LinkTotalUpdater? = nil
     ) {
         LinkUI.applyLiquidGlassIfPossible(configuration: configuration)
 
@@ -235,6 +244,7 @@ final class PayWithLinkViewController: NSObject {
                 intent: intent,
                 elementsSession: elementsSession,
                 configuration: configuration,
+                customerProvider: customerProvider,
                 linkBrand: configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: linkAccount),
                 shouldOfferApplePay: shouldOfferApplePay,
                 shouldFinishOnClose: shouldFinishOnClose,
@@ -246,7 +256,7 @@ final class PayWithLinkViewController: NSObject {
                 analyticsHelper: analyticsHelper,
                 linkAppearance: linkAppearance,
                 linkConfiguration: linkConfiguration,
-                confirmationSource: confirmationSource
+                totalUpdater: totalUpdater
             ),
             linkAccount: linkAccount,
             nativeSheetPresentation: nativeSheetPresentation
@@ -343,10 +353,6 @@ final class PayWithLinkViewController: NSObject {
             contentViewController.navigationBar.setStyle(.back(showAdditionalButton: false))
         }
 
-        // Re-enable user interaction when presenting a new controller.
-        if !sheetContainer.view.isUserInteractionEnabled {
-            setUserInteractionEnabled(true)
-        }
         sheetContainer.pushContentViewController(contentViewController)
     }
 
@@ -432,7 +438,9 @@ private extension PayWithLinkViewController {
         let supportedPaymentDetailsTypesSet = context.getSupportedPaymentDetailsTypes(linkAccount: linkAccount)
 
         guard !supportedPaymentDetailsTypesSet.isEmpty else {
-            finish(withResult: .failed(error: LinkAccountError.noFundingSources), deferredIntentConfirmationType: nil)
+            // We only learn which payment details types the consumer can use after they authenticate,
+            // so let them pick another account or payment method instead of dismissing Link.
+            setViewControllers([NoFundingSourcesViewController(context: context)])
             return
         }
 
@@ -486,7 +494,7 @@ private extension PayWithLinkViewController {
 
     private func attemptReauthentication() async -> PaymentSheetLinkAccount? {
         // Tell the LinkAccountService to lookup again
-        let accountService = LinkAccountService(apiClient: context.configuration.apiClient, elementsSession: context.elementsSession)
+        let accountService = LinkAccountService(apiClient: context.configuration.apiClient, elementsSession: context.elementsSession, analyticsHelper: context.analyticsHelper.linkAnalytics)
 
         return await withCheckedContinuation { continuation in
             accountService.lookupAccount(
@@ -610,6 +618,13 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             return
         }
 
+        // PaymentIntents and SetupIntents send their own ID. Deferred intents and Checkout Sessions send the elements
+        // session ID, as Android and web do. The backend only accepts a Checkout Session ID along with a merchant token.
+        let intentToken: String? = switch context.intent {
+        case .paymentIntent, .setupIntent: context.intent.stripeId
+        case .deferredIntent, .checkout: context.elementsSession.sessionID
+        }
+
         // Provides either the existing session or fetches a new session.
         let sessionProvider: (@escaping (Result<ConsumerSession, Error>) -> Void) -> Void = { completion in
             if let existingSession = linkAccount.currentSession {
@@ -627,8 +642,9 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
                 // request data permissions. Use the normalized request to determine the session's authentication mode.
                 let requestedPermissions = (permissions?.isEmpty ?? true) ? nil : permissions
                 session.createLinkAccountSession(
+                    with: linkAccount.apiClient,
                     linkMode: self?.context.elementsSession.linkSettings?.linkMode,
-                    intentToken: self?.context.intent.stripeId ?? self?.context.elementsSession.sessionID,
+                    intentToken: intentToken,
                     permissions: requestedPermissions,
                     merchantToken: requestedPermissions == nil ? nil : self?.context.elementsSession.accountID
                 ) { [session, weak self] linkAccountSessionResult in
@@ -679,7 +695,12 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             linkBrand: consumerSession.linkBrand
         )
 
-        let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadataIfNecessary(analyticsHelper: context.analyticsHelper, intent: context.intent, elementsSession: context.elementsSession)
+        let clientAttributionMetadata = context.analyticsHelper.shouldIncludeClientAttributionMetadata
+            ? STPClientAttributionMetadata.makeClientAttributionMetadata(
+                intent: context.intent,
+                elementsSession: context.elementsSession,
+                checkoutAttribution: context.analyticsHelper.checkoutAttribution
+            ) : nil
 
         func createPaymentDetails(linkedAccountId: String) {
             linkAccount.createPaymentDetails(
@@ -775,6 +796,46 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
         confirmationExtras: LinkConfirmationExtras?,
         completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void
     ) {
+        guard let totalUpdater = context.totalUpdater else {
+            confirmWithoutSyncingTotal(
+                with: linkAccount,
+                paymentDetails: paymentDetails,
+                confirmationExtras: confirmationExtras,
+                completion: completion
+            )
+            return
+        }
+        // Make sure the total reflects the billing address we're about to pay with. If it changed,
+        // stop so the customer can review the new total before paying.
+        Task { @MainActor in
+            do {
+                let totalChanged = try await totalUpdater.sync(
+                    billingAddress: paymentDetails.billingDetails?.address,
+                    showsProgress: false
+                )
+                guard !totalChanged else {
+                    completion(.failed(error: LinkTotalUpdater.Error.totalChanged), nil)
+                    return
+                }
+            } catch {
+                completion(.failed(error: error), nil)
+                return
+            }
+            confirmWithoutSyncingTotal(
+                with: linkAccount,
+                paymentDetails: paymentDetails,
+                confirmationExtras: confirmationExtras,
+                completion: completion
+            )
+        }
+    }
+
+    private func confirmWithoutSyncingTotal(
+        with linkAccount: PaymentSheetLinkAccount,
+        paymentDetails: ConsumerPaymentDetails,
+        confirmationExtras: LinkConfirmationExtras?,
+        completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void
+    ) {
         payWithLinkDelegate?.payWithLinkViewControllerDidConfirm(
             self,
             intent: context.intent,
@@ -790,11 +851,6 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             ),
             completion: completion
         )
-    }
-
-    func allowSheetDismissal(_ enable: Bool) {
-        setUserInteractionEnabled(enable)
-        context.isDismissible = enable
     }
 
     func confirmWithApplePay() {
@@ -854,6 +910,12 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             payWithLinkDelegate?.payWithLinkViewControllerDidFinish(self, confirmOption: .wallet(brand: context.linkBrand))
             return
         }
+        guard !context.intent.collectsTaxFromBillingAddress else {
+            // Web Link can't update its total while it's open, so it can't support a billing-address-dependent total.
+            let error = PaymentSheetError.unknown(debugDescription: "Native Link failed, and web Link doesn't support a total that depends on the billing address.")
+            finish(withResult: .failed(error: error), deferredIntentConfirmationType: nil)
+            return
+        }
         isBailingToWebFlow = true
         // Make sure we're presenting over a VC
         guard let presentingViewController else {
@@ -872,7 +934,8 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             configuration: context.configuration,
             linkAccount: linkAccount,
             alwaysUseEphemeralSession: true,
-            confirmationSource: context.confirmationSource
+            checkoutAttribution: context.analyticsHelper.checkoutAttribution,
+            analyticsHelper: context.analyticsHelper.linkAnalytics
         )
         payWithLinkVC.payWithLinkDelegate = payWithLinkWebDelegate
         // Dismiss ourselves...
@@ -880,7 +943,7 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             // ... and present the web controller. (This presentation will be handled by ASWebAuthenticationSession)
             payWithLinkVC.present(over: presentingViewController)
         }
-        STPAnalyticsClient.sharedClient.logLinkBailedToWebFlow()
+        context.analyticsHelper.linkAnalytics.logBailedToWebFlow()
     }
 
     func cancel3DS2ChallengeFlow() {
@@ -892,7 +955,7 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
 extension PayWithLinkViewController: PaymentSheetLinkAccountDelegate {
     func refreshLinkSession(completion: @escaping (Result<ConsumerSession, any Error>) -> Void) {
         // Tell the LinkAccountService to lookup again
-        let accountService = LinkAccountService(apiClient: context.configuration.apiClient, elementsSession: context.elementsSession)
+        let accountService = LinkAccountService(apiClient: context.configuration.apiClient, elementsSession: context.elementsSession, analyticsHelper: context.analyticsHelper.linkAnalytics)
         accountService.lookupAccount(
             withEmail: linkAccount?.email,
             emailSource: .prefilledEmail,
@@ -910,7 +973,8 @@ extension PayWithLinkViewController: PaymentSheetLinkAccountDelegate {
                         linkAccount: account,
                         brand: account.linkBrand ?? self.context.linkBrand,
                         configuration: self.context.configuration,
-                        appearance: self.context.linkAppearance
+                        appearance: self.context.linkAppearance,
+                        analyticsHelper: self.context.analyticsHelper.linkAnalytics
                     )
                     verificationController.present(from: self.sheetContainer) { result in
                         switch result {

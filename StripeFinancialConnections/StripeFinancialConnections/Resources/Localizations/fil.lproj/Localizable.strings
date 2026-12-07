@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Ilagay ang code na ipinadala sa %@";
 
+"Exit" = "Umalis";
+
 "Exit without connecting?" = "Lumabas nang hindi kumokonekta?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, hindi gumana ang code na iyan. Tingnan muli ito at subukan muli.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Naikonekta ang iyong mga account, pero hindi mai-save sa Link.";
 
 "Your accounts were connected." = "Naikonekta ang iyong mga account.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Hindi maikokonekta ang iyong bank account at mawawala ang lahat ng progreso.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Hindi maikokonekta ang iyong bank account sa %@ at mawawala ang lahat ng progreso.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Ibe-verify ang impormasyon ng iyong bangko sa pamamagitan ng mga micro-deposit sa iyong account, karaniwan sa loob ng 1-2 araw ng trabaho. Mga checking account lang ang suportado.";
 

@@ -6,8 +6,8 @@
 //  Copyright © 2026 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 
 extension PaymentSheetFormFactory {
     /// Adds a billing address to forms that don't already build one.
@@ -38,6 +38,13 @@ extension PaymentSheetFormFactory {
         guard collectsTaxFromBillingAddress else {
             return minimumFields
         }
+        return Self.minimumFieldsIncludingAutomaticTax(minimumFields)
+    }
+
+    /// Returns country-specific minimums widened to include automatic tax requirements, regardless of whether the intent collects tax.
+    nonisolated static func minimumFieldsIncludingAutomaticTax(
+        _ minimumFields: [String: AddressSectionElement.FieldsToCollect]
+    ) -> [String: AddressSectionElement.FieldsToCollect] {
         return minimumFields.merging(
             AutomaticTaxBillingAddressRequirements.minimumFieldsToCollectByCountry
         ) { existing, automaticTax in

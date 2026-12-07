@@ -10,10 +10,10 @@ import Contacts
 import OHHTTPStubs
 import OHHTTPStubsSwift
 import PassKit
-@testable @_spi(STP) import StripeCore
-@testable @_spi(STP) import StripeCoreTestUtils
-@testable @_spi(STP) import StripePayments
-@testable @_spi(STP) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import StripePaymentsObjcTestUtils
 import UIKit
 import XCTest
@@ -31,8 +31,9 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakeSummaryItemsWithAmount() {
         // Given a session with a single item and no tax
         let session = CheckoutTestHelpers.makeSession([
-            "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 2500),
-            "currency": "usd",
+            "items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 2500),
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 2500),
+            "presentment_currency": "usd",
         ]).makePublicSession()
 
         // When
@@ -50,8 +51,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakeSummaryItemsWithLineItemsAndBreakdown() {
         // Given a session with two line items and tax on one of them
         let session = CheckoutTestHelpers.makeSession([
-            "currency": "usd",
-            "checkout_items": [
+            "items": [
                 [
                     "key": "checkout_item_widget",
                     "type": "one_time_price",
@@ -60,13 +60,15 @@ final class CheckoutApplePayContextTests: XCTestCase {
                             [
                                 "inner_item_key": "widget",
                                 "quantity": 1,
-                                "subtotal": 2000,
-                                "total": 2200,
                                 "unit_amount": 2000,
                                 "unit_amount_decimal": "2000",
-                                "tax_amounts": [],
-                                "tax_inclusive": 0,
-                                "tax_exclusive": 200,
+                                "amount_details": [
+                                    "subtotal": 2000,
+                                    "total": 2200,
+                                    "tax_amounts": [],
+                                    "tax_inclusive": 0,
+                                    "tax_exclusive": 200,
+                                ],
                                 "price": ["id": "price_widget", "currency": "usd", "unit_amount": 2000, "product": ["name": "Widget", "images": []]],
                             ],
                         ],
@@ -82,13 +84,15 @@ final class CheckoutApplePayContextTests: XCTestCase {
                             [
                                 "inner_item_key": "gadget",
                                 "quantity": 2,
-                                "subtotal": 1000,
-                                "total": 1000,
                                 "unit_amount": 500,
                                 "unit_amount_decimal": "500",
-                                "tax_amounts": [],
-                                "tax_inclusive": 0,
-                                "tax_exclusive": 0,
+                                "amount_details": [
+                                    "subtotal": 1000,
+                                    "total": 1000,
+                                    "tax_amounts": [],
+                                    "tax_inclusive": 0,
+                                    "tax_exclusive": 0,
+                                ],
                                 "price": ["id": "price_gadget", "currency": "usd", "unit_amount": 500, "product": ["name": "Gadget", "images": []]],
                             ],
                         ],
@@ -97,6 +101,8 @@ final class CheckoutApplePayContextTests: XCTestCase {
                     ],
                 ],
             ],
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 3000, taxExclusive: 200),
+            "presentment_currency": "usd",
         ]).makePublicSession()
 
         // When
@@ -138,6 +144,32 @@ final class CheckoutApplePayContextTests: XCTestCase {
         XCTAssertEqual(session.amount, 6952)
     }
 
+    func testMakeSummaryItemsPreservesDecimalPrecisionBeforeRounding() {
+        // Given three units whose combined price is just above 1000 LBP
+        var checkoutItems = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "lbp", unitAmount: 33333)
+        var oneTimePrice = checkoutItems[0]["one_time_price"] as! [String: Any]
+        var priceItems = oneTimePrice["items"] as! [[String: Any]]
+        priceItems[0]["unit_amount_decimal"] = "33333.333333333334"
+        priceItems[0]["quantity"] = 3
+        priceItems[0]["amount_details"] = [
+            "subtotal": 100000, "total": 100000,
+            "tax_inclusive": 0, "tax_exclusive": 0,
+        ]
+        oneTimePrice["items"] = priceItems
+        checkoutItems[0]["one_time_price"] = oneTimePrice
+        let session = CheckoutTestHelpers.makeSession([
+            "items": checkoutItems,
+            "presentment_currency": "lbp",
+            "integration_currency": "lbp",
+        ]).makePublicSession()
+
+        // When building the Apple Pay summary
+        let items = CheckoutApplePayContext.makeSummaryItems(for: session, label: "Test Store")
+
+        // Then the line item rounds up to a whole pound after exact decimal multiplication
+        XCTAssertEqual(items.first?.amount, NSDecimalNumber(string: "1001"))
+    }
+
     func testMakeSummaryItemsWithNoAmount() {
         // Given a no-payment-required session (e.g. free order)
         let session = CheckoutTestHelpers.makeSession(["payment_status": "no_payment_required"]).makePublicSession()
@@ -159,12 +191,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
         ] {
             // Given a USD merchant presenting a localized checkout
             let session = CheckoutTestHelpers.makeSession([
-                "currency": currency,
-                "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: currency, unitAmount: amount),
                 "adaptive_pricing_info": [
-                    "integration_currency": "usd",
-                    "integration_amount": 12000,
-                    "active_presentment_currency": currency,
                     "local_currency_options": [
                         [
                             "currency": currency,
@@ -173,9 +200,16 @@ final class CheckoutApplePayContextTests: XCTestCase {
                             "conversion_markup_bps": 400,
                         ],
                     ],
+                    "integration_currency_option": [
+                        "currency": "usd",
+                        "amount": 12000,
+                    ],
                 ],
+                "items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: currency, unitAmount: amount),
+                "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: amount),
+                "presentment_currency": currency,
             ]).makePublicSession()
-            let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+            let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
                 apiClient: APIStubbedTestCase.stubbedAPIClient()
             )
 
@@ -196,10 +230,11 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestWithoutAdaptivePricingUsesSessionCurrency() {
         // Given a checkout without an alternate currency
         let session = CheckoutTestHelpers.makeSession([
-            "currency": "usd",
-            "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 12000),
+            "items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 12000),
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 12000),
+            "presentment_currency": "usd",
         ]).makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -227,7 +262,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
                 XCTFail("Expected checkout intent")
                 return
             }
-            let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+            let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
                 apiClient: APIStubbedTestCase.stubbedAPIClient()
             )
 
@@ -251,10 +286,12 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestWithLBP() {
         // Given a Checkout Session with an amount of 23.45 LBP
         let session = CheckoutTestHelpers.makeSession([
-            "currency": "lbp",
-            "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "lbp", unitAmount: 2345),
+            "integration_currency": "lbp",
+            "presentment_currency": "lbp",
+            "items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "lbp", unitAmount: 2345),
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 2345),
         ]).makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -275,7 +312,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestRequiresShippingAddress() {
         // Given Apple Pay requires a shipping address
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient(),
             shippingAddressRequired: true
         )
@@ -294,7 +331,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestDoesNotRequireShippingAddressByDefault() {
         // Given an Apple Pay confirmation
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -311,7 +348,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestRequiresEmail() {
         // Given Apple Pay needs to collect the customer's email
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -327,9 +364,9 @@ final class CheckoutApplePayContextTests: XCTestCase {
 
     func testMakePaymentRequestDoesNotRequireEmailWhenSessionHasServerEmail() {
         let session = CheckoutTestHelpers.makeSession([
-            "customer_email": "customer@example.com",
+            "customer_email": "customer@example.com"
         ]).makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -344,7 +381,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequestDoesNotRequireEmailWhenSessionHasMerchantDefaultEmail() {
         var session = CheckoutTestHelpers.makeSession().makePublicSession()
         session.localState.email = "merchant@example.com"
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -358,7 +395,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
 
     func testMakePaymentRequestPrefillsExistingShippingAddress() {
         // Given the Checkout Session already has a shipping address
-        let shippingAddress = CheckoutController.Session.ShippingAddress(
+        let shippingAddress = CheckoutElementsController.Session.ShippingAddress(
             name: "Jane Doe",
             address: .init(
                 country: "US",
@@ -371,7 +408,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
         )
         var session = CheckoutTestHelpers.makeSession().makePublicSession()
         session.localState.shippingAddress = shippingAddress
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient(),
             shippingAddressRequired: true
         )
@@ -391,7 +428,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
 
     func testSessionShippingAddressMakesPaymentIntentShippingDetailsParams() {
         // Given a shipping address stored locally on the Checkout Session
-        let shippingAddress = CheckoutController.Session.ShippingAddress(
+        let shippingAddress = CheckoutElementsController.Session.ShippingAddress(
             name: "Jane Doe",
             address: .init(
                 country: "US",
@@ -453,16 +490,18 @@ final class CheckoutApplePayContextTests: XCTestCase {
         // Given a Checkout Session that calculates automatic tax from shipping
         let updatedSession = CheckoutTestHelpers.makeSession([
             "shipping_address_collection": ["allowed_countries": ["US"]],
-            "tax_context": [
-                "automatic_tax_enabled": true,
-                "automatic_tax_address_source": "session.shipping",
+            "items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 1200),
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 1200),
+            "automatic_tax": [
+                "enabled": true,
+                "status": "ready",
+                "address_source": "shipping",
             ],
-            "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(unitAmount: 1200),
         ]).makePublicSession()
         let updater = MockCheckoutSessionWalletUpdater(sessionToReturn: updatedSession)
         let (context, controller) = makeShippingContext(
             allowedCountries: ["US"],
-            automaticTaxAddressSource: "session.shipping",
+            automaticTaxAddressSource: "shipping",
             checkoutWalletUpdater: updater
         )
         let contact = makeShippingContact(country: "US", postalCode: "94107")
@@ -481,12 +520,38 @@ final class CheckoutApplePayContextTests: XCTestCase {
         XCTAssertEqual(update.paymentSummaryItems.last?.amount, NSDecimalNumber(string: "12"))
     }
 
+    func testDidSelectShippingContactSurfacesTaxUpdateFailureWithoutBlamingAddress() async {
+        // Given a Checkout Session that calculates automatic tax from shipping, and a tax update that fails
+        let updater = MockCheckoutSessionWalletUpdater(errorToThrow: CheckoutError.apiError(message: "Tax calculation failed"))
+        let (context, controller) = makeShippingContext(
+            allowedCountries: ["US"],
+            automaticTaxAddressSource: "shipping",
+            checkoutWalletUpdater: updater
+        )
+
+        // When Apple Pay selects the shipping contact
+        let update = await withCheckedContinuation { continuation in
+            context.paymentAuthorizationController(controller, didSelectShippingContact: makeShippingContact(country: "US", postalCode: "94107")) {
+                continuation.resume(returning: $0)
+            }
+        }
+
+        // Then the Apple Pay sheet shows the failure instead of silently keeping the old totals, without marking a field
+        let error = update.errors?.first as NSError?
+        XCTAssertEqual(updater.updateCallCount, 1)
+        XCTAssertEqual(error?.domain, PKPaymentErrorDomain)
+        XCTAssertEqual(error?.code, PKPaymentError.shippingContactInvalidError.rawValue)
+        XCTAssertEqual(error?.userInfo[PKPaymentErrorKey.contactFieldUserInfoKey.rawValue] as? PKContactField, .postalAddress)
+        XCTAssertNil(error?.userInfo[PKPaymentErrorKey.postalAddressUserInfoKey.rawValue])
+        XCTAssertEqual(error?.localizedDescription, NSError.stp_unexpectedErrorMessage())
+    }
+
     func testDidSelectShippingContactDoesNotUpdateBillingSourcedTaxRegion() {
         // Given a Checkout Session whose automatic tax source is billing
         let updater = MockCheckoutSessionWalletUpdater()
         let (context, controller) = makeShippingContext(
             allowedCountries: ["US"],
-            automaticTaxAddressSource: "session.billing",
+            automaticTaxAddressSource: "billing",
             checkoutWalletUpdater: updater
         )
 
@@ -501,13 +566,9 @@ final class CheckoutApplePayContextTests: XCTestCase {
     }
 
     func testCancelWaitsForShippingTaxUpdateAndRestoresTaxRegion() async {
-        let existingTaxRegion = CheckoutController.Address(country: "US", postalCode: "10001")
-        let defaultTaxRegion = CheckoutController.Address(country: "US")
+        let existingTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "10001")
 
-        for (initialTaxRegion, expectedTaxRegion) in [
-            (existingTaxRegion, existingTaxRegion),
-            (nil, defaultTaxRegion),
-        ] {
+        for initialTaxRegion in [existingTaxRegion, nil] {
             // Given an in-flight shipping tax update
             let returnedSession = CheckoutTestHelpers.makeSession().makePublicSession()
             let updater = MockCheckoutSessionWalletUpdater(
@@ -517,7 +578,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
             )
             let (context, controller) = makeShippingContext(
                 allowedCountries: ["US"],
-                automaticTaxAddressSource: "session.shipping",
+                automaticTaxAddressSource: "shipping",
                 checkoutWalletUpdater: updater
             )
             var didReturnResult = false
@@ -539,14 +600,14 @@ final class CheckoutApplePayContextTests: XCTestCase {
             context.paymentAuthorizationControllerDidFinish(controller)
             await Task.yield()
 
-            // Then cancellation waits for the update and restores the previous or default region
+            // Then cancellation waits for the update and restores the previous region, including nil
             XCTAssertFalse(didReturnResult)
             updater.resume()
             let result = await resultTask.value
             XCTAssertEqual(result.paymentSheetResult, .canceled)
             XCTAssertEqual(updater.updateCallCount, 2)
-            XCTAssertEqual(updater.lastAddress, expectedTaxRegion)
-            XCTAssertEqual(updater.currentTaxRegion, expectedTaxRegion)
+            XCTAssertEqual(updater.lastAddress, initialTaxRegion)
+            XCTAssertEqual(updater.currentTaxRegion, initialTaxRegion)
         }
     }
 
@@ -555,12 +616,13 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequest_billingTaxRequiresPostalAddress() {
         // Given automatic tax uses the billing address, even though address collection is .never
         let session = CheckoutTestHelpers.makeSession([
-            "tax_context": [
-                "automatic_tax_enabled": true,
-                "automatic_tax_address_source": "session.billing",
+            "automatic_tax": [
+                "enabled": true,
+                "status": "ready",
+                "address_source": "billing",
             ],
         ]).makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -577,7 +639,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequest_prefillsCompleteDefaultBillingAddress() {
         // Given default billing details with a street address
         let session = CheckoutTestHelpers.makeSession([:]).makePublicSession()
-        var defaults = CheckoutController.Configuration.Defaults.BillingDetails()
+        var defaults = CheckoutElementsController.Configuration.Defaults.BillingDetails()
         defaults.name = "Jane Doe"
         defaults.address = .init(
             country: "US",
@@ -587,7 +649,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
             state: "CA",
             postalCode: "94103"
         )
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient(),
             defaultBillingDetails: defaults
         )
@@ -610,9 +672,9 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequest_doesNotPrefillCountryOnlyDefaultBillingAddress() {
         // Given default billing details without a street address
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        var defaults = CheckoutController.Configuration.Defaults.BillingDetails()
+        var defaults = CheckoutElementsController.Configuration.Defaults.BillingDetails()
         defaults.address = .init(country: "GB")
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient(),
             defaultBillingDetails: defaults
         )
@@ -630,10 +692,10 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequest_prefillsDefaultBillingAddressWithLine1Only() {
         // Given default billing details with the minimum street address
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        var defaults = CheckoutController.Configuration.Defaults.BillingDetails()
+        var defaults = CheckoutElementsController.Configuration.Defaults.BillingDetails()
         defaults.name = "John Smith"
         defaults.address = .init(country: "US", line1: "123 Main St")
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient(),
             defaultBillingDetails: defaults
         )
@@ -652,7 +714,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     func testMakePaymentRequest_doesNotPrefillMissingDefaultBillingAddress() {
         // Given no default billing address
         let session = CheckoutTestHelpers.makeSession().makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: APIStubbedTestCase.stubbedAPIClient()
         )
 
@@ -677,29 +739,24 @@ final class CheckoutApplePayContextTests: XCTestCase {
         let (context, controller) = makeContext()
         controller.presentationSucceeds = false
 
-        // When the unexpected-error assertion is captured by the test utility
-        STPAssertTestUtil.shouldSuppressNextSTPAlert = true
+        // When presenting Apple Pay
         let result = await context.presentApplePay()
 
         // Then confirmation fails with actionable diagnostics
         guard case .failed(let error) = result.paymentSheetResult,
-              case .unknown(let message) = error as? CheckoutError else {
-            XCTFail("Expected an Apple Pay Checkout error, got \(result.paymentSheetResult)")
+              case .applePayPresentationFailed = error as? CheckoutError else {
+            XCTFail("Expected an Apple Pay presentation error, got \(result.paymentSheetResult)")
             return
         }
-        XCTAssertTrue(message.contains("app is active"))
-        XCTAssertTrue(message.contains("presenting window is visible"))
-        XCTAssertTrue(error.localizedDescription.contains(message))
+        XCTAssertTrue(String(reflecting: error).contains("app is active"))
+        XCTAssertTrue(String(reflecting: error).contains("presenting window is visible"))
+        XCTAssertEqual(error.serializeForV1Analytics()["error_code"] as? String, "applePayPresentationFailed")
 
-        // ...and the failure is logged once and triggers the expected SDK assertion
+        // ...and it isn't logged as an unexpected error, because it's usually caused by the app's Apple Pay setup
         let events = analyticsClient._testLogHistory.filter {
             $0["event"] as? String == "unexpected_error.checkout_elements"
         }
-        XCTAssertEqual(events.count, 1)
-        XCTAssertEqual(events.first?["error_code"] as? String, "unknown")
-        XCTAssertEqual(events.first?["error_type"] as? String, "StripePaymentSheet.CheckoutError")
-        XCTAssertFalse(STPAssertTestUtil.shouldSuppressNextSTPAlert)
-        XCTAssertTrue(STPAssertTestUtil.lastAssertMessage.contains("unexpected_error.checkout_elements"))
+        XCTAssertTrue(events.isEmpty)
     }
 
     // MARK: - presentationWindow
@@ -719,7 +776,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     // MARK: - Cancellation during tax updates
 
     func testDidFinish_notStarted_waitsForBillingTaxUpdateBeforeCanceling() async {
-        // Given an active Apple Pay presentation with a billing tax update that is suspended
+        // Given Apple Pay presented by ECE with a billing tax update that is suspended
         let updatedSession = CheckoutTestHelpers.makeOpenSession().makePublicSession()
         let updater = MockCheckoutSessionWalletUpdater(
             sessionToReturn: updatedSession,
@@ -727,7 +784,8 @@ final class CheckoutApplePayContextTests: XCTestCase {
         )
         let (context, mockController) = makeContext(
             collectsTaxFromBillingAddress: true,
-            checkoutWalletUpdater: updater
+            checkoutWalletUpdater: updater,
+            attribution: .init(confirmingElement: .expressCheckoutElement, configuredElements: [.expressCheckoutElement])
         )
         var didReturnResult = false
         let resultTask = Task {
@@ -752,6 +810,81 @@ final class CheckoutApplePayContextTests: XCTestCase {
         updater.resume()
         let result = await resultTask.value
         XCTAssertEqual(result.paymentSheetResult, .canceled)
+        XCTAssertEqual(updater.updateCallCount, 2)
+        XCTAssertNil(updater.lastAddress)
+        XCTAssertNil(updater.currentTaxRegion)
+    }
+
+    func testEndingWithoutCompletedPaymentRestoresTaxRegion() async throws {
+        APIStubbedTestCase.stubAllOutgoingRequests()
+        stub(condition: isPath("/v1/tokens")) { _ in
+            HTTPStubsResponse(jsonObject: self.tokenJSON(), statusCode: 200, headers: nil)
+        }
+        let completedResponse = try CheckoutClientAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
+        let failure = CheckoutError.unknown(debugDescription: "Declined")
+        let initialTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "10001")
+        let walletTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "94107")
+        struct Ending {
+            let name: String
+            /// `nil` means the customer closes the sheet without paying.
+            let confirmationResult: CheckoutElementsController.InternalConfirmResult?
+            var dismissesWhilePending = false
+            var expectedTaxRegion: CheckoutElementsController.Address?
+        }
+        let endings = [
+            Ending(name: "closed without paying", confirmationResult: nil, expectedTaxRegion: initialTaxRegion),
+            Ending(name: "payment failed, then closed", confirmationResult: .failed(failure), expectedTaxRegion: initialTaxRegion),
+            Ending(name: "confirmation canceled, then closed", confirmationResult: .canceled(), expectedTaxRegion: initialTaxRegion),
+            Ending(name: "closed while pending, then payment failed", confirmationResult: .failed(failure), dismissesWhilePending: true, expectedTaxRegion: initialTaxRegion),
+            Ending(name: "payment completed", confirmationResult: .completed(completedResponse), expectedTaxRegion: walletTaxRegion),
+        ]
+
+        for ending in endings {
+            // Given a shipping-taxed session whose tax region Apple Pay changes to the wallet's address
+            let updater = MockCheckoutSessionWalletUpdater(
+                sessionToReturn: CheckoutTestHelpers.makeSession().makePublicSession(),
+                currentTaxRegion: initialTaxRegion
+            )
+            var dismissWhilePending: (() -> Void)?
+            let (context, controller) = makeContext(
+                checkoutSession: CheckoutTestHelpers.makeSession([
+                    "shipping_address_collection": ["allowed_countries": ["US"]],
+                    "automatic_tax": ["enabled": true, "status": "ready", "address_source": "shipping"],
+                ]).makePublicSession(),
+                checkoutWalletUpdater: updater
+            ) { _ in
+                if ending.dismissesWhilePending {
+                    dismissWhilePending?()
+                }
+                return ending.confirmationResult ?? .canceled()
+            }
+            dismissWhilePending = { context.paymentAuthorizationControllerDidFinish(controller) }
+            let resultTask = Task { await context.presentApplePay() }
+            await Task.yield()
+            let didUpdateShipping = expectation(description: "Shipping contact update completes")
+            context.paymentAuthorizationController(controller, didSelectShippingContact: makeShippingContact(country: "US", postalCode: "94107")) { _ in
+                didUpdateShipping.fulfill()
+            }
+            await fulfillment(of: [didUpdateShipping], timeout: 5)
+            XCTAssertEqual(updater.currentTaxRegion, walletTaxRegion, ending.name)
+
+            // When Apple Pay ends this way
+            if ending.confirmationResult != nil {
+                let didAuthorize = expectation(description: "Authorization finishes")
+                didAuthorize.isInverted = ending.dismissesWhilePending
+                context.paymentAuthorizationController(controller, didAuthorizePayment: STPFixtures.simulatorApplePayPayment()) { _ in
+                    didAuthorize.fulfill()
+                }
+                await fulfillment(of: [didAuthorize], timeout: ending.dismissesWhilePending ? 0.5 : 5)
+            }
+            if !ending.dismissesWhilePending {
+                context.paymentAuthorizationControllerDidFinish(controller)
+            }
+            _ = await resultTask.value
+
+            // Then the session's tax region goes back to what it was before Apple Pay opened, unless the payment completed
+            XCTAssertEqual(updater.currentTaxRegion, ending.expectedTaxRegion, ending.name)
+        }
     }
 
     // MARK: - Authorization
@@ -771,19 +904,29 @@ final class CheckoutApplePayContextTests: XCTestCase {
         payment.billingContact?.phoneNumber = nil
         payment.shippingContact?.emailAddress = "wallet@example.com"
         payment.shippingContact?.phoneNumber = CNPhoneNumber(stringValue: "+1 (415) 555-1234")
-        let response = try PaymentPagesAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
+        let response = try CheckoutClientAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
         let confirmed = expectation(description: "Checkout confirmed with inline Apple Pay data")
-        let (context, controller) = makeContext { parameters in
-            XCTAssertNil(parameters.paymentMethodId)
-            XCTAssertEqual(parameters.paymentMethodData?.card?.token, "tok_apple_pay")
-            XCTAssertEqual(parameters.expectedPaymentMethodType, "card")
+        let session = CheckoutTestHelpers.makeSession([
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(),
+            "customer": ["id": "cus_123"],
+            "setup_future_usage_for_payment_method_type": ["card": "off_session"],
+        ]).makePublicSession()
+        XCTAssertTrue(session.merchantWillSavePaymentMethod(.card))
+        let (context, controller) = makeContext(checkoutSession: session) { parameters in
+            let inputParameters = parameters.inputParameters
+            XCTAssertNil(inputParameters["payment_method"])
+            XCTAssertNil((inputParameters["collected_information"] as? [String: Any])?["save_payment_method"])
+            let paymentMethodData = inputParameters["payment_method_data"] as? [String: Any]
+            let billingDetails = paymentMethodData?["billing_details"] as? [String: Any]
+            XCTAssertEqual((paymentMethodData?["card"] as? [String: Any])?["token"] as? String, "tok_apple_pay")
+            XCTAssertEqual(inputParameters["expected_payment_method_type"] as? String, "card")
             XCTAssertEqual(parameters.expectedAmount, 1000)
-            XCTAssertEqual(parameters.paymentMethodData?.billingDetails?.name, "Jane Doe")
-            XCTAssertEqual(parameters.paymentMethodData?.billingDetails?.address?.line1, "123 Main St")
-            XCTAssertEqual(parameters.paymentMethodData?.billingDetails?.email, "wallet@example.com")
-            XCTAssertEqual(parameters.paymentMethodData?.billingDetails?.phone, "14155551234")
+            XCTAssertEqual(billingDetails?["name"] as? String, "Jane Doe")
+            XCTAssertEqual((billingDetails?["address"] as? [String: Any])?["line1"] as? String, "123 Main St")
+            XCTAssertEqual(billingDetails?["email"] as? String, "wallet@example.com")
+            XCTAssertEqual(billingDetails?["phone"] as? String, "14155551234")
             XCTAssertEqual(parameters.shipping?.address.line1, "510 Townsend St")
-            XCTAssertNotNil(parameters.paymentMethodData?.clientAttributionMetadata)
+            XCTAssertNotNil(paymentMethodData?["client_attribution_metadata"])
             XCTAssertNotNil(parameters.clientAttributionMetadata)
             confirmed.fulfill()
             return .completed(response)
@@ -804,6 +947,123 @@ final class CheckoutApplePayContextTests: XCTestCase {
         XCTAssertEqual(result.paymentSheetResult, .completed)
     }
 
+    func testAuthorizationKeepsSheetOpenWithoutBlamingAddressWhenBillingTaxUpdateKeepsFailing() async {
+        // Given a billing tax update that keeps failing because of the network
+        let updater = MockCheckoutSessionWalletUpdater(errorToThrow: makeNetworkError())
+        let (context, controller) = makeContext(collectsTaxFromBillingAddress: true, checkoutWalletUpdater: updater) { _ in
+            XCTFail("Should not confirm with stale totals")
+            return .canceled()
+        }
+        await selectBillingPaymentMethod(context, controller)
+
+        // When the customer authorizes the payment
+        let result = await authorize(context, controller, payment: makePaymentWithBillingAddress())
+
+        // Then tapping Pay retries the update, and Apple Pay keeps the sheet open without marking a field
+        let error = result.errors.first as NSError?
+        XCTAssertEqual(result.status, .failure)
+        XCTAssertEqual(error?.domain, PKPaymentErrorDomain)
+        XCTAssertEqual(error?.code, PKPaymentError.unknownError.rawValue)
+        XCTAssertEqual(error?.localizedDescription, NSError.stp_unexpectedErrorMessage())
+        XCTAssertEqual(updater.updateCallCount, 2)
+        XCTAssertEqual(context.paymentState, .notStarted)
+    }
+
+    func testAuthorizationConfirmsWhenRetriedBillingTaxUpdateKeepsTotal() async {
+        // Given a billing tax update that failed while the sheet was up, and succeeds without changing the total when retried
+        let updater = MockCheckoutSessionWalletUpdater(
+            sessionToReturn: makeBillingTaxSession(taxExclusive: 0),
+            errorsToThrowFirst: [makeNetworkError()]
+        )
+        let confirmed = expectation(description: "Checkout confirmed")
+        let (context, controller) = makeContext(collectsTaxFromBillingAddress: true, checkoutWalletUpdater: updater) { parameters in
+            XCTAssertEqual(parameters.expectedAmount, 1000)
+            confirmed.fulfill()
+            return .canceled()
+        }
+        APIStubbedTestCase.stubAllOutgoingRequests()
+        stub(condition: isPath("/v1/tokens")) { _ in
+            HTTPStubsResponse(jsonObject: self.tokenJSON(), statusCode: 200, headers: nil)
+        }
+        await selectBillingPaymentMethod(context, controller)
+
+        // When the customer authorizes the payment
+        _ = await authorize(context, controller, payment: makePaymentWithBillingAddress())
+
+        // Then authorization retries the update with the billing address and confirms the total the customer saw
+        await fulfillment(of: [confirmed], timeout: 5)
+        XCTAssertEqual(updater.updateCallCount, 2)
+        XCTAssertEqual(updater.lastAddress?.postalCode, "94110")
+    }
+
+    func testAuthorizationClosesSheetWhenRetriedBillingTaxUpdateChangesTotal() async {
+        // Given a billing tax update that failed while the sheet was up, and changes the total when retried
+        let updater = MockCheckoutSessionWalletUpdater(
+            sessionToReturn: makeBillingTaxSession(taxExclusive: 200),
+            errorsToThrowFirst: [makeNetworkError()]
+        )
+        let (context, controller) = makeContext(collectsTaxFromBillingAddress: true, checkoutWalletUpdater: updater) { _ in
+            XCTFail("Should not confirm a total the customer didn't see")
+            return .canceled()
+        }
+        let resultTask = Task { await context.presentApplePay() }
+        await Task.yield()
+        await selectBillingPaymentMethod(context, controller)
+
+        // When the customer authorizes the payment
+        let result = await authorize(context, controller, payment: makePaymentWithBillingAddress())
+
+        // Then Apple Pay closes the sheet, and Checkout reports the failure
+        XCTAssertEqual(result.status, .failure)
+        XCTAssertTrue(result.errors.isEmpty)
+        XCTAssertEqual(context.paymentState, .error)
+        context.paymentAuthorizationControllerDidFinish(controller)
+        guard case .failed(let error, _) = await resultTask.value, case .totalChanged = error as? CheckoutError else {
+            return XCTFail("Expected a total changed failure")
+        }
+    }
+
+    func testCancelDuringAuthorizationRetryWaitsForItAndRestoresTaxRegion() async {
+        // Given a billing tax update that failed while the sheet was up, and a retry at authorization that is still in flight
+        let initialTaxRegion = CheckoutElementsController.Address(country: "US", postalCode: "10001")
+        let updater = MockCheckoutSessionWalletUpdater(
+            sessionToReturn: makeBillingTaxSession(taxExclusive: 200),
+            errorsToThrowFirst: [makeNetworkError()],
+            currentTaxRegion: initialTaxRegion,
+            suspendsFirstUpdate: true
+        )
+        let (context, controller) = makeContext(collectsTaxFromBillingAddress: true, checkoutWalletUpdater: updater) { _ in
+            XCTFail("Should not confirm after Apple Pay is canceled")
+            return .canceled()
+        }
+        var didReturnResult = false
+        let resultTask = Task {
+            let result = await context.presentApplePay()
+            didReturnResult = true
+            return result
+        }
+        await Task.yield()
+        await selectBillingPaymentMethod(context, controller)
+        let authorizationTask = Task { await authorize(context, controller, payment: makePaymentWithBillingAddress()) }
+        while !updater.isWaiting {
+            await Task.yield()
+        }
+
+        // When Apple Pay is dismissed before the retry completes
+        context.paymentAuthorizationControllerDidFinish(controller)
+        await Task.yield()
+
+        // Then cancellation waits for the retry and restores the initial tax region
+        XCTAssertFalse(didReturnResult)
+        updater.resume()
+        let result = await resultTask.value
+        _ = await authorizationTask.value
+        XCTAssertEqual(result.paymentSheetResult, .canceled)
+        XCTAssertEqual(updater.updateCallCount, 3)
+        XCTAssertEqual(updater.lastAddress, initialTaxRegion)
+        XCTAssertEqual(updater.currentTaxRegion, initialTaxRegion)
+    }
+
     func testAuthorizationConfirmsWithPaymentElementSource() async throws {
         try await assertAuthorizationConfirmsWithSource(.paymentElement)
     }
@@ -813,7 +1073,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
     }
 
     private func assertAuthorizationConfirmsWithSource(
-        _ confirmationSource: CheckoutController.ConfirmingElement,
+        _ confirmationSource: CheckoutElementsController.ConfirmingElement,
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
@@ -822,12 +1082,21 @@ final class CheckoutApplePayContextTests: XCTestCase {
         stub(condition: isPath("/v1/tokens")) { _ in
             HTTPStubsResponse(jsonObject: self.tokenJSON(), statusCode: 200, headers: nil)
         }
-        let response = try PaymentPagesAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
+        let response = try CheckoutClientAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
         let confirmed = expectation(description: "Checkout confirmed with inline Apple Pay data")
-        let (context, controller) = makeContext(confirmationSource: confirmationSource) { parameters in
+        let (context, controller) = makeContext(attribution: .init(confirmingElement: confirmationSource, configuredElements: [.paymentElement, .expressCheckoutElement])) { parameters in
             // Then the /confirm request parameters are tagged with that same component, so
             // payment_method_data[payment_user_agent] can be built for the right one downstream
             XCTAssertEqual(parameters.confirmationSource, confirmationSource, file: file, line: line)
+            let topLevelMetadata = parameters.clientAttributionMetadata
+            XCTAssertEqual(topLevelMetadata.merchantIntegrationSource, "mobile-checkout", file: file, line: line)
+            XCTAssertEqual(topLevelMetadata.merchantIntegrationSubtype, confirmationSource.rawValue, file: file, line: line)
+            XCTAssertEqual(topLevelMetadata.merchantIntegrationAdditionalElements, ["mobile-payment-element", "mobile-express-checkout-element"], file: file, line: line)
+            let paymentMethodData = parameters.inputParameters["payment_method_data"] as? [String: Any]
+            let nestedMetadata = paymentMethodData?["client_attribution_metadata"] as? [String: Any]
+            XCTAssertEqual(nestedMetadata?["merchant_integration_source"] as? String, "mobile-checkout", file: file, line: line)
+            XCTAssertEqual(nestedMetadata?["merchant_integration_subtype"] as? String, confirmationSource.rawValue, file: file, line: line)
+            XCTAssertEqual(nestedMetadata?["merchant_integration_additional_elements"] as? [String], ["mobile-payment-element", "mobile-express-checkout-element"], file: file, line: line)
             confirmed.fulfill()
             return .completed(response)
         }
@@ -851,10 +1120,11 @@ final class CheckoutApplePayContextTests: XCTestCase {
             tokenCount += 1
             return HTTPStubsResponse(jsonObject: self.tokenJSON(id: "tok_\(tokenCount)"), statusCode: 200, headers: nil)
         }
-        let response = try PaymentPagesAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
+        let response = try CheckoutClientAPIResponse.decode(fromAPIResponse: makeConfirmResponseJSON())
         var confirmedTokens: [String?] = []
         let (context, controller) = makeContext { parameters in
-            confirmedTokens.append(parameters.paymentMethodData?.card?.token)
+            let paymentMethodData = parameters.inputParameters["payment_method_data"] as? [String: Any]
+            confirmedTokens.append((paymentMethodData?["card"] as? [String: Any])?["token"] as? String)
             if confirmedTokens.count == 1 {
                 return .failed(CheckoutError.unknown(debugDescription: "Declined"))
             }
@@ -942,31 +1212,32 @@ final class CheckoutApplePayContextTests: XCTestCase {
 
     private func makeContext(
         sessionId: String = "cs_test_123",
+        checkoutSession: CheckoutElementsController.Session? = nil,
         apiClient: STPAPIClient? = nil,
         presentationWindow: UIWindow? = nil,
         collectsTaxFromBillingAddress: Bool = false,
         checkoutWalletUpdater: CheckoutSessionWalletUpdater? = nil,
-        confirmationSource: CheckoutController.ConfirmingElement = .paymentElement,
-        confirmationHandler: @escaping CheckoutController.ApplePayConfirmationParameters.ConfirmationHandler = { _ in
+        attribution: CheckoutAttributionContext = .init(confirmingElement: .paymentElement, configuredElements: [.paymentElement]),
+        confirmationHandler: @escaping CheckoutElementsController.ApplePayConfirmationParameters.ConfirmationHandler = { _ in
             .failed(CheckoutError.unknown(debugDescription: "Unexpected Apple Pay confirmation in test."))
         }
     ) -> (CheckoutApplePayContext, MockPKPaymentAuthorizationController) {
         let resolvedAPIClient = apiClient ?? APIStubbedTestCase.stubbedAPIClient()
-        let response = CheckoutTestHelpers.makeSession([
-            "session_id": sessionId,
-            "currency": "usd",
-            "total_summary": ["subtotal": 1000, "total": 1000, "due": 1000],
-            "tax_context": [
-                "automatic_tax_enabled": collectsTaxFromBillingAddress,
-                "automatic_tax_address_source": "session.billing",
+        let session = checkoutSession ?? CheckoutTestHelpers.makeSession([
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(),
+            "id": sessionId,
+            "presentment_currency": "usd",
+            "automatic_tax": [
+                "enabled": collectsTaxFromBillingAddress,
+                "status": "ready",
+                "address_source": "billing",
             ],
-        ])
-        let session = response.makePublicSession()
-        let applePayConfirmationParameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        ]).makePublicSession()
+        let applePayConfirmationParameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: resolvedAPIClient,
             presentationWindow: presentationWindow,
             confirmationHandler: confirmationHandler,
-            confirmationSource: confirmationSource
+            attribution: attribution
         )
         let mockController = MockPKPaymentAuthorizationController()
         let context = CheckoutApplePayContext(
@@ -985,16 +1256,17 @@ final class CheckoutApplePayContextTests: XCTestCase {
     ) -> (CheckoutApplePayContext, MockPKPaymentAuthorizationController) {
         let apiClient = APIStubbedTestCase.stubbedAPIClient()
         var overrides: [String: Any] = [
-            "shipping_address_collection": ["allowed_countries": allowedCountries],
+            "shipping_address_collection": ["allowed_countries": allowedCountries]
         ]
         if let automaticTaxAddressSource {
-            overrides["tax_context"] = [
-                "automatic_tax_enabled": true,
-                "automatic_tax_address_source": automaticTaxAddressSource,
+            overrides["automatic_tax"] = [
+                "enabled": true,
+                "status": "ready",
+                "address_source": automaticTaxAddressSource,
             ]
         }
         let session = CheckoutTestHelpers.makeSession(overrides).makePublicSession()
-        let parameters = CheckoutController.ApplePayConfirmationParameters.makeMock(
+        let parameters = CheckoutElementsController.ApplePayConfirmationParameters.makeMock(
             apiClient: apiClient,
         )
         let controller = MockPKPaymentAuthorizationController()
@@ -1027,33 +1299,60 @@ final class CheckoutApplePayContextTests: XCTestCase {
         return contact
     }
 
+    private func makeNetworkError() -> Error {
+        CheckoutError.apiError(message: "Offline", underlyingError: URLError(.notConnectedToInternet))
+    }
+
+    private func makeBillingTaxSession(taxExclusive: Int) -> CheckoutElementsController.Session {
+        CheckoutTestHelpers.makeSession([
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(taxExclusive: taxExclusive),
+            "presentment_currency": "usd",
+            "automatic_tax": ["enabled": true, "status": "ready", "address_source": "billing"],
+        ]).makePublicSession()
+    }
+
+    private func makePaymentWithBillingAddress() -> PKPayment {
+        let payment = STPFixtures.testPKPaymentWithContactDetails()
+        let billingAddress = CNMutablePostalAddress()
+        billingAddress.street = "123 Main St"
+        billingAddress.city = "San Francisco"
+        billingAddress.state = "CA"
+        billingAddress.postalCode = "94110"
+        billingAddress.isoCountryCode = "US"
+        payment.billingContact?.postalAddress = billingAddress
+        return payment
+    }
+
+    private func selectBillingPaymentMethod(_ context: CheckoutApplePayContext, _ controller: MockPKPaymentAuthorizationController) async {
+        await withCheckedContinuation { continuation in
+            context.paymentAuthorizationController(controller, didSelectPaymentMethod: MockPKPaymentMethod(billingAddress: makeBillingContact())) { _ in
+                continuation.resume()
+            }
+        }
+    }
+
+    private func authorize(
+        _ context: CheckoutApplePayContext,
+        _ controller: MockPKPaymentAuthorizationController,
+        payment: PKPayment
+    ) async -> PKPaymentAuthorizationResult {
+        await withCheckedContinuation { continuation in
+            context.paymentAuthorizationController(controller, didAuthorizePayment: payment) {
+                continuation.resume(returning: $0)
+            }
+        }
+    }
+
     private func makeConfirmResponseJSON() -> [String: Any] {
-        let paymentIntentJSON: [String: Any] = [
-            "id": "pi_test_123",
-            "object": "payment_intent",
-            "amount": 1000,
-            "currency": "usd",
-            "status": "succeeded",
-            "livemode": false,
-            "created": 1234567890,
-            "payment_method_types": ["card"],
-            "client_secret": "pi_test_123_secret_abc",
-        ]
-        var json: [String: Any] = [
-            "session_id": "cs_test_123",
-            "object": "checkout.session",
-            "livemode": false,
-            "mode": "modeless",
-            "currency": "usd",
-            "checkout_items": CheckoutTestHelpers.makeOneTimePriceCheckoutItems(),
+        CheckoutTestHelpers.makeSessionJSON([
+            "id": "cs_test_123",
             "status": "complete",
             "payment_status": "paid",
-            "payment_method_types": ["card"],
-            "elements_session": CheckoutTestHelpers.minimalElementsSessionJSON,
-            "payment_intent": paymentIntentJSON,
-        ]
-        json["client_secret"] = "cs_test_123_secret_abc"
-        return json
+            "payment_response": [
+                "status": "succeeded",
+                "payment_intent": STPTestUtils.jsonNamed("CheckoutPaymentIntent")!,
+            ],
+        ])
     }
 
 }

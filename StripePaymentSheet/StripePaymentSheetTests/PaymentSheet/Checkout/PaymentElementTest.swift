@@ -6,12 +6,12 @@
 //
 
 import OHHTTPStubs
-@testable @_spi(STP) import StripeCore
-@testable @_spi(STP) import StripeCoreTestUtils
-@testable @_spi(STP) import StripePayments
-@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(STP) import StripePaymentSheet
-@testable @_spi(STP) import StripePaymentsTestUtils
-@testable @_spi(STP) import StripeUICore
+@testable @_spi(InternalOnlyAPI) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(AppearanceAPIAdditionsPreview) @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) @_spi(ReactNativeSDK) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripePaymentsTestUtils
+@testable @_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
 @MainActor
@@ -24,21 +24,21 @@ final class PaymentElementTest: XCTestCase {
             expectation.fulfill()
         }
         waitForExpectations(timeout: 1)
-        CustomerPaymentOption.setDefaultPaymentMethod(nil, forCustomer: nil)
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: nil)
     }
 
     override func tearDown() {
         HTTPStubs.removeAllStubs()
-        CustomerPaymentOption.setDefaultPaymentMethod(nil, forCustomer: nil)
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: nil)
         super.tearDown()
     }
 
     func testConfigurationSetsCheckoutDefaultBillingDetails() async throws {
         // Given Checkout billing defaults
-        var checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
         checkoutConfiguration.defaults.email = "test@example.com"
         checkoutConfiguration.defaults.phone = "+15555550123"
-        var billingDetails = CheckoutController.Configuration.Defaults.BillingDetails()
+        var billingDetails = CheckoutElementsController.Configuration.Defaults.BillingDetails()
         billingDetails.name = "Jane Doe"
         billingDetails.address = .init(
             country: "US",
@@ -51,7 +51,7 @@ final class PaymentElementTest: XCTestCase {
         checkoutConfiguration.defaults.billingDetails = billingDetails
 
         // When Checkout creates PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(configuration: checkoutConfiguration)
         )
         let paymentElement = checkout.getPaymentElement()
@@ -76,7 +76,7 @@ final class PaymentElementTest: XCTestCase {
 
     func testUpdateEmailUpdatesPaymentElementPrefill() async throws {
         // Given Checkout with Payment Element
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration()
         )
 
@@ -102,7 +102,7 @@ final class PaymentElementTest: XCTestCase {
         defer { analyticsClient._testLogHistory = [] }
         var configuration = PaymentElement.Configuration()
         configuration.paymentMethodLayout = .horizontal
-        let checkout = try await CheckoutController(configuration: CheckoutTestHelpers.makeConfiguration(
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration(
             apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card", "paynow"]),
             paymentElementConfiguration: configuration
         ))
@@ -114,8 +114,10 @@ final class PaymentElementTest: XCTestCase {
         })
         embedded.embeddedPaymentMethodsView.didTap(rowButton: row)
         var json = Self.openSessionJSON(paymentMethodTypes: ["card", "paynow"])
-        json["currency"] = "sgd"
-        json["checkout_items"] = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "sgd", unitAmount: 2500)
+        json["presentment_currency"] = "sgd"
+        json["integration_currency"] = "sgd"
+        json["items"] = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "sgd", unitAmount: 2500)
+        json["total_summary"] = CheckoutTestHelpers.makeTotalSummaryJSON(subtotal: 2500)
         CheckoutTestHelpers.stubCheckoutSessionRequests(
             sessionId: checkout.session.id,
             requestRecorder: CheckoutSessionRequestRecorder(),
@@ -154,10 +156,10 @@ final class PaymentElementTest: XCTestCase {
         // Given Link is enabled and an unverified account is already loaded
         var json = Self.openSessionJSON(paymentMethodTypes: ["card", "link"])
         json["customer_email"] = "customer@example.com"
-        let response = try PaymentPagesAPIResponse.decode(fromAPIResponse: json)
+        let response = try CheckoutClientAPIResponse.decode(fromAPIResponse: json)
         let previousAccount = LinkAccountContext.shared.account
         defer { LinkAccountContext.shared.account = previousAccount }
-        let checkout = try await CheckoutController(configuration: CheckoutTestHelpers.makeConfiguration(apiResponse: response))
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration(apiResponse: response))
         let element = checkout.getPaymentElement()
         XCTAssertTrue(PaymentSheet.isLinkEnabled(
             elementsSession: checkout.session.elementsSession,
@@ -188,65 +190,14 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertEqual(LinkAccountContext.shared.account?.email, account.email)
     }
 
-    func testSessionUpdateRefreshesPromotionsForBothPresentations() async throws {
-        // Given Checkout initially has no promotions
-        let checkout = try await CheckoutController(configuration: CheckoutTestHelpers.makeConfiguration())
-        let element = checkout.getPaymentElement()
-        let requests = expectation(description: "Checkout fetches promotions once")
-        requests.assertForOverFulfill = true
-        HTTPStubs.stubRequests(passingTest: { $0.url?.host == "ppm.stripe.com" }) { request in
-            let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
-            XCTAssertEqual(query.first { $0.name == "amount" }?.value, "2500")
-            XCTAssertEqual(query.first { $0.name == "currency" }?.value?.lowercased(), "gbp")
-            requests.fulfill()
-            return HTTPStubsResponse(
-                jsonObject: [
-                    "content": ["images": []],
-                    "payment_plan_groups": [[
-                        "type": "klarna",
-                        "content": [
-                            "images": [],
-                            "summary": ["message": "Pay over time"],
-                            "learn_more": ["message": "See plans", "url": "https://example.com/klarna"],
-                        ],
-                    ], ],
-                ],
-                statusCode: 200,
-                headers: nil
-            )
-        }
-
-        // When an updated session enables promotions for Klarna at a new amount/currency
-        var json = Self.openSessionJSON(paymentMethodTypes: ["card", "klarna"])
-        json["currency"] = "gbp"
-        json["checkout_items"] = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: "gbp", unitAmount: 2500)
-        var elementsSession = try XCTUnwrap(json["elements_session"] as? [String: Any])
-        elementsSession["experiments_data"] = [
-            "arb_id": "arb_test",
-            "experiment_assignments": [PaymentMethodMessagingPromotionsExperiment.experimentName: "treatment"],
-        ]
-        json["elements_session"] = elementsSession
-        checkout.dangerouslySetSessionDirectly(try PaymentPagesAPIResponse.decode(fromAPIResponse: json).makePublicSession())
-        checkout.updateForSessionChange()
-
-        // Then the update has finished while promotions fetch asynchronously with the new inputs
-        let flowControllerHelper = try XCTUnwrap(element.paymentSheetFlowController.viewController.loadResult.paymentMethodMessagingPromotionsHelper)
-        let embeddedHelper = try XCTUnwrap(element.embeddedPaymentElement.loadResult.paymentMethodMessagingPromotionsHelper)
-        await flowControllerHelper.fetchTask?.value
-        await embeddedHelper.fetchTask?.value
-        await fulfillment(of: [requests], timeout: 1)
-        XCTAssertEqual(flowControllerHelper.promotion(for: .stripe(.klarna))?.promotion, "Pay over time")
-        XCTAssertEqual(embeddedHelper.promotion(for: .stripe(.klarna))?.promotion, "Pay over time")
-    }
-
     func testConfigurationSetsCheckoutMerchantDisplayName() async throws {
         // Given Checkout merchant display name
-        var checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
         checkoutConfiguration.merchantDisplayName = "Configured Merchant"
         checkoutConfiguration.userInterfaceStyle = .alwaysDark
 
         // When Checkout creates PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(
                 apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card"], businessName: "Dashboard Merchant"),
                 configuration: checkoutConfiguration
@@ -265,10 +216,10 @@ final class PaymentElementTest: XCTestCase {
 
     func testConfigurationDefaultsMerchantDisplayNameToCheckoutSessionBusinessName() async throws {
         // Given Checkout Session business name
-        let checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        let checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
 
         // When Checkout creates PaymentElement without an explicit merchant display name
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(
                 apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card"], businessName: "Dashboard Merchant"),
                 configuration: checkoutConfiguration
@@ -285,22 +236,23 @@ final class PaymentElementTest: XCTestCase {
 
     func testConfigurationSetsApplePayFromCheckoutSessionMerchantCountry() async throws {
         // Given Apple Pay configured for a Checkout Session with a non-US merchant country
-        var checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var checkoutConfiguration = CheckoutElementsController.Configuration(
+            clientSecret: "cs_test_123_secret_abc",
+            returnURL: "stripe-ios-test://checkout-return"
+        )
         var paymentElementConfiguration = PaymentElement.Configuration()
         paymentElementConfiguration.applePayConfiguration = PaymentElement.Configuration.ApplePayConfiguration(
-            merchantId: "merchant.com.example",
             buttonType: .donate
         )
         checkoutConfiguration.paymentElement = paymentElementConfiguration
+        checkoutConfiguration.applePayMerchantId = "merchant.com.example"
         var sessionJSON = Self.openSessionJSON(paymentMethodTypes: ["card"])
-        var elementsSessionJSON = sessionJSON["elements_session"] as! [String: Any]
-        elementsSessionJSON["merchant_country"] = "GB"
-        sessionJSON["elements_session"] = elementsSessionJSON
+        sessionJSON["merchant_info"] = ["country": "GB"]
 
         // When Checkout creates PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(
-                apiResponse: try PaymentPagesAPIResponse.decode(fromAPIResponse: sessionJSON),
+                apiResponse: try CheckoutClientAPIResponse.decode(fromAPIResponse: sessionJSON),
                 configuration: checkoutConfiguration
             )
         )
@@ -319,12 +271,37 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertEqual(paymentElement.embeddedPaymentElement.paymentOption?.paymentMethodType, "apple_pay")
     }
 
-    func testConfigurationAllowsAllCheckoutPaymentMethodRequirements() async throws {
-        // Given a Checkout configuration
-        let checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+    func testApplePayHiddenInPaymentElementWhenDisplayIsNever() async throws {
+        // Given a shared Apple Pay merchant ID, but Payment Element opts out via display = .never
+        var checkoutConfiguration = CheckoutElementsController.Configuration(
+            clientSecret: "cs_test_123_secret_abc",
+            returnURL: "stripe-ios-test://checkout-return"
+        )
+        var paymentElementConfiguration = PaymentElement.Configuration()
+        paymentElementConfiguration.applePayConfiguration = PaymentElement.Configuration.ApplePayConfiguration(display: .never)
+        checkoutConfiguration.paymentElement = paymentElementConfiguration
+        checkoutConfiguration.applePayMerchantId = "merchant.com.example"
 
         // When Checkout creates PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration(
+                apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card"]),
+                configuration: checkoutConfiguration
+            )
+        )
+        let paymentElement = checkout.getPaymentElement()
+
+        // Then neither presentation configures Apple Pay
+        XCTAssertNil(paymentElement.paymentSheetFlowController.configuration.applePay)
+        XCTAssertNil(paymentElement.embeddedPaymentElement.configuration.applePay)
+    }
+
+    func testConfigurationAllowsAllCheckoutPaymentMethodRequirements() async throws {
+        // Given a Checkout configuration
+        let checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+
+        // When Checkout creates PaymentElement
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(configuration: checkoutConfiguration)
         )
         let paymentElement = checkout.getPaymentElement()
@@ -333,15 +310,13 @@ final class PaymentElementTest: XCTestCase {
 
         // Then both presentations allow payment methods supported by Checkout
         XCTAssertTrue(paymentSheetConfiguration.allowsDelayedPaymentMethods)
-        XCTAssertTrue(paymentSheetConfiguration.allowsPaymentMethodsRequiringShippingAddress)
         XCTAssertTrue(embeddedConfiguration.allowsDelayedPaymentMethods)
-        XCTAssertTrue(embeddedConfiguration.allowsPaymentMethodsRequiringShippingAddress)
     }
 
     func testConfigurationSetsCheckoutDefaultShippingDetails() async throws {
         // Given Checkout shipping defaults
-        var checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
-        var shippingDetails = CheckoutController.Configuration.Defaults.ShippingDetails()
+        var checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var shippingDetails = CheckoutElementsController.Configuration.Defaults.ShippingDetails()
         shippingDetails.name = "Jane Doe"
         shippingDetails.address = .init(
             country: "US",
@@ -354,7 +329,7 @@ final class PaymentElementTest: XCTestCase {
         checkoutConfiguration.defaults.shippingDetails = shippingDetails
 
         // When Checkout creates PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(configuration: checkoutConfiguration)
         )
         let paymentElement = checkout.getPaymentElement()
@@ -381,11 +356,11 @@ final class PaymentElementTest: XCTestCase {
 
     func testConfigurationSetsFullBillingAddressCollectionWhenCheckoutRequiresBillingAddress() async throws {
         // Given automatic billing address collection in PaymentElement
-        let checkoutConfiguration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        let checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
         let session = CheckoutTestHelpers.makeOpenSession(billingAddressCollection: "required")
 
         // When Checkout requires billing address collection
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(
                 apiResponse: session,
                 configuration: checkoutConfiguration
@@ -403,7 +378,7 @@ final class PaymentElementTest: XCTestCase {
         let session = CheckoutTestHelpers.makeOpenSession(billingAddressCollection: "auto")
 
         // When Checkout loads its PaymentElement
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(apiResponse: session)
         )
         let paymentElement = checkout.getPaymentElement()
@@ -418,7 +393,7 @@ final class PaymentElementTest: XCTestCase {
         let (configuration, requestRecorder) = try stubAutomaticTaxSavedCardCheckout()
 
         // When Checkout loads its PaymentElement...
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         // Then the saved card's billing address is used to update the tax region...
         let requests = requestRecorder.requests
@@ -473,13 +448,13 @@ final class PaymentElementTest: XCTestCase {
 
         for (paymentOption, label, sublabel) in cases {
             // When converting sheet and embedded selections to Checkout display data
-            let sheetData = CheckoutController.Session.PaymentOptionDisplayData(
+            let sheetData = CheckoutElementsController.Session.PaymentOptionDisplayData(
                 PaymentSheet.FlowController.PaymentOptionDisplayData(
                     paymentOption: paymentOption, currency: "usd", iconStyle: .filled
                 )
             )
             let mandateText = NSAttributedString(string: "Mandate")
-            let embeddedData = CheckoutController.Session.PaymentOptionDisplayData(
+            let embeddedData = CheckoutElementsController.Session.PaymentOptionDisplayData(
                 EmbeddedPaymentElement.PaymentOptionDisplayData(
                     paymentOption: paymentOption, mandateText: mandateText, currency: "usd", iconStyle: .filled
                 )
@@ -502,12 +477,12 @@ final class PaymentElementTest: XCTestCase {
         let paymentOption = PaymentSheet.PaymentOption.saved(paymentMethod: paymentMethod, confirmParams: nil)
 
         // When converting either Payment Element presentation to Checkout display data
-        let sheetData = CheckoutController.Session.PaymentOptionDisplayData(
+        let sheetData = CheckoutElementsController.Session.PaymentOptionDisplayData(
             PaymentSheet.FlowController.PaymentOptionDisplayData(
                 paymentOption: paymentOption, currency: "usd", iconStyle: .filled, linkBrand: .onelink
             )
         )
-        let embeddedData = CheckoutController.Session.PaymentOptionDisplayData(
+        let embeddedData = CheckoutElementsController.Session.PaymentOptionDisplayData(
             EmbeddedPaymentElement.PaymentOptionDisplayData(
                 paymentOption: paymentOption, mandateText: nil, currency: "usd", iconStyle: .filled, linkBrand: .onelink
             )
@@ -523,23 +498,66 @@ final class PaymentElementTest: XCTestCase {
     func testFlowControllerPublishesSeparateLabelsToCheckout() async throws {
         // Given Checkout with a saved card selected
         let (configuration, _) = try stubAutomaticTaxSavedCardCheckout()
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
         let paymentElement = checkout.getPaymentElement()
         XCTAssertFalse(paymentElement.paymentOptionSourceOfTruthIsFlowController)
 
-        // When FlowController publishes its selection
-        paymentElement.paymentSheetFlowController.updatePaymentOption()
+        // When the customer closes the FlowController sheet, which publishes its selection
+        presentAndContinue(paymentElement)
 
-        // Then Checkout receives the separate labels through the subscription
+        // Then Checkout receives the separate labels from FlowController
         XCTAssertTrue(paymentElement.paymentOptionSourceOfTruthIsFlowController)
         XCTAssertEqual(checkout.session.paymentOption?.label, "Visa")
         XCTAssertEqual(checkout.session.paymentOption?.sublabel, "•••• 4242")
         XCTAssertEqual(paymentElement.paymentSheetFlowController.paymentOption?.label, "•••• 4242")
     }
 
+    func testLinkAccountChangeKeepsEmbeddedSelection() async throws {
+        // Given PayNow selected in Embedded, while the hidden FlowController has nothing selected
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration(
+            apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card", "paynow"])
+        ))
+        let embedded = checkout.getPaymentElement().embeddedPaymentElement
+        let row = try XCTUnwrap(embedded.embeddedPaymentMethodsView.rowButtons.first { $0.type == .new(paymentMethodType: .stripe(.paynow)) })
+        embedded.embeddedPaymentMethodsView.didTap(rowButton: row)
+
+        // When the Link account changes (e.g. opening Link looks up the email), making FlowController republish on the next main queue turn
+        let originalLinkAccount = LinkAccountContext.shared.account
+        addTeardownBlock { @MainActor in LinkAccountContext.shared.account = originalLinkAccount }
+        LinkAccountContext.shared.account = PaymentSheetLinkAccount._testValue(email: "patrick@example.com", isRegistered: false)
+        let republished = expectation(description: "FlowController republished")
+        DispatchQueue.main.async { republished.fulfill() }
+        await fulfillment(of: [republished], timeout: 1)
+
+        // Then Checkout keeps the Embedded selection
+        XCTAssertEqual(checkout.session.paymentOption?.paymentMethodType, "paynow")
+    }
+
+    func testCancelingSheetKeepsEmbeddedSelection() async throws {
+        // Given PayNow selected in Embedded
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration(
+            apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card", "paynow"])
+        ))
+        let paymentElement = checkout.getPaymentElement()
+        let embedded = paymentElement.embeddedPaymentElement
+        let row = try XCTUnwrap(embedded.embeddedPaymentMethodsView.rowButtons.first { $0.type == .new(paymentMethodType: .stripe(.paynow)) })
+        embedded.embeddedPaymentMethodsView.didTap(rowButton: row)
+
+        // When the customer opens the FlowController sheet and cancels it
+        let closed = expectation(description: "PaymentElement sheet closed")
+        paymentElement.present(from: UIViewController()) { closed.fulfill() }
+        let flowController = paymentElement.paymentSheetFlowController
+        flowController.flowControllerViewControllerShouldClose(flowController.viewController, didCancel: true)
+        await fulfillment(of: [closed], timeout: 2)
+
+        // Then Checkout keeps the Embedded selection
+        XCTAssertFalse(paymentElement.paymentOptionSourceOfTruthIsFlowController)
+        XCTAssertEqual(checkout.session.paymentOption?.paymentMethodType, "paynow")
+    }
+
     func testEmbeddedPublishesChangesToLinkSublabel() async throws {
         // Given Checkout with a Link card selected
-        let checkout = try await CheckoutController(configuration: CheckoutTestHelpers.makeConfiguration())
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration())
         let embedded = checkout.getPaymentElement().embeddedPaymentElement
         let account = PaymentSheetLinkAccount._testValue(email: "patrick@example.com", isRegistered: true)
         let paymentDetails = LinkStubs.paymentMethods()
@@ -578,16 +596,16 @@ final class PaymentElementTest: XCTestCase {
         )
 
         // When converting it to Checkout display data
-        let displayData = CheckoutController.Session.PaymentOptionDisplayData(paymentOption)
+        let displayData = CheckoutElementsController.Session.PaymentOptionDisplayData(paymentOption)
 
         // Then Checkout represents the absent address as nil, not an empty Address()
         XCTAssertNil(displayData.billingDetails?.address)
     }
 
-    func testClearPaymentOptionResetsBillingTaxRegionToCountry() async throws {
+    func testClearPaymentOptionSendsEmptyBillingTaxRegion() async throws {
         // Given a selected saved card supplies the billing address for automatic tax
         let (configuration, requestRecorder) = try stubAutomaticTaxSavedCardCheckout()
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
         let embeddedPaymentElement = checkout.getPaymentElement().embeddedPaymentElement
         XCTAssertNotNil(checkout.session.paymentOption)
         XCTAssertNotNil(embeddedPaymentElement.paymentOption)
@@ -595,11 +613,12 @@ final class PaymentElementTest: XCTestCase {
         // When the payment option is cleared
         try await checkout.clearPaymentOption()
 
-        // Then Checkout recalculates tax with only the previous country and clears the selection
+        // Then Checkout lets the backend select the default tax country and clears the selection
         let requests = requestRecorder.requests
         XCTAssertEqual(requests.map(\.kind), [.initSession, .updateSession, .updateSession])
         let updateRequest = try XCTUnwrap(requests.last)
-        XCTAssertEqual(updateRequest.params["tax_region[country]"], "US")
+        XCTAssertEqual(updateRequest.params["tax_region"], "")
+        XCTAssertNil(updateRequest.params["tax_region[country]"])
         XCTAssertNil(updateRequest.params["tax_region[line1]"])
         XCTAssertNil(updateRequest.params["tax_region[line2]"])
         XCTAssertNil(updateRequest.params["tax_region[city]"])
@@ -613,7 +632,7 @@ final class PaymentElementTest: XCTestCase {
         // Given a selected saved card supplies the billing address for automatic tax
         // and the next Checkout Session update will fail
         let (configuration, _) = try stubAutomaticTaxSavedCardCheckout(clearUpdateStatusCode: 500)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
         let embeddedPaymentElement = checkout.getPaymentElement().embeddedPaymentElement
         let selectedPaymentOption = try XCTUnwrap(checkout.session.paymentOption)
         let selectedEmbeddedPaymentOption = try XCTUnwrap(embeddedPaymentElement.paymentOption)
@@ -635,11 +654,11 @@ final class PaymentElementTest: XCTestCase {
 
     func testCheckoutSessionUpdatePreservesFlowControllerPaymentOption() async throws {
         // Given a Checkout PaymentElement with PayNow available in the real FlowController sheet UI...
-        var configuration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
         var paymentElementConfiguration = PaymentElement.Configuration()
         paymentElementConfiguration.paymentMethodLayout = .vertical
         configuration.paymentElement = paymentElementConfiguration
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeConfiguration(
                 apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card", "paynow"]),
                 configuration: configuration
@@ -658,15 +677,16 @@ final class PaymentElementTest: XCTestCase {
             paymentMethodListViewController.rowButtons.first { $0.accessibilityIdentifier == "PayNow" },
             "Available rows: \(paymentMethodListViewController.rowButtons.compactMap(\.accessibilityIdentifier))"
         )
-        paymentMethodListViewController.didTap(
-            rowButton: payNowRowButton,
-            selection: .new(paymentMethodType: .stripe(.paynow))
-        )
-        paymentElement.paymentSheetFlowController.updatePaymentOption()
+        presentAndContinue(paymentElement) {
+            paymentMethodListViewController.didTap(
+                rowButton: payNowRowButton,
+                selection: .new(paymentMethodType: .stripe(.paynow))
+            )
+        }
         XCTAssertEqual(checkout.session.paymentOption?.label, "PayNow")
         XCTAssertEqual(checkout.session.paymentOption?.paymentMethodType, "paynow")
 
-        let completedSession = try PaymentPagesAPIResponse.decode(fromAPIResponse: {
+        let completedSession = try CheckoutClientAPIResponse.decode(fromAPIResponse: {
             var json = Self.openSessionJSON(paymentMethodTypes: ["card", "paynow"])
             json["status"] = "complete"
             json["payment_status"] = "paid"
@@ -750,8 +770,100 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(embeddedView.errorLabel.text).isEmpty)
     }
 
+    func testEmbeddedViewPresentsFromNewHostAfterOriginalHostIsDismissed() async throws {
+        // Given a Payment Element view hosted in a sheet that was used to present a form
+        let checkout = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration()
+        )
+        let paymentElement = checkout.getPaymentElement()
+        let window = try await makeWindow(isKey: true)
+        let firstHost = UIViewController()
+        firstHost.view.addSubview(paymentElement.uiView)
+        await present(firstHost, from: try XCTUnwrap(window.rootViewController))
+        XCTAssertIdentical(paymentElement.embeddedPaymentElement.resolvedPresentingViewController, firstHost)
+
+        // When the merchant dismisses that sheet and hosts the view in a new sheet
+        await dismiss(firstHost)
+        let secondHost = UIViewController()
+        secondHost.view.addSubview(paymentElement.uiView)
+        await present(secondHost, from: try XCTUnwrap(window.rootViewController))
+
+        // Then forms present from the new sheet instead of the dismissed one
+        XCTAssertIdentical(paymentElement.embeddedPaymentElement.resolvedPresentingViewController, secondHost)
+        // ...and the merchant-facing property is never set on their behalf
+        XCTAssertNil(paymentElement.embeddedPaymentElement.presentingViewController)
+        await dismiss(secondHost)
+    }
+
+    func testEmbeddedViewPresentsFromItsOwnWindowInsteadOfKeyWindow() async throws {
+        // Given a Payment Element view in a window that isn't the key window
+        let checkout = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration()
+        )
+        let paymentElement = checkout.getPaymentElement()
+        _ = try await makeWindow(isKey: true)
+        let window = try await makeWindow(isKey: false)
+        let host = try XCTUnwrap(window.rootViewController)
+        host.view.addSubview(paymentElement.uiView)
+
+        // When the Payment Element resolves its presenting view controller
+        let resolvedPresentingViewController = paymentElement.embeddedPaymentElement.resolvedPresentingViewController
+
+        // Then it uses the window displaying the Payment Element view
+        XCTAssertIdentical(resolvedPresentingViewController, host)
+    }
+
+    func testTappingFormRowOutsideWindowAssertsAndSendsAnalytic() async throws {
+        // Given a Payment Element view that isn't in a window
+        let checkout = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration()
+        )
+        let embeddedPaymentElement = checkout.getPaymentElement().embeddedPaymentElement
+        let embeddedView = embeddedPaymentElement.embeddedPaymentMethodsView
+        let cardRow = try XCTUnwrap(embeddedView.rowButtons.first { $0.type == .new(paymentMethodType: .stripe(.card)) })
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        analyticsClient._testLogHistory = []
+        defer { analyticsClient._testLogHistory = [] }
+        STPAssertTestUtil.shouldSuppressNextSTPAlert = true
+
+        // When the customer taps a row with a form
+        embeddedView.didTap(rowButton: cardRow)
+
+        // Then nothing is presented, and it asserts and reports the unexpected error
+        XCTAssertNil(embeddedPaymentElement.presentedSheet)
+        XCTAssertTrue(STPAssertTestUtil.lastAssertMessage.contains("payment_element_view_presenting_view_controller_unavailable"))
+        let errorPayload = try XCTUnwrap(analyticsClient._testLogHistory.last {
+            $0["event"] as? String == STPAnalyticEvent.unexpectedCheckoutElementsError.rawValue
+        })
+        XCTAssertEqual(errorPayload["error_code"] as? String, "payment_element_view_presenting_view_controller_unavailable")
+    }
+
+    func testConfirmPresentsFromHostWhileFormIsDismissing() async throws {
+        // Given a Payment Element view whose card form is open
+        let checkout = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration()
+        )
+        let paymentElement = checkout.getPaymentElement()
+        let embeddedPaymentElement = paymentElement.embeddedPaymentElement
+        let window = try await makeWindow(isKey: true)
+        let host = try XCTUnwrap(window.rootViewController)
+        host.view.addSubview(paymentElement.uiView)
+        let embeddedView = embeddedPaymentElement.embeddedPaymentMethodsView
+        let cardRow = try XCTUnwrap(embeddedView.rowButtons.first { $0.type == .new(paymentMethodType: .stripe(.card)) })
+        embeddedView.didTap(rowButton: cardRow)
+        let formSheet = try XCTUnwrap(embeddedPaymentElement.presentedSheet)
+
+        // When the form starts dismissing, e.g. right after the customer taps Continue
+        let dismissed = expectation(description: "Form dismissed")
+        formSheet.dismiss(animated: true) { dismissed.fulfill() }
+
+        // Then confirming presents from the host instead of the dismissing form
+        XCTAssertIdentical(embeddedPaymentElement.confirmPresentingViewController, host)
+        await fulfillment(of: [dismissed], timeout: 5)
+    }
+
     func testCheckoutAndElementsDoNotRetainEachOther() async throws {
-        weak var weakCheckout: CheckoutController?
+        weak var weakCheckout: CheckoutElementsController?
         weak var weakPaymentElement: PaymentElement?
         weak var weakCurrencySelectorElement: CurrencySelectorElement?
         weak var weakCurrencySelectorUIView: CurrencySelectorElementUIView?
@@ -759,7 +871,7 @@ final class PaymentElementTest: XCTestCase {
         weak var weakEmbeddedPaymentElement: EmbeddedPaymentElement?
 
         do {
-            let checkout = try await CheckoutController(
+            let checkout = try await CheckoutElementsController(
                 configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(
                     apiResponse: Self.makeOpenSession(paymentMethodTypes: ["card"])
                 )
@@ -783,15 +895,52 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertNil(weakEmbeddedPaymentElement)
     }
 
+    private func makeWindow(isKey: Bool) async throws -> UIWindow {
+        let sceneConnected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            UIApplication.shared.connectedScenes.contains { $0 is UIWindowScene }
+        }, object: nil)
+        await fulfillment(of: [sceneConnected], timeout: 5)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = UIViewController()
+        if isKey {
+            window.makeKeyAndVisible()
+        } else {
+            window.isHidden = false
+        }
+        addTeardownBlock { @MainActor in
+            window.isHidden = true
+        }
+        return window
+    }
+
+    private func present(_ viewController: UIViewController, from presenter: UIViewController) async {
+        await withCheckedContinuation { continuation in
+            presenter.present(viewController, animated: false) {
+                continuation.resume()
+            }
+        }
+    }
+
+    private func dismiss(_ viewController: UIViewController) async {
+        await withCheckedContinuation { continuation in
+            viewController.dismiss(animated: false) {
+                continuation.resume()
+            }
+        }
+    }
+
     /// `CheckoutSession.json` already has automatic tax sourced from billing and a saved card with a full billing address.
     private func stubAutomaticTaxSavedCardCheckout(
         clearUpdateStatusCode: Int32 = 200
     ) throws -> (
-        configuration: CheckoutController.Configuration,
+        configuration: CheckoutElementsController.Configuration,
         requestRecorder: CheckoutSessionRequestRecorder
     ) {
-        let sessionJSON = STPTestUtils.jsonNamed("CheckoutSession")!
-        let session = try PaymentPagesAPIResponse.decode(fromAPIResponse: sessionJSON)
+        var sessionJSON = STPTestUtils.jsonNamed("CheckoutSession")!
+        sessionJSON["automatic_tax"] = ["enabled": true, "status": "requires_address", "address_source": "billing"]
+        let session = try CheckoutClientAPIResponse.decode(fromAPIResponse: sessionJSON)
         let requestRecorder = CheckoutSessionRequestRecorder()
         let configuration = CheckoutTestHelpers.makeConfiguration(apiResponse: session)
         CheckoutTestHelpers.stubCheckoutSessionRequests(
@@ -807,22 +956,17 @@ final class PaymentElementTest: XCTestCase {
         return (configuration, requestRecorder)
     }
 
-    private static func makeOpenSession(paymentMethodTypes: [String], businessName: String? = nil) -> PaymentPagesAPIResponse {
-        return try! PaymentPagesAPIResponse.decode(
+    private static func makeOpenSession(paymentMethodTypes: [String], businessName: String? = nil) -> CheckoutClientAPIResponse {
+        return try! CheckoutClientAPIResponse.decode(
             fromAPIResponse: openSessionJSON(paymentMethodTypes: paymentMethodTypes, businessName: businessName)
         )
     }
 
-    private static func openSessionJSON(paymentMethodTypes: [String], businessName: String? = nil) -> [AnyHashable: Any] {
-        var elementsSessionJSON = CheckoutTestHelpers.minimalElementsSessionJSON
-        elementsSessionJSON["payment_method_preference"] = [
-            "ordered_payment_method_types": paymentMethodTypes,
-        ]
-        elementsSessionJSON["business_name"] = businessName
-
+    private static func openSessionJSON(paymentMethodTypes: [String], businessName: String? = nil) -> [AnyHashable: Any]
+    {
         var json = CheckoutTestHelpers.openSessionJSON
-        json["payment_method_types"] = paymentMethodTypes
-        json["elements_session"] = elementsSessionJSON
+        json["ordered_payment_method_types_and_wallets"] = paymentMethodTypes
+        json["merchant_info"] = ["country": "US", "display_name": businessName as Any? ?? NSNull()]
         return json
     }
 
@@ -831,16 +975,17 @@ final class PaymentElementTest: XCTestCase {
         updateStatusCode: Int32 = 200,
         didSelectPaymentOption: @escaping () -> Void
     ) async throws -> (
-        checkout: CheckoutController,
+        checkout: CheckoutElementsController,
         embeddedPaymentElement: EmbeddedPaymentElement,
         savedPaymentMethodRow: RowButton,
         requestRecorder: CheckoutSessionRequestRecorder
     ) {
         let requestRecorder = CheckoutSessionRequestRecorder()
-        let elementsSession = STPElementsSession._testValue(
-            paymentMethodTypes: paymentMethodTypes,
-            customerSessionData: [:],
-            paymentMethods: [
+        var sessionJSON = Self.openSessionJSON(paymentMethodTypes: paymentMethodTypes)
+        // Keep the saved card and its billing address on the Checkout customer.
+        sessionJSON["customer"] = [
+            "id": "cus_123",
+            "payment_methods": [
                 STPPaymentMethod._testCard(
                     line1: "123 Main St",
                     city: "San Francisco",
@@ -848,14 +993,9 @@ final class PaymentElementTest: XCTestCase {
                     postalCode: "94105",
                     countryCode: "US"
                 ).allResponseFields,
-            ]
-        )
-        var sessionJSON = Self.openSessionJSON(paymentMethodTypes: paymentMethodTypes)
-        sessionJSON["elements_session"] = elementsSession.allResponseFields
-        sessionJSON["tax_context"] = [
-            "automatic_tax_enabled": true,
-            "automatic_tax_address_source": "session.billing",
+            ],
         ]
+        sessionJSON["automatic_tax"] = ["enabled": true, "status": "requires_address", "address_source": "billing"]
         CheckoutTestHelpers.stubCheckoutSessionRequests(
             sessionId: "cs_test_123",
             requestRecorder: requestRecorder,
@@ -866,7 +1006,10 @@ final class PaymentElementTest: XCTestCase {
             }
         )
 
-        var configuration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(
+            clientSecret: "cs_test_123_secret_abc",
+            returnURL: "stripe-ios-test://checkout-return"
+        )
         configuration.apiClient = STPAPIClient(publishableKey: "pk_test_123")
         var paymentElementConfiguration = PaymentElement.Configuration()
         paymentElementConfiguration.rowSelectionBehavior = .immediateAction(
@@ -874,7 +1017,7 @@ final class PaymentElementTest: XCTestCase {
         )
         configuration.paymentElement = paymentElementConfiguration
 
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
         let embeddedPaymentElement = checkout.getPaymentElement().embeddedPaymentElement
         let savedPaymentMethodRow = try XCTUnwrap(
             embeddedPaymentElement.embeddedPaymentMethodsView.rowButtons.first {

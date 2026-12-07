@@ -6,13 +6,13 @@
 //
 
 import PassKit
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// A UIKit view that displays wallet payment buttons (Apple Pay, Link).
-@_spi(STP)
 @_spi(ReactNativeSDK)
+@_spi(CheckoutSessionPreview)
 @MainActor
 public final class ExpressCheckoutElementUIView: UIView {
 
@@ -32,14 +32,15 @@ public final class ExpressCheckoutElementUIView: UIView {
     private var displayedPaymentMethods: [ExpressCheckoutElement.PaymentMethod] = []
     private var hasReportedInit = false
     private var linkBrand: LinkBrand
-    private var session: CheckoutController.Session
+    private var session: CheckoutElementsController.Session
     private weak var delegate: ExpressCheckoutElementDelegate?
 
     // MARK: - Init
 
     init(
-        session: CheckoutController.Session,
+        session: CheckoutElementsController.Session,
         configuration: ExpressCheckoutElement.Configuration,
+        userInterfaceStyle: CheckoutElementsController.UserInterfaceStyle,
         delegate: ExpressCheckoutElementDelegate,
         apiClient: STPAPIClient = .shared,
         analyticsClient: STPAnalyticsClientProtocol = STPAnalyticsClient.sharedClient
@@ -64,6 +65,7 @@ public final class ExpressCheckoutElementUIView: UIView {
             stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
             stackView.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+        userInterfaceStyle.configure(self)
     }
 
     @available(*, unavailable)
@@ -74,7 +76,7 @@ public final class ExpressCheckoutElementUIView: UIView {
     // MARK: - Internal Methods
 
     func update(
-        with session: CheckoutController.Session,
+        with session: CheckoutElementsController.Session,
         buttons: [ExpressCheckoutElement.PaymentMethod]
     ) {
         self.session = session
@@ -116,11 +118,9 @@ public final class ExpressCheckoutElementUIView: UIView {
             analytic: PaymentSheetAnalytic(
                 event: .expressCheckoutElementInit,
                 additionalParams: [
-                    "ordered_lpms": session.availableExpressCheckoutPaymentMethods.joined(separator: ","),
-                    "ece_config": [
-                        "link_visibility": configuration.linkConfiguration.display.rawValue,
-                        "apple_pay_visibility": configuration.applePayConfiguration == nil ? "never" : "automatic",
-                    ],
+                    "checkout_session_id": session.id,
+                    "ordered_lpms": session.availableExpressCheckoutPaymentMethodsOrdered.map(\.rawValue).joined(separator: ","),
+                    "ece_config": configuration.checkoutAnalyticsPayload,
                 ]
             ),
             apiClient: apiClient
@@ -208,8 +208,8 @@ public final class ExpressCheckoutElementUIView: UIView {
     }
 
     private func makeApplePayButton() -> PKPaymentButton {
-        let buttonType = configuration.applePayConfiguration?.buttonType ?? .plain
-        let button = PKPaymentButton(paymentButtonType: buttonType, paymentButtonStyle: applePayButtonStyle)
+        let buttonType = configuration.applePayConfiguration.buttonType ?? .plain
+        let button = ApplePayButton(paymentButtonType: buttonType, paymentButtonStyle: applePayButtonStyle)
         button.isEnabled = isUserInteractionEnabled
         // `cornerConfiguration` doesn't work on PKPaymentButton, so set the radius directly.
         button.cornerRadius = configuration.appearance.cornerRadius ?? (LiquidGlassDetector.isEnabledInMerchantApp
@@ -265,6 +265,19 @@ public final class ExpressCheckoutElementUIView: UIView {
                 presentationWindow: window
             ) else { return }
             self.configuration.completion(result)
+        }
+    }
+
+    /// `PKPaymentButton` doesn't dim itself when disabled (unlike e.g. `PayWithLinkButton`), so this
+    /// subclass does it explicitly to avoid a visual mismatch between the two buttons.
+    private final class ApplePayButton: PKPaymentButton {
+        /// Matches the 0.5 alpha `PayWithLinkButton` applies to its disabled colors.
+        private static let disabledAlpha: CGFloat = 0.5
+
+        override var isEnabled: Bool {
+            didSet {
+                alpha = isEnabled ? 1 : Self.disabledAlpha
+            }
         }
     }
 }

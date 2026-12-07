@@ -96,7 +96,7 @@ class SectionContainerView: UIView {
     }
 
     // MARK: - Internal methods
-    func updateUI(newViews: [UIView]? = nil) {
+    func updateUI(newViews: [UIView]? = nil, animated: Bool = true) {
         layer.applyShadow(shadow: theme.shadow)
         // We apply corner radius here so that our shadow uses it too.
         applyCornerRadius(appearance: theme)
@@ -172,7 +172,7 @@ class SectionContainerView: UIView {
                 _ = newFirstResponderTextField.textField.becomeFirstResponder()
             }
         }
-        guard let viewController = window?.rootViewController?.presentedViewController else {
+        guard animated, let viewController = window?.rootViewController?.presentedViewController else {
             transition()
             transitionCompletion(false)
             return

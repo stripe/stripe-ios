@@ -4,8 +4,8 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 import UIKit
 
 // MARK: - Webview Link
@@ -46,7 +46,9 @@ extension PaymentSheet {
             intent: intent,
             elementsSession: elementsSession,
             configuration: configuration,
-            linkAccount: LinkAccountContext.shared.account
+            linkAccount: LinkAccountContext.shared.account,
+            checkoutAttribution: analyticsHelper.checkoutAttribution,
+            analyticsHelper: analyticsHelper.linkAnalytics
         )
 
         payWithLinkVC.payWithLinkDelegate = self
@@ -66,11 +68,12 @@ extension PaymentSheet {
         from presentingController: UIViewController,
         intent: Intent,
         elementsSession: STPElementsSession,
+        customerProvider: CustomerProvider,
         shouldOfferApplePay: Bool,
         shouldFinishOnClose: Bool,
         onClose: (() -> Void)? = nil
     ) {
-        let payWithNativeLink = PayWithNativeLinkController(mode: .full, intent: intent, elementsSession: elementsSession, configuration: configuration, analyticsHelper: analyticsHelper, confirmationChallenge: confirmationChallenge)
+        let payWithNativeLink = PayWithNativeLinkController(mode: .full, intent: intent, elementsSession: elementsSession, configuration: configuration, customerProvider: customerProvider, paymentHandler: paymentHandler, nativeSheetPresentation: nativeSheetPresentation, analyticsHelper: analyticsHelper, confirmationChallenge: confirmationChallenge)
 
         payWithNativeLink.presentAsSheet(from: presentingController, shouldOfferApplePay: shouldOfferApplePay, shouldFinishOnClose: shouldFinishOnClose, completion: { result, _, didFinish in
             if case let .failed(error) = result {
@@ -122,13 +125,26 @@ func deviceCanUseNativeLink(elementsSession: STPElementsSession, apiClient: STPA
 
 extension PaymentSheet {
 
-    @_spi(STP) public enum LinkFeatureFlags {
+    @_spi(InternalOnlyAPI) public enum LinkFeatureFlags {
 
         /// Decides whether Link inline verification is shown in the `WalletButtonsView`.
-        @_spi(STP) public static var enableLinkInlineVerification: Bool = false
+        @_spi(InternalOnlyAPI) public static var enableLinkInlineVerification: Bool = false
 
         /// Overrides whether native Link is available. Intended for test playgrounds only.
-        @_spi(STP) public static var nativeLinkEnabledOverride: Bool?
+        @_spi(InternalOnlyAPI) public static var nativeLinkEnabledOverride: Bool?
+
+        /// Overrides the server flag that enables inline Link verification in Embedded. Intended for test playgrounds only.
+        @_spi(InternalOnlyAPI) public static var embeddedInlineVerificationEnabledOverride: Bool?
+
+        /// Overrides the server flag that sends inline Link verification to the dialog. Intended for test playgrounds only.
+        @_spi(InternalOnlyAPI) public static var embeddedInlineVerificationForcesDialogOverride: Bool?
+
+        /// Forgets which customers closed the inline Link verification card or were sent a code automatically in this app session,
+        /// so the next Embedded Payment Element can show the card again. Intended for test playgrounds only.
+        @MainActor
+        @_spi(InternalOnlyAPI) public static func resetEmbeddedInlineVerificationSession() {
+            EmbeddedLinkInlineAuthRegistry.reset()
+        }
     }
 }
 

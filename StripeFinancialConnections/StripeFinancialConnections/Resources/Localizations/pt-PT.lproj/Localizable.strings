@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Introduza o código enviado para %@";
 
+"Exit" = "Sair";
+
 "Exit without connecting?" = "Sair sem associar?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Esse código não está correto. Verifique novamente e tende outra vez.";
@@ -130,7 +132,7 @@
 
 "Yes, exit" = "Sim, sair";
 
-"You can expect micro-deposits to account ••••%@ in 1-2 days and an email with further instructions." = "Pode esperar dois pequenos depósitos na conta terminada em ••••%@ em 1 – 2 dias úteis e um email com instruções adicionais.";
+"You can expect micro-deposits to account ••••%@ in 1-2 days and an email with further instructions." = "Pode esperar microdepósitos na conta ••••%@ dentro de 1–2 dias e um email com instruções adicionais.";
 
 "You haven't finished linking your account. Press continue to finish the process." = "Ainda não terminou de associar a sua conta. Prima continuar para concluir o processo.";
 
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "As suas contas foram associadas, mas não foi possível guardá-las no Link.";
 
 "Your accounts were connected." = "As suas contas foram associadas.";
+
+"Your bank account won’t be connected and all progress will be lost." = "A sua conta bancária não será ligada e todo o progresso será perdido.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "A sua conta bancária não será ligada a %@ e todo o progresso será perdido.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "As suas informações bancárias serão verificadas através de microdepósitos na sua conta, normalmente, dentro de 1 – 2 dias úteis. Apenas contas corrente são suportadas.";
 

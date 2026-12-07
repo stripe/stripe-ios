@@ -7,13 +7,13 @@
 
 import SwiftUI
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 import StripeCore
 
 @_spi(CryptoOnrampAlpha)
 import StripeCryptoOnramp
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 import StripePaymentSheet
 
 /// A view used to collect KYC (Know Your Customer) data and exercise the `CryptoOnrampCoordinator's` `attachKYCInfo(info:)` functionality.
@@ -184,7 +184,7 @@ struct KYCInfoView: View {
     // MARK: - View
 
     var body: some View {
-        ScrollView {
+        FoldAvoidingScrollView(alignment: .top, avoidsHorizontalFolds: false) { _ in
             VStack(spacing: 20) {
                 ZStack {
                     switch collectionMode {
@@ -358,6 +358,8 @@ struct KYCInfoView: View {
                     }
                 }
 
+                Spacer(minLength: 0)
+
                 if let errorMessage {
                     ErrorMessageView(message: errorMessage)
                 }
@@ -370,6 +372,7 @@ struct KYCInfoView: View {
                 .disabled(isSubmitButtonDisabled)
                 .opacity(isSubmitButtonDisabled ? 0.5 : 1)
             }
+            .horizontallyCenteredContent()
             .padding()
         }
         .navigationTitle("KYC Information")

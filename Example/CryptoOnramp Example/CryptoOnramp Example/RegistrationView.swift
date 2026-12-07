@@ -11,7 +11,7 @@ import SwiftUI
 @_spi(CryptoOnrampAlpha)
 import StripeCryptoOnramp
 
-@_spi(STP)
+@_spi(InternalOnlyAPI)
 import StripePaymentSheet
 
 /// A view used to collect additional account registration information.
@@ -23,8 +23,8 @@ struct RegistrationView: View {
     /// The email address associated with the new account being registered.
     let email: String
 
-    /// The OAuth scopes selected for authentication.
-    let selectedScopes: [OAuthScopes]
+    /// Whether livemode is enabled.
+    let livemode: Bool
 
     /// Called when registration and authentication succeed.
     let onCompleted: () -> Void
@@ -58,7 +58,7 @@ struct RegistrationView: View {
     // MARK: - View
 
     var body: some View {
-        ScrollView {
+        FoldAvoidingScrollView(alignment: .top, avoidsHorizontalFolds: false) { _ in
             VStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Finish setting up your new account")
@@ -97,11 +97,13 @@ struct RegistrationView: View {
                         .focused($isCountryFieldFocused)
                 }
 
+                Spacer(minLength: 0)
+
                 if isRegistrationComplete {
                     Button("Authenticate") {
                         resetFocusState()
                         Task {
-                            try await verify()
+                            await verify()
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
@@ -131,6 +133,7 @@ struct RegistrationView: View {
                 }
 
             }
+            .horizontallyCenteredContent()
             .padding()
         }
         .navigationTitle("Registration")
@@ -179,57 +182,30 @@ struct RegistrationView: View {
         }
     }
 
-    private func verify() async throws {
-        // Authenticate with the demo merchant backend as well.
-        let response = try await APIClient.shared.createAuthIntent(oauthScopes: selectedScopes)
+    @MainActor
+    private func verify() async {
+        isLoading.wrappedValue = true
+        errorMessage = nil
+        defer { isLoading.wrappedValue = false }
 
-        await MainActor.run {
-            isLoading.wrappedValue = true
-            errorMessage = nil
+        guard let viewController = UIApplication.shared.findTopNavigationController() else {
+            errorMessage = "Unable to find view controller to present from."
+            return
         }
 
-        if await presentAuthorization(laiId: response.authIntentId, using: coordinator) {
-            await MainActor.run {
-                isLoading.wrappedValue = false
+        do {
+            switch try await coordinator.authorize(email: email, livemode: livemode, from: viewController) {
+            case .consented:
                 onCompleted()
+            case .denied:
+                errorMessage = "Consent rejected"
+            case .canceled:
+                break
+            @unknown default:
+                break
             }
-        } else {
-            await MainActor.run {
-                isLoading.wrappedValue = false
-            }
-        }
-    }
-
-    private func presentAuthorization(laiId: String, using coordinator: CryptoOnrampCoordinator) async -> Bool {
-        if let viewController = UIApplication.shared.findTopNavigationController() {
-            do {
-                let result = try await coordinator.authorize(linkAuthIntentId: laiId, from: viewController)
-
-                switch result {
-                case let .consented(customerId):
-                    try await APIClient.shared.saveUser(cryptoCustomerId: customerId)
-                    return true
-                case .denied:
-                    await MainActor.run {
-                        errorMessage = "Consent rejected"
-                    }
-                    return false
-                case .canceled:
-                    return false
-                @unknown default:
-                    return false
-                }
-            } catch {
-                await MainActor.run {
-                    errorMessage = error.localizedDescription
-                }
-                return false
-            }
-        } else {
-            await MainActor.run {
-                errorMessage = "Unable to find view controller to present from."
-            }
-            return false
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -264,7 +240,7 @@ struct RegistrationView: View {
         RegistrationView(
             coordinator: coordinator,
             email: "test@example.com",
-            selectedScopes: OAuthScopes.requiredScopes,
+            livemode: false,
             onCompleted: {}
         )
     }

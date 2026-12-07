@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Serão tiradas algumas fotografias automaticamente no passo seguinte para verificar a sua identidade";
-
 "Accepted forms of ID include" = "Formas de documento de identificação aceites incluem";
+
+"Allow" = "Permitir";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Em alternativa, pode carregar manualmente uma fotografia do seu documento de identificação.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Câmara indisponível";
 
+"Captured front" = "Frente capturada";
+
+"Captured left" = "Capturado à esquerda";
+
+"Captured right" = "Capturado à direita";
+
 "Capturing…" = "A captar…";
 
 "Center ID in view" = "Centre a ID na vista";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "A data de nascimento não parece ser válida";
 
+"Decline" = "Pagamento recusado";
+
 "Details not visible" = "Detalhes não visíveis";
 
 "Flip your %@ over to the other side" = "Vire o seu %@ para o outro lado";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Vire a sua carta de condução ou documento de identificação oficial com fotografia para o outro lado";
 
 "Flip your identity card over to the other side" = "Vire o seu cartão de identidade para o outro lado";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Siga as instruções para tirar selfies para comparar com a imagem no seu documento de identificação com fotografia.";
 
 "Front %@ photo successfully uploaded" = "Fotografia da frente %@ carregada com sucesso";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Voltar";
 
+"Great! Checking your images...." = "Ótimo! A verificar as suas imagens....";
+
+"Help us improve verifications" = "Ajude-nos a melhorar as verificações";
+
 "Hold still, scanning" = "Segure com firmeza, a capturar";
+
+"Hold still..." = "Não se mexa...";
 
 "I'm ready" = "Estou pronto";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Mantenha o documento de identificação nivelado";
 
 "Last 4 of Social Security number" = "Últimos 4 dígitos do número da segurança social";
-
-"Loading" = "A carregar";
 
 "Make sure you're in a well lit space." = "Certifique-se de que se encontra num espaço bem iluminado.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verificação de telefone";
 
 "Photo Library" = "Biblioteca de fotografias";
+
+"Place your face within the frame" = "Coloque o seu rosto dentro da moldura";
 
 "Please upload images of the front and back of your %@" = "Carregue imagens da parte da frente e do verso do seu %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Capturas de selfie";
-
 "Selfie captures are complete" = "Capturas de selfie concluídas";
 
 "Take Photo" = "Tirar fotografia";
@@ -167,6 +181,14 @@
 "Try Again" = "Tentar novamente";
 
 "Try reduce glare and make ID visible" = "Tente reduzir o brilho para tornar a identificação visível";
+
+"Turn head left" = "Vire a cabeça para a esquerda";
+
+"Turn head right" = "Vire a cabeça para a direita";
+
+"Turn your head left." = "Vire a cabeça para a esquerda.";
+
+"Turn your head right." = "Vire a cabeça para a direita.";
 
 "Unable to establish a connection." = "Não é possível estabelecer ligação.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "A carregar a fotografia da frente do documento de identificação";
 
+"Verify with a selfie" = "Verificar com uma Selfie";
+
 "Verify your identity" = "Verifique a sua identidade";
 
 "We could not capture a high-quality image." = "Não foi possível captar uma imagem de alta qualidade.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Precisamos de permissão para utilizar a sua câmara. Permita o acesso à câmara nas definições da aplicação.";
 
 "Welcome" = "Bem-vindo";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Com a sua autorização, a Stripe pode usar as suas imagens para melhorar a deteção de Fraude. A recusa não afeta a sua verificação.";
 
 "You can either try again or upload an image from your device." = "Pode tentar novamente ou carregar uma imagem a partir do seu dispositivo.";
 

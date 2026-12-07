@@ -5,9 +5,9 @@
 //  Created by George Birch on 8/4/26.
 //
 
-@_spi(STP) @testable import StripeCore
-@_spi(STP) @testable import StripePaymentSheet
-@_spi(STP) @testable import StripeUICore
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@_spi(InternalOnlyAPI) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) @testable import StripeUICore
 import XCTest
 
 @MainActor
@@ -48,6 +48,65 @@ final class AddressViewControllerTests: XCTestCase {
         XCTAssertEqual(addressDetails.address.line1, "354 Oyster Point Blvd")
         XCTAssertEqual(addressDetails.address.postalCode, "94080")
         XCTAssertEqual(addressDetails.address.state, "CA")
+    }
+
+    func testNameFieldIsDisplayedByDefault() {
+        // Given an AddressViewController with the default configuration
+        let viewController = makeViewController(
+            configuration: makeConfiguration(),
+            merchantDelegate: MerchantDelegate()
+        )
+
+        // When its view loads
+        viewController.loadViewIfNeeded()
+
+        // Then the form has a name field
+        XCTAssertNotNil(viewController.addressSection?.name)
+    }
+
+    func testHiddenNameFieldIsNotDisplayed() {
+        // Given an AddressViewController that hides the name field
+        var configuration = makeConfiguration()
+        configuration.nameField = .never
+        let viewController = makeViewController(
+            configuration: configuration,
+            merchantDelegate: MerchantDelegate()
+        )
+
+        // When its view loads
+        viewController.loadViewIfNeeded()
+
+        // Then the form has no name field
+        XCTAssertNil(viewController.addressSection?.name)
+    }
+
+    func testDidContinueWithHiddenNameKeepsDefaultName() async {
+        // Given an AddressViewController that hides the name field and has a default name
+        var configuration = makeConfiguration(defaultAddress: .init(
+            city: "San Francisco",
+            country: "US",
+            line1: "354 Oyster Point Blvd",
+            postalCode: "94080",
+            state: "CA"
+        ))
+        configuration.nameField = .never
+        let integrationDelegate = IntegrationDelegate()
+        integrationDelegate.saveExpectation = expectation(description: "Save address")
+        let viewController = makeViewController(
+            configuration: configuration,
+            merchantDelegate: MerchantDelegate(),
+            integrationDelegate: integrationDelegate
+        )
+        viewController.loadViewIfNeeded()
+
+        // When address collection completes
+        viewController.didContinue()
+        await fulfillment(of: [integrationDelegate.saveExpectation!])
+
+        // Then the saved address keeps the default name
+        let addressDetails = integrationDelegate.receivedAddressDetails[0]
+        XCTAssertEqual(addressDetails.name, "Jane Doe")
+        XCTAssertEqual(addressDetails.address.line1, "354 Oyster Point Blvd")
     }
 
     func testDefaultIntegrationDelegateLogsAndForwardsValidAddress() async {

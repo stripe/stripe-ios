@@ -63,7 +63,6 @@ pipelines:
       framework-tests-no-mocks: {}
       framework-tests-and-builds-xcode-26-1: {}
       deploy-docs: {}
-      installation-tests-cocoapods: {}
       installation-tests-spm: {}
       integration-tests: {}
       size-report:
@@ -73,7 +72,6 @@ pipelines:
       ui-tests-connect-crypto: {}
       legacy-tests-15: {}
       legacy-tests-16: {}
-      pod-lint-tests: {}
 
   nightly-pipeline:
     workflows:
@@ -82,7 +80,6 @@ pipelines:
       legacy-tests-15: {}
       legacy-tests-16: {}
       deploy-dry-run: {}
-      pod-lint-tests: {}
 workflows:
   record-all-snapshots-and-lokalise:
     description: Standalone recorder for both runtimes, including artifact upload, one snapshot push, and localization updates.
@@ -467,6 +464,7 @@ workflows:
         inputs:
         - scheme: AllStripeFrameworks
         - destination: generic/platform=iOS Simulator
+        - xcodebuild_options: ARCHS=arm64
     - deploy-to-bitrise-io@2: {}
     - save-spm-cache@1: {}
     before_run:
@@ -525,51 +523,8 @@ workflows:
       bitrise.io:
         stack: osx-xcode-26.4.x
         machine_type_id: g2.mac.large
-  installation-tests:
-    description: Run all five package installation variants with one simulator and dependency setup.
-    before_run:
-    - install-runtime-16
-    - prep_all
-    - installation-cocoapods-steps
-    - installation-spm-steps
-    steps:
-    - deploy-to-bitrise-io@2:
-        is_always_run: true
-    envs:
-    - DEFAULT_TEST_DEVICE: platform=iOS Simulator,name=iPhone 12 mini,OS=16.4
-    meta:
-      bitrise.io:
-        stack: osx-xcode-26.4.x
-        machine_type_id: g2.mac.large
-  installation-tests-cocoapods:
-    before_run:
-    - install-runtime-16
-    - prep_all
-    - installation-cocoapods-steps
-    steps:
-    - deploy-to-bitrise-io@2:
-        is_always_run: true
-    envs:
-    - DEFAULT_TEST_DEVICE: platform=iOS Simulator,name=iPhone 12 mini,OS=16.4
-    meta:
-      bitrise.io:
-        stack: osx-xcode-26.4.x
-        machine_type_id: g2.mac.large
-  installation-cocoapods-steps:
-    steps:
-    - fastlane@3:
-        inputs:
-        - lane: installation_cocoapods_without_frameworks_objc
-        title: fastlane installation_cocoapods_without_frameworks_objc
-    - fastlane@3:
-        inputs:
-        - lane: installation_cocoapods_frameworks_objc
-        title: fastlane installation_cocoapods_frameworks_objc
-    - fastlane@3:
-        inputs:
-        - lane: installation_cocoapods_frameworks_swift
-        title: fastlane installation_cocoapods_frameworks_swift
-  installation-tests-spm:
+  installation-tests: &installation_tests
+    description: Run Swift Package Manager installation tests with one simulator and dependency setup.
     before_run:
     - install-runtime-16
     - prep_all
@@ -583,6 +538,7 @@ workflows:
       bitrise.io:
         stack: osx-xcode-26.4.x
         machine_type_id: g2.mac.large
+  installation-tests-spm: *installation_tests
   installation-spm-steps:
     steps:
     - fastlane@3:
@@ -593,6 +549,10 @@ workflows:
         inputs:
         - lane: installation_spm_swift
         title: fastlane installation_spm_swift
+    - fastlane@3:
+        inputs:
+        - lane: installation_spm_identity_trait
+        title: fastlane installation_spm_identity_trait
   integration-tests:
     steps:
     - xcode-test@6:
@@ -632,9 +592,20 @@ workflows:
             #!/usr/bin/env bash
             set -euo pipefail
             xcodes_dir="$(mktemp -d)"
-            curl --fail --location --silent --show-error --retry 3 \
-              https://github.com/XcodesOrg/xcodes/releases/download/2.1.0/xcodes.zip \
-              --output "$xcodes_dir/xcodes.zip"
+            for attempt in 1 2 3 4; do
+              if curl --fail --location --silent --show-error \
+                "https://github.com/XcodesOrg/xcodes/releases/download/2.1.0/xcodes.zip?cache_bust=$(date +%s)-${attempt}" \
+                --output "$xcodes_dir/xcodes.zip"; then
+                break
+              else
+                curl_status=$?
+              fi
+              if [ "$attempt" -eq 4 ]; then
+                exit "$curl_status"
+              fi
+              echo "xcodes download attempt ${attempt} failed; retrying..." >&2
+              sleep "$attempt"
+            done
             echo "f1519afe934a513e85dd9b32fc872394becbbb6a41db15d9ac3926a09a891888  $xcodes_dir/xcodes.zip" | shasum -a 256 --check
             unzip -oq "$xcodes_dir/xcodes.zip" -d "$xcodes_dir"
             chmod +x "$xcodes_dir/xcodes"
@@ -717,6 +688,10 @@ workflows:
         inputs:
         - content: ./ci_scripts/check_image_format.sh
         title: Check png image format is 8-bit
+    - script@1:
+        inputs:
+        - content: ruby ci_scripts/tests/framework_architecture_validator_test.rb
+        title: Test release build scripts
     - fastlane@3:
         inputs:
         - lane: build_extras
@@ -737,17 +712,6 @@ workflows:
         title: Send notification if failed
         is_always_run: true
         run_if: .IsBuildFailed
-  pod-lint-tests:
-    steps:
-    - script@1:
-        inputs:
-        - content: pod lib lint --include-podspecs='*.podspec' --external-podspecs='ExternalPodspecs/*.podspec'
-        title: pod lib lint
-    before_run:
-    - install-runtime-16
-    - prep_all
-    envs:
-    - DEFAULT_TEST_DEVICE: platform=iOS Simulator,name=iPhone 12 mini,OS=16.4
   install-runtime-16:
     before_run:
     - install-xcodes

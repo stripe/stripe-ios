@@ -7,17 +7,10 @@
 
 import UIKit
 
-@_spi(DashboardOnly)
+/// Shows the connected account's open tasks, like onboarding requirements and risk interventions,
+/// that can affect capabilities such as accepting payments and receiving payouts.
+@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public class NotificationBannerViewController: UIViewController {
-
-    public enum InitialLoadState: Equatable {
-        /// The banner is fetching and rendering its initial content.
-        case loading
-        /// The initial load completed, including when there are no notifications to display.
-        case loaded
-        /// The initial load failed.
-        case failed
-    }
 
     struct Props: Encodable {
         let collectionOptions: AccountCollectionOptions
@@ -31,156 +24,54 @@ public class NotificationBannerViewController: UIViewController {
 
     public weak var delegate: NotificationBannerViewControllerDelegate?
 
-    /// The current state of the banner's initial load. Read this immediately after
-    /// creation, then observe `notificationBanner(_:didChangeInitialLoadState:)`.
-    public private(set) var initialLoadState: InitialLoadState = .loading
-
-    /// The navigation title shown by notification tasks presented from the banner.
-    public var taskTitle: String?
-
-    private var bannerHeightConstraint: NSLayoutConstraint?
-    private var didReceiveInitialNotifications = false
-    private var didMeasureContentAfterInitialNotifications = false
-    private var pendingContentHeight: CGFloat = 0
-    private var settleWorkItem: DispatchWorkItem?
-
-    private let componentManager: EmbeddedComponentManager
-    private let collectionOptions: AccountCollectionOptions
-    private let loadContent: Bool
-    private let analyticsClientFactory: ComponentAnalyticsClientFactory
-    private var notificationBannerTaskController: NotificationBannerTaskController?
+    private let contentView = InlineComponentView()
 
     init(componentManager: EmbeddedComponentManager,
          collectionOptions: AccountCollectionOptions,
          loadContent: Bool,
-         analyticsClientFactory: @escaping ComponentAnalyticsClientFactory) {
-        self.componentManager = componentManager
-        self.collectionOptions = collectionOptions
-        self.loadContent = loadContent
-        self.analyticsClientFactory = analyticsClientFactory
+         analyticsClientFactory: ComponentAnalyticsClientFactory) {
         super.init(nibName: nil, bundle: nil)
-
         webVC = ConnectComponentWebViewController(
             componentManager: componentManager,
             componentType: .notificationBanner,
             loadContent: loadContent,
-            analyticsClientFactory: analyticsClientFactory,
-            layoutMode: .sizesToContent { [weak self] height in
-                self?.contentHeightDidChange(height)
-            }
+            analyticsClientFactory: analyticsClientFactory
         ) {
             Props(collectionOptions: collectionOptions)
         } didFailLoadWithError: { [weak self] error in
             guard let self else { return }
-            self.transitionInitialLoad(to: .failed)
-            self.delegate?.notificationBanner(self, didFailLoadWithError: error)
+            delegate?.notificationBanner(self, didFailLoadWithError: error)
         }
 
         webVC.addMessageHandler(OnNotificationsChangeHandler { [weak self] value in
             guard let self else { return }
-            if self.initialLoadState == .loading {
-                self.didReceiveInitialNotifications = true
-                self.didMeasureContentAfterInitialNotifications = false
-                self.settleWorkItem?.cancel()
-                self.webVC.requestContentHeightUpdate()
-            }
-            self.delegate?.notificationBanner(
-                self,
-                didChangeWithTotal: value.total,
-                andActionRequired: value.actionRequired
-            )
+            delegate?.notificationBanner(self, didChangeNotificationsWithTotal: value.total, actionRequired: value.actionRequired)
         })
+        webVC.didChangeContentHeight = { [weak self] height in
+            self?.contentHeightDidChange(height)
+        }
 
-        webVC.addMessageHandler(OpenNotificationBannerTaskMessageHandler(
-            sourcePolicy: webVC.messageSourcePolicy,
-            analyticsClient: webVC.analyticsClient
-        ) { [weak self] task in
-            self?.presentNotificationBannerTask(task)
-        })
-
-        webVC.view.alpha = 0
         addChildAndPinView(webVC)
-
-        let heightConstraint = view.heightAnchor.constraint(equalToConstant: 0)
-        heightConstraint.isActive = true
-        bannerHeightConstraint = heightConstraint
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override public func loadView() {
+        view = contentView
+    }
+
     private func contentHeightDidChange(_ height: CGFloat) {
-        pendingContentHeight = height
-
-        switch initialLoadState {
-        case .loading where didReceiveInitialNotifications:
-            didMeasureContentAfterInitialNotifications = true
-            scheduleFinishLoadingIfSettled()
-        case .loaded:
-            publishContentHeight(height)
-        case .loading, .failed:
-            break
-        }
-    }
-
-    private func scheduleFinishLoadingIfSettled() {
-        settleWorkItem?.cancel()
-        guard initialLoadState == .loading,
-              didReceiveInitialNotifications,
-              didMeasureContentAfterInitialNotifications else { return }
-
-        let workItem = DispatchWorkItem { [weak self] in
-            guard let self, self.initialLoadState == .loading else { return }
-            self.publishContentHeight(self.pendingContentHeight)
-            self.webVC.view.alpha = 1
-            self.transitionInitialLoad(to: .loaded)
-        }
-        settleWorkItem = workItem
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: workItem)
-    }
-
-    private func publishContentHeight(_ height: CGFloat) {
-        guard bannerHeightConstraint?.constant != height else { return }
-        bannerHeightConstraint?.constant = height
+        guard height != contentView.contentHeight else { return }
+        contentView.contentHeight = height
         delegate?.notificationBanner(self, didChangeContentHeight: height)
-    }
-
-    private func transitionInitialLoad(to state: InitialLoadState) {
-        guard initialLoadState == .loading, state != .loading else { return }
-        settleWorkItem?.cancel()
-        initialLoadState = state
-        delegate?.notificationBanner(self, didChangeInitialLoadState: state)
-    }
-
-    private func presentNotificationBannerTask(_ task: OpenNotificationBannerTaskMessageHandler.Payload) {
-        guard notificationBannerTaskController == nil else { return }
-
-        let taskController = NotificationBannerTaskController(
-            componentManager: componentManager,
-            collectionOptions: collectionOptions,
-            task: task,
-            title: taskTitle,
-            loadContent: loadContent,
-            analyticsClientFactory: analyticsClientFactory,
-            didFailLoadWithError: { [weak self] error in
-                guard let self else { return }
-                self.delegate?.notificationBanner(self, didFailLoadWithError: error)
-            },
-            didDismiss: { [weak self] in
-                guard let self else { return }
-                self.notificationBannerTaskController = nil
-                self.webVC.sendMessage(RefreshNotificationBannerSender.sender())
-            }
-        )
-
-        guard taskController.present(from: self) else { return }
-        notificationBannerTaskController = taskController
     }
 }
 
-@_spi(DashboardOnly)
+@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public protocol NotificationBannerViewControllerDelegate: AnyObject {
+
     /**
      Triggered when an error occurs loading the notification banner component
      - Parameters:
@@ -191,52 +82,80 @@ public protocol NotificationBannerViewControllerDelegate: AnyObject {
                             didFailLoadWithError error: Error)
 
     /**
-     Triggered when the total number of notifications or notifications with required actions updates
+     Triggered when the total number of notifications or notifications with required actions changes.
      - Parameters:
        - notificationBanner: The notification banner component that changed
        - total: The total number of notifications in the banner
        - actionRequired: The number of notifications that require user action
      */
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
-                            didChangeWithTotal total: Int,
-                            andActionRequired actionRequired: Int)
+                            didChangeNotificationsWithTotal total: Int,
+                            actionRequired: Int)
 
     /**
-     Triggered when the banner's content height changes. The banner sizes itself to
-     this height, so hosts generally don't need to react.
+     Triggered when the banner's content height changes, before the next layout pass.
+     Reports 0 when there's nothing to show.
      - Parameters:
        - notificationBanner: The notification banner component that changed
-       - height: The new content height of the banner, in points
+       - height: The banner's new content height, in points
      */
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat)
 
     /**
-     Triggered when the banner's initial load state changes.
+     Triggered when the total number of notifications or notifications with required actions updates
      - Parameters:
-       - notificationBanner: The notification banner component whose loading state changed
-       - initialLoadState: The new initial-load state
+       - notificationBanner: The notification banner component that changed
+       - total: The total number of notifications in the banner
+       - actionRequired: The number of notifications that require user action
      */
-    func notificationBanner(
-        _ notificationBanner: NotificationBannerViewController,
-        didChangeInitialLoadState initialLoadState: NotificationBannerViewController.InitialLoadState
-    )
+    @available(*, deprecated, renamed: "notificationBanner(_:didChangeNotificationsWithTotal:actionRequired:)")
+    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
+                            didChangeWithTotal total: Int,
+                            andActionRequired actionRequired: Int)
 }
 
-@_spi(DashboardOnly)
+@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public extension NotificationBannerViewControllerDelegate {
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didFailLoadWithError error: Error) { }
 
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
-                            didChangeWithTotal total: Int,
-                            andActionRequired actionRequired: Int) { }
+                            didChangeNotificationsWithTotal total: Int,
+                            actionRequired: Int) {
+        LegacyNotificationsForwarder.shared.forward(
+            total: total,
+            actionRequired: actionRequired,
+            from: notificationBanner,
+            to: self
+        )
+    }
 
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat) { }
 
-    func notificationBanner(
-        _ notificationBanner: NotificationBannerViewController,
-        didChangeInitialLoadState initialLoadState: NotificationBannerViewController.InitialLoadState
-    ) { }
+    @available(*, deprecated, renamed: "notificationBanner(_:didChangeNotificationsWithTotal:actionRequired:)")
+    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
+                            didChangeWithTotal total: Int,
+                            andActionRequired actionRequired: Int) { }
+}
+
+// Calls the deprecated requirement from a deprecated witness, because this module treats warnings as errors.
+private protocol LegacyNotificationsForwarding {
+    func forward(total: Int,
+                 actionRequired: Int,
+                 from notificationBanner: NotificationBannerViewController,
+                 to delegate: NotificationBannerViewControllerDelegate)
+}
+
+private struct LegacyNotificationsForwarder: LegacyNotificationsForwarding {
+    static let shared: LegacyNotificationsForwarding = LegacyNotificationsForwarder()
+
+    @available(*, deprecated)
+    func forward(total: Int,
+                 actionRequired: Int,
+                 from notificationBanner: NotificationBannerViewController,
+                 to delegate: NotificationBannerViewControllerDelegate) {
+        delegate.notificationBanner(notificationBanner, didChangeWithTotal: total, andActionRequired: actionRequired)
+    }
 }

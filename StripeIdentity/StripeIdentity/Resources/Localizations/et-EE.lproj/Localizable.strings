@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Järgmises etapis tehakse automaatselt mõned fotod, et kinnitada, et see olete teie";
-
 "Accepted forms of ID include" = "Aktsepteeritud isikut tõendavad dokumendid hõlmavad järgmist";
+
+"Allow" = "Luba";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Samuti võite oma isikut tõendava dokumendi foto käsitsi üles laadida.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kaamera pole saadaval";
 
+"Captured front" = "Jäädvustatud esiosa";
+
+"Captured left" = "Jäädvustatud vasakult";
+
+"Captured right" = "Jäädvustatud paremalt";
+
 "Capturing…" = "Pildistamine …";
 
 "Center ID in view" = "ID keskosa nähtaval";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Sünnikuupäev ei näi olevat õige";
 
+"Decline" = "Tagasilükkamine";
+
 "Details not visible" = "Üksikasjad pole nähtaval";
 
 "Flip your %@ over to the other side" = "Pöörake oma %@ teisele poole";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Pöörake oma juhiloa või valitsuse väljastatud fotoga isikut tõendava dokumendi teine pool";
 
 "Flip your identity card over to the other side" = "Pöörake ID-kaart ümber";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Järgige juhiseid, et teha endast selfisid, mida võrrelda teie fotoga isikut tõendaval dokumendil.";
 
 "Front %@ photo successfully uploaded" = "%@ foto esiosa on edukalt üles laaditud";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Mine tagasi";
 
+"Great! Checking your images...." = "Suurepärane! Kontrollime teie pilte....";
+
+"Help us improve verifications" = "Aidake meil kinnitamist parandada";
+
 "Hold still, scanning" = "Hoidke paigal, skannimine";
+
+"Hold still..." = "Hoia paigal...";
 
 "I'm ready" = "Olen valmis jätkama";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Hoidke isikut tõendavat dokumenti rõhtsalt";
 
 "Last 4 of Social Security number" = "Sotsiaalkindlustuse numbri viimased 4 numbrit";
-
-"Loading" = "Laadimine";
 
 "Make sure you're in a well lit space." = "Veenduge, et olete hästi valgustatud kohas.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefoni kinnitus";
 
 "Photo Library" = "Fototeek";
+
+"Place your face within the frame" = "Asetage nägu raami sisse";
 
 "Please upload images of the front and back of your %@" = "Palun laadige üles pildid oma %@ esi- ja tagaküljest";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfi";
 
-"Selfie captures" = "Selfi pildistamine";
-
 "Selfie captures are complete" = "Selfi on jäädvustatud";
 
 "Take Photo" = "Pildista";
@@ -167,6 +181,14 @@
 "Try Again" = "Proovi uuesti";
 
 "Try reduce glare and make ID visible" = "Proovige vähendada läiget ja veenduge, et ID oleks nähtav";
+
+"Turn head left" = "Pöörake pead vasakule";
+
+"Turn head right" = "Pöörake pead paremale";
+
+"Turn your head left." = "Pöörake pead vasakule.";
+
+"Turn your head right." = "Pöörake pead paremale.";
 
 "Unable to establish a connection." = "Ühendust ei saa luua.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Isikut tõendava dokumendi esikülje foto üleslaadimine";
 
+"Verify with a selfie" = "Kinnitage selfiga";
+
 "Verify your identity" = "Kinnitage oma isik";
 
 "We could not capture a high-quality image." = "Meil ei õnnestunud teha kõrge kvaliteediga pilti.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Vajame teie kaamera kasutamiseks luba. Andke rakenduse sätete kaudu juurdepääs kaamerale.";
 
 "Welcome" = "Tere tulemast";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Teie loal võib Stripe kasutada teie pilte pettuste tuvastamise parandamiseks. Keeldumine ei mõjuta teie kinnitamist.";
 
 "You can either try again or upload an image from your device." = "Võite kas uuesti proovida või pildi oma seadmest üles laadida.";
 

@@ -6,8 +6,8 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 @MainActor
@@ -29,6 +29,13 @@ protocol EmbeddedPaymentMethodsViewDelegate: AnyObject {
     /// - Parameter rowButtonType: The type of row button being evaluated.
     /// - Returns: True if selecting this row button type will display a form.
     func willDisplayForm(for rowButtonType: RowButtonType?) -> Bool
+
+    /// The mandate for the Link payment details the selected Link row shows, if any.
+    func embeddedPaymentMethodsViewLinkMandateText() -> NSAttributedString?
+}
+
+extension EmbeddedPaymentMethodsViewDelegate {
+    func embeddedPaymentMethodsViewLinkMandateText() -> NSAttributedString? { nil }
 }
 
 /// The view for an embedded payment element
@@ -43,6 +50,7 @@ class EmbeddedPaymentMethodsView: UIView {
     private let appearance: PaymentSheet.Appearance
     private let currency: String?
     private let paymentMethodMessagingPromotionsHelper: PaymentMethodMessagingPromotionsHelper?
+    private let featuredInstitutionsLoader: FeaturedInstitutionsLoader?
     private(set) var previousSelectedRowButton: RowButton? {
         didSet {
             guard let previousSelectedRowButton, selectedRowButton?.type != previousSelectedRowButton.type else {
@@ -54,6 +62,10 @@ class EmbeddedPaymentMethodsView: UIView {
             case .new(paymentMethodType: let paymentMethodType):
                 let isCardOrUSBankAccount = paymentMethodType == .stripe(.card) || paymentMethodType == .stripe(.USBankAccount)
                 previousSelectedRowButton.removeChangeButton(shouldClearSublabel: isCardOrUSBankAccount)
+            case .link where previousSelectedRowButton.accessoryView != nil:
+                // The Link row goes back to showing the customer's email instead of the payment details they picked.
+                previousSelectedRowButton.removeChangeButton(shouldClearSublabel: false)
+                updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
             default:
                break
             }
@@ -114,6 +126,11 @@ class EmbeddedPaymentMethodsView: UIView {
         return view
     }()
     private var savedPaymentMethodButton: RowButton?
+    /// The expanded Link row, shown in place of the Link row while a returning Link customer can verify inline.
+    private(set) var linkInlineVerificationView: EmbeddedLinkInlineVerificationView?
+    private var linkInlineVerificationContainer: UIView?
+    /// The separators around the expanded Link row, hidden while it shows since it has its own border.
+    private(set) var linkInlineVerificationHiddenSeparators: [UIView] = []
     private(set) var rowButtons: [RowButton]
     weak var delegate: EmbeddedPaymentMethodsViewDelegate?
     /// Keeps track of whether we're showing a change button/sublabel on the selected row
@@ -130,6 +147,8 @@ class EmbeddedPaymentMethodsView: UIView {
         shouldShowLink: Bool,
         linkBrand: LinkBrand = .link,
         linkBrandProvider: (() -> LinkBrand)? = nil,
+        placesLinkFirst: Bool = false,
+        linkInlineVerificationView: EmbeddedLinkInlineVerificationView? = nil,
         savedPaymentMethodAccessoryType: RowButton.RightAccessoryButton.AccessoryType?,
         mandateProvider: MandateTextProvider,
         shouldShowMandate: Bool = true,
@@ -137,6 +156,7 @@ class EmbeddedPaymentMethodsView: UIView {
         currency: String? = nil,
         incentive: PaymentMethodIncentive? = nil,
         paymentMethodMessagingPromotionsHelper: PaymentMethodMessagingPromotionsHelper? = nil,
+        featuredInstitutionsLoader: FeaturedInstitutionsLoader? = nil,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         delegate: EmbeddedPaymentMethodsViewDelegate? = nil
     ) {
@@ -145,6 +165,7 @@ class EmbeddedPaymentMethodsView: UIView {
         self.shouldShowMandate = shouldShowMandate
         self.currency = currency
         self.paymentMethodMessagingPromotionsHelper = paymentMethodMessagingPromotionsHelper
+        self.featuredInstitutionsLoader = featuredInstitutionsLoader
         self.analyticsHelper = analyticsHelper
         self.incentive = incentive
         self.linkBrand = linkBrand
@@ -152,6 +173,23 @@ class EmbeddedPaymentMethodsView: UIView {
         self.delegate = delegate
         self.rowButtons = []
         super.init(frame: .zero)
+
+        let makeLinkRowButton = { [weak self] in
+            RowButton.makeForLink(
+                appearance: appearance,
+                linkBrand: linkBrand,
+                isEmbedded: true,
+                // After inline verification, the Link row shows the payment details picked in the Link wallet and a "Change" button.
+                accessoryView: placesLinkFirst ? self?.makeChangeButton() : nil
+            ) { rowButton in
+                self?.didTap(rowButton: rowButton)
+            }
+        }
+
+        // Link leads for returning Link customers who can verify inline, and keeps its place afterwards.
+        if shouldShowLink, placesLinkFirst {
+            rowButtons.append(makeLinkRowButton())
+        }
 
         if let savedPaymentMethod {
             let savedPaymentMethodButton = makeSavedPaymentMethodButton(
@@ -180,11 +218,8 @@ class EmbeddedPaymentMethodsView: UIView {
             rowButtons.append(applePayRowButton)
         }
 
-        if shouldShowLink {
-            let linkRowButton = RowButton.makeForLink(appearance: appearance, linkBrand: linkBrand, isEmbedded: true) { [weak self] rowButton in
-                self?.didTap(rowButton: rowButton)
-            }
-            rowButtons.append(linkRowButton)
+        if shouldShowLink, !placesLinkFirst {
+            rowButtons.append(makeLinkRowButton())
         }
 
         // Add all non-card PMs (card is added above)
@@ -207,6 +242,24 @@ class EmbeddedPaymentMethodsView: UIView {
                                     inset: appearance.embeddedPaymentElement.row.flat.separatorInsets ?? appearance.embeddedPaymentElement.row.style.defaultInsets,
                                     addTopSeparator: appearance.embeddedPaymentElement.row.flat.topSeparatorEnabled,
                                     addBottomSeparator: appearance.embeddedPaymentElement.row.flat.bottomSeparatorEnabled)
+        }
+
+        // Inserted after the separators so they stay between rows.
+        if let linkInlineVerificationView, let linkRowButton, let linkRowIndex = stackView.arrangedSubviews.firstIndex(of: linkRowButton) {
+            let container = UIView()
+            // Flat rows sit flush against their separators, so give the card room around it.
+            let verticalInset: CGFloat = appearance.embeddedPaymentElement.row.style == .floatingButton ? 0 : 8
+            container.addAndPinSubview(linkInlineVerificationView, insets: .insets(top: verticalInset, bottom: verticalInset))
+            stackView.insertArrangedSubview(container, at: linkRowIndex + 1)
+            linkRowButton.setHiddenIfNecessary(true)
+            // The separator before the hidden Link row and the one after the card.
+            linkInlineVerificationHiddenSeparators = [linkRowIndex - 1, linkRowIndex + 2]
+                .filter { stackView.arrangedSubviews.indices.contains($0) }
+                .map { stackView.arrangedSubviews[$0] }
+                .filter { !($0 is RowButton) }
+            linkInlineVerificationHiddenSeparators.forEach { $0.setHiddenIfNecessary(true) }
+            self.linkInlineVerificationView = linkInlineVerificationView
+            self.linkInlineVerificationContainer = container
         }
 
         // If we have a row button that matches the initial selection, make it selected
@@ -309,6 +362,50 @@ class EmbeddedPaymentMethodsView: UIView {
         selectedRowButton = nil
     }
 
+    /// Selects the Link row if it's displayed.
+    @discardableResult
+    func selectLinkRow() -> Bool {
+        guard let linkRowButton else { return false }
+        selectedRowButton = linkRowButton
+        return true
+    }
+
+    /// Shows the Link row loading and blocks taps, e.g. while the element works out which Link payment details to select.
+    func setLinkRowLoading(_ loading: Bool, animated: Bool = true) {
+        isUserInteractionEnabled = !loading
+        linkRowButton?.setLoading(loading, animated: animated)
+    }
+
+    /// Replaces the expanded Link row with the regular Link row, which keeps its position.
+    func collapseLinkInlineVerification(animated: Bool = true) {
+        guard let container = linkInlineVerificationContainer else { return }
+        linkInlineVerificationContainer = nil
+        linkInlineVerificationView = nil
+        let linkRowButton = linkRowButton
+        let separators = linkInlineVerificationHiddenSeparators
+        linkInlineVerificationHiddenSeparators = []
+        let updates = {
+            container.setHiddenIfNecessary(true)
+            container.alpha = 0
+            separators.forEach { $0.setHiddenIfNecessary(false) }
+            linkRowButton?.setHiddenIfNecessary(false)
+            linkRowButton?.alpha = 1
+            self.setNeedsLayout()
+            self.layoutIfNeeded()
+        }
+        let completion: (Bool) -> Void = { _ in
+            container.removeFromSuperview()
+        }
+        if animated, window != nil, !UIAccessibility.isReduceMotionEnabled {
+            linkRowButton?.alpha = 0
+            UIView.animate(withDuration: 0.25, animations: updates, completion: completion)
+        } else {
+            updates()
+            completion(true)
+        }
+        UIAccessibility.post(notification: .layoutChanged, argument: linkRowButton)
+    }
+
     /// Displays an error below the payment method rows, or clears it when `error` is nil.
     func setError(_ error: Error?, animated: Bool = true) {
         let message = error?.nonGenericDescription
@@ -379,6 +476,11 @@ class EmbeddedPaymentMethodsView: UIView {
 
         if let linkAccount, linkAccount.isRegistered {
             sublabel = linkAccount.email
+        }
+
+        // A selected Link row shows the payment details picked in the Link wallet instead.
+        if selectedRowButton === linkRowButton, let selectedSublabel = selectedRowChangeButtonState?.sublabel {
+            sublabel = selectedSublabel
         }
 
         linkRowButton.setSublabel(text: sublabel, animated: animated)
@@ -452,12 +554,16 @@ class EmbeddedPaymentMethodsView: UIView {
     }
 
     // MARK: Mandate handling
-    private func updateMandate(animated: Bool = true) {
-        let mandateText = mandateProvider.mandate(
-            for: selectedRowButton?.type.paymentMethodType,
-            savedPaymentMethod: selectedRowButton?.type.savedPaymentMethod,
-            bottomNoticeAttributedString: nil
-        )
+    func updateMandate(animated: Bool = true) {
+        let mandateText: NSAttributedString? = if selectedRowButton?.type == .link {
+            delegate?.embeddedPaymentMethodsViewLinkMandateText()
+        } else {
+            mandateProvider.mandate(
+                for: selectedRowButton?.type.paymentMethodType,
+                savedPaymentMethod: selectedRowButton?.type.savedPaymentMethod,
+                bottomNoticeAttributedString: nil
+            )
+        }
         _updateMandate(mandateText: mandateText, animated: animated)
     }
 
@@ -552,8 +658,8 @@ class EmbeddedPaymentMethodsView: UIView {
         return savedPaymentMethodButton
     }
 
-    func makePaymentMethodRowButton(paymentMethodType: PaymentSheet.PaymentMethodType, savedPaymentMethods: [STPPaymentMethod]) -> RowButton {
-        // We always add a hidden accessory button ("Change >") so we can show/hide it easily
+    /// A hidden "Change >" button, which re-taps the selected row.
+    func makeChangeButton() -> RowButton.RightAccessoryButton {
         let accessoryButton = RowButton.RightAccessoryButton(
             accessoryType: appearance.embeddedPaymentElement.row.style.omitChevronInAccessoryButton ? .change : .changeWithChevron,
             appearance: appearance,
@@ -563,13 +669,19 @@ class EmbeddedPaymentMethodsView: UIView {
             }
         )
         accessoryButton.isHidden = true
+        return accessoryButton
+    }
+
+    func makePaymentMethodRowButton(paymentMethodType: PaymentSheet.PaymentMethodType, savedPaymentMethods: [STPPaymentMethod]) -> RowButton {
+        // We always add a hidden accessory button ("Change >") so we can show/hide it easily
         return RowButton.makeForPaymentMethodType(
             paymentMethodType: paymentMethodType,
             currency: currency,
             hasSavedCard: savedPaymentMethods.hasSavedCard,
-            accessoryView: accessoryButton,
+            accessoryView: makeChangeButton(),
             promoText: incentive?.takeIfAppliesTo(paymentMethodType)?.displayText,
             promotionsHelper: paymentMethodMessagingPromotionsHelper,
+            featuredInstitutionsLoader: featuredInstitutionsLoader,
             appearance: appearance,
             originalCornerRadius: appearance.cornerRadius,
             shouldAnimateOnPress: delegate?.willDisplayForm(for: .new(paymentMethodType: paymentMethodType)) == true,
@@ -603,6 +715,8 @@ extension RowButton {
     func addChangeButton(animated: Bool = true) {
         // Hack: We assume the accessory view is "Change >"
         self.accessoryView?.isHidden = false
+        // The "Change" button replaces the featured bank icons once a bank is linked
+        bankInstitutionIconsView?.isSuppressed = true
         makeSameHeightAsOtherRowButtonsIfNecessary()
         guard animated else {
             self.accessoryView?.alpha = 1
@@ -619,6 +733,7 @@ extension RowButton {
     func removeChangeButton(shouldClearSublabel: Bool) {
         // Hack: We assume the accessory view is "Change >"
         self.accessoryView?.isHidden = true
+        bankInstitutionIconsView?.isSuppressed = false
         self.setNeedsLayout()
         self.layoutIfNeeded()
         if shouldClearSublabel {

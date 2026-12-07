@@ -5,7 +5,7 @@
 //  Created by Mel Ludowise on 4/30/24.
 //
 
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import StripeFinancialConnections
 import UIKit
 import WebKit
@@ -18,12 +18,13 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         static let errorDomain = "StripeConnect.SensitiveDeliveryError"
     }
 
-    enum LayoutMode {
-        case fillsAvailableSpace
-        case sizesToContent((CGFloat) -> Void)
-    }
-
     var onDismiss: (() -> Void)?
+
+    /// Called with an inline component's content height, in points
+    var didChangeContentHeight: ((CGFloat) -> Void)?
+
+    /// Shows the windows an inline component opens as native sheets. Nil for other components.
+    private(set) var inlineSheets: InlineSheetCoordinator?
 
     /// The embedded component manager that will be used for requests.
     let componentManager: EmbeddedComponentManager
@@ -70,8 +71,6 @@ class ConnectComponentWebViewController: ConnectWebViewController {
 
     let componentType: ComponentType
 
-    let layoutMode: LayoutMode
-
     let bundleIdProvider: () -> String?
 
     // If applicable, these are supplied via fetchInitProps which happens after construction
@@ -83,7 +82,6 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         componentType: ComponentType,
         loadContent: Bool,
         analyticsClientFactory: ComponentAnalyticsClientFactory,
-        layoutMode: LayoutMode = .fillsAvailableSpace,
         fetchInitProps: @escaping () -> InitProps,
         didFailLoadWithError: @escaping (Error) -> Void,
         // Should only be overridden for tests
@@ -101,7 +99,6 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         self.didFailLoadWithError = didFailLoadWithError
         self.financialConnectionsPresenter = financialConnectionsPresenter
         self.componentType = componentType
-        self.layoutMode = layoutMode
         self.bundleIdProvider = bundleIdProvider
 
         let config = WKWebViewConfiguration()
@@ -118,6 +115,10 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         // embedded in the web view instead of full screen. Also works for
         // embedded YouTube videos.
         config.allowsInlineMediaPlayback = true
+        if componentType.isInline {
+            // Connect.js opens sheets after async work, which loses the user gesture.
+            config.preferences.javaScriptCanOpenWindowsAutomatically = true
+        }
         let allowedHosts = (StripeConnectConstants.allowedHosts + [self.componentManager.baseURL.host]).compactMap({ $0 })
         let analyticsClient = analyticsClientFactory(.init(
             params: ConnectJSURLParams(component: componentType, apiClient: componentManager.apiClient, publicKeyOverride: componentManager.publicKeyOverride)))
@@ -127,19 +128,37 @@ class ConnectComponentWebViewController: ConnectWebViewController {
             allowedHosts: allowedHosts
         )
 
+        if componentType.isInline {
+            inlineSheets = InlineSheetCoordinator(
+                host: self,
+                componentWebView: webView,
+                componentURL: componentManager.baseURL,
+                backgroundColor: componentManager.appearance.colors.background ?? .white,
+                sendSheetClosed: { [weak self] sheetId in
+                    self?.sendMessage(SheetClosedSender(payload: .init(sheetId: sheetId)))
+                },
+                sendSheetCloseRequested: { [weak self] sheetId in
+                    self?.sendMessage(SheetCloseRequestedSender(payload: .init(sheetId: sheetId)))
+                },
+                openWindow: { [weak self] configuration, navigationAction in
+                    guard let self else { return nil }
+                    // Today's link handling, so windows a sheet opens never become sheets.
+                    return openWindow(configuration: configuration,
+                                      navigationAction: navigationAction,
+                                      from: InlineSheetCoordinator.topmostPresenter(from: self))
+                }
+            )
+            // The app's screen scrolls instead of the component.
+            webView.scrollView.isScrollEnabled = false
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+        }
+
         // Setup views
         webView.addSubview(activityIndicator)
         NSLayoutConstraint.activate([
             activityIndicator.centerXAnchor.constraint(equalTo: webView.centerXAnchor),
             activityIndicator.topAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.topAnchor, constant: 50),
         ])
-
-        if case .sizesToContent = layoutMode {
-            activityIndicator.isHidden = true
-            webView.scrollView.isScrollEnabled = false
-            webView.scrollView.bounces = false
-            webView.scrollView.showsVerticalScrollIndicator = false
-        }
 
         // Colors
         updateColors(appearance: componentManager.appearance)
@@ -154,7 +173,10 @@ class ConnectComponentWebViewController: ConnectWebViewController {
 
         // Load the web page
         if loadContent {
-            activityIndicator.startAnimating()
+            // Inline components show Connect.js's loading UI at the height it reports.
+            if !componentType.isInline {
+                activityIndicator.startAnimating()
+            }
             do {
                 let url = try ConnectJSURLParams(component: componentType, apiClient: componentManager.apiClient, publicKeyOverride: componentManager.publicKeyOverride).url(baseURL: componentManager.baseURL)
                 analyticsClient.loadStart = .now
@@ -251,6 +273,20 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         return await super.webView(webView, decidePolicyFor: navigationResponse)
     }
 
+    override func webView(_ webView: WKWebView,
+                          createWebViewWith configuration: WKWebViewConfiguration,
+                          for navigationAction: WKNavigationAction,
+                          windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Windows that ask to be sheets never fall back to popups, even when they're refused.
+        if let inlineSheets,
+           navigationAction.targetFrame == nil,
+           let url = navigationAction.request.url,
+           InlineContract.isSheetRequest(url) {
+            return inlineSheets.openSheet(from: webView, configuration: configuration, navigationAction: navigationAction)
+        }
+        return super.webView(webView, createWebViewWith: configuration, for: navigationAction, windowFeatures: windowFeatures)
+    }
+
     struct ComponentProcessDidTerminateError: Error, AnalyticLoggableErrorV2 {
         let component: ComponentType
 
@@ -259,7 +295,14 @@ class ConnectComponentWebViewController: ConnectWebViewController {
         }
     }
 
+    override func webViewDidCommitNavigation() {
+        super.webViewDidCommitNavigation()
+        // Sheets belong to the document that opened them.
+        inlineSheets?.dismissAll()
+    }
+
     override func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        inlineSheets?.dismissAll()
         super.webViewWebContentProcessDidTerminate(webView)
         analyticsClient.logClientError(ComponentProcessDidTerminateError(component: componentType))
     }
@@ -267,7 +310,8 @@ class ConnectComponentWebViewController: ConnectWebViewController {
     // If the component fails to load entirely we show a native error screen
     // if the component has loaded then it's the component's responsibility to display the error.
     func showErrorScreenIfNeeded() {
-        guard !pageLoaded else { return }
+        // An inline component is only as tall as its content, so the app shows its own error.
+        guard !pageLoaded, !componentType.isInline else { return }
         let errorScreen = WebViewErrorScreen(title: STPLocalizedString(
             "Something went wrong.",
             "Title for error message when component fails to load"
@@ -364,11 +408,6 @@ extension ConnectComponentWebViewController {
         }
     }
 
-    func requestContentHeightUpdate() {
-        guard case .sizesToContent = layoutMode else { return }
-        webView.evaluateJavaScript("window.__stripeConnectReportContentHeight?.()")
-    }
-
     func updateAppearance(appearance: Appearance) {
         sendMessage(UpdateConnectInstanceSender.init(payload: .init(locale: webLocale.toLanguageTag(), appearance: .init(appearance: appearance, traitCollection: traitCollection))))
         updateColors(appearance: appearance)
@@ -463,22 +502,15 @@ private extension ConnectComponentWebViewController {
             self?.dispatch(payload)
         }))
 
-        if case .sizesToContent(let onContentHeightChange) = layoutMode {
-            contentController.addUserScript(WKUserScript(
-                source: Self.contentHeightObserverScript,
-                injectionTime: .atDocumentEnd,
-                forMainFrameOnly: true
-            ))
-            addMessageHandler(ScriptMessageHandler<ContentHeightPayload>(
-                name: "connectContentHeight",
-                sourcePolicy: messageSourcePolicy,
-                analyticsClient: analyticsClient
-            ) { payload in
-                let height = CGFloat(payload.height)
-                guard height.isFinite, height >= 0 else { return }
-                onContentHeightChange(height)
-            })
-        }
+        guard componentType.isInline else { return }
+        addMessageHandler(ComponentHeightChangedMessageHandler(sourcePolicy: messageSourcePolicy, analyticsClient: analyticsClient) { [weak self] payload in
+            guard let height = InlineContract.clampedHeight(payload.height) else { return }
+            self?.didChangeContentHeight?(height)
+        })
+        addMessageHandler(SheetChangedMessageHandler(sourcePolicy: messageSourcePolicy, analyticsClient: analyticsClient) { [weak self] payload in
+            guard let height = InlineContract.clampedHeight(payload.height) else { return }
+            self?.inlineSheets?.sheetDidChange(sheetId: payload.sheetId, height: height, dismissible: payload.dismissible ?? true)
+        })
     }
 
     /// Adds NotificationCenter observers
@@ -498,15 +530,13 @@ private extension ConnectComponentWebViewController {
         let font = appearance.typography.font?.withSize(17) ?? UIFont.systemFont(ofSize: 17, weight: .semibold)
         let textColor = appearance.colors.text ?? .black
 
-        self.view.backgroundColor = backgroundColor
-        webView.backgroundColor = backgroundColor
+        // An inline component shows the app's screen around what Connect.js draws, like its rounded corners.
+        let viewBackgroundColor = componentType.isInline ? .clear : backgroundColor
+        self.view.backgroundColor = viewBackgroundColor
+        webView.backgroundColor = viewBackgroundColor
+        inlineSheets?.backgroundColor = backgroundColor
         webView.isOpaque = false
         activityIndicator.tintColor = appearance.colors.loadingIndicatorColor
-
-        if case .sizesToContent = layoutMode {
-            view.layer.cornerRadius = appearance.cornerRadius.base ?? 8
-            view.clipsToBounds = true
-        }
 
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithOpaqueBackground()
@@ -625,8 +655,14 @@ private extension ConnectComponentWebViewController {
         // Same-origin child requests belong to the containing component document.
         try { documentID = global.top.__stripeConnectDocumentID; } catch (_) {}
       }
+      // WebKit drops a handler's script object when nothing references it, and its replacement has no wrapper.
+      const wrappedHandlers = [];
+      defineProperty(global, "__stripeConnectWrappedHandlers", {
+        configurable: false, enumerable: false, writable: false, value: wrappedHandlers
+      });
       for (const name of ["openAuthenticatedWebView", "openFinancialConnections", "callSupplementalFunction"]) {
         const handler = global.webkit.messageHandlers[name];
+        wrappedHandlers.push(handler);
         const postMessage = handler.postMessage;
         defineProperty(handler, "postMessage", {
           configurable: false, enumerable: false, writable: false,
@@ -644,6 +680,7 @@ private extension ConnectComponentWebViewController {
           }
         });
       }
+      Object.freeze(wrappedHandlers);
       if (global !== global.top) { return; }
       let authority = null;
       let authoritySettled = false;
@@ -724,31 +761,4 @@ private extension ConnectComponentWebViewController {
       }
     })();
     """
-
-    static let contentHeightObserverScript = """
-    (function() {
-      if (window.__stripeConnectHeightObserver) { return; }
-      window.__stripeConnectHeightObserver = true;
-      var last = -1;
-      function report(force) {
-        var b = document.body;
-        if (!b) { return; }
-        var h = b.getBoundingClientRect().height;
-        if (!force && last >= 0 && Math.abs(h - last) < 0.5) { return; }
-        last = h;
-        try { window.webkit.messageHandlers.connectContentHeight.postMessage({ height: h }); } catch (e) {}
-      }
-      window.__stripeConnectReportContentHeight = function() { report(true); };
-      try {
-        var ro = new ResizeObserver(function() { report(); });
-        ro.observe(document.body || document.documentElement);
-      } catch (e) {}
-      report();
-      window.addEventListener('load', report);
-    })();
-    """
-}
-
-private struct ContentHeightPayload: Decodable {
-    let height: Double
 }

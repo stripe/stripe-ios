@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "다음 단계에서 본인임을 확인하기 위해 몇 장의 사진이 자동으로 촬영됩니다.";
-
 "Accepted forms of ID include" = "허용되는 신분증 형식은 다음과 같음";
+
+"Allow" = "허용";
 
 "Alternatively, you may manually upload a photo of your identity document." = "또는 신분증 사진을 직접 업로드하실 수도 있습니다.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "카메라 사용 불가";
 
+"Captured front" = "앞쪽 캡처됨";
+
+"Captured left" = "왼쪽 캡처됨";
+
+"Captured right" = "오른쪽 캡처됨";
+
 "Capturing…" = "캡처 중…";
 
 "Center ID in view" = "신분증을 화면 중앙에 맞춤";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "생년월일이 유효하지 않습니다.";
 
+"Decline" = "거절";
+
 "Details not visible" = "세부사항이 보이지 않음";
 
 "Flip your %@ over to the other side" = "%@을(를) 반대쪽으로 뒤집으세요";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "운전면허증 또는 정부에서 발급한 사진이 부착된 신분증을 반대쪽으로 뒤집으세요";
 
 "Flip your identity card over to the other side" = "신분증 반대쪽 면이 보이게 뒤집으십시오.";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "안내에 따라 사진이 부착된 신분증의 이미지와 비교할 셀카를 촬영해 주십시오.";
 
 "Front %@ photo successfully uploaded" = "%@ 앞면 사진 업로드 성공";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "돌아가기";
 
+"Great! Checking your images...." = "좋습니다! 이미지를 확인하는 중입니다....";
+
+"Help us improve verifications" = "인증 과정 개선에 도움을 주십시오";
+
 "Hold still, scanning" = "움직이지 마십시오. 스캔하는 중입니다.";
+
+"Hold still..." = "움직이지 마십시오...";
 
 "I'm ready" = "준비됨";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "신분증 수준 유지";
 
 "Last 4 of Social Security number" = "사회 보장 번호의 마지막 4자리 숫자";
-
-"Loading" = "로드 중";
 
 "Make sure you're in a well lit space." = "공간의 조명이 밝은지 확인하십시오.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "전화 확인";
 
 "Photo Library" = "사진 라이브러리";
+
+"Place your face within the frame" = "얼굴을 프레임 안에 위치시키십시오";
 
 "Please upload images of the front and back of your %@" = "%@의 앞면과 뒷면 이미지를 업로드하세요";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "셀카";
 
-"Selfie captures" = "캡처된 셀카";
-
 "Selfie captures are complete" = "셀카 캡처 완료";
 
 "Take Photo" = "사진 촬영";
@@ -167,6 +181,14 @@
 "Try Again" = "다시 시도";
 
 "Try reduce glare and make ID visible" = "반사광을 줄이고 신분증이 보이도록 해 주십시오";
+
+"Turn head left" = "고개를 왼쪽으로 돌리십시오";
+
+"Turn head right" = "고개를 오른쪽으로 돌리십시오";
+
+"Turn your head left." = "고개를 왼쪽으로 돌리십시오.";
+
+"Turn your head right." = "고개를 오른쪽으로 돌리십시오.";
 
 "Unable to establish a connection." = "연결을 설정할 수 없습니다.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "신분증 앞면 사진 업로드하는 중";
 
+"Verify with a selfie" = "셀카로 인증";
+
 "Verify your identity" = "ID 확인";
 
 "We could not capture a high-quality image." = "고품질 이미지를 캡처할 수 없습니다.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "카메라 사용 권한이 필요합니다. 앱 설정에서 카메라 액세스를 허용해 주십시오.";
 
 "Welcome" = "환영합니다.";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Stripe는 사기 탐지를 개선하기 위해 귀하의 이미지를 귀하의 동의 하에 사용할 수 있습니다. 거부하더라도 인증에는 영향을 미치지 않습니다.";
 
 "You can either try again or upload an image from your device." = "다시 시도하거나 디바이스에 있는 이미지를 업로드하실 수 있습니다.";
 

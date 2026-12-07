@@ -3,12 +3,12 @@
 //  StripePaymentSheetTests
 //
 
-@testable @_spi(STP) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 
 import OHHTTPStubs
 import OHHTTPStubsSwift
-@_spi(STP) @testable import StripeCore
-@_spi(STP) import StripeCoreTestUtils
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@_spi(InternalOnlyAPI) import StripeCoreTestUtils
 import StripePaymentsObjcTestUtils
 import XCTest
 
@@ -23,6 +23,143 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         config.allowsDelayedPaymentMethods = true
         config.applePay = .init(merchantId: "foo", merchantCountryCode: "US")
         return config
+    }
+
+    func testLoadLogsLinkAvailability() async throws {
+        // Given a session that does not support Link
+        StubbedBackend.stubPaymentMethods(paymentMethodTypes: [])
+        StubbedBackend.stubSessions(paymentMethods: "\"card\"")
+        StubbedBackend.stubCustomers()
+        StubbedBackend.stubLookup()
+        let configuration = self.configuration(apiClient: stubbedAPIClient())
+        let previousLogger = PaymentSheetLoader.availabilityLogger
+        var logs: [String] = []
+        PaymentSheetLoader.availabilityLogger = { logs.append($0) }
+        defer { PaymentSheetLoader.availabilityLogger = previousLogger }
+
+        // When PaymentSheet loads
+        _ = try await PaymentSheetLoader.load(
+            mode: .paymentIntentClientSecret("pi_12345_secret_54321"),
+            configuration: configuration,
+            analyticsHelper: ._testValue(configuration: configuration),
+            integrationShape: .paymentSheet
+        )
+
+        // Then the developer sees why Link is missing
+        XCTAssertEqual(logs, ["[Stripe SDK]: PaymentSheet could not offer Link:\n\t* Link is not supported by this Elements Session."])
+    }
+
+    func testLinkPreselectionTreatmentUpdatesLoadResultAndAnalytics() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario()
+        XCTAssertTrue(loadResult.preselectLink)
+        XCTAssertEqual(selectedLPM, "link")
+        XCTAssertEqual(exposure?["assignment_group"] as? String, "treatment")
+    }
+
+    func testLinkPreselectionControlPreservesEmptySelection() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(assignment: "control")
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertEqual(selectedLPM, "none")
+        XCTAssertEqual(exposure?["assignment_group"] as? String, "control")
+    }
+
+    func testUpdateSkipsLinkPreselectionExperiment() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(isUpdate: true)
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertNil(exposure)
+        XCTAssertEqual(selectedLPM, "none")
+    }
+
+    func testUnavailableLastUsedMethodReachesLinkPreselection() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(lastUsedMethod: .stripeId("pm_unavailable"))
+        XCTAssertTrue(loadResult.preselectLink)
+        XCTAssertNotNil(exposure)
+        XCTAssertEqual(selectedLPM, "link")
+    }
+
+    func testLastUsedLinkSkipsPreselectionExperiment() async throws {
+        let (loadResult, exposure, _) = try await loadLinkPreselectionScenario(lastUsedMethod: .link)
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertNil(exposure)
+    }
+
+    func testUnavailableLastUsedApplePayReachesLinkPreselection() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(lastUsedMethod: .applePay)
+        XCTAssertTrue(loadResult.preselectLink)
+        XCTAssertNotNil(exposure)
+        XCTAssertEqual(selectedLPM, "link")
+    }
+
+    func testSavedMethodFallbackSkipsLinkPreselection() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(savedMethodTypes: [.card])
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertNil(exposure)
+        XCTAssertEqual(selectedLPM, "card")
+    }
+
+    func testCompletePaymentSheetSkipsLinkPreselection() async throws {
+        let (loadResult, exposure, selectedLPM) = try await loadLinkPreselectionScenario(integrationShape: .paymentSheet)
+        XCTAssertFalse(loadResult.preselectLink)
+        XCTAssertNil(exposure)
+        XCTAssertEqual(selectedLPM, "none")
+    }
+
+    private func loadLinkPreselectionScenario(
+        assignment: String = "treatment",
+        lastUsedMethod: CustomerPaymentOption? = nil,
+        savedMethodTypes: [STPPaymentMethodType] = [],
+        integrationShape: PaymentSheetLoader.IntegrationShape = .flowController,
+        isUpdate: Bool = false
+    ) async throws -> (PaymentSheetLoader.LoadResult, [String: Any]?, String?) {
+        // Given a Link-enabled session with an experiment assignment
+        let configuration = configuration(apiClient: stubbedAPIClient())
+        var config = configuration
+        config.applePay = nil
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(lastUsedMethod, forCustomer: "123")
+        let previousAccount = LinkAccountContext.shared.account
+        LinkAccountContext.shared.account = nil
+        defer {
+            CustomerPaymentOption.setLocalDefaultPaymentMethod(nil, forCustomer: "123")
+            LinkAccountContext.shared.account = previousAccount
+        }
+        StubbedBackend.stubPaymentMethods(paymentMethodTypes: savedMethodTypes)
+        StubbedBackend.stubCustomers()
+        StubbedBackend.stubLookup()
+        StubbedBackend.stubSessions(fileMock: .elementsSessionsPaymentMethod_200) { data in
+            let resolved = StubbedBackend.updatePaymentMethodDetail(data: data, variables: [
+                "<paymentMethods>": "\"card\", \"link\"",
+                "<currency>": "\"usd\"",
+            ])
+            var json = try! JSONSerialization.jsonObject(with: resolved) as! [String: Any]
+            json["experiments_data"] = [
+                "arb_id": "arb_123",
+                "experiment_assignments": ["ocs_mobile_preselect_link": assignment],
+            ]
+            return try! JSONSerialization.data(withJSONObject: json)
+        }
+        let analytics = STPTestingAnalyticsClient()
+        let analyticsV2 = MockAnalyticsClientV2()
+        let analyticsHelper = PaymentSheetAnalyticsHelper(
+            integrationShape: integrationShape == .paymentSheet ? .complete : .flowController,
+            configuration: config,
+            analyticsClient: analytics,
+            analyticsClientV2: analyticsV2
+        )
+
+        // When loading before the integration's analytics metadata has been populated
+        let (loadResult, _) = try await PaymentSheetLoader.load(
+            mode: .paymentIntentClientSecret("pi_12345_secret_54321"),
+            configuration: config,
+            analyticsHelper: analyticsHelper,
+            integrationShape: integrationShape,
+            isUpdate: isUpdate
+        )
+
+        // Then only the fallback logs exposure and the load analytic reflects the selection
+        let exposure = analyticsV2.loggedAnalyticsPayloads.first {
+            $0["experiment_retrieved"] as? String == "ocs_mobile_preselect_link"
+        }
+        return (loadResult, exposure, analytics.events.last?.params["selected_lpm"] as? String)
     }
 
     func testReturningCustomerWithNoSavedCards() throws {
@@ -173,247 +310,24 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         wait(for: [loaded], timeout: 2)
     }
 
-    func testPaymentSheetLoadPaymentIntentFallback() {
-        // If v1/elements/session fails to load...
+    func testPaymentSheetLoadFailsWhenElementsSessionReturnsServerError() {
+        // Given v1/elements/sessions fails with a server error...
         stub { urlRequest in
             return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
         } response: { _ in
             return HTTPStubsResponse(data: Data(), statusCode: 500, headers: nil)
         }
-        // ...and /v1/payment_intents succeeds...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/payment_intents") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: try! FileMock.payment_intents_200.data(), statusCode: 200, headers: nil)
-        }
-        // ...and the customer has payment methods...
+        // ...and the customer has payment methods
         StubbedBackend.stubPaymentMethods(paymentMethodTypes: [.card])
         StubbedBackend.stubCustomers()
         StubbedBackend.stubLookup()
+        let intentConfig = PaymentSheet.IntentConfiguration(
+            mode: .payment(amount: 100, currency: "usd", captureMethod: .automatic),
+            confirmHandler: { _, _ in return "" }
+        )
 
-        // ...loading PaymentSheet with a customer...
+        // When PaymentSheet loads
         let loaded = expectation(description: "Loaded")
-        let configuration = self.configuration(apiClient: stubbedAPIClient())
-        let analyticsClient = STPTestingAnalyticsClient()
-        PaymentSheetLoader.load(
-            mode: .paymentIntentClientSecret("pi_1234_secret_1234"),
-            configuration: configuration,
-            analyticsHelper: ._testValue(configuration: configuration, analyticsClient: analyticsClient),
-            integrationShape: .paymentSheet
-        ) { result in
-            loaded.fulfill()
-            switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case let .paymentIntent(paymentIntent) = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types is equal to the PaymentIntent...
-                XCTAssertEqual(
-                    paymentIntent.paymentMethodTypes,
-                    loadResult.elementsSession.orderedPaymentMethodTypes
-                )
-
-                // ...and with the customer's payment methods
-                XCTAssertEqual(loadResult.savedPaymentMethods.count, 1)
-
-                // ...and with link disabled
-                XCTAssertFalse(PaymentSheet.isLinkEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and apple pay enabled
-                XCTAssertTrue(PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and should report analytics indicating the v1/elements/session load failed
-                let analyticEvents = analyticsClient.events.map { $0.event }
-                XCTAssertEqual(analyticEvents, [.paymentSheetLoadStarted, .paymentSheetElementsSessionLoadFailed, .paymentSheetLoadSucceeded])
-            case .failure(let error):
-                XCTFail(error.nonGenericDescription)
-            }
-        }
-        wait(for: [loaded], timeout: 10)
-    }
-
-    func testPaymentSheetLoadPaymentIntentFallbackCardPrioritization() {
-        // If v1/elements/session fails to load...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: Data(), statusCode: 500, headers: nil)
-        }
-        // ...and /v1/payment_intents succeeds...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/payment_intents") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: try! FileMock.payment_intents_misordered_pms_200.data(), statusCode: 200, headers: nil)
-        }
-        StubbedBackend.stubPaymentMethods(paymentMethodTypes: [])
-        StubbedBackend.stubCustomers()
-        StubbedBackend.stubLookup()
-
-        // ...loading PaymentSheet with a customer...
-        let loaded = expectation(description: "Loaded")
-        let configuration = self.configuration(apiClient: stubbedAPIClient())
-        let analyticsClient = STPTestingAnalyticsClient()
-        PaymentSheetLoader.load(
-            mode: .paymentIntentClientSecret("pi_1234_secret_1234"),
-            configuration: configuration,
-            analyticsHelper: ._testValue(configuration: configuration, analyticsClient: analyticsClient),
-            integrationShape: .paymentSheet
-        ) { result in
-            loaded.fulfill()
-            switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case let .paymentIntent(paymentIntent) = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types contain the same as the PaymentIntent...
-                XCTAssertEqual(
-                    Set(paymentIntent.paymentMethodTypes.map { $0 }),
-                    Set(loadResult.elementsSession.orderedPaymentMethodTypes)
-                )
-
-                // and with card listed first
-                XCTAssert(loadResult.elementsSession.orderedPaymentMethodTypes.first == .card)
-            case .failure(let error):
-                XCTFail(error.nonGenericDescription)
-            }
-        }
-        wait(for: [loaded], timeout: 10)
-    }
-
-    func testPaymentSheetLoadPaymentIntentFallbackNoCard() {
-        // If v1/elements/session fails to load...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: Data(), statusCode: 500, headers: nil)
-        }
-        // ...and /v1/payment_intents succeeds...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/payment_intents") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: try! FileMock.payment_intents_no_card_200.data(), statusCode: 200, headers: nil)
-        }
-        StubbedBackend.stubPaymentMethods(paymentMethodTypes: [])
-        StubbedBackend.stubCustomers()
-        StubbedBackend.stubLookup()
-
-        // ...loading PaymentSheet with a customer...
-        let loaded = expectation(description: "Loaded")
-        let configuration = self.configuration(apiClient: stubbedAPIClient())
-        let analyticsClient = STPTestingAnalyticsClient()
-        PaymentSheetLoader.load(
-            mode: .paymentIntentClientSecret("pi_1234_secret_1234"),
-            configuration: configuration,
-            analyticsHelper: ._testValue(configuration: configuration, analyticsClient: analyticsClient),
-            integrationShape: .paymentSheet
-        ) { result in
-            loaded.fulfill()
-            switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case let .paymentIntent(paymentIntent) = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types is equal to the PaymentIntent...
-                XCTAssertEqual(
-                    paymentIntent.paymentMethodTypes.map { $0 },
-                    loadResult.elementsSession.orderedPaymentMethodTypes
-                )
-            case .failure(let error):
-                XCTFail(error.nonGenericDescription)
-            }
-        }
-        wait(for: [loaded], timeout: 10)
-    }
-
-    func testPaymentSheetLoadSetupIntentFallback() {
-        // If v1/elements/session fails to load...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: Data(), statusCode: 500, headers: nil)
-        }
-        // ...and /v1/setup_intents succeeds...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/setup_intents") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: try! FileMock.setup_intents_200.data(), statusCode: 200, headers: nil)
-        }
-        // ...and the customer has payment methods...
-        StubbedBackend.stubPaymentMethods(paymentMethodTypes: [.card])
-        StubbedBackend.stubCustomers()
-        StubbedBackend.stubLookup()
-
-        // ...loading PaymentSheet with a customer...
-        let loaded = expectation(description: "Loaded")
-        let analyticsClient = STPTestingAnalyticsClient()
-        let configuration = self.configuration(apiClient: stubbedAPIClient())
-        PaymentSheetLoader.load(
-            mode: .setupIntentClientSecret("seti_1234_secret_1234"),
-            configuration: configuration,
-            analyticsHelper: ._testValue(configuration: configuration, analyticsClient: analyticsClient),
-            integrationShape: .paymentSheet
-        ) { result in
-            loaded.fulfill()
-            switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case let .setupIntent(setupIntent) = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types is equal to the SetupIntent...
-                XCTAssertEqual(
-                    setupIntent.paymentMethodTypes,
-                    loadResult.elementsSession.orderedPaymentMethodTypes
-                )
-
-                // ...and with the customer's payment methods
-                XCTAssertEqual(loadResult.savedPaymentMethods.count, 1)
-
-                // ...and with link disabled
-                XCTAssertFalse(PaymentSheet.isLinkEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and apple pay enabled
-                XCTAssertTrue(PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and should report analytics indicating the v1/elements/session load failed
-                let analyticEvents = analyticsClient.events.map { $0.event }
-                XCTAssertEqual(analyticEvents, [.paymentSheetLoadStarted, .paymentSheetElementsSessionLoadFailed, .paymentSheetLoadSucceeded])
-            case .failure(let error):
-                XCTFail(error.nonGenericDescription)
-            }
-        }
-        wait(for: [loaded], timeout: 10)
-    }
-
-    func testPaymentSheetLoadDeferredFallback() {
-        // If v1/elements/session fails to load...
-        stub { urlRequest in
-            return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
-        } response: { _ in
-            return HTTPStubsResponse(data: Data(), statusCode: 500, headers: nil)
-        }
-
-        // ...and we're using a deferred intent without PM types specified...
-        var intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "usd"), confirmHandler: { _, _ in return "" })
-
-        // ...and the customer has payment methods...
-        StubbedBackend.stubPaymentMethods(paymentMethodTypes: [.card])
-        StubbedBackend.stubCustomers()
-        StubbedBackend.stubLookup()
-
-        // ...loading PaymentSheet with a customer...
-        let loaded = expectation(description: "LoadedWithoutTypes")
         let configuration = self.configuration(apiClient: stubbedAPIClient())
         let analyticsClient = STPTestingAnalyticsClient()
         PaymentSheetLoader.load(
@@ -424,83 +338,21 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         ) { result in
             loaded.fulfill()
             switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case .deferredIntent = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types is just [.card]
-                XCTAssertEqual(
-                    [.card],
-                    loadResult.elementsSession.orderedPaymentMethodTypes
-                )
-
-                // ...and with the customer's payment methods
-                XCTAssertEqual(loadResult.savedPaymentMethods.count, 1)
-
-                // ...and with link disabled
-                XCTAssertFalse(PaymentSheet.isLinkEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and apple pay enabled
-                XCTAssertTrue(PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and should report analytics indicating the v1/elements/session load failed
-                let analyticEvents = analyticsClient.events.map { $0.event }
-                XCTAssertEqual(analyticEvents, [.paymentSheetLoadStarted, .paymentSheetElementsSessionLoadFailed, .paymentSheetLoadSucceeded])
+            case .success:
+                XCTFail("Expected the load to fail instead of loading without an ElementsSession")
             case .failure(let error):
-                XCTFail(error.nonGenericDescription)
+                // Then it fails with the server error
+                XCTAssertEqual((error as NSError).userInfo[STPError.httpStatusCodeKey] as? Int, 500)
+                // ...and reports that both the v1/elements/sessions request and the load failed
+                let analyticEvents = analyticsClient.events.map { $0.event }
+                XCTAssertEqual(analyticEvents, [.paymentSheetLoadStarted, .paymentSheetElementsSessionLoadFailed, .paymentSheetLoadFailed])
             }
         }
         wait(for: [loaded], timeout: 2)
-        analyticsClient.events = []
-
-        // Doing the same load as above, but with an IntentConfig that specifies payment method types...
-        intentConfig.paymentMethodTypes = ["card", "klarna"]
-        let loaded2 = expectation(description: "LoadedWithTypes")
-        PaymentSheetLoader.load(
-            mode: .deferredIntent(intentConfig),
-            configuration: configuration,
-            analyticsHelper: ._testValue(configuration: configuration, analyticsClient: analyticsClient),
-            integrationShape: .paymentSheet
-        ) { result in
-            loaded2.fulfill()
-            switch result {
-            case .success(let (loadResult, _)):
-                // ...should still succeed...
-                guard case .deferredIntent = loadResult.intent else {
-                    XCTFail()
-                    return
-                }
-
-                // ...with an ElementsSession whose payment method types matches the intent config
-                XCTAssertEqual(
-                    [.card, .klarna],
-                    loadResult.elementsSession.orderedPaymentMethodTypes
-                )
-
-                // ...and with the customer's payment methods
-                XCTAssertEqual(loadResult.savedPaymentMethods.count, 1)
-
-                // ...and with link disabled
-                XCTAssertFalse(PaymentSheet.isLinkEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and apple pay enabled
-                XCTAssertTrue(PaymentSheet.isApplePayEnabled(elementsSession: loadResult.elementsSession, configuration: configuration))
-
-                // ...and should report analytics indicating the v1/elements/session load failed
-                let analyticEvents = analyticsClient.events.map { $0.event }
-                XCTAssertEqual(analyticEvents, [.paymentSheetLoadStarted, .paymentSheetElementsSessionLoadFailed, .paymentSheetLoadSucceeded])
-            case .failure(let error):
-                XCTFail(error.nonGenericDescription)
-            }
-        }
-        wait(for: [loaded2], timeout: 2)
     }
 
     func testSendsErrorAnalytic() {
-        // If v1/elements/session and the fallback fail to load...
+        // If v1/elements/session fails to load...
         let analyticsClient = STPAnalyticsClient()
         stub { urlRequest in
             return urlRequest.url?.absoluteString.contains("/v1/elements/sessions") ?? false
@@ -515,7 +367,7 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
             XCTFail("Confirm handler shouldn't be called.")
             return ""
         }
-        let intentConfig = PaymentSheet.IntentConfiguration.init(mode: .payment(amount: 100, currency: "USD"), confirmHandler: confirmHandler)
+        let intentConfig = PaymentSheet.IntentConfiguration.init(mode: .payment(amount: 100, currency: "USD", captureMethod: .automatic), confirmHandler: confirmHandler)
         PaymentSheetLoader.load(
             mode: .deferredIntent(intentConfig),
             configuration: PaymentSheet.Configuration._testValue_MostPermissive(),
@@ -621,10 +473,63 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         wait(for: [loaded], timeout: 2)
     }
 
+    // MARK: - Link Email Sources
+
+    func testLoadLinkEmailForLegacyCustomer() async throws {
+        defer { LinkAccountContext.shared.account = nil }
+        let cases: [(explicitEmail: String?, customerStatus: Int32, expectedEmail: String, expectedSource: String)] = [
+            (nil, 200, "foo@bar.com", "customer_object"),
+            ("explicit@example.com", 200, "explicit@example.com", "customer_email"),
+            (nil, 403, "session@example.com", "customer_object"),
+        ]
+        for testCase in cases {
+            // Given competing Customer and Elements Session emails, and an optional explicit email
+            StubbedBackend.stubPaymentMethods(paymentMethodTypes: [])
+            StubbedBackend.stubSessions(fileMock: .elementsSessions_customerSessionsMobilePaymentElement_200) { data in
+                let resolved = StubbedBackend.updatePaymentMethodDetail(data: data, variables: [
+                    "<paymentMethods>": "\"card\", \"link\"",
+                    "<currency>": "\"usd\"",
+                ])
+                var json = try! JSONSerialization.jsonObject(with: resolved) as! [String: Any]
+                json[jsonDict: "customer"]?["email"] = "session@example.com"
+                return try! JSONSerialization.data(withJSONObject: json)
+            }
+            var customerRequestCount = 0
+            stub { $0.url?.path == "/v1/customers/123" } response: { request in
+                customerRequestCount += 1
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer ek_456")
+                return HTTPStubsResponse(data: try! FileMock.customers_200.data(), statusCode: testCase.customerStatus, headers: nil)
+            }
+            var lookupRequestCount = 0
+            stub { $0.url?.path == "/v1/consumers/sessions/lookup" } response: { request in
+                lookupRequestCount += 1
+                let params = RequestBodyTestHelpers.formEncodedBodyParams(from: request)
+                XCTAssertEqual(params["email_address"], testCase.expectedEmail)
+                XCTAssertEqual(params["email_source"], testCase.expectedSource)
+                return HTTPStubsResponse(data: try! FileMock.consumers_lookup_200.data(), statusCode: 200, headers: nil)
+            }
+            var configuration = self.configuration(apiClient: stubbedAPIClient())
+            configuration.defaultBillingDetails.email = testCase.explicitEmail
+
+            // When loading with legacy customer credentials
+            _ = try await PaymentSheetLoader.load(
+                mode: .paymentIntentClientSecret("pi_12345_secret_54321"),
+                configuration: configuration,
+                analyticsHelper: ._testValue(configuration: configuration),
+                integrationShape: .paymentSheet
+            )
+
+            // Then explicit email skips retrieval, and a failed retrieval still allows the session fallback
+            XCTAssertEqual(customerRequestCount, testCase.explicitEmail == nil ? 1 : 0)
+            XCTAssertEqual(lookupRequestCount, 1)
+        }
+    }
+
     // MARK: - Link Lookup Session Preservation
 
     @MainActor
     func testLookupLink_preservesVerifiedSessionForMatchingAccountOnReload() async throws {
+        let analyticsClient = STPTestingAnalyticsClient()
         var didCallLookup = false
         stub { urlRequest in
             if urlRequest.url?.absoluteString.contains("consumers/sessions/lookup") == true {
@@ -641,21 +546,22 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
             LinkAccountContext.shared.account = nil
         }
 
-        var configuration = PaymentSheet.Configuration._testValue_MostPermissive(isApplePayEnabled: false)
-        configuration.apiClient = stubbedAPIClient()
-
         let linkAccount = try await PaymentSheetLoader.lookupLinkAccount(
             elementsSession: STPElementsSession._testValue(paymentMethodTypes: ["card", "link"]),
-            configuration: configuration,
+            apiClient: stubbedAPIClient(),
+            isLinkEnabled: true,
             email: "foo@bar.com",
             prefetchedEmailAndSource: nil,
             loadTimings: .init(),
-            isUpdate: false
+            isUpdate: false,
+            linkAnalytics: .init(analyticsClient: analyticsClient)
         )
 
         XCTAssertTrue(didCallLookup, "Expected Link lookup to still run when reloading PaymentSheet")
         XCTAssertEqual(linkAccount?.consumerSessionClientSecret, "pscs_persisted")
         XCTAssertEqual(linkAccount?.sessionState, .verified)
+        let lookupEvent = try XCTUnwrap(analyticsClient._testLogHistory.first { $0["event"] as? String == "link.account_lookup.complete" })
+        XCTAssertNil(lookupEvent["checkout_session_id"])
     }
 
     @MainActor
@@ -676,21 +582,163 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
             LinkAccountContext.shared.account = nil
         }
 
-        var configuration = PaymentSheet.Configuration._testValue_MostPermissive(isApplePayEnabled: false)
-        configuration.apiClient = stubbedAPIClient()
-
         let linkAccount = try await PaymentSheetLoader.lookupLinkAccount(
             elementsSession: STPElementsSession._testValue(paymentMethodTypes: ["card", "link"]),
-            configuration: configuration,
+            apiClient: stubbedAPIClient(),
+            isLinkEnabled: true,
             email: "foo@bar.com",
             prefetchedEmailAndSource: nil,
             loadTimings: .init(),
-            isUpdate: false
+            isUpdate: false,
+            linkAnalytics: .init()
         )
 
         XCTAssertTrue(didCallLookup, "Expected Link lookup to run for the new email")
         XCTAssertEqual(linkAccount?.consumerSessionClientSecret, "pscs_abc123")
         XCTAssertEqual(linkAccount?.sessionState, .requiresVerification)
+    }
+
+    @MainActor
+    func testResetCustomer_logsOutAndClearsVerifiedLinkAccount() async throws {
+        // Given a verified Link account from a previous customer
+        let didLogOut = expectation(description: "Link logout")
+        stub { urlRequest in
+            urlRequest.url?.absoluteString.contains("consumers/sessions/log_out") == true
+        } response: { _ in
+            didLogOut.fulfill()
+            return HTTPStubsResponse(jsonObject: [:], statusCode: 200, headers: nil)
+        }
+        LinkAccountContext.shared.account = makeVerifiedLinkAccount(email: "user-a@example.com")
+        defer {
+            LinkAccountContext.shared.account = nil
+        }
+
+        // When the merchant resets the customer on logout
+        PaymentSheet.resetCustomer()
+
+        // Then the Link account is cleared locally and logged out on the backend
+        XCTAssertNil(LinkAccountContext.shared.account)
+        await fulfillment(of: [didLogOut], timeout: 2)
+    }
+
+    @MainActor
+    func testLoadLink_lookupTimeout_clearsPreviousLinkAccount() async throws {
+        // Given a verified Link account from a previous customer
+        stub { urlRequest in
+            urlRequest.url?.absoluteString.contains("consumers/sessions/lookup") == true
+        } response: { _ in
+            HTTPStubsResponse(data: try! FileMock.consumers_lookup_200.data(), statusCode: 200, headers: nil)
+                .requestTime(1, responseTime: 0)
+        }
+        LinkAccountContext.shared.account = makeVerifiedLinkAccount(email: "user-a@example.com")
+        defer {
+            LinkAccountContext.shared.account = nil
+        }
+
+        // When the Link lookup for the next customer times out
+        let didLinkLookupTimeOut = await PaymentSheetLoader.loadLink(
+            elementsSession: STPElementsSession._testValue(paymentMethodTypes: ["card", "link"]),
+            apiClient: stubbedAPIClient(),
+            isLinkEnabled: true,
+            email: "user-b@example.com",
+            defaultBillingDetails: .init(),
+            analyticsHelper: ExperimentAnalyticsHelper(integrationShape: .paymentSheet),
+            prefetchedEmailAndSourceTask: Task { nil },
+            loadTimings: .init(),
+            isUpdate: false,
+            linkAnalytics: .init(),
+            lookupTimeout: 0.1
+        )
+
+        // Then the previous customer's Link account is not kept around
+        XCTAssertEqual(didLinkLookupTimeOut, true)
+        XCTAssertNil(LinkAccountContext.shared.account)
+    }
+
+    @MainActor
+    func testLoadLink_preservesAccountMidVerificationWithoutLookingUpAgain() async throws {
+        // Given a Link account whose verification is in progress, and a customer email prefetch that never finishes
+        var didCallLookup = false
+        stub { urlRequest in
+            if urlRequest.url?.absoluteString.contains("consumers/sessions/lookup") == true {
+                didCallLookup = true
+                return true
+            }
+            return false
+        } response: { _ in
+            HTTPStubsResponse(data: try! FileMock.consumers_lookup_200.data(), statusCode: 200, headers: nil)
+        }
+        let accountMidVerification = makeLinkAccountRequiringVerification(email: "user-a@example.com")
+        XCTAssertEqual(accountMidVerification.sessionState, .requiresVerification)
+        LinkAccountContext.shared.account = accountMidVerification
+        defer {
+            LinkAccountContext.shared.account = nil
+        }
+        let slowPrefetch = Task<(email: String, source: EmailSource)?, Never> {
+            try? await Task.sleep(nanoseconds: 10_000_000_000)
+            return nil
+        }
+        defer { slowPrefetch.cancel() }
+
+        // When an update reloads Link while preserving that account
+        let didLinkLookupTimeOut = await PaymentSheetLoader.loadLink(
+            elementsSession: STPElementsSession._testValue(paymentMethodTypes: ["card", "link"]),
+            apiClient: stubbedAPIClient(),
+            isLinkEnabled: true,
+            email: "user-a@example.com",
+            defaultBillingDetails: .init(),
+            analyticsHelper: ExperimentAnalyticsHelper(integrationShape: .embedded),
+            prefetchedEmailAndSourceTask: slowPrefetch,
+            loadTimings: .init(),
+            isUpdate: true,
+            linkAnalytics: .init(),
+            lookupTimeout: 0.5,
+            preservingLinkAccount: accountMidVerification
+        )
+
+        // Then the same account is kept without a lookup or waiting on the prefetch
+        XCTAssertEqual(didLinkLookupTimeOut, false)
+        XCTAssertFalse(didCallLookup)
+        XCTAssertTrue(LinkAccountContext.shared.account === accountMidVerification)
+    }
+
+    @MainActor
+    func testLoadLink_looksUpAgainWhenPreservedAccountIsNoLongerCurrent() async throws {
+        // Given another surface replaced the Link account the update wanted to keep
+        var didCallLookup = false
+        stub { urlRequest in
+            if urlRequest.url?.absoluteString.contains("consumers/sessions/lookup") == true {
+                didCallLookup = true
+                return true
+            }
+            return false
+        } response: { _ in
+            HTTPStubsResponse(data: try! FileMock.consumers_lookup_200.data(), statusCode: 200, headers: nil)
+        }
+        let staleAccount = makeLinkAccountRequiringVerification(email: "user-a@example.com")
+        LinkAccountContext.shared.account = makeLinkAccountRequiringVerification(email: "user-b@example.com")
+        defer {
+            LinkAccountContext.shared.account = nil
+        }
+
+        // When an update reloads Link
+        _ = await PaymentSheetLoader.loadLink(
+            elementsSession: STPElementsSession._testValue(paymentMethodTypes: ["card", "link"]),
+            apiClient: stubbedAPIClient(),
+            isLinkEnabled: true,
+            email: "foo@bar.com",
+            defaultBillingDetails: .init(),
+            analyticsHelper: ExperimentAnalyticsHelper(integrationShape: .embedded),
+            prefetchedEmailAndSourceTask: Task { nil },
+            loadTimings: .init(),
+            isUpdate: true,
+            linkAnalytics: .init(),
+            preservingLinkAccount: staleAccount
+        )
+
+        // Then it looks the account up as usual
+        XCTAssertTrue(didCallLookup)
+        XCTAssertFalse(LinkAccountContext.shared.account === staleAccount)
     }
 
     // MARK: - Link Lookup Holdback Tests
@@ -726,11 +774,13 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
 
         _ = try await PaymentSheetLoader.lookupLinkAccount(
             elementsSession: elementsSession,
-            configuration: config,
+            apiClient: config.apiClient,
+            isLinkEnabled: PaymentSheet.isLinkEnabled(elementsSession: elementsSession, configuration: config),
             email: "test@example.com",
             prefetchedEmailAndSource: nil,
             loadTimings: .init(),
-            isUpdate: false
+            isUpdate: false,
+            linkAnalytics: .init()
         )
 
         if shouldCallLookup {
@@ -738,6 +788,30 @@ class PaymentSheetLoaderStubbedTest: APIStubbedTestCase {
         } else {
             XCTAssertFalse(didCallLookup, message)
         }
+    }
+
+    private func makeLinkAccountRequiringVerification(email: String) -> PaymentSheetLinkAccount {
+        let session = ConsumerSession.make(
+            clientSecret: "pscs_mid_verification",
+            emailAddress: email,
+            redactedFormattedPhoneNumber: "(***) *** **12",
+            unredactedPhoneNumber: nil,
+            phoneNumberCountry: nil,
+            verificationSessions: [.init(type: .sms, state: .started)],
+            supportedPaymentDetailsTypes: [ParsedEnum(.card)],
+            mobileFallbackWebviewParams: nil,
+            currentAuthenticationLevel: .notAuthenticated,
+            minimumAuthenticationLevel: .oneFactorAuth
+        )
+        return PaymentSheetLinkAccount(
+            email: email,
+            session: session,
+            publishableKey: "pk_test_persisted",
+            displayablePaymentDetails: nil,
+            apiClient: stubbedAPIClient(),
+            useMobileEndpoints: true,
+            canSyncAttestationState: false
+        )
     }
 
     private func makeVerifiedLinkAccount(

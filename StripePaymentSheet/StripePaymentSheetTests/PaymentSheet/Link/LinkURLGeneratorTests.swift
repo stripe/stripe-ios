@@ -5,9 +5,9 @@
 
 import Foundation
 
-@_spi(STP) @testable import StripeCore
-@_spi(STP) @testable import StripePayments
-@_spi(STP) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@_spi(InternalOnlyAPI) @testable import StripePayments
+@_spi(InternalOnlyAPI) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @testable @_spi(CheckoutSessionPreview) import StripePaymentSheet
 
 import OHHTTPStubs
 import OHHTTPStubsSwift
@@ -94,7 +94,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsFromConfig() async {
         let config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD")) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", captureMethod: .automatic)) { _, _ in
             // Nothing
             return ""
         }
@@ -134,7 +134,7 @@ class LinkURLGeneratorTests: XCTestCase {
     }
 
     private func assertURLParamsPaymentUserAgent(
-        _ confirmationSource: CheckoutController.ConfirmingElement
+        _ confirmationSource: CheckoutElementsController.ConfirmingElement
     ) async throws {
         // Given a global product usage set already polluted with the labels PaymentElement
         // wraps internally (simulating FlowController/EmbeddedPaymentElement self-registration)
@@ -143,28 +143,34 @@ class LinkURLGeneratorTests: XCTestCase {
             "EmbeddedPaymentElement",
         ])
         let config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD")) { _, _ in
-            return ""
-        }
         config.apiClient.publishableKey = "pk_123"
-        let intent = Intent.deferredIntent(intentConfig: intentConfig)
+        let session = CheckoutTestHelpers.makeSession([
+            "checkout_session_config_id": "config_checkout",
+        ]).makePublicSession()
+        let intent = Intent.checkout(session)
 
-        // When building Link web popup params for a Checkout confirmation
+        // When building Link web popup params with Checkout attribution
+        let attribution = CheckoutAttributionContext(confirmingElement: confirmationSource, configuredElements: [.paymentElement, .expressCheckoutElement])
         let params = try LinkURLGenerator.linkParams(
             configuration: config,
             intent: intent,
             elementsSession: .emptyElementsSession,
-            confirmationSource: confirmationSource
+            checkoutAttribution: attribution
         )
 
         // Then paymentUserAgent is built fresh for the confirming element, not the global one
         XCTAssertEqual(params.paymentUserAgent, confirmationSource.paymentUserAgent)
         XCTAssertNotEqual(params.paymentUserAgent, PaymentsSDKVariant.paymentUserAgent)
+        XCTAssertEqual(params.clientAttributionMetadata.merchantIntegrationSource, "mobile-checkout")
+        XCTAssertEqual(params.clientAttributionMetadata.merchantIntegrationSubtype, confirmationSource.rawValue)
+        XCTAssertEqual(params.clientAttributionMetadata.checkoutConfigId, "config_checkout")
+        XCTAssertEqual(params.loggerMetadata["checkout_session_id"], session.id)
+        XCTAssertEqual(params.clientAttributionMetadata.merchantIntegrationAdditionalElements, ["mobile-payment-element", "mobile-express-checkout-element"])
     }
 
     func testURLParamsPaymentMethodOptionsSetupFutureUsage() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.link: .offSession]))) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.link: .offSession]))) { _, _ in
             // Nothing
             return ""
         }
@@ -197,7 +203,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsPaymentMethodOptionsSetupFutureUsage_passthrough() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.card: .offSession]))) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.card: .offSession]))) { _, _ in
             return ""
             // Nothing
         }
@@ -230,7 +236,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsTopLevelSFUPaymentMethodOptionsSetupFutureUsageNone() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", setupFutureUsage: .offSession, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.link: .none]))) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", setupFutureUsage: .offSession, captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.link: .none]))) { _, _ in
             // Nothing
             return ""
         }
@@ -263,7 +269,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsTopLevelSFUPaymentMethodOptionsSetupFutureUsageNone_passthrough() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", setupFutureUsage: .offSession, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.card: .none]))) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "USD", setupFutureUsage: .offSession, captureMethod: .automatic, paymentMethodOptions: PaymentSheet.IntentConfiguration.Mode.PaymentMethodOptions(setupFutureUsageValues: [.card: .none]))) { _, _ in
             // Nothing
             return ""
         }
@@ -296,7 +302,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsWithCBC() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR")) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR", captureMethod: .automatic)) { _, _ in
             // Nothing
             return ""
         }
@@ -334,7 +340,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsWithCardFundingSource() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR")) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR", captureMethod: .automatic)) { _, _ in
             // Nothing
             return ""
         }
@@ -370,7 +376,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testURLParamsWithCardAndBankFundingSources() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR")) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR", captureMethod: .automatic)) { _, _ in
             // Nothing
             return ""
         }
@@ -406,7 +412,7 @@ class LinkURLGeneratorTests: XCTestCase {
 
     func testIgnoresApplePrivateRelayEmails() {
         var config = PaymentSheet.Configuration()
-        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR")) { _, _ in
+        let intentConfig = PaymentSheet.IntentConfiguration(mode: .payment(amount: 100, currency: "EUR", captureMethod: .automatic)) { _, _ in
             // Nothing
             return ""
         }

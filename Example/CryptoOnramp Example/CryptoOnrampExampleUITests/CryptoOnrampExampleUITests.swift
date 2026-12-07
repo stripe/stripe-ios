@@ -49,7 +49,7 @@ class CryptoOnrampExampleUITestCase: XCTestCase {
         continueAfterFailure = false
 
         app = XCUIApplication()
-        app.launchEnvironment = ["UITesting": "true"]
+        app.launchEnvironment = ["UITesting": "true", "ResetBackendSessionOnLaunch": "true"]
         app.launch()
     }
 }
@@ -58,21 +58,19 @@ final class CryptoOnrampExistingUserUITests: CryptoOnrampExampleUITestCase {
 
     /// Tests a happy-path flow from log in (existing account) to successful checkout, followed by re-authentication using seamless sign-in.
     func testExistingUserEndToEnd() throws {
-        // Step 1: Enter email and password
         waitForLoadingToFinish()
 
+        // Step 1: Enter email.
         enterText("onramptest2@stripe.com", inTextField: "Enter email address")
 
-        let passwordField = app.secureTextFields["Enter password"].firstMatch
-        enterText("testing1234", in: passwordField)
-
-        // Step 2: Tap Log In button
-        let logInButton = app.buttons["Log In"].firstMatch
-        XCTAssertTrue(logInButton.exists)
-        logInButton.tap()
+        // Step 2: Continue to Link authorization.
+        let signInButton = app.buttons["Continue"].firstMatch
+        XCTAssertTrue(signInButton.exists)
+        signInButton.tap()
 
         // Step 3: Wait for OTP field and enter 000000. It will auto-submit.
         let otpField = app.textViews["Code field"].firstMatch
+        XCTAssertTrue(otpField.waitForExistence(timeout: .networkTimeout), "OTP field should appear")
         enterText("000000", in: otpField)
 
         // Step 4: Wait for wallet selection screen and tap the Next button.
@@ -115,20 +113,16 @@ final class CryptoOnrampExistingUserUITests: CryptoOnrampExampleUITestCase {
         XCTAssertTrue(confirmButton.exists, "Confirm button should exist")
         confirmButton.tap()
 
-        // Step 7: Wait for the Success screen, then log out.
+        // Step 7: Relaunch after checkout with the saved backend session.
         let successLabel = app.staticTexts["Purchase successful"].firstMatch
         XCTAssertTrue(successLabel.waitForExistence(timeout: .networkTimeout), "Success screen should appear")
         waitForLoadingToFinish()
 
-        let userButton = app.images["person.fill"].firstMatch
-        XCTAssertTrue(userButton.exists, "User toolbar button should exist")
-        userButton.tap()
+        app.terminate()
+        app.launchEnvironment["ResetBackendSessionOnLaunch"] = "false"
+        app.launch()
 
-        let logOutMenuItem = app.buttons["Log out"].firstMatch
-        XCTAssertTrue(logOutMenuItem.waitForExistence(timeout: .animationTimeout), "Log out menu item should exist")
-        logOutMenuItem.tap()
-
-        // Step 8: Authenticate again using seamless sign-in (no OTP, stored auth token from prior login).
+        // Step 8: Use the saved backend session to sign in without another OTP.
         let seamlessSignInLabel = app.staticTexts["Continue as onramptest2@stripe.com?"]
         XCTAssertTrue(seamlessSignInLabel.waitForExistence(timeout: .networkTimeout), "Seamless sign-in label should exist")
         waitForLoadingToFinish()
@@ -140,6 +134,13 @@ final class CryptoOnrampExistingUserUITests: CryptoOnrampExampleUITestCase {
         // Step 9: Skip OTP and terms of service and wait for the wallet selection screen.
         let walletsLabel2 = app.staticTexts["Wallets"].firstMatch
         XCTAssertTrue(walletsLabel2.waitForExistence(timeout: .networkTimeout), "Wallet selection screen should appear")
+
+        // Logging out clears the session used for returning-user sign-in.
+        waitForLoadingToFinish()
+        app.images["person.fill"].firstMatch.tap()
+        app.buttons["Log out"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Enter email address"].waitForExistence(timeout: .networkTimeout))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Logging out manually without error should return to the email screen silently")
     }
 }
 
@@ -184,10 +185,12 @@ final class CryptoOnrampNewUserCardUITests: CryptoOnrampExampleUITestCase {
         addCardOption.tap()
 
         // Dismiss to test cancelation of the UI, before re-presenting and entering details.
-        let closeCardCollectionButton = app.buttons["Close"].firstMatch
+        // Scope the query to PayWithLinkViewController because the underlying chooser also has a Close button.
+        let linkSheet = app.otherElements["Stripe.Link.PayWithLinkViewController"].firstMatch
+        let closeCardCollectionButton = linkSheet.buttons["Close"].firstMatch
         XCTAssertTrue(closeCardCollectionButton.waitForExistence(timeout: .animationTimeout), "Card collection sheet should appear")
         closeCardCollectionButton.tap()
-        XCTAssertTrue(closeCardCollectionButton.waitForNonExistence(timeout: .animationTimeout), "Card collection sheet should close")
+        XCTAssertTrue(linkSheet.waitForNonExistence(timeout: .animationTimeout), "Card collection sheet should close")
         waitForLoadingToFinish()
 
         addCardOption.tap()
@@ -197,8 +200,8 @@ final class CryptoOnrampNewUserCardUITests: CryptoOnrampExampleUITestCase {
         addPaymentMethodButton.tap()
 
         let cardNumberField = app.textFields["Card number"].firstMatch
-        enterText("4242424242424242", in: cardNumberField)
-        enterText("1249", inTextField: "expiration date")
+        enterText("4242424242424242", in: cardNumberField, ignoringFormatting: true)
+        enterText("1249", inTextField: "expiration date", ignoringFormatting: true)
         enterText("123", inTextField: "CVC")
 
         let zipField = app.textFields["ZIP"].firstMatch
@@ -491,7 +494,7 @@ final class CryptoOnrampNewEUUserUITests: CryptoOnrampExampleUITestCase {
         let verifyWalletNavigationBar = app.navigationBars["Verify Wallet"].firstMatch
         XCTAssertTrue(verifyWalletNavigationBar.waitForExistence(timeout: .networkTimeout), "Wallet verification sheet should appear")
 
-        let signatureField = app.textFields["Paste signature"].firstMatch
+        let signatureField = app.descendants(matching: .any)["wallet_signature"].firstMatch
         XCTAssertTrue(signatureField.waitForExistence(timeout: .animationTimeout), "Wallet signature field should appear")
         XCTAssertEqual(signatureField.value as? String, "abcd", "The test-mode signature should be pre-populated")
 

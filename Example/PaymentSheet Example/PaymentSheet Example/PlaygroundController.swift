@@ -7,14 +7,14 @@
 //
 //  ⚠️🏗 This is a playground for internal Stripe engineers to help us test things, and isn't
 //  an example of what you should do in a real app!
-//  Note: Do not import Stripe using `@_spi(STP)` in production.
+//  Note: Do not import Stripe using `@_spi(InternalOnlyAPI)` in production.
 //  This exposes internal functionality which may cause unexpected behavior if used directly.
 import Combine
 import Contacts
 import PassKit
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) @_spi(PaymentSheetSkipConfirmation) @_spi(ExperimentalAllowsRemovalOfLastSavedPaymentMethodAPI) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @_spi(CardFundingFilteringPrivatePreview) import StripePaymentSheet
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) @_spi(PaymentSheetSkipConfirmation) @_spi(ExperimentalAllowsRemovalOfLastSavedPaymentMethodAPI) @_spi(PaymentMethodOptionsSetupFutureUsagePreview) @_spi(CardFundingFilteringPrivatePreview) import StripePaymentSheet
 import SwiftUI
 import UIKit
 
@@ -215,7 +215,6 @@ import UIKit
         }
 
         if settings.shippingInfo != .off {
-            configuration.allowsPaymentMethodsRequiringShippingAddress = true
             configuration.shippingDetails = { [weak self] in
                 return self?.addressDetails
             }
@@ -304,6 +303,7 @@ import UIKit
         configuration.merchantDisplayName = "Example, Inc."
         configuration.applePay = applePayConfiguration
         configuration.link = linkConfiguration
+        configuration.allowsLinkInlineVerification = settings.embeddedLinkInlineVerification != .off
         configuration.customer = customerConfiguration
         configuration.appearance = appearance
         if settings.userOverrideCountry != .off {
@@ -341,7 +341,6 @@ import UIKit
         }
 
         if settings.shippingInfo != .off {
-            configuration.allowsPaymentMethodsRequiringShippingAddress = true
             configuration.shippingDetails = { [weak self] in
                 return self?.addressDetails
             }
@@ -419,6 +418,10 @@ import UIKit
             paymentMethodTypes = self.paymentMethodTypes
         }
 
+        // Match the capture method of the PaymentIntents the backend creates. "Manual Capture" makes the backend use
+        // `manual`; otherwise it uses `automatic_async`, the default for the SDK's API version, which the backend uses.
+        let captureMethod: PaymentSheet.IntentConfiguration.CaptureMethod = settings.manualCapture == .on ? .manual : .automaticAsync
+
         // Use confirmation token handler for CT integration types
         if settings.confirmationMode == .confirmationToken {
             let confirmationTokenConfirmHandler: PaymentSheet.IntentConfiguration.ConfirmationTokenConfirmHandler = { [weak self] confirmationToken in
@@ -434,7 +437,7 @@ import UIKit
             switch settings.mode {
             case .payment:
                 return PaymentSheet.IntentConfiguration(
-                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: nil, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
+                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: nil, captureMethod: captureMethod, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
                     paymentMethodTypes: paymentMethodTypes,
                     paymentMethodConfigurationId: settings.paymentMethodConfigurationId,
                     confirmationTokenConfirmHandler: confirmationTokenConfirmHandler,
@@ -442,7 +445,7 @@ import UIKit
                 )
             case .paymentWithSetup:
                 return PaymentSheet.IntentConfiguration(
-                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: .offSession, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
+                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: .offSession, captureMethod: captureMethod, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
                     paymentMethodTypes: paymentMethodTypes,
                     paymentMethodConfigurationId: settings.paymentMethodConfigurationId,
                     confirmationTokenConfirmHandler: confirmationTokenConfirmHandler,
@@ -475,7 +478,7 @@ import UIKit
             switch settings.mode {
             case .payment:
                 return PaymentSheet.IntentConfiguration(
-                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: nil, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
+                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: nil, captureMethod: captureMethod, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
                     paymentMethodTypes: paymentMethodTypes,
                     paymentMethodConfigurationId: settings.paymentMethodConfigurationId,
                     confirmHandler: confirmHandler,
@@ -483,7 +486,7 @@ import UIKit
                 )
             case .paymentWithSetup:
                 return PaymentSheet.IntentConfiguration(
-                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: .offSession, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
+                    mode: .payment(amount: settings.amount.rawValue, currency: settings.currency.rawValue, setupFutureUsage: .offSession, captureMethod: captureMethod, paymentMethodOptions: settings.paymentMethodOptionsSetupFutureUsage.makePaymentMethodOptions()),
                     paymentMethodTypes: paymentMethodTypes,
                     paymentMethodConfigurationId: settings.paymentMethodConfigurationId,
                     confirmHandler: confirmHandler,
@@ -653,9 +656,13 @@ import UIKit
         self.currentlyRenderedSettings = .defaultValues()
         updateNativeSheetOverride(settings)
         updateForcedConsumerLinkBrand(settings)
+        updateMobileSessionFlag(settings)
+        updateStripeAPIOverrides(settings)
 
         $settings.removeDuplicates().sink { [weak self] newValue in
             self?.updateNativeSheetOverride(newValue)
+            // Before `load` below, so the reload uses the new API host and SDK version
+            self?.updateStripeAPIOverrides(newValue)
             if newValue.autoreload == .on {
                 // This closure is called *before* `settings` is updated! Wait until the next run loop before calling `load`
                 DispatchQueue.main.async {
@@ -679,6 +686,7 @@ import UIKit
             FinancialConnectionsSDKAvailability.localFcLiteOverride = enableFcLite
 
             self?.updateForcedConsumerLinkBrand(newValue)
+            self?.updateMobileSessionFlag(newValue)
         }.store(in: &subscribers)
 
         // Listen for analytics
@@ -695,6 +703,31 @@ import UIKit
     private func updateForcedConsumerLinkBrand(_ settings: PaymentSheetTestPlaygroundSettings) {
         PaymentSheetLinkAccount.forcedConsumerLinkBrandForTesting =
             settings.forceOnelinkConsumer == .on ? .onelink : nil
+    }
+
+    private func updateMobileSessionFlag(_ settings: PaymentSheetTestPlaygroundSettings) {
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled =
+            settings.mobileSessionSidecar == .on
+    }
+
+    /// The `customStripeAPI` host, if it applies. Accepts a bare host (as on Android) or a URL.
+    static func customStripeAPIHost(_ settings: PaymentSheetTestPlaygroundSettings) -> String? {
+        guard settings.merchantCountryCode == .custom,
+              let value = settings.customStripeAPI?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !value.isEmpty else {
+            return nil
+        }
+        return value.contains("://") ? URL(string: value)?.host : value
+    }
+
+    private func updateStripeAPIOverrides(_ settings: PaymentSheetTestPlaygroundSettings) {
+        if let host = Self.customStripeAPIHost(settings), let apiURL = URL(string: "https://\(host)/v1") {
+            STPAPIClient.shared.apiURL = apiURL
+        } else {
+            STPAPIClient.shared.apiURL = STPAPIClient().apiURL
+        }
+        let sdkVersion = settings.sdkVersionOverride?.trimmingCharacters(in: .whitespacesAndNewlines)
+        STPAPIClient.userAgentSDKVersionOverride = sdkVersion?.isEmpty == false ? sdkVersion : nil
     }
 
     private func updateNativeSheetOverride(_ settings: PaymentSheetTestPlaygroundSettings) {
@@ -752,6 +785,24 @@ import UIKit
             self.load(reinitializeControllers: true)
         }))
 
+        rootViewController.present(vc, animated: true, completion: nil)
+    }
+    func lpmScenariosTapped() {
+        let vc = UIHostingController(rootView: LPMScenarioPickerView(settings: settings, onSelect: { scenario in
+            self.rootViewController.dismiss(animated: true, completion: nil)
+            PlaygroundController.resetCustomer()
+            var updatedSettings = self.settings
+            scenario.apply(to: &updatedSettings)
+            self.settings = updatedSettings
+            // Pick up the scenario's customer, or forget the reset one
+            self.loadLastSavedCustomer()
+            // Settings changes only reload on their own when autoreload is on
+            if updatedSettings.autoreload == .off {
+                self.load(reinitializeControllers: true)
+            }
+        }, onCancel: {
+            self.rootViewController.dismiss(animated: true, completion: nil)
+        }))
         rootViewController.present(vc, animated: true, completion: nil)
     }
     func paymentMethodOptionsSetupFutureUsageSettingsTapped() {
@@ -1035,6 +1086,10 @@ extension PlaygroundController {
             "use_manual_confirmation": settings.integrationType == .deferred_mc,
             "require_cvc_recollection": settings.requireCVCRecollection == .on,
             "is_confirmation_token": settings.confirmationMode == .confirmationToken && !settings.integrationType.isIntentFirst,
+            // Create the intent and legacy ephemeral key with the SDK's API version, which doesn't accept
+            // `payment_method_types`
+            "stripe_version": STPAPIClient.apiVersion,
+            "use_allowed_payment_method_types": true,
             //            "set_shipping_address": true // Uncomment to make server vend PI with shipping address populated
         ] as [String: Any]
 
@@ -1043,20 +1098,21 @@ extension PlaygroundController {
             body["use_manual_capture"] = true
         }
 
-        // Send custom keys to backend if provided
-        if let customSecretKey = settings.customSecretKey, !customSecretKey.isEmpty {
-            body["custom_secret_key"] = customSecretKey
-        }
+        body.merge(customMerchantParameters()) { _, custom in custom }
         if let customPublishableKey = settings.customPublishableKey, !customPublishableKey.isEmpty {
-            body["custom_publishable_key"] = customPublishableKey
             STPAPIClient.shared.publishableKey = customPublishableKey
         }
 
         if settings.apmsEnabled == .off, let supportedPaymentMethods = settings.supportedPaymentMethods, !supportedPaymentMethods.isEmpty {
-            body["supported_payment_methods"] = supportedPaymentMethods
+            let paymentMethodTypes = supportedPaymentMethods
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .split(separator: ",")
                 .map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            body["supported_payment_methods"] = paymentMethodTypes
+            // Vipps is in preview, so its intents must be created with the preview API version.
+            if paymentMethodTypes.contains("vipps") {
+                body["stripe_version"] = "\(STPAPIClient.apiVersion); vipps_preview=v1"
+            }
         }
 
         // Only set PMO SFU on the Intent if we're Intent-first, never set it for deferred intents.
@@ -1079,6 +1135,29 @@ extension PlaygroundController {
             }
         }
         return body
+    }
+
+    /// The custom merchant's keys and Stripe API host, which the backend needs on every request for that merchant.
+    private func customMerchantParameters() -> [String: Any] {
+        var parameters: [String: Any] = [:]
+        if let customSecretKey = settings.customSecretKey, !customSecretKey.isEmpty {
+            parameters["custom_secret_key"] = customSecretKey
+        }
+        if let customPublishableKey = settings.customPublishableKey, !customPublishableKey.isEmpty {
+            parameters["custom_publishable_key"] = customPublishableKey
+        }
+        if let customStripeAPIHost = Self.customStripeAPIHost(settings) {
+            parameters["custom_stripe_api"] = customStripeAPIHost
+        }
+        return parameters
+    }
+
+    /// `/confirm_intent` on the same backend as `checkoutEndpoint`, so a local backend handles both.
+    var confirmEndpoint: String {
+        guard let checkoutURL = URL(string: checkoutEndpoint), checkoutURL.lastPathComponent == "checkout" else {
+            return PaymentSheetTestPlaygroundSettings.confirmEndpoint
+        }
+        return checkoutURL.deletingLastPathComponent().appendingPathComponent("confirm_intent").absoluteString
     }
 
 }
@@ -1196,7 +1275,10 @@ extension PlaygroundController {
             "mode": intentConfig.mode.requestBody,
             "link_mode": settings.linkEnabledMode.rawValue,
             "return_url": configuration.returnURL ?? "",
+            // Confirm with the SDK's API version
+            "stripe_version": STPAPIClient.apiVersion,
         ] as [String: Any]
+        body.merge(customMerchantParameters()) { _, custom in custom }
 
         // Add either payment method info or confirmation token info
         if let confirmationTokenId {
@@ -1206,7 +1288,7 @@ extension PlaygroundController {
             body["should_save_payment_method"] = shouldSavePaymentMethod
         }
 
-        makeRequest(with: PaymentSheetTestPlaygroundSettings.confirmEndpoint, body: body, completionHandler: { data, response, error in
+        makeRequest(with: confirmEndpoint, body: body, completionHandler: { data, response, error in
             guard
                 error == nil,
                 let data = data,
@@ -1350,11 +1432,24 @@ class AnalyticsLogObserver: ObservableObject {
 // MARK: Embedded helpers
 extension PlaygroundController {
     func makeEmbeddedPaymentElement() {
+        applyEmbeddedLinkInlineVerificationOverride()
         embeddedPlaygroundViewController = EmbeddedPlaygroundViewController(
             configuration: embeddedConfiguration,
             intentConfig: intentConfig,
             playgroundController: self
         )
+    }
+
+    /// Overrides the server's inline Link OTP flags for the next Embedded Payment Element.
+    private func applyEmbeddedLinkInlineVerificationOverride() {
+        let (enabled, forcesDialog): (Bool?, Bool?) = switch settings.embeddedLinkInlineVerification {
+        case .off: (false, nil)
+        case .on: (true, false)
+        case .forceDialog: (true, true)
+        case .server: (nil, nil)
+        }
+        PaymentSheet.LinkFeatureFlags.embeddedInlineVerificationEnabledOverride = enabled
+        PaymentSheet.LinkFeatureFlags.embeddedInlineVerificationForcesDialogOverride = forcesDialog
     }
 
     func presentEmbedded<SettingsView: View>(settingsView: @escaping () -> SettingsView) {

@@ -7,14 +7,14 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import StripePayments
 
 /// Errors specific to PaymentSheet itself
 ///
 /// Most errors do not originate from PaymentSheet itself; instead, they come from the Stripe API
 /// or other SDK components like STPPaymentHandler, PassKit (Apple Pay), etc.
-public enum PaymentSheetError: Error, LocalizedError {
+@_spi(InternalOnlyAPI) public enum PaymentSheetError: Error, LocalizedError {
 
     /// An unknown error.
     case unknown(debugDescription: String)
@@ -34,10 +34,6 @@ public enum PaymentSheetError: Error, LocalizedError {
     /// No payment method types available error.
     case noPaymentMethodTypesAvailable(intentPaymentMethods: [STPPaymentMethodType])
     case embeddedPaymentElementUpdateWithFormPresented
-
-    // MARK: Loading errors
-    case paymentIntentInTerminalState(status: STPPaymentIntentStatus)
-    case setupIntentInTerminalState(status: STPSetupIntentStatus)
 
     // MARK: Deferred intent errors
     case intentConfigurationValidationFailed(message: String)
@@ -70,7 +66,7 @@ public enum PaymentSheetError: Error, LocalizedError {
     }
 }
 
-extension PaymentSheetError: CustomDebugStringConvertible {
+@_spi(InternalOnlyAPI) extension PaymentSheetError: CustomDebugStringConvertible {
     /// A description logged to a developer for debugging
     public var debugDescription: String {
         let errorMessageSuffix = {
@@ -102,14 +98,10 @@ extension PaymentSheetError: CustomDebugStringConvertible {
                     "Something went wrong when linking your account.\nPlease try again later.",
                     "Error message when an error case happens when linking your account"
                 )
-            case .paymentIntentInTerminalState(status: let status):
-                return "PaymentSheet received a PaymentIntent in a terminal state: \(status)"
-            case .setupIntentInTerminalState(status: let status):
-                return "PaymentSheet received a SetupIntent in a terminal state: \(status)"
             case .linkSignUpNotRequired:
                 return "Don't call sign up if not needed"
             case .noPaymentMethodTypesAvailable(intentPaymentMethods: let intentPaymentMethods):
-                return "None of the payment methods on the PaymentIntent/SetupIntent can be used in PaymentSheet: \(intentPaymentMethods). You may need to set `allowsDelayedPaymentMethods` or `allowsPaymentMethodsRequiringShippingAddress` or set `returnURL` in your PaymentSheet.Configuration object."
+                return "None of the payment methods on the PaymentIntent/SetupIntent can be used in PaymentSheet: \(intentPaymentMethods). You may need to set `allowsDelayedPaymentMethods` or `returnURL` in your PaymentSheet.Configuration object."
             case .linkCallVerifyNotRequired:
                 return "Don't call verify if not needed"
             case .linkingWithoutValidSession:

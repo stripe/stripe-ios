@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Vnesite kodo, ki je bila poslana na številko %@";
 
+"Exit" = "Izhod";
+
 "Exit without connecting?" = "Ali želite zapreti brez vzpostavitve povezave?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Ta koda žal ni delovala. Še enkrat jo preverite in poskusite znova.";
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Vaši računi so bili povezani, vendar jih ni bilo mogoče shraniti s storitvijo Link.";
 
 "Your accounts were connected." = "Vaši računi so bili povezani.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Vaš bančni račun ne bo povezan in ves napredek bo izgubljen.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Vaš bančni račun ne bo povezan z %@ in ves napredek bo izgubljen.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Podatki o vaši banki bodo preverjeni z mikro pologi na vaš račun, kar običajno traja 1–2 delovnega dneva. Podprti so samo transakcijski računi.";
 

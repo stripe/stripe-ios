@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ διαθέσιμα";
+
 "%@ will no longer be saved to your wallet." = "Το %@ δεν θα είναι πλέον αποθηκευμένο στο πορτοφόλι.";
 
 "+ Add" = "+ Προσθήκη";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (περιλαμβάνει %4$@%% χρέωση μετατροπής).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "Αποδοχή";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "Προσθέστε μια μέθοδο πληρωμής";
 
 "Add bank account" = "Προσθήκη τραπεζικού λογαριασμού";
-
-"Add card" = "Προσθήκη κάρτας";
 
 "Add new card" = "Προσθήκη νέας κάρτας";
 
@@ -35,6 +31,10 @@
 "Bank account" = "Τραπεζικός λογαριασμός";
 
 "Bank account details cannot be changed." = "Δεν είναι δυνατή η αλλαγή των στοιχείων τραπεζικού λογαριασμού.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Για να μπορέσουμε να στείλουμε έναν κωδικό στο email σας, πρέπει πρώτα να επαληθεύσουμε κάποιες επιπλέον πληροφορίες σχετικά με εσάς. Εισαγάγετε τον αριθμό τηλεφώνου σας που λήγει σε ••%@.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "Για να μπορέσουμε να στείλουμε έναν κωδικό στο email σας, πρέπει πρώτα να επαληθεύσουμε κάποιες επιπλέον πληροφορίες σχετικά με εσάς. Εισαγάγετε τον αριθμό τηλεφώνου σας.";
 
 "Buy Now, Pay Later with  <img/>" = "Αγορά τώρα, πληρωμή αργότερα με <img/>";
 
@@ -64,7 +64,7 @@
 
 "By continuing to Klarna, you allow %@ to charge your Klarna account for future payments in accordance with their terms and Klarna's terms. You can change this at any time in your Klarna app or by reaching out to %@." = "Αν συνεχίσετε στην Klarna, επιτρέπετε στην %1$@ να χρεώνει τον λογαριασμό σας στην Klarna για μελλοντικές πληρωμές σύμφωνα με τους όρους της και τους όρους της Klarna. Μπορείτε να αλλάξετε αυτήν την επιλογή οποιαδήποτε στιγμή στην εφαρμογή Klarna ή επικοινωνώντας με την %2$@.";
 
-"By continuing to PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Εάν συνεχίσετε στο PayPal, επιτρέπετε στην %@ να χρεώσει τον λογαριασμό σας PayPal για μελλοντικές πληρωμές σύμφωνα με τους όρους της.";
+"By continuing to PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Συνεχίζοντας στο PayPal, επιτρέπετε στο %@ να χρεώνει τον λογαριασμό σας στο PayPal για μελλοντικές πληρωμές σύμφωνα με τους όρους τους.";
 
 "By continuing to Revolut Pay, you allow %@ to charge your Revolut Pay account for future payments in accordance with their terms." = "Αν συνεχίσετε στο Revolut Pay, επιτρέπετε στην %@ να χρεώνει τον λογαριασμό σας Revolut Pay για μελλοντικές πληρωμές σύμφωνα με τους όρους της.";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "Κλείσιμο σαρωτή κάρτας";
 
-"Code sent" = "Ο κωδικός εστάλη";
-
 "Complete the payment using Pix to finish the purchase." = "Ολοκληρώστε την πληρωμή χρησιμοποιώντας το Pix για να ολοκληρώσετε την αγορά.";
 
 "Confirm" = "Επιβεβαίωση";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Δημιουργήστε λογαριασμό με το %@ για ταχύτερη ολοκλήρωση αγοράς σε όλο το διαδίκτυο";
 
+"Currency not supported" = "Το νόμισμα δεν υποστηρίζεται";
+
 "Debit or credit card" = "Χρεωστική ή πιστωτική κάρτα";
 
 "Declarations" = "Δηλώσεις";
@@ -166,13 +166,19 @@
 
 "Edit address" = "Επεξεργασία διεύθυνσης";
 
+"Email code" = "Κωδικός email";
+
 "Enter address manually" = "Πληκτρολογήστε τη διεύθυνση";
+
+"Enter the phone number on your Link account." = "Εισαγάγετε τον αριθμό τηλεφώνου στον λογαριασμό Link.";
 
 "Exchange rate and fees of your bank may apply." = "Ενδέχεται να ισχύουν η συναλλαγματική ισοτιμία και οι χρεώσεις της τράπεζάς σας.";
 
 "FPX Bank" = "FPX Bank";
 
 "Fast, secure checkout" = "Γρήγορο, ασφαλές ταμείο";
+
+"Financial account · ...%@" = "Χρηματοοικονομικός λογαριασμός · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Λάβετε επιστροφή %@ όταν πληρώσετε για πρώτη φορά με την τράπεζά σας. <terms>Δείτε τους όρους</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "Ανεπαρκές υπόλοιπο";
+
 "Invoice payment for business buyers." = "Πληρωμή τιμολογίου για επιχειρήσεις-αγοραστές.";
 
 "Keep Editing" = "Συνέχιση επεξεργασίας";
 
 "Last 4 digits of SSN" = "4 τελευταία ψηφία SSN";
+
+"Log in to another account" = "Συνδεθείτε σε άλλον λογαριασμό";
 
 "Manage SEPA debit" = "Διαχείριση χρέωσης SEPA";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "Διαχειριστείτε τις μεθόδους πληρωμής σας";
 
+"More options" = "Περισσότερες επιλογές";
+
 "Name on card" = "Όνομα στην κάρτα";
 
 "Naver Pay Card" = "Κάρτα Naver Pay";
@@ -217,6 +229,10 @@
 "New payment method" = "Νέα μέθοδος πληρωμής";
 
 "No %@ promo" = "Χωρίς προώθηση %@";
+
+"No code will be sent. Enter 000000 to continue." = "Δεν θα σταλεί κωδικός. Εισαγάγετε 000000 για να συνεχίσετε.";
+
+"None of the payment methods in your %@ account work with this business." = "Καμία από τις μεθόδους πληρωμής στον %@ λογαριασμό σας δεν λειτουργεί με αυτήν την επιχείρηση.";
 
 "Not you?" = "Δεν είστε εσείς;";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Πληρώστε ταχύτερα οπουδήποτε γίνεται δεκτό το %@.";
 
 "Pay faster everywhere Link is accepted." = "Πληρώστε γρηγορότερα όπου γίνεται δεκτό το Link.";
+
+"Pay from" = "Πληρωμή από";
 
 "Pay over time with %@" = "Πληρωμή σταδιακά με %@";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "Αφαίρεση μεθόδου πληρωμής";
 
 "Remove payment method?" = "Αφαίρεση μεθόδου πληρωμής;";
+
+"Resend code in %d seconds" = "Επαναποστολή κωδικού σε %li δευτερόλεπτα";
 
 "SEPA debit details cannot be changed." = "Δεν είναι δυνατή η αλλαγή των στοιχείων χρέωσης SEPA.";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "Μερικό σύνολο";
 
+"Switch accounts" = "Αλλαγή λογαριασμών";
+
 "Tap to close" = "Πατήστε για κλείσιμο";
 
 "Tap to expand" = "Πατήστε για ανάπτυξη";
@@ -362,6 +384,8 @@
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "Αυτή η μέθοδος πληρωμής θα καταργηθεί, αλλά θα παραμείνει διαθέσιμη για %@ συνδρομές.";
 
+"This phone number doesn't match your Link account. Please try again." = "Αυτός ο αριθμός τηλεφώνου δεν αντιστοιχεί στον λογαριασμό Link. Δοκιμάστε ξανά.";
+
 "Too many attempts. Please try again in a few minutes." = "Πραγματοποιήθηκαν πολλές προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά.";
 
 "Unavailable for this purchase" = "Δεν είναι διαθέσιμο για αυτήν την αγορά";
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "Χρήση διεύθυνσης χρέωσης για αποστολή";
 
+"Use your saved information" = "Χρησιμοποιήστε τα αποθηκευμένα στοιχεία σας";
+
+"Verify your phone number" = "Επαλήθευση του αριθμού τηλεφώνου σας";
+
+"Verifying your account…" = "Επαλήθευση του λογαριασμού σας…";
+
 "View more" = "Προβολή περισσότερων";
 
+"We couldn't verify your account. Please close this window and try again." = "Δεν μπορέσαμε να επαληθεύσουμε τον λογαριασμό σας. Κλείστε αυτό το παράθυρο και δοκιμάστε ξανά.";
+
 "Yes, update" = "Ναι, κάντε ενημέρωση";
+
+"You can't pay with %@ here" = "Η πληρωμή με %@ δεν είναι διαθέσιμη εδώ";
 
 "Your IBAN should start with a two-letter country code." = "Ο κωδικός IBAN σας πρέπει να αρχίζει με έναν διψήφιο κωδικό χώρας.";
 
 "Your address changes won't be saved." = "Οι αλλαγές στη διεύθυνσή σας δεν θα αποθηκευτούν";
+
+"You’re in sandbox mode" = "Βρίσκεστε σε λειτουργία θυρίδας";

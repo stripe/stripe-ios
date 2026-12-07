@@ -7,7 +7,7 @@
 
 import Foundation
 import StripeCoreTestUtils
-@testable @_spi(STP) @_spi(ExperimentalAllowsRemovalOfLastSavedPaymentMethodAPI) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) @_spi(ExperimentalAllowsRemovalOfLastSavedPaymentMethodAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import XCTest
 
 @MainActor
@@ -29,7 +29,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanRemovePaymentMethods_multiplePaymentMethods_returnsTrue() {
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: paymentMethods.first,
             paymentMethods: paymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -42,7 +43,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanRemovePaymentMethods_multiplePaymentMethods_disallowsRemoval_returnsTrue() {
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: paymentMethods.first,
             paymentMethods: paymentMethods,
             elementsSession: ._testValue(
@@ -68,7 +70,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         configuration.allowsRemovalOfLastSavedPaymentMethod = false
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: paymentMethods.first,
             paymentMethods: paymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -82,7 +85,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         let singlePaymentMethods = [STPPaymentMethod._testCard()]
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: singlePaymentMethods.first,
             paymentMethods: singlePaymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -97,7 +101,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         let singlePaymentMethods = [STPPaymentMethod._testCard()]
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: singlePaymentMethods.first,
             paymentMethods: singlePaymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -109,8 +114,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
 
     // MARK: canEdit tests
     func testCanEdit_multiplePaymentMethods_returnsTrue() {
-        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration,
-                                                                       intent: ._testValue(),
+        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer),
+                                                                       checkoutSavedPaymentMethodUpdater: nil,
                                                                        selectedPaymentMethod: paymentMethods.first,
                                                                        paymentMethods: paymentMethods,
                                                                        elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -123,8 +128,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         let singlePaymentMethods = [STPPaymentMethod._testCard()]
         var noRemovalConfiguration = PaymentSheet.Configuration()
         noRemovalConfiguration.allowsRemovalOfLastSavedPaymentMethod = false
-        let viewController = VerticalSavedPaymentMethodsViewController(configuration: noRemovalConfiguration,
-                                                                       intent: ._testValue(),
+        let viewController = VerticalSavedPaymentMethodsViewController(configuration: noRemovalConfiguration, customerProvider: CustomerProvider(customer: noRemovalConfiguration.customer),
+                                                                       checkoutSavedPaymentMethodUpdater: nil,
                                                                        selectedPaymentMethod: singlePaymentMethods.first,
                                                                        paymentMethods: singlePaymentMethods,
                                                                        elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -135,8 +140,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
 
     func testCanEdit_singleRemovableCoBrandedCard_returnsFalse() {
         let singlePaymentMethods = [STPPaymentMethod._testCardCoBranded()]
-        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration,
-                                                                       intent: ._testValue(),
+        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer),
+                                                                       checkoutSavedPaymentMethodUpdater: nil,
                                                                        selectedPaymentMethod: singlePaymentMethods.first,
                                                                        paymentMethods: singlePaymentMethods,
                                                                        elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -148,8 +153,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanEdit_singlePaymentMethod_disallowsLastRemoval_returnsFalse() {
         configuration.allowsRemovalOfLastSavedPaymentMethod = false
         let singlePaymentMethods = [STPPaymentMethod._testCard()]
-        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration,
-                                                                       intent: ._testValue(),
+        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer),
+                                                                       checkoutSavedPaymentMethodUpdater: nil,
                                                                        selectedPaymentMethod: singlePaymentMethods.first,
                                                                        paymentMethods: singlePaymentMethods,
                                                                        elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -161,8 +166,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanEdit_oneEditablePaymentMethod_disallowsLastRemoval_notCBCEligible_returnsFalse() {
         configuration.allowsRemovalOfLastSavedPaymentMethod = false
         let singlePaymentMethods = [STPPaymentMethod._testCardCoBranded()]
-        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration,
-                                                                       intent: ._testValue(),
+        let viewController = VerticalSavedPaymentMethodsViewController(configuration: configuration, customerProvider: CustomerProvider(customer: configuration.customer),
+                                                                       checkoutSavedPaymentMethodUpdater: nil,
                                                                        selectedPaymentMethod: singlePaymentMethods.first,
                                                                        paymentMethods: singlePaymentMethods,
                                                                        elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -176,7 +181,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         let singlePaymentMethods = [STPPaymentMethod._testCardCoBranded()]
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: ._testValue(),
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: singlePaymentMethods.first,
             paymentMethods: singlePaymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"],
@@ -191,7 +197,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanRemovePaymentMethods_checkoutSessionWithoutDetachPermission_returnsFalse() {
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: makeCheckoutSessionIntent(canDetachPaymentMethod: false),
+            customerProvider: makeCheckoutSessionCustomerProvider(canDetachPaymentMethod: false),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: paymentMethods.first,
             paymentMethods: paymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -205,7 +212,8 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
     func testCanRemovePaymentMethods_checkoutSessionWithDetachPermission_returnsTrue() {
         let viewController = VerticalSavedPaymentMethodsViewController(
             configuration: configuration,
-            intent: makeCheckoutSessionIntent(canDetachPaymentMethod: true),
+            customerProvider: makeCheckoutSessionCustomerProvider(canDetachPaymentMethod: true),
+            checkoutSavedPaymentMethodUpdater: nil,
             selectedPaymentMethod: paymentMethods.first,
             paymentMethods: paymentMethods,
             elementsSession: ._testValue(paymentMethodTypes: ["card"]),
@@ -216,15 +224,16 @@ class VerticalSavedPaymentMethodsViewControllerTests: XCTestCase {
         XCTAssertTrue(viewController.canRemovePaymentMethods)
     }
 
-    private func makeCheckoutSessionIntent(canDetachPaymentMethod: Bool) -> Intent {
+    /// Makes a customer provider backed by a Checkout Session, whose `payment_method_remove` option controls removal.
+    private func makeCheckoutSessionCustomerProvider(canDetachPaymentMethod: Bool) -> CustomerProvider {
         let session = CheckoutTestHelpers.makeSession([
+            "saved_payment_method_options": ["payment_method_remove": canDetachPaymentMethod ? "enabled" : "disabled"],
             "customer": [
                 "id": "cus_test_123",
                 "payment_methods": [],
-                "can_detach_payment_method": canDetachPaymentMethod,
             ],
         ])
-        return .checkout(session.makePublicSession())
+        return CustomerProvider(checkoutSession: session.makePublicSession())
     }
 
 }

@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "V dalším kroku se automaticky pořídí několik fotografií, aby se ověřilo, že jste to vy.";
-
 "Accepted forms of ID include" = "Přijímané formy průkazu totožnosti zahrnují";
+
+"Allow" = "Povolit";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Můžete také ručně nahrát fotografii dokladu totožnosti.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Fotoaparát není dostupný";
 
+"Captured front" = "Zachycena přední strana";
+
+"Captured left" = "Zachycena levá strana";
+
+"Captured right" = "Zachycena pravá strana";
+
 "Capturing…" = "Probíhá fotografování...";
 
 "Center ID in view" = "Zobrazen střed průkazu totožnosti";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Datum narození nevypadá jako platný údaj";
 
+"Decline" = "Zamítnout";
+
 "Details not visible" = "Detaily nejsou viditelné";
 
 "Flip your %@ over to the other side" = "Překlopte %@ na druhou stranu";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Otočte řidičský průkaz nebo státem vydaný průkaz totožnosti s fotografií na druhou stranu";
 
 "Flip your identity card over to the other side" = "Převraťte průkaz totožnosti na druhou stranu";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Postupujte podle pokynů a pořiďte selfie, abychom je mohli porovnat s fotografií na vašem průkazu totožnosti.";
 
 "Front %@ photo successfully uploaded" = "Přední strana fotografie %@ byla úspěšně nahrána";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Zpět";
 
+"Great! Checking your images...." = "Skvělé! Kontrolujeme vaše snímky....";
+
+"Help us improve verifications" = "Pomozte nám zlepšit ověřování";
+
 "Hold still, scanning" = "Držte rovně, probíhá skenování";
+
+"Hold still..." = "Nehýbejte se…";
 
 "I'm ready" = "Jsem připraven/a";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Zachovat úroveň dokladu";
 
 "Last 4 of Social Security number" = "Poslední 4 pozice čísla sociálního pojištění";
-
-"Loading" = "Načítání";
 
 "Make sure you're in a well lit space." = "Ujistěte se, že jste v řádně  osvětleném prostoru.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonické ověření";
 
 "Photo Library" = "Knihovna fotek";
+
+"Place your face within the frame" = "Umístěte obličej do rámečku";
 
 "Please upload images of the front and back of your %@" = "Nahrajte prosím snímky přední a zadní strany vašeho %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Pořízené snímky selfie";
-
 "Selfie captures are complete" = "Pořízení snímků selfie je dokončené";
 
 "Take Photo" = "Pořídit fotku";
@@ -167,6 +181,14 @@
 "Try Again" = "Zkusit znovu";
 
 "Try reduce glare and make ID visible" = "Zkuste snížit jas a zviditelnit doklad.";
+
+"Turn head left" = "Otočte hlavu doleva";
+
+"Turn head right" = "Otočte hlavu doprava";
+
+"Turn your head left." = "Otočte hlavu doleva.";
+
+"Turn your head right." = "Otočte hlavu doprava.";
 
 "Unable to establish a connection." = "Nelze navázat spojení.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Nahrávání přední strany fotografie dokladu totožnosti";
 
+"Verify with a selfie" = "Ověřit pomocí selfie";
+
 "Verify your identity" = "Potvrďte svou totožnost";
 
 "We could not capture a high-quality image." = "Nepodařilo se nám pořídit vysoce kvalitní snímek.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Potřebujeme povolení k použití vašeho fotoaparátu. V nastavení aplikace povolte přístup k fotoaparátu.";
 
 "Welcome" = "Vítejte";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "S vaším svolením může společnost Stripe použít vaše obrázky ke zlepšení detekce podvodů. Odmítnutí nemá vliv na vaše ověření.";
 
 "You can either try again or upload an image from your device." = "Můžete to zkusit znovu nebo nahrát obrázek ze svého zařízení.";
 

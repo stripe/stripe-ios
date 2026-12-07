@@ -9,9 +9,9 @@
 import Contacts
 import Foundation
 import PassKit
-@_spi(STP) import StripeApplePay
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeApplePay
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 import UIKit
 
 /// Responsible for handling the Apple Pay flow end to end: displaying line items,
@@ -27,32 +27,35 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         case success
     }
 
-    private var session: CheckoutController.Session
+    private var session: CheckoutElementsController.Session
     private let merchantLabel: String
     private let apiClient: STPAPIClient
     private let returnURL: String
     private let presentationWindow: UIWindow?
-    private let confirmationHandler: CheckoutController.ApplePayConfirmationParameters.ConfirmationHandler
-    private let confirmationSource: CheckoutController.ConfirmingElement
-    private let initialTaxRegion: CheckoutController.Address?
+    private let confirmationHandler: CheckoutElementsController.ApplePayConfirmationParameters.ConfirmationHandler
+    private let attribution: CheckoutAttributionContext
+    private let initialTaxRegion: CheckoutElementsController.Address?
     let authorizationController: PKPaymentAuthorizationController
 
     private weak var checkoutWalletUpdater: CheckoutSessionWalletUpdater?
 
     // Internal state
-    private var continuation: CheckedContinuation<CheckoutController.InternalConfirmResult, Never>?
-    var result: CheckoutController.InternalConfirmResult?
+    private var continuation: CheckedContinuation<CheckoutElementsController.InternalConfirmResult, Never>?
+    var result: CheckoutElementsController.InternalConfirmResult?
     var paymentState: PaymentState = .notStarted
     /// YES if the flow cancelled or timed out.  This toggles which delegate method (didFinish or didAuthorize) resumes our continuation
     var didCancelOrTimeoutWhilePending = false
     /// Whether or not we fully completed the flow - if didFinish is `true`, that means `_end()` was called and this class is unusable.
     private var didFinish = false
     private var shippingContactUpdateTask: Task<Void, Never>?
-    private var paymentMethodUpdateTask: Task<Void, Never>?
+    /// The most recent billing tax update, which throws if the update failed.
+    /// Apple Pay doesn't display errors returned from a payment method update, so authorization awaits this and handles
+    /// the failure instead of letting the customer pay stale totals.
+    private var paymentMethodUpdateTask: Task<Void, Error>?
 
     init(
-        checkoutSession: CheckoutController.Session,
-        applePayConfirmationParameters: CheckoutController.ApplePayConfirmationParameters,
+        checkoutSession: CheckoutElementsController.Session,
+        applePayConfirmationParameters: CheckoutElementsController.ApplePayConfirmationParameters,
         authorizationController: PKPaymentAuthorizationController,
         checkoutWalletUpdater: CheckoutSessionWalletUpdater
     ) {
@@ -62,7 +65,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         self.returnURL = applePayConfirmationParameters.returnURL
         self.presentationWindow = applePayConfirmationParameters.presentationWindow
         self.confirmationHandler = applePayConfirmationParameters.confirmationHandler
-        self.confirmationSource = applePayConfirmationParameters.confirmationSource
+        self.attribution = applePayConfirmationParameters.attribution
         self.initialTaxRegion = checkoutWalletUpdater.currentTaxRegion
         self.authorizationController = authorizationController
         self.checkoutWalletUpdater = checkoutWalletUpdater
@@ -81,9 +84,20 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         // - If you call the completion block w/ a status of .failure and an error, the user is prompted to try again.
 
         Task {
+            // A billing tax update may still be in flight, or may have failed. Apple Pay doesn't display errors returned from
+            // a payment method update, so surface the failure here, where it is shown, and let the customer try again.
+            do {
+                try await self.paymentMethodUpdateTask?.value
+            } catch {
+                if let failureResult = await self.retryFailedBillingTaxUpdate(payment: payment) {
+                    completion(failureResult)
+                    return
+                }
+            }
+
             // Helpers to handle annoying logic around "Do I call completion block or dismiss + call delegate?"
             // Helper 1: Handle an unsuccessful result
-            let handleUnsuccessfulResult = { (result: CheckoutController.InternalConfirmResult, error: Error?) in
+            let handleUnsuccessfulResult = { (result: CheckoutElementsController.InternalConfirmResult, error: Error?) in
                 self.paymentState = .error
                 self.result = result
                 if self.didCancelOrTimeoutWhilePending {
@@ -94,7 +108,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 }
             }
             // Helper 2: Handle success
-            let handleSuccess = { (response: PaymentPagesAPIResponse) in
+            let handleSuccess = { (response: CheckoutClientAPIResponse) in
                 self.paymentState = .success
                 self.result = .completed(response)
                 if self.didCancelOrTimeoutWhilePending {
@@ -108,8 +122,8 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 // 1. Tokenize the Apple Pay payment
                 let checkoutSession = self.session
                 let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(
-                    intent: .checkout(checkoutSession),
-                    elementsSession: checkoutSession.elementsSession
+                    checkoutSession: checkoutSession,
+                    attribution: attribution
                 )
                 let token = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<STPToken, Error>) in
                     self.apiClient.createToken(with: payment) { token, error in
@@ -124,8 +138,6 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                     return // The user canceled mid-payment - just abort
                 }
                 self.paymentState = .pending  // After this point, we can't cancel
-                let savePaymentMethod: Bool? = checkoutSession.noPaymentRequired ? nil
-                    : checkoutSession.merchantWillSavePaymentMethod(STPPaymentMethodType.card) ? true : nil
 
                 // 2. Confirm
                 let cardParams = STPPaymentMethodCardParams()
@@ -138,15 +150,18 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 paymentMethodData.clientAttributionMetadata = clientAttributionMetadata
                 let requestParameters = CheckoutSessionConfirmationRequestParameters.createWithPaymentMethodData(
                     sessionId: checkoutSession.id,
+                    clientSecret: checkoutSession.clientSecret,
                     paymentMethodData: paymentMethodData,
-                    confirmationSource: confirmationSource,
+                    confirmationSource: attribution.confirmingElement,
                     expectedAmount: checkoutSession.amount,
-                    savePaymentMethod: savePaymentMethod,
+                    savePaymentMethod: nil,
                     returnURL: self.returnURL,
                     shipping: self.makeShippingDetailsParams(from: payment)
                         ?? checkoutSession.shippingAddress?.shippingDetailsParams,
+                    paymentMethodOptions: nil,
                     clientAttributionMetadata: clientAttributionMetadata,
-                    collectedInformation: .init(email: checkoutSession.localState.email)
+                    collectedInformation: .init(email: checkoutSession.localState.email),
+                    passiveCaptchaToken: nil
                 )
                 let result = await self.confirmationHandler(requestParameters)
                 switch result {
@@ -169,9 +184,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         switch paymentState {
         case .notStarted:
             Task {
-                await shippingContactUpdateTask?.value
-                await paymentMethodUpdateTask?.value
-                await restoreInitialTaxRegionIfNecessary()
+                await restoreInitialTaxRegionAfterPendingUpdates()
                 await controller.dismiss()
                 self.resume(with: .canceled())
                 self._end()
@@ -182,8 +195,16 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             didCancelOrTimeoutWhilePending = true
         case .error:
             Task {
+                await restoreInitialTaxRegionAfterPendingUpdates()
                 await controller.dismiss()
-                self.resume(with: self.result ?? .failed(CheckoutError.unknown(debugDescription: "Apple Pay finished in error state without a result.")))
+                if let result = self.result {
+                    self.resume(with: result)
+                } else {
+                    // `.error` is always set together with a result.
+                    let message = "Apple Pay finished in error state without a result."
+                    logUnexpectedCheckoutElementsErrorAndAssert(.applePayErrorStateWithoutResult, message: message, apiClient: self.apiClient)
+                    self.resume(with: .failed(CheckoutError.unknown(debugDescription: message)))
+                }
                 self._end()
             }
         case .success:
@@ -208,16 +229,14 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
               let postalAddress = paymentMethod.billingAddress?.postalAddresses.first?.value,
               let address = Self.makeCheckoutAddress(from: postalAddress),
               let checkoutWalletUpdater else {
+            // No tax update is needed for this payment method, so there's no failure to report.
+            paymentMethodUpdateTask = nil
             handler(PKPaymentRequestPaymentMethodUpdate(paymentSummaryItems: summaryItems()))
             return
         }
-        paymentMethodUpdateTask = Task { @MainActor in
-            if let updatedSession = try? await checkoutWalletUpdater.updateTaxRegionWithoutEnqueueing(
-                address: address,
-                canUpdateWhileSheetPresented: true
-            ) {
-                self.session = updatedSession
-            }
+        let update = startBillingTaxUpdate(to: address, using: checkoutWalletUpdater)
+        Task { @MainActor in
+            _ = await update.result
             handler(PKPaymentRequestPaymentMethodUpdate(paymentSummaryItems: summaryItems()))
         }
     }
@@ -247,13 +266,24 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             return
         }
         shippingContactUpdateTask = Task { @MainActor in
-            if let updatedSession = try? await checkoutWalletUpdater.updateTaxRegionWithoutEnqueueing(
-                address: address,
-                canUpdateWhileSheetPresented: true
-            ) {
-                self.session = updatedSession
+            do {
+                try await updateTaxRegion(to: address, using: checkoutWalletUpdater)
+                handler(PKPaymentRequestShippingContactUpdate(paymentSummaryItems: summaryItems()))
+            } catch {
+                // Surface the failure in the Apple Pay sheet. The totals are stale, so the customer must not authorize them.
+                // Saving the address again retries the update. This doesn't mark a field, since the failure is rarely the
+                // address. Apple Pay ignores a generic PassKit error here, and an unserviceable error says the merchant
+                // doesn't ship to the address.
+                let shippingError = PKPaymentRequest.paymentContactInvalidError(
+                    withContactField: .postalAddress,
+                    localizedDescription: NSError.stp_unexpectedErrorMessage()
+                )
+                handler(PKPaymentRequestShippingContactUpdate(
+                    errors: [shippingError],
+                    paymentSummaryItems: summaryItems(),
+                    shippingMethods: []
+                ))
             }
-            handler(PKPaymentRequestShippingContactUpdate(paymentSummaryItems: summaryItems()))
         }
     }
 
@@ -278,17 +308,13 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     // MARK: - Factory
 
     static func create(
-        checkoutSession: CheckoutController.Session,
-        applePayConfirmationParameters: CheckoutController.ApplePayConfirmationParameters,
+        checkoutSession: CheckoutElementsController.Session,
+        applePayConfirmationParameters: CheckoutElementsController.ApplePayConfirmationParameters,
         checkoutWalletUpdater: CheckoutSessionWalletUpdater
     ) throws -> CheckoutApplePayContext {
+        // Apple Pay is only offered when `StripeAPI.deviceSupportsApplePay()` is true, but that value is cached per process.
         guard PKPaymentAuthorizationController.canMakePayments() else {
-            let error = CheckoutError.unknown(debugDescription: "Apple Pay is unavailable on this device. Check device support and payment restrictions.")
-            STPAnalyticsClient.sharedClient.log(
-                analytic: ErrorAnalytic(event: .unexpectedCheckoutElementsError, error: error),
-                apiClient: applePayConfirmationParameters.apiClient
-            )
-            throw error
+            throw CheckoutError.applePayUnavailable
         }
 
         // TODO: Product Usage
@@ -302,14 +328,15 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         // Use PKPaymentAuthorizationViewController.init as a proxy — it IS nullable and
         // returns nil when the request can't be presented (e.g. bad merchant ID, unsupported network).
         guard PKPaymentAuthorizationViewController(paymentRequest: paymentRequest) != nil else {
-            let error = CheckoutError.unknown(debugDescription: """
+            let message = """
                 Could not set up Apple Pay. The user cannot make payments on any of the payment request's supported networks.
-                """)
-            STPAnalyticsClient.sharedClient.log(
-                analytic: ErrorAnalytic(event: .unexpectedCheckoutElementsError, error: error),
+                """
+            logUnexpectedCheckoutElementsErrorAndAssert(
+                .applePayPaymentRequestInvalid,
+                message: message,
                 apiClient: applePayConfirmationParameters.apiClient
             )
-            throw error
+            throw CheckoutError.unknown(debugDescription: message)
         }
         let authorizationController = PKPaymentAuthorizationController(paymentRequest: paymentRequest)
         return CheckoutApplePayContext(
@@ -322,7 +349,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
 
     // MARK: - Present
 
-    func presentApplePay() async -> CheckoutController.InternalConfirmResult {
+    func presentApplePay() async -> CheckoutElementsController.InternalConfirmResult {
         authorizationController.delegate = self
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
@@ -330,16 +357,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 guard let self, !presented else { return }
                 Task { @MainActor [weak self] in
                     guard let self else { return }
-                    let error = CheckoutError.unknown(debugDescription: """
-                        Could not present Apple Pay. Check Apple Pay setup in Wallet and that the merchant ID matches an ID \
-                        in the app's Apple Pay entitlements and provisioning profile. Ensure the app is active, \
-                        the presenting window is visible, and no other presentation or dismissal is in progress.
-                        """)
-                    STPAnalyticsClient.sharedClient.log(
-                        analytic: ErrorAnalytic(event: .unexpectedCheckoutElementsError, error: error),
-                        apiClient: self.apiClient
-                    )
-                    self.resume(with: .failed(error))
+                    self.resume(with: .failed(CheckoutError.applePayPresentationFailed))
                     self._end()
                 }
             }
@@ -348,6 +366,71 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
 
     // MARK: - Helpers
 
+    // MARK: - Tax updates
+
+    /// Updates the tax region while the Apple Pay sheet is presented.
+    private func updateTaxRegion(
+        to address: CheckoutElementsController.Address,
+        using checkoutWalletUpdater: CheckoutSessionWalletUpdater
+    ) async throws {
+        session = try await checkoutWalletUpdater.updateTaxRegionWithoutEnqueueing(
+            address: address,
+            canUpdateWhileSheetPresented: true,
+            confirmationSource: attribution.confirmingElement
+        )
+    }
+
+    /// Starts a billing tax update and tracks it as `paymentMethodUpdateTask`.
+    /// Authorization awaits it, and cancelling waits for it before restoring the initial tax region.
+    private func startBillingTaxUpdate(
+        to address: CheckoutElementsController.Address,
+        using checkoutWalletUpdater: CheckoutSessionWalletUpdater
+    ) -> Task<Void, Error> {
+        let task = Task { @MainActor in
+            try await updateTaxRegion(to: address, using: checkoutWalletUpdater)
+        }
+        paymentMethodUpdateTask = task
+        return task
+    }
+
+    /// Retries a billing tax update that failed while the Apple Pay sheet was presented, using the billing address Apple Pay
+    /// provides at authorization.
+    /// - Returns: The authorization result to report, or `nil` if confirmation can continue.
+    private func retryFailedBillingTaxUpdate(payment: PKPayment) async -> PKPaymentAuthorizationResult? {
+        let displayedAmount = session.amount
+        guard let postalAddress = payment.billingContact?.postalAddress,
+              let address = Self.makeCheckoutAddress(from: postalAddress),
+              let checkoutWalletUpdater else {
+            return Self.makeRetryableFailureResult()
+        }
+        do {
+            try await startBillingTaxUpdate(to: address, using: checkoutWalletUpdater).value
+        } catch {
+            return Self.makeRetryableFailureResult()
+        }
+
+        guard session.amount == displayedAmount else {
+            // Apple Pay can't update the totals after authorization begins, so close the sheet instead of charging a
+            // total the customer didn't see. The session has the new total if they pay again.
+            paymentState = .error
+            result = .failed(CheckoutError.totalChanged)
+            return PKPaymentAuthorizationResult(status: .failure, errors: nil)
+        }
+        return nil
+    }
+
+    /// A failed authorization that keeps the Apple Pay sheet open so the customer can tap Pay again.
+    /// Apple Pay closes the sheet for a failure without a PassKit error. This doesn't mark a field, since the failure is
+    /// rarely the address.
+    private static func makeRetryableFailureResult() -> PKPaymentAuthorizationResult {
+        let error = NSError(
+            domain: PKPaymentErrorDomain,
+            code: PKPaymentError.unknownError.rawValue,
+            userInfo: [NSLocalizedDescriptionKey: NSError.stp_unexpectedErrorMessage()]
+        )
+        return PKPaymentAuthorizationResult(status: .failure, errors: [error])
+    }
+
     private func summaryItems() -> [PKPaymentSummaryItem] {
         return Self.makeSummaryItems(for: session, label: merchantLabel)
     }
@@ -355,7 +438,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     /// Builds Apple Pay summary items from a checkout session's current state.
     /// Returns a pending total row when no payment is required or the total is unavailable.
     static func makeSummaryItems(
-        for session: CheckoutController.Session,
+        for session: CheckoutElementsController.Session,
         label: String
     ) -> [PKPaymentSummaryItem] {
         let currency = session.activePresentmentCurrency
@@ -374,9 +457,9 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                         : item.displayName
                     // Prefer unitAmountDecimal for the edge case where the Stripe API doesn't return a `unitAmount`
                     // (and so becomes 0) for prices with sub-cent precision like $0.1234.
-                    let unitAmount = item.unitAmountDecimal ?? item.unitAmount
+                    let unitAmount = item.unitAmountDecimal?.minorUnitsAmount ?? Decimal(item.unitAmount.minorUnitsAmount)
                     let amount = makeApplePayAmount(
-                        minorUnitsAmount: unitAmount.minorUnitsAmount * Double(item.quantity),
+                        minorUnitsAmount: unitAmount * Decimal(item.quantity),
                         currency: currency
                     )
                     summaryItems.append(
@@ -397,7 +480,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 PKPaymentSummaryItem(
                     label: String.Localized.subtotal,
                     amount: makeApplePayAmount(
-                        minorUnitsAmount: totals.subtotal.minorUnitsAmount,
+                        minorUnitsAmount: Decimal(totals.subtotal.minorUnitsAmount),
                         currency: currency
                     ),
                     type: .final
@@ -407,14 +490,14 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
                 summaryItems.append(
                     PKPaymentSummaryItem(
                         label: String.Localized.tax,
-                        amount: makeApplePayAmount(minorUnitsAmount: tax, currency: currency),
+                        amount: makeApplePayAmount(minorUnitsAmount: Decimal(tax), currency: currency),
                         type: .final
                     )
                 )
             }
             if discount != 0 {
                 // `discount` is non-negative; flip the sign so Apple Pay shows it as a deduction.
-                let amount = makeApplePayAmount(minorUnitsAmount: discount, currency: currency)
+                let amount = makeApplePayAmount(minorUnitsAmount: Decimal(discount), currency: currency)
                 let negativeAmount = NSDecimalNumber(decimal: -amount.decimalValue)
                 summaryItems.append(
                     PKPaymentSummaryItem(
@@ -431,7 +514,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             PKPaymentSummaryItem(
                 label: label,
                 amount: makeApplePayAmount(
-                    minorUnitsAmount: totals.total.minorUnitsAmount,
+                    minorUnitsAmount: Decimal(totals.total.minorUnitsAmount),
                     currency: currency
                 ),
                 type: .final
@@ -442,21 +525,21 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     }
 
     private static func makeApplePayAmount(
-        minorUnitsAmount: Double,
+        minorUnitsAmount: Decimal,
         currency: String?
     ) -> NSDecimalNumber {
-        let amount = NSDecimalNumber(value: minorUnitsAmount)
+        let amount = NSDecimalNumber(decimal: minorUnitsAmount)
             .multiplying(by: NSDecimalNumber.stp_decimalNumber(withAmount: 1, currency: currency))
         return amount.roundedForApplePay(currency: currency)
     }
 
     // Partial billing or shipping address from the Apple Pay sheet (no street until authorization).
     // Returns nil if there's no country to key tax on.
-    private static func makeCheckoutAddress(from postalAddress: CNPostalAddress) -> CheckoutController.Address? {
+    private static func makeCheckoutAddress(from postalAddress: CNPostalAddress) -> CheckoutElementsController.Address? {
         guard let country = postalAddress.isoCountryCode.nonEmpty else {
             return nil
         }
-        return CheckoutController.Address(
+        return CheckoutElementsController.Address(
             country: country,
             line1: nil,
             line2: nil,
@@ -469,17 +552,16 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     /// Builds the `PKPaymentRequest` for a Checkout Session's Apple Pay flow, including which
     /// billing/shipping contact fields Apple Pay must collect.
     static func makePaymentRequest(
-        checkoutSession: CheckoutController.Session,
-        applePayConfirmationParameters: CheckoutController.ApplePayConfirmationParameters
+        checkoutSession: CheckoutElementsController.Session,
+        applePayConfirmationParameters: CheckoutElementsController.ApplePayConfirmationParameters
     ) -> PKPaymentRequest {
-        let applePayConfig = applePayConfirmationParameters.applePayConfiguration
         let paymentRequest = StripeAPI.paymentRequest(
-            withMerchantIdentifier: applePayConfig.merchantId,
+            withMerchantIdentifier: applePayConfirmationParameters.merchantId,
             country: checkoutSession.merchantCountryCode,
             currency: checkoutSession.activePresentmentCurrency ?? "USD"
         )
 
-        assert(!paymentRequest.merchantIdentifier.isEmpty, "You must set `merchantId` on `ApplePayConfiguration`.")
+        assert(!paymentRequest.merchantIdentifier.isEmpty, "You must set `applePayMerchantId` on `CheckoutElementsController.Configuration`.")
 
         let merchantLabel = applePayConfirmationParameters.merchantDisplayName
         paymentRequest.paymentSummaryItems = CheckoutApplePayContext.makeSummaryItems(for: checkoutSession, label: merchantLabel)
@@ -508,7 +590,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         return paymentRequest
     }
 
-    static func makeShippingContact(from shippingAddress: CheckoutController.Session.ShippingAddress) -> PKContact {
+    static func makeShippingContact(from shippingAddress: CheckoutElementsController.Session.ShippingAddress) -> PKContact {
         let contact = PKContact()
         if let name = shippingAddress.name {
             contact.name = PersonNameComponentsFormatter().personNameComponents(from: name)
@@ -526,7 +608,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     }
 
     static func makeBillingContact(
-        from billingDetails: CheckoutController.Configuration.Defaults.BillingDetails
+        from billingDetails: CheckoutElementsController.Configuration.Defaults.BillingDetails
     ) -> PKContact {
         let contact = PKContact()
         if let name = billingDetails.name {
@@ -551,19 +633,29 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         didFinish = true
     }
 
+    /// Restores the tax region the session had before Apple Pay changed it, once any in-flight wallet update finishes.
+    /// Call this whenever Apple Pay ends without a completed payment, so the session's tax matches its own addresses again.
+    private func restoreInitialTaxRegionAfterPendingUpdates() async {
+        // Warning: Await every tax region update that can be in flight while the sheet is up. If you add another one,
+        // await it here too, or it can finish after the restore and put the wallet's address back.
+        await shippingContactUpdateTask?.value
+        try? await paymentMethodUpdateTask?.value
+        await restoreInitialTaxRegionIfNecessary()
+    }
+
     private func restoreInitialTaxRegionIfNecessary() async {
         guard let checkoutWalletUpdater,
               checkoutWalletUpdater.currentTaxRegion != initialTaxRegion else {
             return
         }
-        let taxRegionToRestore = initialTaxRegion ?? .init(country: session.merchantCountryCode)
         _ = try? await checkoutWalletUpdater.updateTaxRegionWithoutEnqueueing(
-            address: taxRegionToRestore,
-            canUpdateWhileSheetPresented: true
+            address: initialTaxRegion,
+            canUpdateWhileSheetPresented: true,
+            confirmationSource: attribution.confirmingElement
         )
     }
 
-    private func resume(with result: CheckoutController.InternalConfirmResult) {
+    private func resume(with result: CheckoutElementsController.InternalConfirmResult) {
         guard let c = continuation else { return }
         continuation = nil
         c.resume(returning: result)
@@ -571,6 +663,9 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
 
     private func finishAndDismiss() {
         Task { @MainActor in
+            if self.paymentState != .success {
+                await self.restoreInitialTaxRegionAfterPendingUpdates()
+            }
             await self.authorizationController.dismiss()
             self.resume(with: self.result ?? .canceled())
             self._end()

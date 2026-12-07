@@ -10,8 +10,8 @@ import PassKit
 import SafariServices
 import UIKit
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 
 extension PayWithLinkViewController {
 
@@ -173,6 +173,18 @@ extension PayWithLinkViewController {
 
         private var containerViewBottomConstraint: NSLayoutConstraint!
 
+        /// The portion of the keyboard overlapping the view, or `nil` while the keyboard is hidden.
+        private var keyboardInViewHeight: CGFloat?
+
+        private var isConfirming = false
+
+        private var containerViewBottomPadding: CGFloat {
+            if let keyboardInViewHeight {
+                return keyboardInViewHeight + LinkUI.contentSpacing
+            }
+            return bottomInset + sheetBottomSafeAreaInset
+        }
+
         #if !os(visionOS)
         private let feedbackGenerator = UINotificationFeedbackGenerator()
         #endif
@@ -196,6 +208,13 @@ extension PayWithLinkViewController {
             setupUI()
             updateUI(animated: false)
             viewModel.delegate = self
+        }
+
+        override func viewWillLayoutSubviews() {
+            super.viewWillLayoutSubviews()
+            if containerViewBottomConstraint.constant != -containerViewBottomPadding {
+                containerViewBottomConstraint.constant = -containerViewBottomPadding
+            }
         }
 
         override func viewWillAppear(_ animated: Bool) {
@@ -222,8 +241,8 @@ extension PayWithLinkViewController {
             containerView.translatesAutoresizingMaskIntoConstraints = false
 
             containerViewBottomConstraint = containerView.bottomAnchor.constraint(
-                equalTo: contentView.safeAreaLayoutGuide.bottomAnchor,
-                constant: -bottomInset
+                equalTo: contentView.bottomAnchor,
+                constant: -containerViewBottomPadding
             )
 
             NSLayoutConstraint.activate([
@@ -242,6 +261,23 @@ extension PayWithLinkViewController {
             if context.initiallySelectedPaymentDetailsID != nil {
                 // Automatically expand, since the user is likely here to change the payment method
                 paymentPicker.setExpanded(true, animated: false)
+            }
+
+            context.totalUpdater?.addObserver(self) { viewController in
+                guard !viewController.isConfirming else { return }
+                viewController.updateConfirmButton()
+            }
+            syncTotalForSelectedPaymentMethod()
+        }
+
+        private func syncTotalForSelectedPaymentMethod() {
+            guard let totalUpdater = context.totalUpdater,
+                  !isConfirming,
+                  let paymentDetails = viewModel.selectedPaymentMethod else {
+                return
+            }
+            totalUpdater.syncInBackground(billingAddress: paymentDetails.billingDetails?.address) { [weak self] error in
+                self?.updateErrorLabel(for: error)
             }
         }
 
@@ -284,6 +320,10 @@ extension PayWithLinkViewController {
                 cardDetailsRecollectionSection.view.layoutIfNeeded()
             }
 
+            updateConfirmButton()
+        }
+
+        private func updateConfirmButton() {
             confirmButton.update(
                 status: viewModel.confirmButtonStatus,
                 callToAction: viewModel.confirmButtonCallToAction
@@ -296,15 +336,11 @@ extension PayWithLinkViewController {
         }
 
         func recordBankAccountConsentIfNeeded(for paymentDetails: ConsumerPaymentDetails) async {
-            guard case .bankAccount = paymentDetails.details,
-                  let consentText = context.elementsSession.linkPaymentMethodBankAccountDataConsent,
-                  !consentText.isEmpty
-            else {
-                return
-            }
-
-            // Fire and forget; consent recording must never block or fail payment confirmation.
-            _ = try? await linkAccount.recordConnectionsConsentAcquired(localizedConsentText: consentText)
+            await WalletViewModel.recordBankAccountConsentIfNeeded(
+                for: paymentDetails,
+                linkAccount: linkAccount,
+                elementsSession: context.elementsSession
+            )
         }
 
         func reloadPaymentDetails(completion: (() -> Void)?) {
@@ -382,7 +418,7 @@ extension PayWithLinkViewController {
             with paymentDetails: ConsumerPaymentDetails,
             confirmationExtras: LinkConfirmationExtras?
         ) {
-            coordinator?.allowSheetDismissal(false)
+            setUserInteractionEnabled(false)
             view.endEditing(true)
 
             #if !os(visionOS)
@@ -390,31 +426,34 @@ extension PayWithLinkViewController {
             #endif
             updateErrorLabel(for: nil)
             confirmButton.update(status: .processing)
+            isConfirming = true
 
             coordinator?.confirm(
                 with: linkAccount,
                 paymentDetails: paymentDetails,
                 confirmationExtras: confirmationExtras
             ) { [weak self] result, deferredIntentConfirmationType in
+                self?.isConfirming = false
                 switch result {
                 case .completed:
                     #if !os(visionOS)
                     self?.feedbackGenerator.notificationOccurred(.success)
                     #endif
                     self?.confirmButton.update(status: .succeeded, animated: true) {
-                        self?.coordinator?.allowSheetDismissal(true)
+                        self?.setUserInteractionEnabled(true)
                         self?.coordinator?.finish(withResult: result, deferredIntentConfirmationType: deferredIntentConfirmationType)
                     }
                 case .canceled:
                     self?.confirmButton.update(status: .enabled)
-                    self?.coordinator?.allowSheetDismissal(true)
+                    self?.setUserInteractionEnabled(true)
                 case .failed(let error):
                     #if !os(visionOS)
                     self?.feedbackGenerator.notificationOccurred(.error)
                     #endif
                     self?.updateErrorLabel(for: error)
-                    self?.confirmButton.update(status: .enabled)
-                    self?.coordinator?.allowSheetDismissal(true)
+                    // The total may have changed while confirming. Refresh the button's call to action.
+                    self?.confirmButton.update(status: .enabled, callToAction: self?.viewModel.confirmButtonCallToAction)
+                    self?.setUserInteractionEnabled(true)
                 }
             }
         }
@@ -675,6 +714,7 @@ extension PayWithLinkViewController.WalletViewController: PayWithLinkWalletViewM
 
     func viewModelDidChange(_ viewModel: PayWithLinkViewController.WalletViewModel) {
         updateUI(animated: true)
+        syncTotalForSelectedPaymentMethod()
     }
 
 }
@@ -780,6 +820,7 @@ extension PayWithLinkViewController.WalletViewController: LinkPaymentMethodPicke
     }
 
     private func addBankAccount() {
+        updateErrorLabel(for: nil)
         confirmButton.update(status: .disabled)
         paymentPicker.setAddButtonIsLoading(true)
         coordinator?.startFinancialConnections { [weak self] result in
@@ -788,12 +829,15 @@ extension PayWithLinkViewController.WalletViewController: LinkPaymentMethodPicke
                 self?.paymentPicker.setAddButtonIsLoading(false)
             }
 
-            guard case .completed = result else {
+            switch result {
+            case .completed:
+                self?.reloadPaymentDetails(completion: completion)
+            case .canceled:
                 completion()
-                return
+            case .failed(let error):
+                self?.updateErrorLabel(for: error)
+                completion()
             }
-
-            self?.reloadPaymentDetails(completion: completion)
         }
     }
 
@@ -873,11 +917,8 @@ private extension PayWithLinkViewController.WalletViewController {
         let keyboardViewEndFrame = view.convert(keyboardScreenEndFrame, from: view.window)
         let keyboardInViewHeight = view.safeAreaLayoutGuide.layoutFrame.intersection(keyboardViewEndFrame).height
 
-        if notification.name == UIResponder.keyboardWillHideNotification {
-            containerViewBottomConstraint.constant = -bottomInset
-        } else {
-            containerViewBottomConstraint.constant = -keyboardInViewHeight - LinkUI.contentSpacing
-        }
+        self.keyboardInViewHeight = notification.name == UIResponder.keyboardWillHideNotification ? nil : keyboardInViewHeight
+        containerViewBottomConstraint.constant = -containerViewBottomPadding
 
         view.setNeedsLayout()
         UIView.animateAlongsideKeyboard(notification) {

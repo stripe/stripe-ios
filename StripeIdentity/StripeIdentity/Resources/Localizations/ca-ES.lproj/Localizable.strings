@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Es faran unes quantes fotos automàticament al següent pas per verificar que sou vosaltres";
-
 "Accepted forms of ID include" = "Les formes d'identificació acceptades inclouen";
+
+"Allow" = "Permet";
 
 "Alternatively, you may manually upload a photo of your identity document." = "També podeu pujar manualment una foto del document d'identitat.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Càmera no disponible";
 
+"Captured front" = "S'ha capturat la part davantera";
+
+"Captured left" = "S'ha capturat la part esquerra";
+
+"Captured right" = "S'ha capturat la part dreta";
+
 "Capturing…" = "S'està capturant la imatge...";
 
 "Center ID in view" = "Centreu el document d'identitat a la imatge";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "La data de naixement no és vàlida";
 
+"Decline" = "Rebutja";
+
 "Details not visible" = "Els detalls no es veuen bé";
 
 "Flip your %@ over to the other side" = "Gira el %@";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Gireu el carnet de conduir o el document d'identitat amb foto emès pel govern cap a l'altre costat";
 
 "Flip your identity card over to the other side" = "Gireu el document d'identitat perquè se'n vegi l'altra cara";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Seguiu les instruccions per fer-vos una autofoto per comparar-la amb la imatge del vostre document d'identitat amb foto.";
 
 "Front %@ photo successfully uploaded" = "La foto de la cara frontal de %@ s'ha carregat correctament";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Enrere";
 
+"Great! Checking your images...." = "Genial! S'estan comprovant les imatges...";
+
+"Help us improve verifications" = "Ajudeu-nos a millorar les verificacions";
+
 "Hold still, scanning" = "S'està escanejant; espereu";
+
+"Hold still..." = "Quedeu-vos quiet...";
 
 "I'm ready" = "Estic a punt";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Col·loca bé el document d'identitat";
 
 "Last 4 of Social Security number" = "Últims 4 números de la Seguretat Social";
-
-"Loading" = "S'està carregant";
 
 "Make sure you're in a well lit space." = "Assegureu-vos que esteu en un espai ben il·luminat.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verificació del telèfon";
 
 "Photo Library" = "Biblioteca de fotos";
+
+"Place your face within the frame" = "Col·loqueu la cara dins del marc";
 
 "Please upload images of the front and back of your %@" = "Si us plau, penja la foto de la cara frontal i de la cara posterior del teu %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Autofoto";
 
-"Selfie captures" = "Autofotos";
-
 "Selfie captures are complete" = "S'han completat les autofotos";
 
 "Take Photo" = "Fes foto";
@@ -167,6 +181,14 @@
 "Try Again" = "Torna-ho a intentar";
 
 "Try reduce glare and make ID visible" = "Intenteu reduir l'enlluernament i feu que l'ID sigui visible.";
+
+"Turn head left" = "Gireu el cap a l'esquerra";
+
+"Turn head right" = "Gireu el cap a la dreta";
+
+"Turn your head left." = "Gireu el cap a l'esquerra.";
+
+"Turn your head right." = "Gireu el cap a la dreta.";
 
 "Unable to establish a connection." = "No s'ha pogut establir la connexió.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "S'està carregant la foto de la cara frontal del document d'identitat";
 
+"Verify with a selfie" = "Verifiqueu amb una autofoto";
+
 "Verify your identity" = "Verifica la teva identitat";
 
 "We could not capture a high-quality image." = "No hem pogut capturar una imatge d'alta qualitat.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Necessitem permís per utilitzar la càmera. Permeteu l'accés a la càmera a la configuració de l'aplicació.";
 
 "Welcome" = "Hola";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Amb el vostre permís, Stripe pot utilitzar les vostres imatges per millorar la detecció de frau. Rebutjar-ho no afecta la vostra verificació.";
 
 "You can either try again or upload an image from your device." = "Podeu tornar-ho a provar o carregar una imatge des del vostre dispositiu.";
 

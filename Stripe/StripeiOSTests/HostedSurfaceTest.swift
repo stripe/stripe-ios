@@ -6,17 +6,17 @@
 //
 
 import Foundation
-@testable@_spi(STP) import Stripe
-@testable@_spi(STP) import StripeCore
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import Stripe
+@testable@_spi(InternalOnlyAPI) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 class HostedSurfaceTest: XCTestCase {
 
     // Test the initializer
     func testHostedSurfaceInitializer() {
-        let paymentSheetConfig = PaymentSheetFormFactoryConfig.paymentElement(PaymentSheet.Configuration.init())
+        let paymentSheetConfig = PaymentSheetFormFactoryConfig.paymentElement(PaymentSheet.Configuration.init(), customerProvider: CustomerProvider(customer: nil))
 
         let hostedSurfaceForPaymentSheet = HostedSurface(config: paymentSheetConfig)
         XCTAssertEqual(hostedSurfaceForPaymentSheet, .paymentSheet)

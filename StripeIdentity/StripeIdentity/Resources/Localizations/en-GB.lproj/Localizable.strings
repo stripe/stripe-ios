@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "A few photos will be taken automatically on the next step to verify it's you";
-
 "Accepted forms of ID include" = "Accepted forms of ID include";
+
+"Allow" = "Allow";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Alternatively, you may manually upload a photo of your identity document.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Camera unavailable";
 
+"Captured front" = "Captured front";
+
+"Captured left" = "Captured left";
+
+"Captured right" = "Captured right";
+
 "Capturing…" = "Capturing…";
 
 "Center ID in view" = "Centre ID in view";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Date of birth does not look valid";
 
+"Decline" = "Decline";
+
 "Details not visible" = "Details not visible";
 
 "Flip your %@ over to the other side" = "Flip your %@ over to the other side";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Flip your driving licence or government-issued photo ID over to the other side";
 
 "Flip your identity card over to the other side" = "Flip your identity card over to the other side";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Follow the instructions to take selfies to compare against the image on your photo ID.";
 
 "Front %@ photo successfully uploaded" = "Front %@ photo successfully uploaded";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Go Back";
 
+"Great! Checking your images...." = "Great! Checking your images....";
+
+"Help us improve verifications" = "Help us improve verifications";
+
 "Hold still, scanning" = "Hold still, scanning";
+
+"Hold still..." = "Hold still...";
 
 "I'm ready" = "I'm ready";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Keep ID level";
 
 "Last 4 of Social Security number" = "Last 4 of Social Security number";
-
-"Loading" = "Loading";
 
 "Make sure you're in a well lit space." = "Make sure you're in a well lit space.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Phone Verification";
 
 "Photo Library" = "Photo Library";
+
+"Place your face within the frame" = "Place your face within the frame";
 
 "Please upload images of the front and back of your %@" = "Please upload images of the front and back of your %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfie captures";
-
 "Selfie captures are complete" = "Selfie captures are complete";
 
 "Take Photo" = "Take Photo";
@@ -167,6 +181,14 @@
 "Try Again" = "Try Again";
 
 "Try reduce glare and make ID visible" = "Try to reduce glare and make ID visible";
+
+"Turn head left" = "Turn head left";
+
+"Turn head right" = "Turn head right";
+
+"Turn your head left." = "Turn your head left.";
+
+"Turn your head right." = "Turn your head right.";
 
 "Unable to establish a connection." = "Unable to establish a connection.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Uploading front identity document photo";
 
+"Verify with a selfie" = "Verify with a selfie";
+
 "Verify your identity" = "Verify your identity";
 
 "We could not capture a high-quality image." = "We could not capture a high-quality image.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "We need permission to use your camera. Please allow camera access in app settings.";
 
 "Welcome" = "Welcome";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification.";
 
 "You can either try again or upload an image from your device." = "You can either try again or upload an image from your device.";
 

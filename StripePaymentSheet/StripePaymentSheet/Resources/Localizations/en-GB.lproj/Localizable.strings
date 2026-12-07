@@ -1,12 +1,10 @@
 "%1$@ ×%2$d" = "%1$@ ×%2$li";
 
+"%@ available" = "%@ available";
+
 "%@ will no longer be saved to your wallet." = "%@ will no longer be saved to your wallet.";
 
 "+ Add" = "+ Add";
-
-"1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee)." = "1 %1$@ = %2$@ %3$@ (includes %4$@%% conversion fee).";
-
-"1 %@ = %@ %@" = "1 %1$@ = %2$@ %3$@";
 
 "Accept" = "Accept";
 
@@ -17,8 +15,6 @@
 "Add a payment method" = "Add a payment method";
 
 "Add bank account" = "Add bank account";
-
-"Add card" = "Add card";
 
 "Add new card" = "Add new card";
 
@@ -35,6 +31,10 @@
 "Bank account" = "Bank account";
 
 "Bank account details cannot be changed." = "Bank account details cannot be changed.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number.";
 
 "Buy Now, Pay Later with  <img/>" = "Buy Now, Pay Later with  <img/>";
 
@@ -120,8 +120,6 @@
 
 "Close card scanner" = "Close card scanner";
 
-"Code sent" = "Code sent";
-
 "Complete the payment using Pix to finish the purchase." = "Complete the payment using Pix to finish the purchase.";
 
 "Confirm" = "Confirm";
@@ -146,6 +144,8 @@
 
 "Create an account with %@ for faster checkout across the web" = "Create an account with %@ for faster checkout across the web";
 
+"Currency not supported" = "Currency not supported";
+
 "Debit or credit card" = "Debit or credit card";
 
 "Declarations" = "Declarations";
@@ -166,13 +166,19 @@
 
 "Edit address" = "Edit address";
 
+"Email code" = "Email code";
+
 "Enter address manually" = "Enter address manually";
+
+"Enter the phone number on your Link account." = "Enter the phone number on your Link account.";
 
 "Exchange rate and fees of your bank may apply." = "Exchange rate and fees of your bank may apply.";
 
 "FPX Bank" = "FPX Bank";
 
 "Fast, secure checkout" = "Fast, secure checkout";
+
+"Financial account · ...%@" = "Financial account · ...%@";
 
 "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>";
 
@@ -184,11 +190,15 @@
 
 "IBAN" = "IBAN";
 
+"Insufficient balance" = "Insufficient balance";
+
 "Invoice payment for business buyers." = "Invoice payment for business buyers.";
 
 "Keep Editing" = "Keep Editing";
 
 "Last 4 digits of SSN" = "Last 4 digits of SSN";
+
+"Log in to another account" = "Log in to another account";
 
 "Manage SEPA debit" = "Manage SEPA debit";
 
@@ -206,6 +216,8 @@
 
 "Manage your payment methods" = "Manage your payment methods";
 
+"More options" = "More options";
+
 "Name on card" = "Name on card";
 
 "Naver Pay Card" = "Naver Pay Card";
@@ -217,6 +229,10 @@
 "New payment method" = "New payment method";
 
 "No %@ promo" = "No %@ promo";
+
+"No code will be sent. Enter 000000 to continue." = "No code will be sent. Enter 000000 to continue.";
+
+"None of the payment methods in your %@ account work with this business." = "None of the payment methods in your %@ account work with this business.";
 
 "Not you?" = "Not you?";
 
@@ -243,6 +259,8 @@
 "Pay faster everywhere %@ is accepted." = "Pay faster everywhere %@ is accepted.";
 
 "Pay faster everywhere Link is accepted." = "Pay faster everywhere Link is accepted.";
+
+"Pay from" = "Pay from";
 
 "Pay over time with %@" = "Pay over time with %@";
 
@@ -281,6 +299,8 @@
 "Remove payment method" = "Remove payment method";
 
 "Remove payment method?" = "Remove payment method?";
+
+"Resend code in %d seconds" = "Resend code in %li seconds";
 
 "SEPA debit details cannot be changed." = "SEPA debit details cannot be changed.";
 
@@ -338,6 +358,8 @@
 
 "Subtotal" = "Subtotal";
 
+"Switch accounts" = "Switch accounts";
+
 "Tap to close" = "Tap to close";
 
 "Tap to expand" = "Tap to expand";
@@ -362,6 +384,8 @@
 
 "This payment method will be removed but will remain available for %@ subscriptions." = "This payment method will be removed but will remain available for %@ subscriptions.";
 
+"This phone number doesn't match your Link account. Please try again." = "This phone number doesn't match your Link account. Please try again.";
+
 "Too many attempts. Please try again in a few minutes." = "Too many attempts. Please try again in a few minutes.";
 
 "Unavailable for this purchase" = "Unavailable for this purchase";
@@ -372,10 +396,22 @@
 
 "Use billing address for shipping" = "Use billing address for shipping";
 
+"Use your saved information" = "Use your saved information";
+
+"Verify your phone number" = "Verify your phone number";
+
+"Verifying your account…" = "Verifying your account…";
+
 "View more" = "View more";
 
+"We couldn't verify your account. Please close this window and try again." = "We couldn't verify your account. Please close this window and try again.";
+
 "Yes, update" = "Yes, update";
+
+"You can't pay with %@ here" = "You can't pay with %@ here";
 
 "Your IBAN should start with a two-letter country code." = "Your IBAN should start with a two-letter country code.";
 
 "Your address changes won't be saved." = "Your address changes won't be saved.";
+
+"You’re in sandbox mode" = "You're in sandbox mode";

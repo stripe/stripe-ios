@@ -6,20 +6,20 @@
 //  Copyright © 2026 Stripe, Inc. All rights reserved.
 //
 
-@testable @_spi(STP) import StripeCore
-@testable @_spi(STP) import StripeCoreTestUtils
-@testable @_spi(STP) import StripePayments
-@testable @_spi(STP) import StripePaymentSheet
-@testable @_spi(STP) import StripePaymentsTestUtils
+@testable @_spi(InternalOnlyAPI) import StripeCore
+@testable @_spi(InternalOnlyAPI) import StripeCoreTestUtils
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) @_spi(ReactNativeSDK) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripePaymentsTestUtils
 import XCTest
 
 @MainActor
 final class CheckoutTests: STPNetworkStubbingTestCase {
     func testLoadCheckoutSession() async throws {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession()
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         let session = checkout.session
         XCTAssertEqual(session.id, checkoutSessionResponse.id)
@@ -38,17 +38,16 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             customerID: customerID
         )
-        var configuration = CheckoutController.Configuration(
+        var configuration = CheckoutElementsController.Configuration(
             clientSecret: checkoutSessionResponse.clientSecret,
             returnURL: "stripe-ios-test://checkout-return"
         )
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
 
-        // When initializing CheckoutController
-        let checkout = try await CheckoutController(configuration: configuration)
+        // When initializing CheckoutElementsController
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         // Then Customer.email becomes the server-backed effective Session email
-        XCTAssertEqual(checkout.session.customer?.email, "customer@example.com")
         XCTAssertEqual(checkout.session.serverEmail, "customer@example.com")
         XCTAssertNil(checkout.session.localState.email)
         XCTAssertEqual(checkout.session.email, "customer@example.com")
@@ -59,9 +58,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             allowPromotionCodes: true
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         let recorder = CheckoutEmissionRecorder(checkout)
 
@@ -79,9 +78,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             allowPromotionCodes: true
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         XCTAssertTrue(checkout.session.discountAmounts.isEmpty)
         XCTAssertNil(promotionCode(in: checkout.session))
@@ -100,9 +99,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             allowPromotionCodes: true
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         // Apply first
         try await checkout.applyPromotionCode("SAVE25")
@@ -123,9 +122,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             allowPromotionCodes: true
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         do {
             try await checkout.applyPromotionCode("BOGUS_CODE_123")
@@ -145,9 +144,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
             collectBillingAddress: true,
             automaticTax: true
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         // Pre-tax price, CA sales has not yet been applied
         XCTAssertEqual(checkout.session.totals.subtotal.minorUnitsAmount, 5050)
@@ -170,15 +169,23 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         // Post-tax price, CA sales tax was applied; subtotal unchanged proves the increase is purely tax
         XCTAssertEqual(checkout.session.totals.subtotal.minorUnitsAmount, 5050)
         XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 5486)
+
+        // When the billing address is removed, let CheckoutClient resolve the default tax country.
+        try await checkout.updateBillingTaxRegionIfNecessary(address: nil)
+
+        // Then the previous street address no longer supplies the tax calculation.
+        XCTAssertEqual(checkout.session.status, .open)
+        XCTAssertEqual(checkout.session.tax?.status, .requiresBillingAddress)
+        XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 5050)
     }
 
     func testLoadUnifiedModeCheckoutSession() async throws {
         let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
             merchantCountry: "us_tax"
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         let session = checkout.session
         XCTAssertEqual(session.id, checkoutSessionResponse.id)
@@ -214,9 +221,9 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
             automaticTax: true,
             allowedShippingCountries: ["US"]
         )
-        var configuration = CheckoutController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
         configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutController(configuration: configuration)
+        let checkout = try await CheckoutElementsController(configuration: configuration)
 
         XCTAssertNil(checkout.session.shippingAddress)
         XCTAssertEqual(checkout.session.totals.subtotal.minorUnitsAmount, 2000)
@@ -256,9 +263,59 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
             checkout.session.totals.total.minorUnitsAmount,
             checkout.session.totals.subtotal.minorUnitsAmount + taxAmount
         )
+
+        // When the shipping address is removed, let CheckoutClient resolve the default tax country.
+        try await checkout.updateShippingAddress(name: nil, address: nil)
+
+        // Then local shipping and the previous address's tax calculation are cleared together.
+        XCTAssertNil(checkout.session.shippingAddress)
+        XCTAssertEqual(checkout.session.status, .open)
+        XCTAssertEqual(checkout.session.tax?.status, .requiresShippingAddress)
+        XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 2000)
     }
 
-    private func promotionCode(in session: CheckoutController.Session?) -> String? {
+    func testClearLocalCustomerDataClearsLinkState() {
+        // Given a customer who has used Link
+        UserDefaults.standard.markLinkAsUsed()
+        XCTAssertTrue(UserDefaults.standard.customerHasUsedLink)
+        // ...and has a Link account in memory
+        LinkAccountContext.shared.account = PaymentSheetLinkAccount(
+            email: "user@example.com",
+            session: nil,
+            publishableKey: nil,
+            displayablePaymentDetails: nil,
+            apiClient: STPAPIClient(publishableKey: STPTestingDefaultPublishableKey),
+            useMobileEndpoints: false,
+            canSyncAttestationState: false
+        )
+        defer {
+            LinkAccountContext.shared.account = nil
+        }
+
+        // When the customer is reset
+        CheckoutElementsController.clearLocalCustomerData()
+
+        // Then the persisted Link state is cleared
+        XCTAssertFalse(UserDefaults.standard.customerHasUsedLink)
+        // ...and the in-memory Link account is cleared
+        XCTAssertNil(LinkAccountContext.shared.account)
+    }
+
+    func testClearLocalCustomerDataLogsAnalytic() {
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        let previousLogHistory = analyticsClient._testLogHistory
+        analyticsClient._testLogHistory = []
+        defer { analyticsClient._testLogHistory = previousLogHistory }
+
+        CheckoutElementsController.clearLocalCustomerData()
+
+        let events = analyticsClient._testLogHistory.filter {
+            $0["event"] as? String == "checkout_elements.clear_local_customer_data"
+        }
+        XCTAssertEqual(events.count, 1)
+    }
+
+    private func promotionCode(in session: CheckoutElementsController.Session?) -> String? {
         session?.discountAmounts.first(where: { $0.promotionCode != nil })?.promotionCode
     }
 }

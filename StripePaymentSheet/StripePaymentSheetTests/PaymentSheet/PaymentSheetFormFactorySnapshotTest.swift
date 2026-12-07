@@ -6,9 +6,9 @@
 //
 
 import StripeCoreTestUtils
-@_spi(STP) @testable import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsTestUtils
-@_spi(STP) @testable import StripeUICore
+@_spi(InternalOnlyAPI) @testable import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsTestUtils
+@_spi(InternalOnlyAPI) @testable import StripeUICore
 import XCTest
 
 @MainActor
@@ -439,7 +439,7 @@ extension PaymentSheetFormFactorySnapshotTest {
         return PaymentSheetFormFactory(
             intent: intent,
             elementsSession: ._testValue(intent: intent),
-            configuration: .paymentElement(configuration),
+            configuration: .paymentElement(configuration, customerProvider: CustomerProvider(customer: configuration.customer)),
             paymentMethod: .stripe(paymentMethodType)
         )
     }

@@ -6,15 +6,15 @@
 //  Copyright © 2022 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import StripeCoreTestUtils
 import StripePaymentsTestUtils
 import XCTest
 
-@testable@_spi(STP) import Stripe
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
-@testable@_spi(STP) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import Stripe
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 class STPSetupIntentFunctionalTests: STPNetworkStubbingTestCase {
 
@@ -23,7 +23,7 @@ class STPSetupIntentFunctionalTests: STPNetworkStubbingTestCase {
         let client = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
 
         let clientSecret = try await STPTestingAPIClient.shared.createSetupIntent(
-            withParams: ["payment_method_types": ["us_bank_account"]],
+            withParams: ["allowed_payment_method_types": ["us_bank_account"]],
             account: nil
         )
 
@@ -235,7 +235,7 @@ extension STPSetupIntentFunctionalTests {
         let createExpectation = self.expectation(description: "Create PaymentIntent.")
         STPTestingAPIClient.shared.createSetupIntent(
             withParams: [
-                "payment_method_types": ["au_becs_debit"],
+                "allowed_payment_method_types": ["au_becs_debit"],
             ],
             account: "au") { createdClientSecret, creationError in
                 XCTAssertNotNil(createdClientSecret)

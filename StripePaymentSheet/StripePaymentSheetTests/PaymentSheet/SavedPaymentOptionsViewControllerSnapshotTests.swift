@@ -5,12 +5,12 @@
 //  Created by Yuki Tokuhiro on 10/13/23.
 //
 
-@_spi(STP) @testable import StripeCore
+@_spi(InternalOnlyAPI) @testable import StripeCore
 import StripeCoreTestUtils
-@_spi(STP) @testable import StripePayments
-@_spi(STP) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) @testable import StripePayments
+@_spi(InternalOnlyAPI) @testable import StripePaymentSheet
 @testable import StripePaymentsTestUtils
-@_spi(STP) @testable import StripeUICore
+@_spi(InternalOnlyAPI) @testable import StripeUICore
 import XCTest
 
 // ☠️ WARNING: These snapshots have selected borders that don't follow the correct curvature on iOS 26 - this is a snapshot-test-only-bug and does not repro on simulator/device.
@@ -53,12 +53,10 @@ final class SavedPaymentOptionsViewControllerSnapshotTests: STPSnapshotTestCase 
             STPPaymentMethod._testSEPA(),
         ]
         let config = SavedPaymentOptionsViewController.Configuration(customerID: "cus_123", showApplePay: true, showLink: true, linkBrand: .link, removeSavedPaymentMethodMessage: nil, merchantDisplayName: "Test Merchant", isCVCRecollectionEnabled: false, allowsRemovalOfLastSavedPaymentMethod: false, allowsRemovalOfPaymentMethods: true, allowsSetAsDefaultPM: showDefaultPMBadge, allowsUpdatePaymentMethod: false)
-        let intent = Intent.deferredIntent(intentConfig: .init(mode: .payment(amount: 0, currency: "USD", setupFutureUsage: nil, captureMethod: .automatic), confirmHandler: { _, _ in return "" }))
         let sut = SavedPaymentOptionsViewController(
             savedPaymentMethods: paymentMethods,
             configuration: config,
             paymentSheetConfiguration: PaymentSheet.Configuration(),
-            intent: intent,
             appearance: appearance,
             elementsSession: showDefaultPMBadge ? ._testDefaultCardValue(
                 defaultPaymentMethod: paymentMethods.first?.stripeId ?? STPPaymentMethod._testCard().stripeId,
@@ -138,12 +136,10 @@ final class SavedPaymentOptionsViewControllerSnapshotTests: STPSnapshotTestCase 
             allowsSetAsDefaultPM: false,
             allowsUpdatePaymentMethod: false
         )
-        let intent = Intent.deferredIntent(intentConfig: .init(mode: .payment(amount: 0, currency: "USD", setupFutureUsage: nil, captureMethod: .automatic), confirmHandler: { _, _ in return "" }))
         let sut = SavedPaymentOptionsViewController(
             savedPaymentMethods: paymentMethods,
             configuration: config,
             paymentSheetConfiguration: PaymentSheet.Configuration(),
-            intent: intent,
             appearance: .default.applyingLiquidGlassIfPossible(),
             elementsSession: .emptyElementsSession,
             analyticsHelper: ._testValue()

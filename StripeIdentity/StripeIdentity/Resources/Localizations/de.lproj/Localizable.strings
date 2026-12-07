@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Im nächsten Schritt werden automatisch einige Fotos gemacht, um Ihre Identität zu verifizieren";
-
 "Accepted forms of ID include" = "Zulässige Ausweisdokumente sind";
+
+"Allow" = "Annehmen";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Alternativ können Sie manuell ein Foto Ihres Ausweisdokuments hochladen.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera nicht verfügbar";
 
+"Captured front" = "Von vorne aufgenommen";
+
+"Captured left" = "Von links aufgenommen";
+
+"Captured right" = "Von rechts aufgenommen";
+
 "Capturing…" = "Aufnahme läuft ...";
 
 "Center ID in view" = "Ausweisdokument mittig positionieren";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Das Geburtsdatum scheint ungültig zu sein";
 
+"Decline" = "Ablehnen";
+
 "Details not visible" = "Details sind nicht erkennbar";
 
 "Flip your %@ over to the other side" = "Drehen Sie Ihr %@ auf die andere Seite";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Führerschein oder amtlichen Lichtbildausweis auf die andere Seite umdrehen";
 
 "Flip your identity card over to the other side" = "Drehen Sie Ihr Ausweisdokument um";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Befolgen Sie die Anweisungen, um Selfies für den Abgleich mit dem Bild auf Ihrem Lichtbildausweis aufzunehmen.";
 
 "Front %@ photo successfully uploaded" = "Foto der Vorderseite Ihres %@ erfolgreich hochgeladen";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Zurück";
 
+"Great! Checking your images...." = "Super! Ihre Bilder werden überprüft …";
+
+"Help us improve verifications" = "Bitte helfen Sie uns dabei, den Verifizierungsprozess zu verbessern";
+
 "Hold still, scanning" = "Bitte nicht bewegen, Scanvorgang läuft";
+
+"Hold still..." = "Bitte nicht bewegen ...";
 
 "I'm ready" = "Ich bin bereit";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Ausweisdokument gerade halten";
 
 "Last 4 of Social Security number" = "Letzte vier Ziffern der Sozialversicherungsnummer";
-
-"Loading" = "Wird geladen";
 
 "Make sure you're in a well lit space." = "Sorgen Sie für ausreichende Beleuchtung.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Telefonische Überprüfung";
 
 "Photo Library" = "Fotobibliothek";
+
+"Place your face within the frame" = "Platzieren Sie Ihr Gesicht innerhalb des Rahmens";
 
 "Please upload images of the front and back of your %@" = "Bitte laden Sie Bilder von der Vorder- und Rückseite Ihres %@ hoch";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Selfie-Aufnahmen";
-
 "Selfie captures are complete" = "Die Selfie-Aufnahmen sind abgeschlossen.";
 
 "Take Photo" = "Aufnahme machen";
@@ -167,6 +181,14 @@
 "Try Again" = "Erneut versuchen";
 
 "Try reduce glare and make ID visible" = "Verringern Sie Blendeffekte und achten Sie auf die Sichtbarkeit des Ausweisdokuments";
+
+"Turn head left" = "Drehen Sie den Kopf nach links";
+
+"Turn head right" = "Drehen Sie den Kopf nach rechts";
+
+"Turn your head left." = "Drehen Sie den Kopf nach links.";
+
+"Turn your head right." = "Drehen Sie den Kopf nach rechts.";
 
 "Unable to establish a connection." = "Es kann keine Verbindung hergestellt werden.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Hochladen des Fotos der Vorderseite Ihres Ausweisdokuments";
 
+"Verify with a selfie" = "Mit einem Selfie verifizieren";
+
 "Verify your identity" = "Identität verifizieren";
 
 "We could not capture a high-quality image." = "Wir konnten kein qualitativ hochwertiges Bild aufnehmen.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Wir benötigen die Erlaubnis, Ihre Kamera zu verwenden. Bitte gewähren Sie den Kamerazugriff in den App-Einstellungen.";
 
 "Welcome" = "Willkommen";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Mit Ihrer Erlaubnis kann Stripe Ihre Bilder verwenden, um die Betrugserkennung zu verbessern. Eine Ablehnung hat keine Auswirkungen auf Ihre Verifizierung.";
 
 "You can either try again or upload an image from your device." = "Sie können es noch einmal versuchen oder ein Bild von Ihrem Endgerät hochladen.";
 

@@ -85,7 +85,7 @@ final class SectionView: UIView {
         guard !isHidden else {
             return
         }
-        containerView.updateUI(newViews: viewModel.views)
+        containerView.updateUI(newViews: viewModel.views, animated: viewModel.animatesFieldChanges)
         titleLabel.text = viewModel.title
         titleLabel.isHidden = viewModel.title == nil
 

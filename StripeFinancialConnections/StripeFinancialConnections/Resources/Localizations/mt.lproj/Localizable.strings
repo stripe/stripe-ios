@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Daħħal il-kodiċi li bgħatna lil %@";
 
+"Exit" = "Oħroġ";
+
 "Exit without connecting?" = "Tixtieq toħroġ mingħajr ma taqbad?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Mmm, dak il-kodiċi mhux tajjeb. Iċċekkjah sew u erġa' pprova.";
@@ -124,7 +126,7 @@
 
 "We found 1 %@ account but you can only link US checking accounts." = "Sibna kont wieħed ta’ %@ imma tista’ torbot biss kontijiet checking tal-Istati Uniti.";
 
-"We found 1 %@ account but you can only link checking or savings accounts to %@." = "Sibna kont wieħed ta’ %@ imma tista’ torbot biss kontijiet checking jew tat-tfaddil ma’ %2$@.";
+"We found 1 %@ account but you can only link checking or savings accounts to %@." = "Sibna kont 1 ta’ %1$@ imma tista’ torbot biss kontijiet checking jew savings ma’ %2$@.";
 
 "We found 1 %@ account but you can only link checking or savings accounts." = "Sibna kont wieħed ta’ %@ imma tista’ torbot biss kontijiet checking jew tat-tfaddil.";
 
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Il-kontijiet tiegħek intrabtu, imma ma stajniex nerfgħuhom ma' Link.";
 
 "Your accounts were connected." = "Il-kontijiet tiegħek intrabtu.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Il-kont bankarju tiegħek mhux se jiġi konness u l-progress kollu jintilef.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Il-kont bankarju tiegħek mhux se jiġi konness ma' %@ u l-progress kollu jintilef.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Se nivverifikaw l-informazzjoni tal-bank tiegħek bil-mikrodepożiti fil-kont tiegħek, ħafna drabi fi żmien jum sa jumejn tax-xogħol. Tista' tuża biss il-kontijiet kurrenti.";
 

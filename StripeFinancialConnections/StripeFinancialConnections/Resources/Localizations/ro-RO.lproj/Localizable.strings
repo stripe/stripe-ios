@@ -36,6 +36,8 @@
 
 "Enter the code sent to %@" = "Introduceți codul trimis la %@";
 
+"Exit" = "Ieșire";
+
 "Exit without connecting?" = "Ieșiți fără conectare?";
 
 "Hmm, that code didn’t work. Double check it and try again." = "Hmm, acel cod nu a funcționat. Verificați și încercați din nou.";
@@ -130,7 +132,7 @@
 
 "Yes, exit" = "Da, părăsiți";
 
-"You can expect micro-deposits to account ••••%@ in 1-2 days and an email with further instructions." = "Vă puteți aștepta la două micro-depuneri în contul care se termină în ••••%@ în 1-2 zile și la un e-mail cu instrucțiuni suplimentare.";
+"You can expect micro-deposits to account ••••%@ in 1-2 days and an email with further instructions." = "Veți primi microdepozite în contul ••••%@ în 1-2 zile și un e-mail cu instrucțiuni suplimentare.";
 
 "You haven't finished linking your account. Press continue to finish the process." = "Nu ați finalizat asocierea contului dvs. Apăsați pe Continuare pentru a finaliza procesul.";
 
@@ -157,6 +159,10 @@
 "Your accounts were connected, but couldn't be saved to Link." = "Conturile dvs. au fost conectate, dar nu au putut fi salvate în Link.";
 
 "Your accounts were connected." = "Conturile dvs. au fost conectate.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Contul dvs. bancar nu va fi conectat și tot progresul va fi pierdut.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Contul dvs. bancar nu va fi conectat la %@ și tot progresul va fi pierdut.";
 
 "Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Informațiile dvs. bancare vor fi verificate cu micro-depuneri în contul dvs. Acest lucru durează de obicei 1-2 zile lucrătoare. Sunt acceptate doar conturile curente.";
 

@@ -7,7 +7,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 
 /// The type of the PaymentMethod.
 @objc public enum STPPaymentMethodType: Int {
@@ -140,11 +140,13 @@ import Foundation
     case ngWallet
     /// A Mondu payment method
     case mondu
+    /// A Stripe balance payment method
+    case stripeBalance
     /// An unknown type.
     case unknown
 
     /// Localized display name for this payment method type
-    @_spi(STP) public var displayName: String {
+    @_spi(InternalOnlyAPI) @_spi(ReactNativeSDK) public var displayName: String {
         switch self {
         case .alipay:
             return STPLocalizedString("Alipay", "Payment Method type brand name")
@@ -257,7 +259,7 @@ import Foundation
         case .momo:
             return "MoMo"
         case .shopeePay:
-            return "ShopeePay"
+            return "ShopeePay / SPayLater"
         case .qris:
             return "QRIS"
         case .gcash:
@@ -276,6 +278,8 @@ import Foundation
             return "Naira Wallet"
         case .mondu:
             return "Mondu"
+        case .stripeBalance:
+            return "Stripe balance"
         case .goPay:
             return "GoPay"
         case .cardPresent,
@@ -287,7 +291,7 @@ import Foundation
     }
 
     /// The identifier for the payment method type as it is represented on an intent, e.g. "afterpay_clearpay" for Afterpay
-    @_spi(STP) public var identifier: String {
+    @_spi(InternalOnlyAPI) public var identifier: String {
         switch self {
         case .card:
             return "card"
@@ -417,12 +421,14 @@ import Foundation
             return "ng_wallet"
         case .mondu:
             return "mondu"
+        case .stripeBalance:
+            return "stripe_balance"
         case .goPay:
             return "gopay"
         }
     }
 
-    @_spi(STP) public static func fromIdentifier(_ identifier: String) -> STPPaymentMethodType {
+    @_spi(InternalOnlyAPI) @_spi(ReactNativeSDK) public static func fromIdentifier(_ identifier: String) -> STPPaymentMethodType {
         return allCases.first(where: { $0.identifier == identifier }) ?? .unknown
     }
 

@@ -5,13 +5,13 @@
 //  Created by Nick Porter on 8/11/26.
 //
 
-@_spi(STP) import StripePaymentSheet
+@_spi(CheckoutSessionPreview) import StripePaymentSheet
 import SwiftUI
 
 struct CheckoutSessionDetailsView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var diagnostics: CheckoutSessionDiagnostics
-    @ObservedObject var checkout: CheckoutController
+    @ObservedObject var checkout: CheckoutElementsController
 
     @ViewBuilder
     var body: some View {
@@ -75,7 +75,7 @@ struct CheckoutSessionDetailsView: View {
 }
 
 private struct CheckoutSessionDebugView: View {
-    @ObservedObject var checkout: CheckoutController
+    @ObservedObject var checkout: CheckoutElementsController
 
     private var sessionDebugDescription: String {
         checkout.session.debugDescription

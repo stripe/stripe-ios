@@ -5,8 +5,8 @@
 //  Created by Nick Porter on 4/6/26.
 //
 
-@testable @_spi(STP) import StripePayments
-@testable @_spi(STP) import StripePaymentSheet
+@testable @_spi(InternalOnlyAPI) import StripePayments
+@testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import XCTest
 
 @MainActor
@@ -15,7 +15,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
     // MARK: - Availability tests
 
     func testUnavailableWhenAdaptivePricingDataIsUnavailableAtInitialization() async throws {
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration()
         )
 
@@ -24,7 +24,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
 
     func testAvailableWhenAdaptivePricingActive() async throws {
         let session = makeSession()
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: session)
         )
 
@@ -36,12 +36,12 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
     // MARK: - Label update tests
 
     func testLabelsUpdateWhenSessionAmountChanges() async throws {
-        var configuration = CheckoutController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
+        var configuration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")
         var currencySelectorConfiguration = CurrencySelectorElement.Configuration()
         currencySelectorConfiguration.appearance.labelContent = .amount
         configuration.currencySelectorElement = currencySelectorConfiguration
         let session = makeSession(integrationAmount: 1200, localAmount: 1000)
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(
                 apiResponse: session,
                 configuration: configuration
@@ -65,7 +65,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
 
     func testSelectedCurrencyUpdatesWhenSessionCurrencyChanges() async throws {
         // Given a currency selector with USD selected
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: makeSession())
         )
         let view = try XCTUnwrap(checkout.getCurrencySelectorElement()).uiView
@@ -84,7 +84,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
     func testNotifiesDelegateInsideAnimationWhenDetailsChangeHeight() async throws {
         // Given a currency selector in a merchant-owned container
         let session = makeSession()
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: session)
         )
         let element = try XCTUnwrap(checkout.getCurrencySelectorElement())
@@ -116,7 +116,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
 
     func testCollapsingDetailsRestoresHeightAndSurroundingLayout() async throws {
         // Given a currency selector with content below it in a merchant-owned stack
-        let checkout = try await CheckoutController(
+        let checkout = try await CheckoutElementsController(
             configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: makeSession())
         )
         let element = try XCTUnwrap(checkout.getCurrencySelectorElement())
@@ -231,7 +231,7 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
         currency: String = "usd",
         integrationAmount: Int = 1200,
         localAmount: Int = 1000
-    ) -> PaymentPagesAPIResponse {
+    ) -> CheckoutClientAPIResponse {
         CheckoutTestHelpers.makeAdaptivePricingSession(
             currency: currency,
             integrationAmount: integrationAmount,
@@ -244,25 +244,23 @@ final class CheckoutCurrencySelectorViewTests: XCTestCase {
         paymentMethodTypes: [String]
     ) -> [AnyHashable: Any] {
         var json = CheckoutTestHelpers.openSessionJSON
-        json["currency"] = currency
-        json["payment_method_types"] = paymentMethodTypes
-        json["checkout_items"] = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: currency)
-        json["elements_session"] = [
-            "session_id": "es_test",
-            "merchant_country": "US",
-            "payment_method_preference": ["ordered_payment_method_types": paymentMethodTypes],
-        ]
+        json["presentment_currency"] = currency
+        json["items"] = CheckoutTestHelpers.makeOneTimePriceCheckoutItems(currency: currency)
+        json["ordered_payment_method_types_and_wallets"] = paymentMethodTypes
         json["adaptive_pricing_info"] = [
-            "integration_currency": "usd",
-            "integration_amount": 1200,
-            "active_presentment_currency": currency,
             "local_currency_options": [
                 [
                     "currency": "gbp",
                     "amount": 1000,
-                    "presentment_exchange_rate": "0.776917",
-                    "conversion_markup_bps": 400,
+                    "disclosure": [
+                        "caption": "1 GBP = 1.2871 USD (includes 4% conversion fee).",
+                        "details": "This string will come from the translation layer in the future",
+                    ],
                 ],
+            ],
+            "integration_currency_option": [
+                "amount": 1200,
+                "currency": "usd",
             ],
         ]
         return json

@@ -6,11 +6,11 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 
 /// The response returned by v1/elements/sessions
-@_spi(STP) public final class STPElementsSession: NSObject {
+@_spi(InternalOnlyAPI) public final class STPElementsSession: NSObject {
     #if DEBUG && targetEnvironment(simulator)
     public static let countryCodeOverride: String? = nil
     #endif
@@ -67,6 +67,9 @@ import Foundation
     /// Customer details, returned when v1/elements/sessions is called with CustomerSession info
     let customer: ElementsCustomer?
 
+    /// The `mobile_session` sidecar. Only decoded when `PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled` is on.
+    let mobileSession: MobileSession.Session?
+
     // TODO(joyceqin) Re-enable as part of the ECE workstream
     // Link doesn't support automatic tax from billing address
     var disableLinkForAutomaticTaxBilling: Bool = false
@@ -92,7 +95,8 @@ import Foundation
         externalPaymentMethods: [ExternalPaymentMethod],
         customPaymentMethods: [CustomPaymentMethod],
         passiveCaptchaData: PassiveCaptchaData?,
-        customer: ElementsCustomer?
+        customer: ElementsCustomer?,
+        mobileSession: MobileSession.Session? = nil
     ) {
         self.allResponseFields = allResponseFields
         self.sessionID = sessionID
@@ -113,52 +117,8 @@ import Foundation
         self.customPaymentMethods = customPaymentMethods
         self.passiveCaptchaData = passiveCaptchaData
         self.customer = customer
+        self.mobileSession = mobileSession
         super.init()
-    }
-
-    /// Returns a "best effort" STPElementsSessions object to be used as a last resort fallback if the endpoint failed to return a response or we failed to parse it.
-    static func makeBackupElementsSession(with paymentIntent: STPPaymentIntent) -> STPElementsSession {
-        return makeBackupElementsSession(
-            allResponseFields: paymentIntent.allResponseFields,
-            paymentMethodTypes: paymentIntent.paymentMethodTypes
-        )
-    }
-
-    static func makeBackupElementsSession(with setupIntent: STPSetupIntent) -> STPElementsSession {
-        return makeBackupElementsSession(
-            allResponseFields: setupIntent.allResponseFields,
-            paymentMethodTypes: setupIntent.paymentMethodTypes
-        )
-    }
-
-    /// Returns a "best effort" STPElementsSessions object to be used as a last resort fallback if the endpoint failed to return a response or we failed to parse it.
-    static func makeBackupElementsSession(allResponseFields: [AnyHashable: Any], paymentMethodTypes: [STPPaymentMethodType]) -> STPElementsSession {
-        var sortedPaymentMethodTypes = paymentMethodTypes
-        // .remove returns the removed value if it exists
-        if sortedPaymentMethodTypes.remove(.card) != nil {
-            sortedPaymentMethodTypes.insert(.card, at: 0)
-        }
-        return STPElementsSession(
-            allResponseFields: allResponseFields,
-            sessionID: UUID().uuidString,
-            configID: nil,
-            orderedPaymentMethodTypes: sortedPaymentMethodTypes,
-            orderedPaymentMethodTypesAndWallets: [],
-            unactivatedPaymentMethodTypes: [],
-            countryCode: nil,
-            merchantCountryCode: nil,
-            merchantLogoUrl: nil,
-            accountID: nil,
-            linkSettings: nil,
-            experimentsData: nil,
-            flags: [:],
-            cardBrandChoice: STPCardBrandChoice.decodedObject(fromAPIResponse: [:]),
-            isApplePayEnabled: true,
-            externalPaymentMethods: [],
-            customPaymentMethods: [],
-            passiveCaptchaData: nil,
-            customer: nil
-        )
     }
 }
 
@@ -246,6 +206,13 @@ extension STPElementsSession: STPAPIResponseDecodable {
             return cpms
         }()
 
+        let mobileSession: MobileSession.Session? = {
+            guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
+                return nil
+            }
+            return MobileSession.decodeSidecar(fromAPIResponse: response)
+        }()
+
         return self.init(
             allResponseFields: response,
             sessionID: sessionID,
@@ -267,7 +234,8 @@ extension STPElementsSession: STPAPIResponseDecodable {
             externalPaymentMethods: externalPaymentMethods,
             customPaymentMethods: customPaymentMethods,
             passiveCaptchaData: passiveCaptchaData,
-            customer: customer
+            customer: customer,
+            mobileSession: mobileSession
         )
     }
 }
@@ -394,6 +362,11 @@ extension STPElementsSession {
     /// When `false`, `CardFundingFilter` should act as a no-op and accept all card funding types.
     var isCardFundingFilteringEnabled: Bool {
         flags["elements_mobile_card_funding_filtering"] == true
+    }
+
+    /// Whether the instant debits "Bank" row may show featured bank institution icons.
+    var isFeaturedInstitutionsEnabled: Bool {
+        flags["elements_mobile_featured_institutions_killswitch"] != true
     }
 
     var forceVerticalPaymentMethodLayout: Bool {

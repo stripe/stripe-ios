@@ -6,8 +6,8 @@
 //  Copyright © 2022 Stripe, Inc. All rights reserved.
 //
 
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 extension PayWithLinkViewController {
@@ -20,7 +20,8 @@ extension PayWithLinkViewController {
                 mode: .embedded,
                 linkAccount: linkAccount,
                 brand: context.linkBrand,
-                appearance: context.linkAppearance
+                appearance: context.linkAppearance,
+                analyticsHelper: context.analyticsHelper.linkAnalytics
             )
             controller.onFinish = { [weak self] result in self?.handleVerificationResult(result) }
             controller.onNavigationUpdate = { [weak self] in

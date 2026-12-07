@@ -6,10 +6,10 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripePaymentsUI
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripePaymentsUI
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 @MainActor
@@ -36,8 +36,11 @@ class VerticalSavedPaymentMethodsViewController: UIViewController {
 
     // MARK: Private properties
     private let configuration: PaymentElementConfiguration
-    private let intent: Intent
+    private let customerProvider: CustomerProvider
     private weak var checkout: CheckoutSessionBillingAddressUpdater?
+    /// Removes and edits Checkout Session payment methods. Separate from `checkout` because FlowController's sheet
+    /// syncs billing tax on Continue, so its saved payment method list shouldn't also sync on selection.
+    private weak var checkoutSavedPaymentMethodUpdater: CheckoutSessionSavedPaymentMethodUpdater?
     private let elementsSession: STPElementsSession
     private let paymentMethodRemove: Bool
     private let paymentMethodRemoveLast: Bool
@@ -128,10 +131,6 @@ class VerticalSavedPaymentMethodsViewController: UIViewController {
         return !paymentMethods.filter { $0.isCoBrandedCard }.isEmpty
     }
 
-    private lazy var savedPaymentMethodManager: SavedPaymentMethodManager = {
-        SavedPaymentMethodManager(configuration: configuration, elementsSession: elementsSession, intent: intent)
-    }()
-
     // MARK: Internal properties
     weak var delegate: VerticalSavedPaymentMethodsViewControllerDelegate?
 
@@ -182,8 +181,9 @@ class VerticalSavedPaymentMethodsViewController: UIViewController {
 
     init(
         configuration: PaymentElementConfiguration,
-        intent: Intent,
+        customerProvider: CustomerProvider,
         checkout: CheckoutSessionBillingAddressUpdater? = nil,
+        checkoutSavedPaymentMethodUpdater: CheckoutSessionSavedPaymentMethodUpdater?,
         selectedPaymentMethod: STPPaymentMethod?,
         paymentMethods: [STPPaymentMethod],
         elementsSession: STPElementsSession,
@@ -191,13 +191,14 @@ class VerticalSavedPaymentMethodsViewController: UIViewController {
         defaultPaymentMethod: STPPaymentMethod?
     ) {
         self.configuration = configuration
-        self.intent = intent
+        self.customerProvider = customerProvider
         self.checkout = checkout
+        self.checkoutSavedPaymentMethodUpdater = checkoutSavedPaymentMethodUpdater
         self.elementsSession = elementsSession
         self.defaultPaymentMethod = defaultPaymentMethod
-        self.paymentMethodRemove = intent.allowsPaymentMethodRemoval(elementsSession: elementsSession)
+        self.paymentMethodRemove = customerProvider.allowsPaymentMethodRemoval(elementsSession: elementsSession)
         self.paymentMethodRemoveLast = elementsSession.paymentMethodRemoveLast(configuration: configuration)
-        self.paymentMethodUpdate = intent.allowsPaymentMethodUpdate(elementsSession: elementsSession)
+        self.paymentMethodUpdate = customerProvider.allowsPaymentMethodUpdate(elementsSession: elementsSession)
         self.paymentMethodSetAsDefault = elementsSession.paymentMethodSetAsDefaultForPaymentSheet
         self.isCBCEligible = elementsSession.isCardBrandChoiceEligible
         self.analyticsHelper = analyticsHelper
@@ -271,7 +272,12 @@ class VerticalSavedPaymentMethodsViewController: UIViewController {
         guard let button = paymentMethodRows.first(where: { $0.paymentMethod.stripeId == paymentMethod.stripeId }) else { return }
 
         // Detach the payment method from the customer
-        savedPaymentMethodManager.detach(paymentMethod: paymentMethod)
+        customerProvider.detach(
+            paymentMethod: paymentMethod,
+            elementsSession: elementsSession,
+            apiClient: configuration.apiClient,
+            checkoutSavedPaymentMethodUpdater: checkoutSavedPaymentMethodUpdater
+        )
         analyticsHelper.logSavedPaymentMethodRemoved(paymentMethod: paymentMethod)
 
         // Remove the payment method row button
@@ -377,7 +383,7 @@ extension VerticalSavedPaymentMethodsViewController: SavedPaymentMethodRowButton
     }
 
     private func updateBillingTaxRegionAndCompleteSelection(
-        address: CheckoutController.Address,
+        address: CheckoutElementsController.Address,
         using checkout: CheckoutSessionBillingAddressUpdater,
         paymentMethod: STPPaymentMethod,
         button: SavedPaymentMethodRowButton,
@@ -443,9 +449,9 @@ extension VerticalSavedPaymentMethodsViewController: SavedPaymentMethodRowButton
         guard !elementsSession.paymentMethodSetAsDefaultForPaymentSheet else {
             return
         }
-        CustomerPaymentOption.setDefaultPaymentMethod(
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(
             .stripeId(paymentMethod.stripeId),
-            forCustomer: configuration.customer?.id
+            forCustomer: customerProvider.customerID
         )
     }
 
@@ -454,6 +460,7 @@ extension VerticalSavedPaymentMethodsViewController: SavedPaymentMethodRowButton
                                                                            appearance: configuration.appearance,
                                                                            billingDetailsCollectionConfiguration: configuration.billingDetailsCollectionConfiguration,
                                                                            hostedSurface: .paymentSheet,
+                                                                           checkoutSessionID: analyticsHelper.checkoutSessionID,
                                                                            cardBrandFilter: configuration.cardBrandFilter,
                                                                            canRemove: canRemovePaymentMethods,
                                                                            canUpdate: paymentMethodUpdate,
@@ -527,8 +534,13 @@ extension VerticalSavedPaymentMethodsViewController: UpdatePaymentMethodViewCont
     private func updateCard(paymentMethod: STPPaymentMethod, updateParams: STPPaymentMethodUpdateParams, hasOnlyChangedCardBrand: Bool) async -> Result<Void, Error> {
         do {
             // Update the payment method
-            let updatedPaymentMethod = try await savedPaymentMethodManager.update(paymentMethod: paymentMethod, with: updateParams)
-            updatedPaymentMethod.updateLocalFields(from: paymentMethod)
+            let updatedPaymentMethod = try await customerProvider.update(
+                paymentMethod: paymentMethod,
+                with: updateParams,
+                elementsSession: elementsSession,
+                apiClient: configuration.apiClient,
+                checkoutSavedPaymentMethodUpdater: checkoutSavedPaymentMethodUpdater
+            )
             replace(paymentMethod: paymentMethod, with: updatedPaymentMethod)
             return .success(())
         } catch {
@@ -539,7 +551,11 @@ extension VerticalSavedPaymentMethodsViewController: UpdatePaymentMethodViewCont
     private func updateDefault(paymentMethod: STPPaymentMethod) async -> Result<Void, Error> {
         do {
             let previousDefaultPaymentMethod = defaultPaymentMethod
-            _ = try await savedPaymentMethodManager.setAsDefaultPaymentMethod(defaultPaymentMethodId: paymentMethod.stripeId)
+            _ = try await customerProvider.setAsDefaultPaymentMethod(
+                paymentMethod.stripeId,
+                elementsSession: elementsSession,
+                apiClient: configuration.apiClient
+            )
             defaultPaymentMethod = paymentMethod
             // we just set a new default, so we replace it to add the badge and select it
             replace(paymentMethod: paymentMethod, with: paymentMethod, selectedState: .selected)

@@ -10,7 +10,7 @@
 import OHHTTPStubs
 @testable import Stripe
 @testable import StripeApplePay
-@testable@_spi(STP) import StripeCore
+@testable@_spi(InternalOnlyAPI) import StripeCore
 @testable import StripeCoreTestUtils
 @testable import StripePayments
 @testable import StripePaymentsObjcTestUtils
@@ -66,6 +66,7 @@ class STPApplePayContextFunctionalTest: STPNetworkStubbingTestCase {
             if let stripeId = paymentMethod?.stripeId {
                 STPTestingAPIClient.shared.createPaymentIntent(withParams: [
                     "confirmation_method": "manual",
+                    "allowed_payment_method_types": ["card"],
                     "payment_method": stripeId,
                     "confirm": NSNumber(value: true),
                 ]) { _clientSecret, _ in

@@ -6,7 +6,7 @@
 //
 
 import Foundation
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 /// A `RowButton` subclass that presents a flat layout featuring a checkmark for the selected state.
@@ -39,11 +39,11 @@ final class RowButtonFlatWithCheckmark: RowButton {
         let horizontalStackView = UIStackView(arrangedSubviews: [stackView,
                                                                  defaultBadgeLabel,
                                                                  UIView.makeSpacerView(),
-                                                                 promoBadge,
+                                                                 trailingBadge,
                                                                  checkmarkImageView, ].compactMap { $0 })
         horizontalStackView.spacing = 8
-        if let promoBadge {
-            horizontalStackView.setCustomSpacing(12, after: promoBadge)
+        if let trailingBadge {
+            horizontalStackView.setCustomSpacing(12, after: trailingBadge)
         }
 
         [imageView, horizontalStackView].compactMap { $0 }

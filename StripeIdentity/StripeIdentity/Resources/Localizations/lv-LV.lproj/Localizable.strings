@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Nākamajā darbībā tiks automātiski uzņemti daži fotoattēli, lai pārbaudītu jūsu identitāti";
-
 "Accepted forms of ID include" = "Apstiprinātās identifikācijas dokumenta formas ietver";
+
+"Allow" = "Atļaut";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Vai arī varat manuāli augšupielādēt identifikācijas dokumenta fotoattēlu.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Kamera nav pieejama";
 
+"Captured front" = "Tverts no priekšpuses";
+
+"Captured left" = "Tverts no kreisās puses";
+
+"Captured right" = "Tverts no labās puses";
+
 "Capturing…" = "Uzņem attēlu…";
 
 "Center ID in view" = "Centrējiet ID skatā";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Dzimšanas datums neizskatās derīgs";
 
+"Decline" = "Noraidīt";
+
 "Details not visible" = "Detaļas nav redzamas";
 
 "Flip your %@ over to the other side" = "apgrieziet uz otru pusi %@";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Apgrieziet autovadītāja apliecību vai valdības izsniegtu personu apliecinošu dokumentu ar fotogrāfiju otrādi";
 
 "Flip your identity card over to the other side" = "Apgrieziet identifikācijas karti uz otru pusi";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Sekojiet norādījumiem, lai uzņemtu pašbildes, ko salīdzināt ar attēlu jūsu personu apliecinošajā dokumentā.";
 
 "Front %@ photo successfully uploaded" = "Priekšējais %@ fotoattēls veiksmīgi augšupielādēts";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Doties atpakaļ";
 
+"Great! Checking your images...." = "Lieliski! Pārbaudām jūsu attēlus…";
+
+"Help us improve verifications" = "Palīdziet mums uzlabot verifikācijas procesu";
+
 "Hold still, scanning" = "Nekustiniet, notiek skenēšana";
+
+"Hold still..." = "Nekustieties...";
 
 "I'm ready" = "Esmu gatavs";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Paturēt ID līmeni";
 
 "Last 4 of Social Security number" = "Pēdējie 4 cipari no sociālās apdrošināšanas numura";
-
-"Loading" = "Ielādē";
 
 "Make sure you're in a well lit space." = "Pārliecinieties, ka atrodaties labi apgaismotā vietā.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Tālruņa verifikācija";
 
 "Photo Library" = "Attēlu bibliotēka";
+
+"Place your face within the frame" = "Novietojiet seju rāmī";
 
 "Please upload images of the front and back of your %@" = "Lūdzu, augšupielādējiet attēlus no %@ priekšpuses un aizmugures";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Pašportrets";
 
-"Selfie captures" = "Pašportreta uzņēmumi";
-
 "Selfie captures are complete" = "Pašportreta uzņēmumi ir pabeigti";
 
 "Take Photo" = "Uzņemt attēlu";
@@ -167,6 +181,14 @@
 "Try Again" = "Mēģināt vēlreiz";
 
 "Try reduce glare and make ID visible" = "Mēģiniet mazināt atspīdumu un pārliecinieties, ka ID ir redzams";
+
+"Turn head left" = "Pagrieziet galvu pa kreisi";
+
+"Turn head right" = "Pagrieziet galvu pa labi";
+
+"Turn your head left." = "Pagrieziet galvu pa kreisi.";
+
+"Turn your head right." = "Pagrieziet galvu pa labi.";
 
 "Unable to establish a connection." = "Nevar izveidot savienojumu.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Priekšējā personu apliecinoša dokumenta fotoattēla augšupielāde";
 
+"Verify with a selfie" = "Verificēt ar pašbildi";
+
 "Verify your identity" = "Verificējiet savu identitāti";
 
 "We could not capture a high-quality image." = "Neizdevās uzņemt augstas kvalitātes attēlu.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Lai izmantotu jūsu kameru, mums ir nepieciešama jūsu atļauja. Lūdzu, savos lietotnes iestatījumos iespējojiet kameras piekļuvi.";
 
 "Welcome" = "Laipni lūdzam";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Ar jūsu atļauju Stripe var izmantot jūsu attēlus, lai uzlabotu krāpniecības noteikšanu. Atteikšanās neietekmē jūsu verificēšanu.";
 
 "You can either try again or upload an image from your device." = "Varat mēģināt vēlreiz vai augšupielādēt attēlu no jūsu ierīces.";
 

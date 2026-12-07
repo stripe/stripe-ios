@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "En el siguiente paso, se tomarán automáticamente algunas fotos para verificar tu identidad.";
-
 "Accepted forms of ID include" = "Se aceptan las siguientes formas de documentos de identidad";
+
+"Allow" = "Permitir";
 
 "Alternatively, you may manually upload a photo of your identity document." = "También puedes subir una foto del documento de identidad manualmente.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Cámara no disponible";
 
+"Captured front" = "Se capturó el frente";
+
+"Captured left" = "Capturado hacia la izquierda";
+
+"Captured right" = "Capturado hacia la derecha";
+
 "Capturing…" = "Capturando...";
 
 "Center ID in view" = "Centra el documento de identidad dentro de la zona de visualización";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "La fecha de nacimiento no parece válida.";
 
+"Decline" = "Rechazar";
+
 "Details not visible" = "No se ven los datos";
 
 "Flip your %@ over to the other side" = "Voltea tu %@ hacia el otro lado";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Voltea tu licencia de conducir o documento de identidad con foto, emitido por un organismo público, del otro lado";
 
 "Flip your identity card over to the other side" = "Da vuelta tu documento de identidad.";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Sigue las instrucciones para tomarte selfies y compararlas con la imagen de tu identificación con foto.";
 
 "Front %@ photo successfully uploaded" = "Foto frontal %@ cargada correctamente";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Volver";
 
+"Great! Checking your images...." = "¡Genial! Revisando tus imágenes....";
+
+"Help us improve verifications" = "Ayúdanos a mejorar las verificaciones";
+
 "Hold still, scanning" = "No te muevas. Escaneando...";
+
+"Hold still..." = "No te muevas...";
 
 "I'm ready" = "Listo";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Mantén el documento de identidad nivelado";
 
 "Last 4 of Social Security number" = "Últimos 4 dígitos del número de seguridad social";
-
-"Loading" = "Cargando";
 
 "Make sure you're in a well lit space." = "Asegúrate de que estás en un lugar bien iluminado.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verificación por teléfono";
 
 "Photo Library" = "Librería de fotos";
+
+"Place your face within the frame" = "Coloca tu cara dentro del marco";
 
 "Please upload images of the front and back of your %@" = "Por favor, carga imágenes de la parte delantera y trasera de tu %@";
 
@@ -144,7 +160,7 @@
 
 "Select a location to upload the front of your identity document from" = "Selecciona una ubicación desde donde cargar el frente de tu documento de identidad.";
 
-"Select back %@ photo" = "Vuelve a seleccionar la foto %@";
+"Select back %@ photo" = "Selecciona la foto del reverso de %@";
 
 "Select back identity document photo" = "Selecciona la foto del dorso del documento de identidad";
 
@@ -153,8 +169,6 @@
 "Select front identity document photo" = "Selecciona la foto frontal del documento de identidad";
 
 "Selfie" = "Selfie";
-
-"Selfie captures" = "Capturas de selfie";
 
 "Selfie captures are complete" = "Se completaron las capturas de selfie.";
 
@@ -168,6 +182,14 @@
 
 "Try reduce glare and make ID visible" = "Intenta reducir el brillo y haz que el documento de identidad sea visible.";
 
+"Turn head left" = "Gira la cabeza a la izquierda";
+
+"Turn head right" = "Gira la cabeza a la derecha";
+
+"Turn your head left." = "Gira la cabeza a la izquierda.";
+
+"Turn your head right." = "Gira la cabeza a la derecha.";
+
 "Unable to establish a connection." = "No fue posible establecer conexión.";
 
 "Unsaved changes" = "Cambios no guardados";
@@ -180,13 +202,15 @@
 
 "Upload your photo ID" = "Carga tu documento de identidad con foto";
 
-"Uploading back %@ photo" = "Cargando de nuevo la foto %@";
+"Uploading back %@ photo" = "Cargando la foto del reverso de %@";
 
 "Uploading back identity document photo" = "Carga la foto del dorso del documento de identidad";
 
 "Uploading front %@ photo" = "Cargando foto frontal %@";
 
 "Uploading front identity document photo" = "Cargando la foto frontal del documento de identidad";
+
+"Verify with a selfie" = "Verifica con una selfie";
 
 "Verify your identity" = "Verifica tu identidad";
 
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Necesitamos tu autorización para usar la cámara. Permite el acceso a la cámara en la configuración de la aplicación.";
 
 "Welcome" = "Te damos la bienvenida";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Con tu permiso, Stripe puede usar tus imágenes para mejorar la detección de fraude. Rechazar esta opción no afecta tu verificación.";
 
 "You can either try again or upload an image from your device." = "Puedes volver a intentarlo o cargar una imagen desde tu dispositivo.";
 

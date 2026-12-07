@@ -8,13 +8,13 @@
 
 import XCTest
 
-@testable@_spi(STP) import Stripe
-@testable@_spi(STP) import StripeCore
+@testable@_spi(InternalOnlyAPI) import Stripe
+@testable@_spi(InternalOnlyAPI) import StripeCore
 import StripeCoreTestUtils
-@testable@_spi(STP) import StripePayments
-@testable@_spi(STP) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) import StripePayments
+@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
 import StripePaymentsTestUtils
-@testable@_spi(STP) import StripePaymentsUI
+@testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
 class STPPaymentMethodOptionsTest: STPNetworkStubbingTestCase {
 
@@ -33,7 +33,7 @@ class STPPaymentMethodOptionsTest: STPNetworkStubbingTestCase {
             let createPIExpectation = expectation(description: "Create PaymentIntent")
             STPTestingAPIClient.shared.createPaymentIntent(
                 withParams: [
-                    "payment_method_types": ["us_bank_account"],
+                    "allowed_payment_method_types": ["us_bank_account"],
                     "payment_method_options": [
                         "us_bank_account": ["verification_method": verificationMethod]
                     ],
@@ -90,7 +90,7 @@ class STPPaymentMethodOptionsTest: STPNetworkStubbingTestCase {
             let createPIExpectation = expectation(description: "Create SetupIntent")
             STPTestingAPIClient.shared.createSetupIntent(
                 withParams: [
-                    "payment_method_types": ["us_bank_account"],
+                    "allowed_payment_method_types": ["us_bank_account"],
                     "payment_method_options": [
                         "us_bank_account": ["verification_method": verificationMethod]
                     ],

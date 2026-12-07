@@ -3,15 +3,15 @@ https:\/\/stp-mobile-ci-test-backend-e1b3\.stripedemos\.com\/create_payment_inte
 200
 text/html
 x-content-type-options: nosniff
-x-cloud-trace-context: e79eac026880deac9be190777cd0d073
+x-cloud-trace-context: b76c9c918c4220ffd1aeb798182c4f54
 Content-Type: text/html;charset=utf-8
-Set-Cookie: rack.session=1iJQ20IXLzw3mOAgehOVblhX9sq59aunE6zjsMPMelGqfu2lZ9nqYRA%2B5pCz7bSFAzJ76J3NcLJ73pfu0CcbREssZw4tO1XpyNMwWn9iFl%2F%2BE1SL%2FGIkvc9UStDmwMiIwEpv6vlFArmoAwQexeKerLxRMt7tm3ZZdQECY4nxRUIylFEupI%2B73ItPeVRkKHSsms2J2K%2BAemAflJAaSoA%2FAfSisIudMre39M%2B6G9BPt3g%3D; path=/
+Set-Cookie: rack.session=aEL7AmnwSzTuEfYh%2BgyQrl3eQumugGffRufrYIf5VdKlM2m8LXvHgRj11FbXry9Zzskvrx0895Eq9e99LMGBfbrVndQME5%2FQwNuNUoKWGCoXME3wkBA6XsLdKOfE5j79%2FovJTv5q2SZzmW%2BlTCLpJw5NUHJXPXbr1wKZmQd%2BsWhDrYN%2BsFnSarvxkVDjGhVO6o6de8zYsUa8ELB%2FktqL7FrhShNZ%2FRIChgf8xscJhg8%3D; path=/
 Server: Google Frontend
 Via: 1.1 google
-Date: Tue, 20 Oct 2026 17:59:10 GMT
+Date: Wed, 25 Nov 2026 01:23:39 GMT
 x-frame-options: SAMEORIGIN
 x-xss-protection: 1; mode=block
 Content-Length: 275
-Alt-Svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+Alt-Svc: h3=":443"; ma=2592000
 
-{"intent":"pi_3UShJaGoesj9fw9Q02Hd4IKb","secret":"pi_3UShJaGoesj9fw9Q02Hd4IKb_secret_5NgdT8FPcVdtSpmWHBdohl7vn","status":"requires_payment_method","publishable_key":"pk_test_51KmkHbGoesj9fw9QAZJlz1qY4dns8nFmLKc7rXiWKAIj8QU7NPFPwSY1h8mqRaFRKQ9njs9pVJoo2jhN6ZKSDA4h00mjcbGF7b"}
+{"intent":"pi_3UfUvvGoesj9fw9Q0ezT8pUg","secret":"pi_3UfUvvGoesj9fw9Q0ezT8pUg_secret_9dMiByGk2uzM1kEcyBOwmjz1w","status":"requires_payment_method","publishable_key":"pk_test_51KmkHbGoesj9fw9QAZJlz1qY4dns8nFmLKc7rXiWKAIj8QU7NPFPwSY1h8mqRaFRKQ9njs9pVJoo2jhN6ZKSDA4h00mjcbGF7b"}

@@ -7,10 +7,10 @@
 //
 
 import Foundation
-@_spi(STP) import StripeApplePay
-@_spi(STP) import StripeCore
-@_spi(STP) import StripePayments
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeApplePay
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
+@_spi(InternalOnlyAPI) import StripeUICore
 import SwiftUI
 import UIKit
 
@@ -65,6 +65,7 @@ extension PaymentSheet {
     /// Shares the owning flow's presentation state without resolving it until a sheet is needed.
     static func confirm(
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         nativeSheetPresentation: SheetImplementationResolver? = nil,
         authenticationContext: STPAuthenticationContext,
         intent: Intent,
@@ -78,7 +79,7 @@ extension PaymentSheet {
         completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void
     ) {
         if case .checkout = intent {
-            let message = "Checkout Session confirmation must go through CheckoutController.confirm, not PaymentSheet.confirm."
+            let message = "Checkout Session confirmation must go through CheckoutElementsController.confirm, not PaymentSheet.confirm."
             stpAssertionFailure(message)
             completion(.failed(error: PaymentSheetError.unknown(debugDescription: message)), nil)
             return
@@ -109,6 +110,7 @@ extension PaymentSheet {
 
             confirmAfterHandlingLocalActions(
                 configuration: configuration,
+                customerProvider: customerProvider,
                 nativeSheetPresentation: nativeSheetPresentation,
                 authenticationContext: authenticationContext,
                 intent: intent,
@@ -135,7 +137,8 @@ extension PaymentSheet {
         intent: Intent,
         paymentOption: PaymentOption,
         paymentHandler: STPPaymentHandler,
-        integrationShape: IntegrationShape
+        integrationShape: IntegrationShape,
+        checkoutSessionID: String? = nil
     ) async -> PreconfirmActionsResult {
         // Perform PaymentSheet-specific local actions before confirming.
         // These actions are not represented in the PaymentIntent state and are specific to
@@ -197,6 +200,7 @@ extension PaymentSheet {
                     preConfirmationViewController,
                     configuration: configuration,
                     nativeSheetPresentation: nativeSheetPresentation,
+                    checkoutSessionID: checkoutSessionID,
                     didCancelNative3DS2: {
                         paymentHandler.cancel3DS2ChallengeFlow()
                     }
@@ -211,6 +215,7 @@ extension PaymentSheet {
 
     static func confirm(
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         nativeSheetPresentation: SheetImplementationResolver? = nil,
         authenticationContext: STPAuthenticationContext,
         intent: Intent,
@@ -226,6 +231,7 @@ extension PaymentSheet {
             Task { @MainActor in
                 confirm(
                     configuration: configuration,
+                    customerProvider: customerProvider,
                     nativeSheetPresentation: nativeSheetPresentation,
                     authenticationContext: authenticationContext,
                     intent: intent,
@@ -246,6 +252,7 @@ extension PaymentSheet {
     @MainActor
     static fileprivate func confirmAfterHandlingLocalActions(
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
         nativeSheetPresentation: SheetImplementationResolver?,
         authenticationContext: STPAuthenticationContext,
         intent: Intent,
@@ -264,7 +271,7 @@ extension PaymentSheet {
             completion(makePaymentSheetResult(for: status, error: error), nil)
         }
 
-        let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(intent: intent, elementsSession: elementsSession)
+        let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(intent: intent, elementsSession: elementsSession, checkoutAttribution: analyticsHelper.checkoutAttribution)
 
         let isSettingUp: (STPPaymentMethodType) -> Bool = { paymentMethodType in
             intent.isSetupFutureUsageSet(for: paymentMethodType) || elementsSession.forceSaveFutureUseBehaviorAndNewMandateText
@@ -321,7 +328,8 @@ extension PaymentSheet {
                             shouldSetAsDefaultPM: confirmParams.setAsDefaultPM
                         ),
                         paymentIntent: paymentIntent,
-                        configuration: configuration
+                        configuration: configuration,
+                        customerProvider: customerProvider
                     )
                     paymentHandler.confirmPaymentIntent(
                         params: params,
@@ -329,7 +337,7 @@ extension PaymentSheet {
                         completion: { actionStatus, paymentIntent, error in
                             Task { await confirmationChallenge?.complete() }
                             if let paymentIntent {
-                                setDefaultPaymentMethodIfNecessary(actionStatus: actionStatus, intent: .paymentIntent(paymentIntent), configuration: configuration, paymentMethodSetAsDefault: elementsSession.paymentMethodSetAsDefaultForPaymentSheet)
+                                setLocalDefaultPaymentMethodIfNecessary(actionStatus: actionStatus, intent: .paymentIntent(paymentIntent), customerProvider: customerProvider, paymentMethodSetAsDefault: elementsSession.paymentMethodSetAsDefaultForPaymentSheet)
                             }
                             paymentHandlerCompletion(actionStatus, error)
                         }
@@ -352,7 +360,7 @@ extension PaymentSheet {
                         completion: { actionStatus, setupIntent, error in
                             Task { await confirmationChallenge?.complete() }
                             if let setupIntent {
-                                setDefaultPaymentMethodIfNecessary(actionStatus: actionStatus, intent: .setupIntent(setupIntent), configuration: configuration, paymentMethodSetAsDefault: elementsSession.paymentMethodSetAsDefaultForPaymentSheet)
+                                setLocalDefaultPaymentMethodIfNecessary(actionStatus: actionStatus, intent: .setupIntent(setupIntent), customerProvider: customerProvider, paymentMethodSetAsDefault: elementsSession.paymentMethodSetAsDefaultForPaymentSheet)
                             }
                             paymentHandlerCompletion(actionStatus, error)
                         }
@@ -368,6 +376,7 @@ extension PaymentSheet {
                                 shouldSetAsDefaultPM: confirmParams.setAsDefaultPM
                             ),
                             configuration: configuration,
+                            customerProvider: customerProvider,
                             intentConfig: intentConfig,
                             authenticationContext: authenticationContext,
                             paymentHandler: paymentHandler,
@@ -394,7 +403,7 @@ extension PaymentSheet {
                     // PaymentSheet collects CVC in sheet:
                     : intentConfirmParamsFromSavedPaymentMethod?.confirmPaymentMethodOptions
 
-                let paymentIntentParams = makePaymentIntentParams(confirmPaymentMethodType: .saved(paymentMethod, paymentOptions: paymentOptions, clientAttributionMetadata: clientAttributionMetadata, radarOptions: nil), paymentIntent: paymentIntent, configuration: configuration)
+                let paymentIntentParams = makePaymentIntentParams(confirmPaymentMethodType: .saved(paymentMethod, paymentOptions: paymentOptions, clientAttributionMetadata: clientAttributionMetadata, radarOptions: nil), paymentIntent: paymentIntent, configuration: configuration, customerProvider: customerProvider)
 
                 paymentHandler.confirmPaymentIntent(
                     params: paymentIntentParams,
@@ -428,6 +437,7 @@ extension PaymentSheet {
                     let result = await routeDeferredIntentConfirmation(
                         confirmType: .saved(paymentMethod, paymentOptions: paymentOptions, clientAttributionMetadata: clientAttributionMetadata, radarOptions: nil),
                         configuration: configuration,
+                        customerProvider: customerProvider,
                         intentConfig: intentConfig,
                         authenticationContext: authenticationContext,
                         paymentHandler: paymentHandler,
@@ -445,7 +455,7 @@ extension PaymentSheet {
             func confirmWithPaymentMethodParams(
                 _ paymentMethodParams: STPPaymentMethodParams,
                 _ linkAccount: PaymentSheetLinkAccount?,
-                _ saveForFutureUseCheckboxState: IntentConfirmParams.SaveForFutureUseCheckboxState
+                _ saveForFutureUseCheckboxState: IntentConfirmParams.CheckboxState
             ) {
                 Task { @MainActor in
                     let radarOptions = await confirmationChallenge?.makeRadarOptions(for: paymentMethodParams.type)
@@ -459,7 +469,7 @@ extension PaymentSheet {
                         let paymentOptions = paymentIntentParams.paymentMethodOptions ?? STPConfirmPaymentMethodOptions()
                         let paymentMethodType = paymentMethodParams.type
                         let currentSetupFutureUsage = paymentIntent.paymentMethodOptions?.setupFutureUsage(for: paymentMethodType)
-                        paymentOptions.setSetupFutureUsageIfNecessary(saveForFutureUseCheckboxState == .selected, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customer: configuration.customer)
+                        paymentOptions.setSetupFutureUsageIfNecessary(saveForFutureUseCheckboxState == .selected, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customerProvider: customerProvider)
                         paymentIntentParams.paymentMethodOptions = paymentOptions
                         paymentIntentParams.shipping = makeShippingParams(for: paymentIntent, configuration: configuration)
                         paymentIntentParams.clientAttributionMetadata = paymentMethodParams.clientAttributionMetadata
@@ -498,6 +508,7 @@ extension PaymentSheet {
                                 saveForFutureUseCheckboxState: saveForFutureUseCheckboxState
                             ),
                             configuration: configuration,
+                            customerProvider: customerProvider,
                             intentConfig: intentConfig,
                             authenticationContext: authenticationContext,
                             paymentHandler: paymentHandler,
@@ -519,7 +530,7 @@ extension PaymentSheet {
             func confirmWithPaymentMethod(
                 _ paymentMethod: STPPaymentMethod,
                 _ linkAccount: PaymentSheetLinkAccount?,
-                _ saveForFutureUseCheckboxState: IntentConfirmParams.SaveForFutureUseCheckboxState,
+                _ saveForFutureUseCheckboxState: IntentConfirmParams.CheckboxState,
                 _ clientAttributionMetadata: STPClientAttributionMetadata?
             ) {
                 Task { @MainActor in
@@ -540,7 +551,7 @@ extension PaymentSheet {
                         let paymentOptions = paymentIntentParams.paymentMethodOptions ?? STPConfirmPaymentMethodOptions()
                         let paymentMethodType = paymentMethod.type
                         let currentSetupFutureUsage = paymentIntent.paymentMethodOptions?.setupFutureUsage(for: paymentMethodType)
-                        paymentOptions.setSetupFutureUsageIfNecessary(saveForFutureUseCheckboxState == .selected, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customer: configuration.customer)
+                        paymentOptions.setSetupFutureUsageIfNecessary(saveForFutureUseCheckboxState == .selected, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customerProvider: customerProvider)
                         paymentIntentParams.paymentMethodOptions = paymentOptions
                         paymentIntentParams.radarOptions = radarOptions
                         paymentIntentParams.mandateData = mandateData
@@ -578,6 +589,7 @@ extension PaymentSheet {
                         let result = await routeDeferredIntentConfirmation(
                             confirmType: .saved(paymentMethod, paymentOptions: nil, clientAttributionMetadata: clientAttributionMetadata, radarOptions: radarOptions),
                             configuration: configuration,
+                            customerProvider: customerProvider,
                             intentConfig: intentConfig,
                             authenticationContext: authenticationContext,
                             paymentHandler: paymentHandler,
@@ -606,6 +618,7 @@ extension PaymentSheet {
             ) {
                 PaymentSheet.confirm(
                     configuration: configuration,
+                    customerProvider: customerProvider,
                     nativeSheetPresentation: nativeSheetPresentation,
                     authenticationContext: linkAuthenticationContext,
                     intent: linkIntent,
@@ -622,6 +635,8 @@ extension PaymentSheet {
             confirmLinkPaymentOption(
                 confirmOption: confirmOption,
                 configuration: configuration,
+                customerProvider: customerProvider,
+                paymentHandler: paymentHandler,
                 nativeSheetPresentation: nativeSheetPresentation,
                 authenticationContext: authenticationContext,
                 intent: intent,
@@ -650,21 +665,24 @@ extension PaymentSheet {
     static func confirmLinkPaymentOption(
         confirmOption: LinkConfirmOption,
         configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider,
+        paymentHandler: STPPaymentHandler,
         nativeSheetPresentation: SheetImplementationResolver?,
         authenticationContext: STPAuthenticationContext,
         intent: Intent,
         elementsSession: STPElementsSession,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         confirmationChallenge: ConfirmationChallenge?,
+        canContinueWithoutLink: Bool = true,
         clientAttributionMetadata: STPClientAttributionMetadata,
+        linkTotalUpdater: LinkTotalUpdater? = nil,
         isSettingUp: @escaping (STPPaymentMethodType) -> Bool,
         setAllowRedisplay: @escaping (IntentConfirmParams, STPPaymentMethodType) -> Void,
-        confirmWithPaymentMethodParams: @escaping (STPPaymentMethodParams, PaymentSheetLinkAccount?, IntentConfirmParams.SaveForFutureUseCheckboxState) -> Void,
-        confirmWithPaymentMethod: @escaping (STPPaymentMethod, PaymentSheetLinkAccount?, IntentConfirmParams.SaveForFutureUseCheckboxState, STPClientAttributionMetadata?) -> Void,
+        confirmWithPaymentMethodParams: @escaping (STPPaymentMethodParams, PaymentSheetLinkAccount?, IntentConfirmParams.CheckboxState) -> Void,
+        confirmWithPaymentMethod: @escaping (STPPaymentMethod, PaymentSheetLinkAccount?, IntentConfirmParams.CheckboxState, STPClientAttributionMetadata?) -> Void,
         confirmHandler: @escaping (STPAuthenticationContext, Intent, STPElementsSession, PaymentOption, @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void) -> Void,
         paymentHandlerCompletion: @escaping (STPPaymentHandlerActionStatus, NSError?) -> Void,
-        completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void,
-        confirmationSource: CheckoutController.ConfirmingElement? = nil
+        completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void
     ) {
         // This is called when the customer pays in the sheet (as opposed to the Link webview) and agreed to sign up for Link.
         let confirmWithPaymentDetails:
@@ -673,7 +691,7 @@ extension PaymentSheet {
                 ConsumerPaymentDetails,
                 String?, // cvc
                 String?, // phone number
-                IntentConfirmParams.SaveForFutureUseCheckboxState,
+                IntentConfirmParams.CheckboxState,
                 STPPaymentMethodAllowRedisplay?
             ) -> Void = { linkAccount, paymentDetails, cvc, billingPhoneNumber, saveForFutureUseCheckboxState, allowRedisplay in
                 guard let paymentMethodParams = linkAccount.makePaymentMethodParams(
@@ -694,13 +712,13 @@ extension PaymentSheet {
             (
                 PaymentSheetLinkAccount,
                 STPPaymentMethodParams,
-                IntentConfirmParams.SaveForFutureUseCheckboxState
+                IntentConfirmParams.CheckboxState
             ) -> Void = { linkAccount, paymentMethodParams, saveForFutureUseCheckboxState in
                 paymentMethodParams.clientAttributionMetadata = clientAttributionMetadata
                 guard linkAccount.sessionState == .verified else {
                     // We don't support 2FA in the native mobile Link flow, so if 2FA is required then this is a no-op.
                     // Just fall through and don't save the card details to Link.
-                    STPAnalyticsClient.sharedClient.logLinkPopupSkipped()
+                    analyticsHelper.linkAnalytics.logPopupSkipped()
 
                     // Attempt to confirm directly with params
                     confirmWithPaymentMethodParams(paymentMethodParams, linkAccount, saveForFutureUseCheckboxState)
@@ -728,7 +746,7 @@ extension PaymentSheet {
                                 case .success(let paymentDetailsShareResponse):
                                     confirmWithPaymentMethod(paymentDetailsShareResponse.paymentMethod, linkAccount, saveForFutureUseCheckboxState, clientAttributionMetadata)
                                 case .failure(let error):
-                                    STPAnalyticsClient.sharedClient.logLinkSharePaymentDetailsFailure(error: error)
+                                    analyticsHelper.linkAnalytics.logSharePaymentDetailsFailure(error: error)
                                     // If this fails, confirm directly
                                     confirmWithPaymentMethodParams(paymentMethodParams, linkAccount, saveForFutureUseCheckboxState)
                                 }
@@ -738,7 +756,7 @@ extension PaymentSheet {
                             confirmWithPaymentDetails(linkAccount, paymentDetails, paymentMethodParams.card?.cvc, billingPhoneNumber, saveForFutureUseCheckboxState, paymentMethodParams.allowRedisplay)
                         }
                     case .failure(let error):
-                        STPAnalyticsClient.sharedClient.logLinkCreatePaymentDetailsFailure(error: error)
+                        analyticsHelper.linkAnalytics.logCreatePaymentDetailsFailure(error: error)
                         // Attempt to confirm directly
                         confirmWithPaymentMethodParams(paymentMethodParams, linkAccount, saveForFutureUseCheckboxState)
                     }
@@ -755,26 +773,34 @@ extension PaymentSheet {
                     intent: intent,
                     elementsSession: elementsSession,
                     configuration: configuration,
+                    customerProvider: customerProvider,
+                    paymentHandler: paymentHandler,
                     nativeSheetPresentation: nativeSheetPresentation,
                     logPayment: false,
                     analyticsHelper: analyticsHelper,
                     confirmationChallenge: confirmationChallenge,
-                    confirmHandler: confirmHandler,
-                    confirmationSource: confirmationSource
+                    totalUpdater: linkTotalUpdater,
+                    confirmHandler: confirmHandler
                 )
-                linkController.presentAsSheet(from: authenticationContext.authenticationPresentingViewController(), shouldOfferApplePay: false, shouldFinishOnClose: false, completion: { result, confirmationType, _ in
-                    completion(result, confirmationType)
-                })
+                linkController.presentAsSheet(
+                    from: authenticationContext.authenticationPresentingViewController(),
+                    shouldOfferApplePay: false,
+                    shouldFinishOnClose: false,
+                    canContinueWithoutLink: canContinueWithoutLink,
+                    completion: { result, confirmationType, _ in
+                        completion(result, confirmationType)
+                    }
+                )
             } else {
                 let linkController = PayWithLinkController(
                     intent: intent,
                     elementsSession: elementsSession,
                     configuration: configuration,
+                    customerProvider: customerProvider,
                     nativeSheetPresentation: nativeSheetPresentation,
                     analyticsHelper: analyticsHelper,
                     confirmationChallenge: confirmationChallenge,
-                    confirmHandler: confirmHandler,
-                    confirmationSource: confirmationSource
+                    confirmHandler: confirmHandler
                 )
                 linkController.present(from: authenticationContext.authenticationPresentingViewController(), completion: completion)
             }
@@ -792,18 +818,19 @@ extension PaymentSheet {
                 with: phoneNumber,
                 legalName: legalName,
                 countryCode: countryCode,
-                consentAction: consentAction
+                consentAction: consentAction,
+                analyticsHelper: analyticsHelper.linkAnalytics
             ) { result in
                 UserDefaults.standard.markLinkAsUsed()
                 switch result {
                 case .success:
-                    STPAnalyticsClient.sharedClient.logLinkSignupComplete()
+                    analyticsHelper.linkAnalytics.logSignupComplete()
                     let linkPaymentMethodType: STPPaymentMethodType = elementsSession.linkPassthroughModeEnabled ? intentConfirmParams.paymentMethodParams.type : .link
                     // Set allow_redisplay on params
                     setAllowRedisplay(intentConfirmParams, linkPaymentMethodType)
                     createPaymentDetailsAndConfirm(linkAccount, intentConfirmParams.paymentMethodParams, intentConfirmParams.saveForFutureUseCheckboxState)
                 case .failure(let error as NSError):
-                    STPAnalyticsClient.sharedClient.logLinkSignupFailure(error: error)
+                    analyticsHelper.linkAnalytics.logSignupFailure(error: error)
                     // Attempt to confirm directly with params as a fallback.
                     setAllowRedisplay(intentConfirmParams, intentConfirmParams.paymentMethodParams.type)
                     confirmWithPaymentMethodParams(intentConfirmParams.paymentMethodParams, linkAccount, intentConfirmParams.saveForFutureUseCheckboxState)
@@ -812,7 +839,7 @@ extension PaymentSheet {
         case .withPaymentMethod(_, let paymentMethod):
             confirmWithPaymentMethod(paymentMethod, nil, .hidden, clientAttributionMetadata) // from Link web controller
         case .withPaymentDetails(_, let linkAccount, let paymentDetails, let confirmationExtras, _):
-            let saveForFutureUseCheckboxState: IntentConfirmParams.SaveForFutureUseCheckboxState = .hidden // we don't show a save-to-merchant checkbox in Link VC
+            let saveForFutureUseCheckboxState: IntentConfirmParams.CheckboxState = .hidden // we don't show a save-to-merchant checkbox in Link VC
             let allowRedisplay = paymentDetails.computeAllowRedisplay(
                 elementsSession: elementsSession,
                 isSettingUp: isSettingUp
@@ -831,7 +858,7 @@ extension PaymentSheet {
                     case .success(let paymentDetailsShareResponse):
                         confirmWithPaymentMethod(paymentDetailsShareResponse.paymentMethod, linkAccount, saveForFutureUseCheckboxState, clientAttributionMetadata)
                     case .failure(let error):
-                        STPAnalyticsClient.sharedClient.logLinkSharePaymentDetailsFailure(error: error)
+                        analyticsHelper.linkAnalytics.logSharePaymentDetailsFailure(error: error)
                         paymentHandlerCompletion(.failed, error as NSError)
                     }
                 }
@@ -843,14 +870,15 @@ extension PaymentSheet {
 
     // MARK: - Helper methods
 
-    /// A helper method that sets the Customer's default payment method if necessary.
+    /// A helper method that sets the Customer's default payment method in local (on-device) storage, if necessary.
+    /// - Note: Skips the local write when `paymentMethodSetAsDefault` is `true`, since the backend has already recorded this as the default.
     /// - Parameter actionStatus: The final status returned by `STPPaymentHandler`'s completion block.
-    static func setDefaultPaymentMethodIfNecessary(actionStatus: STPPaymentHandlerActionStatus, intent: PaymentOrSetupIntent, configuration: PaymentElementConfiguration, paymentMethodSetAsDefault: Bool) {
+    static func setLocalDefaultPaymentMethodIfNecessary(actionStatus: STPPaymentHandlerActionStatus, intent: PaymentOrSetupIntent, customerProvider: CustomerProvider, paymentMethodSetAsDefault: Bool) {
 
         guard
             // Did we successfully save this payment method?
             actionStatus == .succeeded,
-            let customer = configuration.customer?.id,
+            let customer = customerProvider.customerID,
             let paymentMethod = intent.paymentMethod,
             intent.isSetupFutureUsageSet(paymentMethodType: paymentMethod.type),
             // Can it appear in the list of saved PMs?
@@ -860,7 +888,7 @@ extension PaymentSheet {
         else {
             return
         }
-        CustomerPaymentOption.setDefaultPaymentMethod(.stripeId(paymentMethod.stripeId), forCustomer: customer)
+        CustomerPaymentOption.setLocalDefaultPaymentMethod(.stripeId(paymentMethod.stripeId), forCustomer: customer)
     }
 
     static func makeShippingParams(for paymentIntent: STPPaymentIntent, configuration: PaymentElementConfiguration)
@@ -881,14 +909,14 @@ extension PaymentSheet {
         /// - saveForFutureUseCheckboxState: The single source of truth for save consent when confirming with a new
         ///   payment method. It preserves whether the save checkbox was hidden, shown and deselected, or shown and
         ///   selected so intent-based flows can derive the API parameters they need.
-        case new(params: STPPaymentMethodParams, paymentOptions: STPConfirmPaymentMethodOptions, paymentMethod: STPPaymentMethod? = nil, saveForFutureUseCheckboxState: IntentConfirmParams.SaveForFutureUseCheckboxState, shouldSetAsDefaultPM: Bool? = nil)
+        case new(params: STPPaymentMethodParams, paymentOptions: STPConfirmPaymentMethodOptions, paymentMethod: STPPaymentMethod? = nil, saveForFutureUseCheckboxState: IntentConfirmParams.CheckboxState, shouldSetAsDefaultPM: Bool? = nil)
 
         /// Projects the unified checkbox state into intent save semantics.
         var shouldSaveForIntent: Bool {
             saveForFutureUseCheckboxState == .selected
         }
 
-        private var saveForFutureUseCheckboxState: IntentConfirmParams.SaveForFutureUseCheckboxState {
+        private var saveForFutureUseCheckboxState: IntentConfirmParams.CheckboxState {
             switch self {
             case .saved:
                 return .hidden
@@ -901,7 +929,8 @@ extension PaymentSheet {
     static func makePaymentIntentParams(
         confirmPaymentMethodType: ConfirmPaymentMethodType,
         paymentIntent: STPPaymentIntent,
-        configuration: PaymentElementConfiguration
+        configuration: PaymentElementConfiguration,
+        customerProvider: CustomerProvider
     ) -> STPPaymentIntentConfirmParams {
         let params: STPPaymentIntentConfirmParams
         let shouldSaveForIntent: Bool
@@ -944,7 +973,7 @@ extension PaymentSheet {
 
         let paymentOptions = params.paymentMethodOptions ?? STPConfirmPaymentMethodOptions()
         let currentSetupFutureUsage = paymentIntent.paymentMethodOptions?.setupFutureUsage(for: paymentMethodType)
-        paymentOptions.setSetupFutureUsageIfNecessary(shouldSaveForIntent, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customer: configuration.customer)
+        paymentOptions.setSetupFutureUsageIfNecessary(shouldSaveForIntent, currentSetupFutureUsage: currentSetupFutureUsage, paymentMethodType: paymentMethodType, customerProvider: customerProvider)
 
         // Set moto (mail order and telephone orders) for Dashboard b/c merchants key in cards on behalf of customers
         if configuration.apiClient.publishableKeyIsUserKey {

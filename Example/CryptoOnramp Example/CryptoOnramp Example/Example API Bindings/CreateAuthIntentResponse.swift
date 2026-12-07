@@ -8,12 +8,10 @@
 import Foundation
 
 struct CreateAuthIntentResponse: Decodable {
-    enum State: String, Decodable {
-        case created, authenticated, consented, rejected, expired
-    }
 
+    /// The Link auth intent ID passed to the Stripe SDK.
     let authIntentId: String
-    let existing: Bool
-    let state: State
-    let token: String
+
+    /// The 15-minute bearer token used to complete this intent with the backend.
+    let flowToken: String
 }

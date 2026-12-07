@@ -21,6 +21,8 @@ class AppSettings {
         static let disableEmbedInNavbar = "DisableEmbedInNavbar"
         static let embedInTabbar = "EmbedInTabbar"
 
+        static let requireStripeUserAuthentication = "RequireStripeUserAuthentication"
+
         // MARK: Onboarding
         static let onboardingTermsOfServiceURL = "OnboardingTermsOfServiceURL"
         static let onboardingrecipientTermsOfServiceString = "OnboardingrecipientTermsOfServiceString"
@@ -91,6 +93,15 @@ class AppSettings {
         }
         set {
             defaults.setValue(newValue, forKey: Constants.appearanceIdKey)
+        }
+    }
+
+    var requireStripeUserAuthentication: Bool {
+        get {
+            defaults.bool(forKey: Constants.requireStripeUserAuthentication)
+        }
+        set {
+            defaults.set(newValue, forKey: Constants.requireStripeUserAuthentication)
         }
     }
 

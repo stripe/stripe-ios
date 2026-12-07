@@ -15,12 +15,16 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         app.buttons["Reset"].waitForExistenceAndTap()
         XCTAssertTrue(app.buttons["checkout_picker_Customer"].waitForExistenceAndTap())
         XCTAssertTrue(app.buttons["Returning"].waitForExistenceAndTap())
-        let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let scrollEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-        scrollStart.press(forDuration: 0.1, thenDragTo: scrollEnd)
-        XCTAssertTrue(app.buttons["checkout_picker_Email source"].waitForExistenceAndTap())
+        // Drag along the leading edge so the gesture never starts on the email text field or a control.
+        let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        let scrollEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.25))
+        XCTAssertTrue(app.buttons["checkout_picker_Email"].waitForExistenceAndTap())
         XCTAssertTrue(app.buttons["Server — Customer"].waitForExistenceAndTap())
         scrollStart.press(forDuration: 0.1, thenDragTo: scrollEnd)
+        // Use explicit card payment method types, which this test was written against.
+        let automaticPaymentMethodsToggle = app.switches["Automatic Payment Methods"]
+        automaticPaymentMethodsToggle.scrollToAndTap(in: app)
+        XCTAssertEqual(automaticPaymentMethodsToggle.value as? String, "0")
         let shippingToggle = app.switches["Collect Shipping Address"]
         shippingToggle.scrollToAndTap(in: app)
         XCTAssertEqual(shippingToggle.value as? String, "0")
@@ -76,6 +80,14 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         buyButton.scrollToAndTap(in: app)
 
         XCTAssertTrue(app.alerts["Success"].waitForExistence(timeout: 20))
+
+        // Existing MPE events from saved-card editing and card entry belong to this Checkout Session.
+        let events = analyticsLog
+        let checkoutSessionID = try XCTUnwrap(events.first { $0[string: "event"] == "checkout_elements.init.succeeded" }?[string: "checkout_session_id"])
+        for eventName in ["mc_open_edit_screen", "mc_card_number_completed"] {
+            let event = try XCTUnwrap(events.first { $0[string: "event"] == eventName })
+            XCTAssertEqual(event[string: "checkout_session_id"], checkoutSessionID)
+        }
     }
 
     func testElementsStaySynchronizedWithCheckoutSession() throws {
@@ -86,15 +98,23 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         app.buttons["Reset"].waitForExistenceAndTap()
         app.buttons["checkout_picker_Customer"].waitForExistenceAndTap()
         app.buttons["New"].waitForExistenceAndTap()
-        let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let scrollEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-        scrollStart.press(forDuration: 0.1, thenDragTo: scrollEnd)
-        XCTAssertTrue(app.buttons["checkout_picker_Email source"].waitForExistenceAndTap())
+        // Drag along the leading edge so the gesture never starts on the email text field or a control.
+        let scrollStart = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        let scrollEnd = app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.25))
+        XCTAssertTrue(app.buttons["checkout_picker_Email"].waitForExistenceAndTap())
         XCTAssertTrue(app.buttons["Server — Customer"].waitForExistenceAndTap())
+        // Wait for the Email menu to close; a tap during its dismissal is dropped.
+        XCTAssertTrue(app.buttons["Server — Customer"].waitForNonExistence(timeout: 5))
         let adaptivePricingLocationPicker = app.buttons["checkout_picker_Adaptive Pricing Location"]
         adaptivePricingLocationPicker.scrollToAndTap(in: app)
         XCTAssertTrue(app.buttons["Germany (DE)"].waitForExistenceAndTap())
         XCTAssertTrue(adaptivePricingLocationPicker.label.contains("Germany (DE)"))
+        // Wait for the location menu to close. The picker's own label is now "Germany (DE)", so check another item.
+        XCTAssertTrue(app.buttons["France (FR)"].waitForNonExistence(timeout: 5))
+        // Use explicit card payment method types, which this test was written against.
+        let automaticPaymentMethodsToggle = app.switches["Automatic Payment Methods"]
+        automaticPaymentMethodsToggle.scrollToAndTap(in: app)
+        XCTAssertEqual(automaticPaymentMethodsToggle.value as? String, "0")
         app.buttons["Create Checkout Session"].waitForExistenceAndTap()
 
         XCTAssertTrue(app.navigationBars["Your Cart"].waitForExistence(timeout: 15))
@@ -168,7 +188,7 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         XCTAssertNotEqual(totalAmount.label, subtotalAmount.label)
         XCTAssertTrue(buyButton.label.contains(totalAmount.label))
 
-        // When the customer selects a card in Payment Element
+        // When the customer selects a card that requires 3DS2 authentication in Payment Element
         app.buttons["Select payment method"].scrollToAndTap(in: app)
         if !app.textFields["Card number"].waitForExistence(timeout: 2) {
             app.buttons["Add new payment method"].forceTapWhenHittableInTestCase(self)
@@ -176,15 +196,24 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         if !app.textFields["Card number"].waitForExistence(timeout: 2) {
             app.buttons["+ Add"].forceTapWhenHittableInTestCase(self)
         }
-        try fillCardData(app)
+        try fillCardData(app, cardNumber: "4000002760003184")
         app.stp_dismissKeyboard()
         app.buttons["Continue"].forceTapWhenHittableInTestCase(self)
 
         // Then the merchant surface reflects the selected payment method after Checkout updates.
-        XCTAssertTrue(app.staticTexts["•••• 4242"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["•••• 3184"].waitForExistence(timeout: 10))
         buyButton.scrollToAndTap(in: app)
 
-        XCTAssertTrue(app.alerts["Success"].waitForExistence(timeout: 20))
+        // When the customer completes the 3DS2 challenge
+        let challengeCodeTextField = app.textFields["STDSTextField"]
+        XCTAssertTrue(challengeCodeTextField.waitForExistenceAndTap(timeout: 10))
+        challengeCodeTextField.typeText("424242" + XCUIKeyboardKey.return.rawValue)
+        XCTAssertTrue(app.buttons["Submit"].waitForExistenceAndTap())
+
+        // Then Checkout polls the server and returns the updated payment status
+        let successAlert = app.alerts["Success"]
+        XCTAssertTrue(successAlert.waitForExistence(timeout: 20))
+        XCTAssertTrue(successAlert.staticTexts["Payment status: .paid"].exists)
     }
 
     func testExpressCheckoutElementApplePayCompletesCheckout() {
@@ -194,6 +223,7 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         // CheckoutApplePayContext implements shipping contact collection.
         var settings = CheckoutPlayground.Settings()
         settings.integrationType = .eceOnly
+        settings.automaticPaymentMethods = false
         settings.shippingAddressCollection = false
         settings.automaticTax = false
         loadCheckoutPlayground(app, settings)
@@ -210,6 +240,9 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         ).firstMatch
         XCTAssertFalse(buyButton.exists)
         assertAnalyticsEvents([
+            "checkout_elements.init.started",
+            "link.account_lookup.complete",
+            "checkout_elements.init.succeeded",
             "elements.express_checkout_element.init",
         ])
 
@@ -219,37 +252,98 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         // Then Checkout completes using the wallet confirmation flow
         payWithApplePay(successElement: app.alerts["Success"])
         assertAnalyticsEvents([
+            "checkout_elements.init.started",
+            "link.account_lookup.complete",
+            "checkout_elements.init.succeeded",
             "elements.express_checkout_element.init",
+            "checkout_elements.confirm.started",
             "stripeios.token_creation",
-            "stripeios.paymenthandler.handle_next_action.started",
-            "stripeios.paymenthandler.handle_next_action.finished",
+            "checkout_elements.confirm.succeeded",
         ])
+        XCTAssertEqual(
+            analyticsLog.first { $0[string: "event"] == "checkout_elements.confirm.succeeded" }?[string: "invocation_source"],
+            "express_checkout_element"
+        )
     }
 
-    func testExpressCheckoutElementLinkAnalytics() {
-        // Given an ECE-only Checkout Session that does not require shipping or automatic tax
+    func testExpressCheckoutElementLink() {
+        // Given a native Link checkout with a card that always requires authentication
         var settings = CheckoutPlayground.Settings()
         settings.integrationType = .eceOnly
+        settings.automaticPaymentMethods = false
+        settings.linkMode = .native
+        settings.currency = .eur
+        settings.email = .init(source: .local, value: "")
         settings.shippingAddressCollection = false
         settings.automaticTax = false
         loadCheckoutPlayground(app, settings)
         app.buttons["Create Checkout Session"].waitForExistenceAndTap()
-
         XCTAssertTrue(app.navigationBars["Your Cart"].waitForExistence(timeout: 15))
+
         let linkButton = app.buttons["Pay with Link"]
         XCTAssertTrue(linkButton.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["Select payment method"].exists)
-        assertAnalyticsEvents(["elements.express_checkout_element.init"])
+        assertAnalyticsEvents([
+            "checkout_elements.init.started",
+            "checkout_elements.init.succeeded",
+            "elements.express_checkout_element.init",
+        ])
 
-        // When the customer opens Link from Express Checkout Element
         linkButton.tap()
-
-        // Then Link opens and its analytics remain part of the ECE sequence
         XCTAssertTrue(app.textFields["Email"].waitForExistence(timeout: 10))
         assertAnalyticsEvents([
+            "checkout_elements.init.started",
+            "checkout_elements.init.succeeded",
             "elements.express_checkout_element.init",
+            "checkout_elements.confirm.started",
             "link.signup.flow_presented",
         ])
+
+        fillOutLinkSignup(app, email: "link_checkout+\(UUID().uuidString)@link.com")
+        app.otherElements["Stripe.Link.PaymentMethodPicker"].waitForExistenceAndTap(timeout: 10)
+        app.buttons["Add a payment method"].waitForExistenceAndTap()
+        app.buttons["Debit or credit card"].waitForExistenceAndTap()
+        fillOutLinkCardData(app, cardNumber: "4000002760003184", cvc: "123", includingBillingDetails: false)
+
+        let wallet = app.otherElements["Stripe.Link.PayWithLinkViewController"]
+        let payButton = wallet.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Pay €")).firstMatch
+        XCTAssertTrue(payButton.waitForExistence(timeout: 10))
+        XCTAssertFalse(wallet.buttons["Pay another way"].exists)
+        XCTAssertFalse(wallet.buttons["Continue another way"].exists)
+        payButton.tap()
+        let challengeCode = app.textFields["STDSTextField"]
+        XCTAssertTrue(challengeCode.waitForExistence(timeout: 20))
+
+        // When the customer cancels through the sheet's navigation bar
+        XCTAssertTrue(app.buttons["UIButton.Back"].waitForExistenceAndTap())
+
+        // Then authentication exits and the wallet can submit another payment attempt
+        XCTAssertTrue(challengeCode.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(payButton.waitForExistence(timeout: 10))
+        // The screen stays locked until confirmation reports the cancellation. It unlocks together with its
+        // Back button shortly after the pay button re-enables, so wait for both before retrying.
+        let backButton = app.buttons["UIButton.Back"]
+        XCTAssertTrue(backButton.waitForExistence(timeout: 10))
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: payButton)
+        expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: backButton)
+        waitForExpectations(timeout: 10)
+        payButton.tap()
+
+        // ...and completing authentication on the retry finishes Checkout
+        XCTAssertTrue(challengeCode.waitForExistenceAndTap(timeout: 20))
+        challengeCode.typeText("424242" + XCUIKeyboardKey.return.rawValue)
+        XCTAssertTrue(app.buttons["Submit"].waitForExistenceAndTap())
+        XCTAssertTrue(app.alerts["Success"].waitForExistence(timeout: 20))
+
+        // Canceling authentication and retrying still produces one successful Checkout confirmation.
+        let confirmationEvents = analyticsLog.filter {
+            $0[string: "event"]?.hasPrefix("checkout_elements.confirm.") == true
+        }
+        XCTAssertEqual(confirmationEvents.compactMap { $0[string: "event"] }, [
+            "checkout_elements.confirm.started",
+            "checkout_elements.confirm.succeeded",
+        ])
+        XCTAssertEqual(confirmationEvents.last?[string: "invocation_source"], "express_checkout_element")
     }
 
     private func fillShippingAddress() {
@@ -277,11 +371,25 @@ final class CheckoutElementsUITests: PaymentSheetUITestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
+        let events = analyticsLog
+        let checkoutSessionID = events.first { $0[string: "event"] == "checkout_elements.init.succeeded" }?[string: "checkout_session_id"]
+        XCTAssertNotNil(checkoutSessionID, file: file, line: line)
+        XCTAssertEqual(
+            events.first { $0[string: "event"] == "elements.express_checkout_element.init" }?[string: "checkout_session_id"],
+            checkoutSessionID,
+            file: file,
+            line: line
+        )
+
+        for event in events where event[string: "event"]?.hasPrefix("link.") == true {
+            XCTAssertEqual(event[string: "checkout_session_id"], checkoutSessionID, file: file, line: line)
+        }
+
         // Checkout preloads confirmation challenges at initialization; their events are asynchronous.
         let ignoringEventPrefixes = ["elements.captcha.passive.", "stripeios.attest."]
         // Keep the sequence exact so new Checkout Session metrics require updated ECE expectations.
         XCTAssertEqual(
-            analyticsLog.compactMap { $0[string: "event"] }.filter { event in
+            events.compactMap { $0[string: "event"] }.filter { event in
                 !ignoringEventPrefixes.contains { event.hasPrefix($0) }
             },
             expectedEvents,

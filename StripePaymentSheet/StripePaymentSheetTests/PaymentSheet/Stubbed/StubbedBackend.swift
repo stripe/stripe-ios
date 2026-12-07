@@ -3,8 +3,8 @@
 //  StripePaymentSheetTests
 //
 
-@_spi(STP) @testable import StripeCore
-@_spi(STP) @testable import StripePayments
+@_spi(InternalOnlyAPI) @testable import StripeCore
+@_spi(InternalOnlyAPI) @testable import StripePayments
 @testable import StripePaymentSheet
 
 import OHHTTPStubs
@@ -133,7 +133,7 @@ class StubbedBackend {
 }
 
 public class ClassForBundle {}
-@_spi(STP) public enum FileMock: String, MockData {
+@_spi(InternalOnlyAPI) public enum FileMock: String, MockData {
     public typealias ResponseType = StripeFile
     public var bundle: Bundle { return Bundle(for: ClassForBundle.self) }
 
@@ -159,8 +159,4 @@ public class ClassForBundle {}
 
     case customers_200 = "MockFiles/customers_200"
     case consumers_lookup_200 = "MockFiles/consumers_lookup_200"
-    case payment_intents_200 = "MockFiles/payment_intents_200"
-    case payment_intents_misordered_pms_200 = "MockFiles/payment_intents_misordered_pms_200"
-    case payment_intents_no_card_200 = "MockFiles/payment_intents_no_card_200"
-    case setup_intents_200 = "MockFiles/setup_intents_200"
 }

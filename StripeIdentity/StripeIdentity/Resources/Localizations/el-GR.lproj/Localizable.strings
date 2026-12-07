@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Στο επόμενο βήμα θα ληφθούν αυτόματα μερικές φωτογραφίες για να επαληθεύσουμε ότι είστε εσείς";
-
 "Accepted forms of ID include" = "Οι αποδεκτές μορφές εγγράφου ταυτότητας περιλαμβάνουν";
+
+"Allow" = "Να επιτρέπεται";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Εναλλακτικά, μπορείτε να αποστείλετε με μη αυτόματο τρόπο μια φωτογραφία του εγγράφου της ταυτότητάς σας.";
 
@@ -12,7 +12,7 @@
 
 "Back identity document photo successfully uploaded" = "Η πίσω φωτογραφία του εγγράφου ταυτότητας ανέβηκε επιτυχώς";
 
-"Back of %@" = "Πίσω από το %@";
+"Back of %@" = "Πίσω πλευρά της %@";
 
 "Back of ID not detected" = "Δεν εντοπίστηκε πίσω πλευρά της ταυτότητας";
 
@@ -23,6 +23,12 @@
 "Camera permission" = "Άδεια κάμερας";
 
 "Camera unavailable" = "Μη διαθέσιμη κάμερα";
+
+"Captured front" = "Έγινε λήψη της μπροστινής πλευράς";
+
+"Captured left" = "Έγινε λήψη αριστερά";
+
+"Captured right" = "Έγινε λήψη δεξιά";
 
 "Capturing…" = "Καταγραφή…";
 
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "Η ημερομηνία γέννησης δεν φαίνεται έγκυρη";
 
+"Decline" = "Απόρριψη";
+
 "Details not visible" = "Οι λεπτομέρειες δεν είναι ορατές";
 
 "Flip your %@ over to the other side" = "Γυρίστε το %@ από την άλλη πλευρά";
@@ -44,11 +52,13 @@
 
 "Flip your identity card over to the other side" = "Γυρίστε την ταυτότητά σας από την άλλη πλευρά";
 
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Ακολουθήστε τις οδηγίες για να τραβήξετε selfies για σύγκριση με την εικόνα στην ταυτότητα με φωτογραφία.";
+
 "Front %@ photo successfully uploaded" = "Η μπροστινή φωτογραφία %@ ανέβηκε επιτυχώς";
 
 "Front identity document photo successfully uploaded" = "Η μπροστινή φωτογραφία του εγγράφου ταυτότητας ανέβηκε επιτυχώς";
 
-"Front of %@" = "Μπροστά από το %@";
+"Front of %@" = "Μπροστά πλευρά της %@";
 
 "Front of ID not detected" = "Δεν εντοπίστηκε μπροστινή πλευρά της ταυτότητας";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Επιστροφή";
 
+"Great! Checking your images...." = "Τέλεια. Ελέγχουμε τις εικόνες σας....";
+
+"Help us improve verifications" = "Βοηθήστε μας να βελτιώσουμε τις επαληθεύσεις";
+
 "Hold still, scanning" = "Κρατήστε σταθερά, γίνεται σάρωση";
+
+"Hold still..." = "Μείνετε ακίνητος/η...";
 
 "I'm ready" = "Είμαι έτοιμος";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Κρατήστε οριζόντια την ταυτότητα";
 
 "Last 4 of Social Security number" = "Τελευταία 4 ψηφία του Αριθμού κοινωνικής ασφάλισης";
-
-"Loading" = "Φόρτωση";
 
 "Make sure you're in a well lit space." = "Βεβαιωθείτε ότι βρίσκεστε σε έναν καλά φωτισμένο χώρο.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Επαλήθευση αριθμού τηλεφώνου";
 
 "Photo Library" = "Βιβλιοθήκη φωτογραφιών";
+
+"Place your face within the frame" = "Τοποθετήστε το πρόσωπό σας μέσα στο πλαίσιο";
 
 "Please upload images of the front and back of your %@" = "Ανεβάστε εικόνες από το μπροστινό και το πίσω μέρος του %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Λήψεις selfie";
-
 "Selfie captures are complete" = "Οι λήψεις selfie ολοκληρώθηκαν";
 
 "Take Photo" = "Λήψη φωτογραφίας";
@@ -167,6 +181,14 @@
 "Try Again" = "Δοκιμάστε ξανά";
 
 "Try reduce glare and make ID visible" = "Δοκιμάστε να μειώσετε την αντανάκλαση για να είναι ορατή η ταυτότητα";
+
+"Turn head left" = "Γυρίστε το κεφάλι αριστερά";
+
+"Turn head right" = "Γυρίστε το κεφάλι δεξιά";
+
+"Turn your head left." = "Γυρίστε το κεφάλι σας αριστερά.";
+
+"Turn your head right." = "Γυρίστε το κεφάλι σας δεξιά.";
 
 "Unable to establish a connection." = "Δεν είναι δυνατή η σύνδεση.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Ανέβασμα της μπροστινής φωτογραφίας του εγγράφου ταυτότητας";
 
+"Verify with a selfie" = "Επαληθεύστε με μια σέλφι";
+
 "Verify your identity" = "Επαληθεύστε την ταυτότητά σας";
 
 "We could not capture a high-quality image." = "Δεν ήταν δυνατή η καταγραφή εικόνας υψηλής ποιότητας.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Χρειαζόμαστε άδεια για να χρησιμοποιήσουμε την κάμερά σας. Επιτρέψτε την πρόσβαση της κάμερας από τις ρυθμίσεις εφαρμογής.";
 
 "Welcome" = "Καλωσήρθατε";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Με την άδειά σας, η Stripe μπορεί να χρησιμοποιήσει τις εικόνες σας για να βελτιώσει τον εντοπισμό απάτης. Η απόρριψη δεν επηρεάζει την επαλήθευσή σας.";
 
 "You can either try again or upload an image from your device." = "Μπορείτε να δοκιμάσετε ξανά ή να αποστείλετε μια εικόνα από τη συσκευή σας.";
 

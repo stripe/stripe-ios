@@ -1,6 +1,6 @@
-"A few photos will be taken automatically on the next step to verify it's you" = "Algumas fotos serão tiradas automaticamente na próxima etapa para verificar sua identidade";
-
 "Accepted forms of ID include" = "Os tipos aceitos de documento de identificação incluem";
+
+"Allow" = "Permitir";
 
 "Alternatively, you may manually upload a photo of your identity document." = "Você também pode carregar manualmente uma foto do documento de identificação.";
 
@@ -24,6 +24,12 @@
 
 "Camera unavailable" = "Câmera indisponível";
 
+"Captured front" = "Frente capturada";
+
+"Captured left" = "Capturado à esquerda";
+
+"Captured right" = "Capturado à direita";
+
 "Capturing…" = "Capturando…";
 
 "Center ID in view" = "Centralize o documento de identidade na área de visualização";
@@ -36,6 +42,8 @@
 
 "Date of birth does not look valid" = "A data de nascimento não é válida";
 
+"Decline" = "Recusar";
+
 "Details not visible" = "Detalhes não visíveis";
 
 "Flip your %@ over to the other side" = "Vire seu %@ para o outro lado";
@@ -43,6 +51,8 @@
 "Flip your driver's license or government-issued photo ID over to the other side" = "Vire sua carteira de habilitação ou documento de identificação oficial com foto para o outro lado";
 
 "Flip your identity card over to the other side" = "Vire a carteira de identidade para o outro lado";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Siga as instruções para tirar selfies e comparar com a imagem no seu documento de identidade com foto.";
 
 "Front %@ photo successfully uploaded" = "Foto da frente %@ carregada com sucesso";
 
@@ -68,7 +78,13 @@
 
 "Go Back" = "Voltar";
 
+"Great! Checking your images...." = "Ótimo! Verificando suas imagens....";
+
+"Help us improve verifications" = "Ajude-nos a melhorar as verificações";
+
 "Hold still, scanning" = "Segure firme. Digitalizando.";
+
+"Hold still..." = "Fique parado...";
 
 "I'm ready" = "Tudo pronto";
 
@@ -85,8 +101,6 @@
 "Keep ID level" = "Mantenha o documento nivelado";
 
 "Last 4 of Social Security number" = "Últimos 4 dígitos do Social Security Number";
-
-"Loading" = "Carregando";
 
 "Make sure you're in a well lit space." = "Escolha um espaço bem iluminado.";
 
@@ -113,6 +127,8 @@
 "Phone Verification" = "Verificação de telefone";
 
 "Photo Library" = "Fotos";
+
+"Place your face within the frame" = "Coloque seu rosto dentro da moldura";
 
 "Please upload images of the front and back of your %@" = "Carregue imagens (frente e verso) do seu %@";
 
@@ -154,8 +170,6 @@
 
 "Selfie" = "Selfie";
 
-"Selfie captures" = "Capturas de selfie";
-
 "Selfie captures are complete" = "As capturas de selfie foram concluídas";
 
 "Take Photo" = "Tirar foto";
@@ -167,6 +181,14 @@
 "Try Again" = "Tentar novamente";
 
 "Try reduce glare and make ID visible" = "Tente reduzir o brilho e tornar o documento visível";
+
+"Turn head left" = "Vire a cabeça para a esquerda";
+
+"Turn head right" = "Vire a cabeça para a direita";
+
+"Turn your head left." = "Vire sua cabeça para a esquerda";
+
+"Turn your head right." = "Vire sua cabeça para a direita";
 
 "Unable to establish a connection." = "Não foi possível estabelecer a conexão.";
 
@@ -188,6 +210,8 @@
 
 "Uploading front identity document photo" = "Carregando foto do documento de identidade frontal";
 
+"Verify with a selfie" = "Verificar com selfie";
+
 "Verify your identity" = "Verifique sua identidade";
 
 "We could not capture a high-quality image." = "Não foi possível capturar uma imagem com qualidade.";
@@ -195,6 +219,8 @@
 "We need permission to use your camera. Please allow camera access in app settings." = "Autorize o acesso à câmera nas configurações do aplicativo.";
 
 "Welcome" = "Olá";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Com a sua permissão, a Stripe pode usar suas imagens para melhorar a detecção de fraudes. A recusa não afeta sua verificação.";
 
 "You can either try again or upload an image from your device." = "Você pode tentar novamente ou carregar uma imagem do dispositivo.";
 

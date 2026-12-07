@@ -6,8 +6,8 @@
 //
 
 import Foundation
-@_spi(STP) import StripeCore
-@_spi(STP) import StripeUICore
+@_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
 protocol InstitutionPickerViewControllerDelegate: AnyObject {
@@ -51,18 +51,19 @@ class InstitutionPickerViewController: UIViewController {
     private lazy var headerView: UIView = {
         let verticalStackView = UIStackView(
             arrangedSubviews: [
-                CreateHeaderTitleLabel(),
+                CreateHeaderTitleLabel(appearance: dataSource.manifest.appearance),
             ]
         )
         verticalStackView.axis = .vertical
         verticalStackView.isLayoutMarginsRelativeArrangement = true
+        let isLinkTheme = dataSource.manifest.appearance.colors == .link
         verticalStackView.directionalLayoutMargins = NSDirectionalEdgeInsets(
             top: 16,
-            leading: Constants.Layout.defaultHorizontalMargin,
+            leading: isLinkTheme ? 0 : Constants.Layout.defaultHorizontalMargin,
             bottom: Self.headerAndSearchBarSpacing,
-            trailing: Constants.Layout.defaultHorizontalMargin
+            trailing: isLinkTheme ? 0 : Constants.Layout.defaultHorizontalMargin
         )
-        verticalStackView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        verticalStackView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
         return verticalStackView
     }()
     private lazy var searchBarContainerView: UIView = {
@@ -73,28 +74,31 @@ class InstitutionPickerViewController: UIViewController {
         )
         verticalStackView.axis = .vertical
         verticalStackView.isLayoutMarginsRelativeArrangement = true
+        let isLinkTheme = dataSource.manifest.appearance.colors == .link
         verticalStackView.directionalLayoutMargins = NSDirectionalEdgeInsets(
             top: 0, // the `headerView` has bottom padding
-            leading: Constants.Layout.defaultHorizontalMargin,
+            leading: isLinkTheme ? 0 : Constants.Layout.defaultHorizontalMargin,
             bottom: 16,
-            trailing: Constants.Layout.defaultHorizontalMargin
+            trailing: isLinkTheme ? 0 : Constants.Layout.defaultHorizontalMargin
         )
-        verticalStackView.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        verticalStackView.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
         // the "shadow" fixes an issue where the "search bar sticky header"
         // has a visible 1 pixel gap. the shadow is not actually a shadow,
         // but rather a "top border"
-        verticalStackView.layer.shadowOpacity = 1.0
-        verticalStackView.layer.shadowColor = verticalStackView.backgroundColor?.cgColor
-        verticalStackView.layer.shadowRadius = 0
-        verticalStackView.layer.shadowOffset = CGSize(
-            width: 0,
-            // the `height` is greater than 1 px because this also fixes
-            // an issue where the sticky header animates to final position
-            // (this is default iOS/UITableView behavior), and the animation
-            // is slow, which can cause the institution cells to temporarily
-            // appear IF the user scrolls up very quickly
-            height: -Self.headerAndSearchBarSpacing
-        )
+        if !isLinkTheme {
+            verticalStackView.layer.shadowOpacity = 1.0
+            verticalStackView.layer.shadowColor = verticalStackView.backgroundColor?.cgColor
+            verticalStackView.layer.shadowRadius = 0
+            verticalStackView.layer.shadowOffset = CGSize(
+                width: 0,
+                // the `height` is greater than 1 px because this also fixes
+                // an issue where the sticky header animates to final position
+                // (this is default iOS/UITableView behavior), and the animation
+                // is slow, which can cause the institution cells to temporarily
+                // appear IF the user scrolls up very quickly
+                height: -Self.headerAndSearchBarSpacing
+            )
+        }
         self.shadowLayer = verticalStackView.layer
         return verticalStackView
     }()
@@ -133,6 +137,12 @@ class InstitutionPickerViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Updates the manifest after a later pane changed the session, such as by acquiring consent,
+    /// so that selecting another institution is based on the latest session state.
+    func updateManifest(_ manifest: FinancialConnectionsSessionManifest) {
+        dataSource.manifest = manifest
+    }
+
     // MARK: - UIViewController
 
     override func viewDidLoad() {
@@ -146,9 +156,21 @@ class InstitutionPickerViewController: UIViewController {
     }
 
     private func setupView() {
-        view.backgroundColor = FinancialConnectionsAppearance.Colors.background
+        view.backgroundColor = FinancialConnectionsAppearance.Colors.surfacePrimary
 
-        view.addAndPinSubview(institutionTableView)
+        let horizontalMargin = dataSource.manifest.appearance.colors == .link
+            ? Constants.Layout.navigationBarAlignedHorizontalMargin
+            : 0
+        institutionTableView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(institutionTableView)
+        NSLayoutConstraint.activate([
+            // Pin to the safe area so rows can't scroll into the area above the sticky search bar,
+            // where the navigation bar doesn't cover them (e.g. on iPhone Duo).
+            institutionTableView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            institutionTableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            institutionTableView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: horizontalMargin),
+            institutionTableView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -horizontalMargin),
+        ])
         institutionTableView.setTableHeaderView(headerView)
         if !dataSource.manifest.institutionSearchDisabled {
             institutionTableView.searchBarContainerView = searchBarContainerView
@@ -180,10 +202,12 @@ class InstitutionPickerViewController: UIViewController {
         }
 
         showLoadingView(true)
+        institutionTableView.setHighlightFrozen(true, forInstitution: institution)
         institutionTableView.showOverlayView(
             true,
             exceptForInstitution: institution
         )
+        setPaneContentFaded(true)
 
         // If consent is already acquired, create an auth session.
         // Otherwise, select the institution and update the manifest.
@@ -216,9 +240,9 @@ class InstitutionPickerViewController: UIViewController {
                     if authSession.isOauthNonOptional {
                         // oauth presents a sheet where we do not hide
                         // the overlay until the sheet is dismissed
-                        self.observePartnerAuthDismissToHideOverlay()
+                        self.observePartnerAuthDismissToHideOverlay(institution: institution)
                     } else {
-                        self.hideOverlayView()
+                        self.hideOverlayView(forInstitution: institution)
                     }
                 case .failure(let error):
                     self.delegate?.institutionPickerViewController(
@@ -244,7 +268,7 @@ class InstitutionPickerViewController: UIViewController {
                         didFinishSelecting: institution,
                         payload: selectInstitutionPayload
                     )
-                    self.hideOverlayView()
+                    self.hideOverlayView(forInstitution: institution)
                 case .failure(let error):
                     self.delegate?.institutionPickerViewController(
                         self,
@@ -260,7 +284,7 @@ class InstitutionPickerViewController: UIViewController {
     }
 
     private var partnerAuthDismissObserver: Any?
-    private func observePartnerAuthDismissToHideOverlay() {
+    private func observePartnerAuthDismissToHideOverlay(institution: FinancialConnectionsInstitution) {
         partnerAuthDismissObserver = NotificationCenter.default.addObserver(
             forName: .sheetViewControllerWillDismiss,
             object: nil,
@@ -270,13 +294,30 @@ class InstitutionPickerViewController: UIViewController {
             guard notification.object is PartnerAuthViewController else {
                 return
             }
-            self.hideOverlayView()
+            self.hideOverlayView(forInstitution: institution)
             self.partnerAuthDismissObserver = nil
         }
     }
 
-    private func hideOverlayView() {
+    private func hideOverlayView(forInstitution institution: FinancialConnectionsInstitution) {
         institutionTableView.showOverlayView(false)
+        institutionTableView.setHighlightFrozen(false, forInstitution: institution)
+        setPaneContentFaded(false)
+    }
+
+    /// Fades the pane's header/search bar to match the dimmed (non-tapped) rows,
+    /// so the entire pane's content fades together while the tapped row stays "frozen".
+    private func setPaneContentFaded(_ faded: Bool) {
+        UIView.animate(
+            withDuration: 0.3,
+            delay: 0,
+            usingSpringWithDamping: 1,
+            initialSpringVelocity: 0.3,
+            animations: {
+                self.headerView.alpha = faded ? 0.4 : 1
+                self.searchBarContainerView.alpha = faded ? 0.4 : 1
+            }
+        )
     }
 
     private func scrollToTopOfSearchBar() {
@@ -297,7 +338,7 @@ class InstitutionPickerViewController: UIViewController {
         super.traitCollectionDidChange(previousTraitCollection)
         guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
 
-        shadowLayer?.shadowColor = FinancialConnectionsAppearance.Colors.background.cgColor
+        shadowLayer?.shadowColor = FinancialConnectionsAppearance.Colors.surfacePrimary.cgColor
     }
 }
 
@@ -552,11 +593,14 @@ extension InstitutionPickerViewController: InstitutionTableViewDelegate {
 
 // MARK: - Helpers
 
-private func CreateHeaderTitleLabel() -> UIView {
+private func CreateHeaderTitleLabel(appearance: FinancialConnectionsAppearance) -> UIView {
     let headerTitleLabel = AttributedLabel(
         font: .heading(.extraLarge),
         textColor: FinancialConnectionsAppearance.Colors.textDefault
     )
+    if appearance.colors == .link {
+        headerTitleLabel.textAlignment = .center
+    }
     headerTitleLabel.setText(
         STPLocalizedString(
             "Select bank",

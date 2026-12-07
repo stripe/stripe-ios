@@ -24,8 +24,7 @@ extension CryptoOnrampExampleUITestCase {
         let email = "crypto-onramp-ui-tests-\(UUID().uuidString.lowercased())@stripe.com"
         waitForLoadingToFinish(file: file, line: line)
         enterText(email, inTextField: "Enter email address", file: file, line: line)
-        enterText("testing1234", in: app.secureTextFields["Enter password"].firstMatch, file: file, line: line)
-        app.buttons["Sign Up"].firstMatch.tap()
+        app.buttons["Continue"].firstMatch.tap()
 
         let registrationLabel = app.staticTexts["Registration"].firstMatch
         XCTAssertTrue(
@@ -35,7 +34,6 @@ extension CryptoOnrampExampleUITestCase {
             line: line
         )
         waitForLoadingToFinish(file: file, line: line)
-        dismissSavePasswordPromptIfPresent()
         enterText(fullName, inTextField: "Enter your full name", file: file, line: line)
         enterText(phoneNumber, inTextField: "Enter phone number (e.g., +12125551234)", file: file, line: line)
 
@@ -58,7 +56,9 @@ extension CryptoOnrampExampleUITestCase {
         )
         authenticateButton.tap()
 
-        enterText("000000", in: app.textViews["Code field"].firstMatch, file: file, line: line)
+        let otpField = app.textViews["Code field"].firstMatch
+        XCTAssertTrue(otpField.waitForExistence(timeout: .networkTimeout), "Link should ask for the test code", file: file, line: line)
+        enterText("000000", in: otpField, file: file, line: line)
     }
 
     func completeSuccessfulIdentityVerification(
@@ -156,7 +156,7 @@ extension CryptoOnrampExampleUITestCase {
         )
         addWalletButton.tap()
 
-        enterText(address, inTextField: "Enter wallet address", file: file, line: line)
+        enterText(address, in: app.descendants(matching: .any)["wallet_address"].firstMatch, file: file, line: line)
         let submitButton = app.buttons["Submit"].firstMatch
         XCTAssertTrue(submitButton.isEnabled, "Wallet Submit button should be enabled", file: file, line: line)
         submitButton.tap()
@@ -174,10 +174,19 @@ extension CryptoOnrampExampleUITestCase {
         inTextField identifier: String,
         replacingExistingText: Bool = false,
         advancingToNextField: Bool = false,
+        ignoringFormatting: Bool = false,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        enterText(text, in: app.textFields[identifier].firstMatch, replacingExistingText: replacingExistingText, advancingToNextField: advancingToNextField, file: file, line: line)
+        enterText(
+            text,
+            in: app.textFields[identifier].firstMatch,
+            replacingExistingText: replacingExistingText,
+            advancingToNextField: advancingToNextField,
+            ignoringFormatting: ignoringFormatting,
+            file: file,
+            line: line
+        )
     }
 
     func enterText(
@@ -185,13 +194,14 @@ extension CryptoOnrampExampleUITestCase {
         in element: XCUIElement,
         replacingExistingText: Bool = false,
         advancingToNextField: Bool = false,
+        ignoringFormatting: Bool = false,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         XCTAssertTrue(element.waitForExistence(timeout: .animationTimeout), "Text field should exist", file: file, line: line)
         element.tap()
 
-        // Password and OTP elements also use this helper, but their accessibility values aren't suitable for plaintext comparison.
+        // The OTP field's accessibility value isn't suitable for plaintext comparison.
         let shouldVerifyValue = element.elementType == .textField
         let maximumAttempts = shouldVerifyValue ? 2 : 1
         var valueMatches = !shouldVerifyValue
@@ -203,7 +213,7 @@ extension CryptoOnrampExampleUITestCase {
                 element.typeText(text)
             }
 
-            valueMatches = !shouldVerifyValue || textFieldValueMatches(element, expectedText: text)
+            valueMatches = !shouldVerifyValue || textFieldValueMatches(element, expectedText: text, ignoringFormatting: ignoringFormatting)
             if valueMatches {
                 break
             }
@@ -242,12 +252,16 @@ extension CryptoOnrampExampleUITestCase {
         element.typeText(text)
     }
 
-    private func textFieldValueMatches(_ element: XCUIElement, expectedText: String) -> Bool {
+    private func textFieldValueMatches(_ element: XCUIElement, expectedText: String, ignoringFormatting: Bool) -> Bool {
         guard let actualText = element.value as? String else {
             return false
         }
 
-        return normalizedText(actualText) == normalizedText(expectedText)
+        if ignoringFormatting {
+            return normalizedText(actualText) == normalizedText(expectedText)
+        }
+
+        return actualText == expectedText
     }
 
     private func normalizedText(_ text: String) -> String {
@@ -265,23 +279,6 @@ extension CryptoOnrampExampleUITestCase {
             file: file,
             line: line
         )
-    }
-
-    @MainActor
-    func dismissSavePasswordPromptIfPresent() {
-        // The prompt is owned by AuthenticationServicesAgent, so it must be handled as a system interruption.
-        let interruptionMonitor = addUIInterruptionMonitor(withDescription: "Save Password") { alert in
-            let notNowButton = alert.buttons["Not Now"].firstMatch
-            guard notNowButton.exists else {
-                return false
-            }
-
-            notNowButton.tap()
-            return true
-        }
-
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
-        removeUIInterruptionMonitor(interruptionMonitor)
     }
 
     func dismissKeyboard() {
