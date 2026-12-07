@@ -7,8 +7,7 @@
 //
 
 import Foundation
-// STPAPIClient isn't marked Sendable, and uploadImage captures it on imageEncodingQueue.
-@preconcurrency @_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeCore
 import UIKit
 
 protocol IdentityAPIClient: AnyObject {
@@ -121,8 +120,10 @@ final class IdentityAPIClientImpl: IdentityAPIClient {
         purpose: String,
         fileName: String
     ) async throws -> STPAPIClient.FileAndUploadMetrics {
-        try await withCheckedThrowingContinuation { continuation in
-            imageEncodingQueue.async { [apiClient, verificationSessionId] in
+        // STPAPIClient isn't Sendable. The upload only reads its configuration, so it's safe to use on the encoding queue.
+        nonisolated(unsafe) let apiClient = apiClient
+        return try await withCheckedThrowingContinuation { continuation in
+            imageEncodingQueue.async { [verificationSessionId] in
                 apiClient.uploadImageAndGetMetrics(
                     image,
                     compressionQuality: compressionQuality,
