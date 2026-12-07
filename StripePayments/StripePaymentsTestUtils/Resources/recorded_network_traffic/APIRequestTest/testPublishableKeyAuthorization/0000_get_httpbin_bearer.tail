@@ -1,0 +1,15 @@
+GET
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/httpbin\/bearer\?foo=bar$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 20:46:03 GMT
+Content-Length: 42
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "token" : "pk_foo",
+  "authenticated" : true
+}

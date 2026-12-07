@@ -1245,7 +1245,8 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
 
     // MARK: - Billie
 
-    func testConfirmPaymentIntentWithBillie() {
+    func testConfirmPaymentIntentWithBillie() throws {
+        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (MOBILESDK-5246)")
         var clientSecret: String?
         let createExpectation = self.expectation(description: "Create PaymentIntent.")
         STPTestingAPIClient.shared.createPaymentIntent(
@@ -1296,7 +1297,8 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
 
     // MARK: - Satispay
 
-    func testConfirmPaymentIntentWithSatispay() {
+    func testConfirmPaymentIntentWithSatispay() throws {
+        try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5247)")
         var clientSecret: String?
         let createExpectation = self.expectation(description: "Create PaymentIntent.")
         STPTestingAPIClient.shared.createPaymentIntent(
@@ -1658,7 +1660,7 @@ class STPPaymentIntentFunctionalTest: STPNetworkStubbingTestCase {
         options: STPConfirmKlarnaOptions
     ) async throws -> STPPaymentIntent {
         let playgroundCheckoutURL = try XCTUnwrap(
-            URL(string: "https://stp-mobile-playground-backend-v7.stripedemos.com/checkout")
+            URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/checkout")
         )
         var request = URLRequest(url: playgroundCheckoutURL)
         request.httpMethod = "POST"

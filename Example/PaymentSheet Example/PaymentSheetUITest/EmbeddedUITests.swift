@@ -1078,6 +1078,7 @@ class EmbeddedUITests: PaymentSheetUITestCase {
     }
 
     func testPayNow() throws {
+        try XCTSkipIf(true, "Disabled: SG test key was deleted after the playground key leak (MOBILESDK-5226)")
         var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
         settings.customerMode = .new
         settings.mode = .payment

@@ -9,8 +9,8 @@ import Foundation
 @_exported import StripePaymentsObjcTestUtils
 
 extension STPTestingAPIClient {
-    static let STPTestingBackendURL = "https://stp-mobile-ci-test-backend-e1b3.stripedemos.com/"
-    static let STPTestingPlaygroundBackendURL = "https://stp-mobile-playground-backend-v7.stripedemos.com/"
+    static let STPTestingBackendURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/ci-test-backend/"
+    static let STPTestingPlaygroundBackendURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/"
     static let checkoutMobileElementsAPISettings = "2026-08-26.preview"
     public static var shared: STPTestingAPIClient {
         return .shared()
