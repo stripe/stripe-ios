@@ -909,9 +909,9 @@ struct PaymentSheetTestPlaygroundSettings: Codable, Equatable {
     static let nsUserDefaultsCustomerIDKey = "PaymentSheetTestPlaygroundCustomerId"
     static let nsUserDefaultsAppearanceKey = "PaymentSheetTestPlaygroundAppearance"
 
-    static let baseEndpoint = "https://stp-mobile-playground-backend-v7.stripedemos.com"
+    static let baseEndpoint = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground"
     static var endpointSelectorEndpoint: String {
-        return "\(baseEndpoint)/endpoints"
+        return "https://stp-mobile-playground-backend-v7.stripedemos.com/endpoints"
     }
     static var defaultCheckoutEndpoint: String {
         return "\(baseEndpoint)/checkout"

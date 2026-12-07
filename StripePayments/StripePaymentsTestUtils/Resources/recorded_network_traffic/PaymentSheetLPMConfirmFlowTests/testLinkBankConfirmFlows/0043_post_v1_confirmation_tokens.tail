@@ -3,36 +3,36 @@ https:\/\/api\.stripe\.com\/v1\/confirmation_tokens$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=jM3UFzdGmyTCYhKbldU5VLLG-qZdaKpnzmiD7BuxZ-9RsscgRx3fMCIZRC1ucSqzfQQBbqJBFjlzjmvz; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=-rhlsQasSUMdRWv329mRNyInucYPlyo7GCpsZ2dNWLvTDYEE3T6akBRVWYcE3ijPNfnjcJGaJqAMc2YO; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=jM3UFzdGmyTCYhKbldU5VLLG-qZdaKpnzmiD7BuxZ-9RsscgRx3fMCIZRC1ucSqzfQQBbqJBFjlzjmvz&t=1"
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=-rhlsQasSUMdRWv329mRNyInucYPlyo7GCpsZ2dNWLvTDYEE3T6akBRVWYcE3ijPNfnjcJGaJqAMc2YO&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=jM3UFzdGmyTCYhKbldU5VLLG-qZdaKpnzmiD7BuxZ-9RsscgRx3fMCIZRC1ucSqzfQQBbqJBFjlzjmvz&t=1"}],"include_subdomains":true}
-request-id: req_1WC6DC4f2mia6j
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=-rhlsQasSUMdRWv329mRNyInucYPlyo7GCpsZ2dNWLvTDYEE3T6akBRVWYcE3ijPNfnjcJGaJqAMc2YO&t=1"}],"include_subdomains":true}
+request-id: req_otvcrjXkq7fwKU
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 1325
 Vary: Origin
-Date: Wed, 25 Nov 2026 01:16:47 GMT
-original-request: req_1WC6DC4f2mia6j
+Date: Tue, 01 Dec 2026 21:08:32 GMT
+original-request: req_otvcrjXkq7fwKU
 stripe-version: 2026-09-30.endive
-idempotency-key: 37f91ee6-f312-4777-9a87-a5dae8628154
+idempotency-key: b5b89bce-39bc-469c-8155-ac0a3a3bfca3
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
 Content-Type: application/json
-X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[allowed_payment_method_types]\[0]=us_bank_account&client_context\[capture_method]=automatic&client_context\[currency]=USD&client_context\[customer]=cus_VgsajhIRPhROKW&client_context\[mode]=payment&client_context\[setup_future_usage]=off_session&mandate_data\[customer_acceptance]\[online]\[infer_from_client]=true&mandate_data\[customer_acceptance]\[type]=online&payment_method=pm_1UfUpHGoesj9fw9QjRAHYS3N&return_url=https%3A\/\/foo\.com&setup_future_usage=off_session
+X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=merchant_specified&client_context\[allowed_payment_method_types]\[0]=us_bank_account&client_context\[capture_method]=automatic&client_context\[currency]=USD&client_context\[customer]=cus_VjR91G6lbUFRAM&client_context\[mode]=payment&client_context\[setup_future_usage]=off_session&mandate_data\[customer_acceptance]\[online]\[infer_from_client]=true&mandate_data\[customer_acceptance]\[type]=online&payment_method=pm_1UhyHsGoesj9fw9QXbASB40g&return_url=https%3A\/\/foo\.com&setup_future_usage=off_session
 
 {
-  "id" : "ctoken_1UfUpHGoesj9fw9QJL9qvT3H",
+  "id" : "ctoken_1UhyHsGoesj9fw9QfOORlQ9Q",
   "setup_intent" : null,
   "livemode" : false,
   "shipping" : null,
-  "expires_at" : 1795612607,
+  "expires_at" : 1796202512,
   "return_url" : "https:\/\/foo.com",
   "setup_future_usage" : "off_session",
   "object" : "confirmation_token",
@@ -72,7 +72,7 @@ X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client
     },
     "customer_account" : null
   },
-  "created" : 1795569407,
+  "created" : 1796159312,
   "payment_intent" : null,
   "use_stripe_sdk" : true,
   "payment_method_options" : null
