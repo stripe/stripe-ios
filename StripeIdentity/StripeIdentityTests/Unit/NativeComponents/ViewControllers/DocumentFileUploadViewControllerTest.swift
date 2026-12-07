@@ -116,6 +116,27 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(mockDocumentUploader.uploadMethod, .fileUpload)
     }
 
+    func testSelectPhotoFromLibraryDownsamplesToUploadSize() {
+        // Given a 3024x4032 photo and an uploader that keeps at most 1000px
+        let vc = makeViewController()
+        vc.didTapSelect(for: .front, from: UIButton())
+        vc.selectPhotoFromLibrary()
+        guard let pickerController = vc.test_presentedViewController as? UIImagePickerController
+        else {
+            return XCTFail("Expected UIImagePickerController")
+        }
+
+        // When the user picks the photo, which the picker also provides as a file
+        vc.imagePickerController(
+            pickerController,
+            didFinishPickingMediaWithInfo: [.imageURL: mockImageURL, .originalImage: mockImage]
+        )
+
+        // Then the image handed to the uploader is already scaled down
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.width, 750)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
+    }
+
     func testTakePhotoCameraPermissions() {
         // NOTE: The `camera` source type is not available on the simulator
         // which means the UIImagePickerController cannot be instantiated
@@ -196,6 +217,9 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(mockDocumentUploader.uploadedSide, .front)
         XCTAssertNil(mockDocumentUploader.uploadedDocumentScannerOutput)
         XCTAssertEqual(mockDocumentUploader.uploadMethod, .fileUpload)
+        // Verify the 3024x4032 file is decoded at the uploader's max size (1000px in the mock)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.width, 750)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
     }
 
     func testContinueButton() {

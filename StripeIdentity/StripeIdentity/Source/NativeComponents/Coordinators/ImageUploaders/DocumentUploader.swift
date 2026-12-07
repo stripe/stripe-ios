@@ -35,6 +35,8 @@ protocol DocumentUploaderProtocol: AnyObject {
     var frontUploadFuture: Future<StripeAPI.VerificationPageDataDocumentFileData>? { get }
     var backUploadFuture: Future<StripeAPI.VerificationPageDataDocumentFileData>? { get }
 
+    var highResImageMaxDimension: Int { get }
+
     func uploadImages(
         for side: DocumentSide,
         originalImage: CGImage,
@@ -59,6 +61,10 @@ final class DocumentUploader: DocumentUploaderProtocol {
 
     let imageUploader: IdentityImageUploader
     let isTestMode: Bool
+
+    var highResImageMaxDimension: Int {
+        imageUploader.configuration.highResImageMaxDimension
+    }
 
     /// Future that is fulfilled when front images are uploaded to the server.
     /// Value is nil if upload has not been requested.
