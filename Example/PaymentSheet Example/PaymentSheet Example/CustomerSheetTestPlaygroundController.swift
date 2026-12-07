@@ -9,7 +9,7 @@ import Combine
 import SwiftUI
 
 class CustomerSheetTestPlaygroundController: ObservableObject {
-    static let defaultEndpoint = "https://stp-mobile-playground-backend-v7.stripedemos.com"
+    static let defaultEndpoint = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground"
 
     @Published var settings: CustomerSheetTestPlaygroundSettings
     @Published var currentlyRenderedSettings: CustomerSheetTestPlaygroundSettings

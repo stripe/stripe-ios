@@ -1,25 +1,27 @@
 GET
-https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_SpBGV5RgU7Zcu0&type=card$
+https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_VjQvxffs1ACeuA&type=card$
 200
 application/json
-Content-Type: application/json
-Access-Control-Allow-Origin: *
-x-stripe-priority-routing-enabled: true
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=It73oqjb5M6mQ5lfXSZlUPdsARCSWPyO89lqFFRHirQG-VSaHqz0LWIvFH1SsrnqQlaio4fMqj35OHQ5
-x-wc: ABGHIJ
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=34JAGgvaeNMU5gDNTUR_u9sipSac7nmytCDQdf0_ZiYIu-u6P4SvGI4wMDdsqlriHqlRAcBwhrQDDQln; report-to csp
 Server: nginx
+x-wc: 3c3
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=34JAGgvaeNMU5gDNTUR_u9sipSac7nmytCDQdf0_ZiYIu-u6P4SvGI4wMDdsqlriHqlRAcBwhrQDDQln&t=1"
+Cache-Control: no-cache, no-store
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+x-stripe-routing-context-priority-tier: api-testmode
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=34JAGgvaeNMU5gDNTUR_u9sipSac7nmytCDQdf0_ZiYIu-u6P4SvGI4wMDdsqlriHqlRAcBwhrQDDQln&t=1"}],"include_subdomains":true}
+request-id: req_qkkO5OjAQ1U4TL
+Content-Length: 89
+Vary: Origin
+Date: Tue, 01 Dec 2026 20:53:55 GMT
+stripe-version: 2026-09-30.endive
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
-Cache-Control: no-cache, no-store
-Date: Thu, 07 Aug 2025 16:42:45 GMT
-stripe-version: 2020-08-27
 access-control-allow-credentials: true
-Content-Length: 89
-x-stripe-routing-context-priority-tier: api-testmode
-Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-Vary: Origin
-request-id: req_Qsep8DPmsP1obK
+Content-Type: application/json
 
 {
   "has_more" : false,

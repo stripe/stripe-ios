@@ -1,0 +1,17 @@
+POST
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_payment_intent$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 21:19:58 GMT
+Content-Length: 217
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "secret" : "pi_3UhySwFY0qyl6XeW1VxotvPK_secret_M10rm2TmaDMC6hBbmrc2jMe7k",
+  "status" : "requires_payment_method",
+  "publishable_key" : "pk_test_ErsyMEOTudSjQR8hh0VrQr5X008sBXGOu6",
+  "intent" : "pi_3UhySwFY0qyl6XeW1VxotvPK"
+}

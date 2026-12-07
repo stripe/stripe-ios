@@ -73,7 +73,7 @@ struct FlowControllerView: View {
 }
 
 class MyCustomBackendModel: ObservableObject {
-    let backendCheckoutUrl = URL(string: "https://stripe-mobile-payment-sheet.stripedemos.com/checkout")!  // An example backend endpoint
+    let backendCheckoutUrl = URL(string: "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/playground/checkout")!  // An example backend endpoint
     @Published var paymentSheetFlowController: PaymentSheet.FlowController?
     @Published var paymentResult: PaymentSheetResult?
 
@@ -87,6 +87,13 @@ class MyCustomBackendModel: ObservableObject {
         let body: [String: Any] = [
             "stripe_version": STPAPIClient.apiVersion,
             "use_allowed_payment_method_types": true,
+            "customer": "new",
+            "mode": "payment",
+            "currency": "eur",
+            "amount": 973,
+            "merchant_country_code": "US",
+            "supported_payment_methods": ["bancontact", "card", "ideal", "sepa_debit", "multibanco", "sofort", "eps", "giropay", "p24"],
+            "use_link": true,
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [])
         let task = URLSession.shared.dataTask(
@@ -95,9 +102,9 @@ class MyCustomBackendModel: ObservableObject {
                 guard let data = data,
                     let json = try? JSONSerialization.jsonObject(with: data, options: [])
                         as? [String: Any],
-                    let customerId = json["customer"] as? String,
-                    let customerEphemeralKeySecret = json["ephemeralKey"] as? String,
-                    let paymentIntentClientSecret = json["paymentIntent"] as? String,
+                    let customerId = json["customerId"] as? String,
+                    let customerEphemeralKeySecret = json["customerEphemeralKeySecret"] as? String,
+                    let paymentIntentClientSecret = json["intentClientSecret"] as? String,
                     let publishableKey = json["publishableKey"] as? String
                 else {
                     // Handle error

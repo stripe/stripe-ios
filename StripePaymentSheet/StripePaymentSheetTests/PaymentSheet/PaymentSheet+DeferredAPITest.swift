@@ -15,12 +15,9 @@ import XCTest
 
 @MainActor
 final class PaymentSheet_DeferredAPITest: STPNetworkStubbingTestCase {
-    var apiClient: STPAPIClient!
+    // Created on first use, after STPNetworkStubbingTestCase's synchronous setUp starts the recorder.
+    lazy var apiClient = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
     lazy var paymentHandler = STPPaymentHandler(apiClient: apiClient)
-    override func setUp() async throws {
-        try await super.setUp()
-        apiClient = STPAPIClient(publishableKey: STPTestingDefaultPublishableKey)
-    }
 
     lazy var configuration: PaymentSheet.Configuration = {
         var config = PaymentSheet.Configuration()
