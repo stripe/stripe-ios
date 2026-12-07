@@ -146,6 +146,8 @@ final class LinkSignUpViewModel: NSObject {
     private let accountLookupDebouncer = OperationDebouncer(debounceTime: LinkUI.accountLookupDebounceTime)
     private let country: String?
     private let analyticsHelper: LinkAnalyticsHelper
+    private let consentAction: PaymentSheetLinkAccount.ConsentAction
+    private let requestSurface: LinkRequestSurface
 
     // MARK: Initializer
 
@@ -154,8 +156,12 @@ final class LinkSignUpViewModel: NSObject {
         linkAccount: PaymentSheetLinkAccount?,
         legalName: String?,
         country: String?,
-        analyticsHelper: LinkAnalyticsHelper
+        analyticsHelper: LinkAnalyticsHelper,
+        consentAction: PaymentSheetLinkAccount.ConsentAction = .clicked_button_mobile_v1,
+        requestSurface: LinkRequestSurface = .default
     ) {
+        self.consentAction = consentAction
+        self.requestSurface = requestSurface
         self.accountService = accountService
         self.linkAccount = linkAccount
         self.emailAddress = linkAccount?.email
@@ -179,7 +185,7 @@ final class LinkSignUpViewModel: NSObject {
             with: phoneNumber,
             legalName: requiresNameCollection ? legalName : nil,
             countryCode: nil,
-            consentAction: .clicked_button_mobile_v1,
+            consentAction: consentAction,
             analyticsHelper: analyticsHelper
         ) { [weak self] result in
             switch result {
@@ -214,7 +220,7 @@ private extension LinkSignUpViewModel {
                 withEmail: emailAddress,
                 emailSource: .userAction,
                 doNotLogConsumerFunnelEvent: false,
-                requestSurface: .default
+                requestSurface: self?.requestSurface ?? .default
             ) { result in
                 guard let self = self else { return }
 
