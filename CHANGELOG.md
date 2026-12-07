@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### CryptoOnramp (Alpha)
+* [Fixed] Fixed an issue that could leave the screen dimmed when a customer tried to add a bank account with no available funding sources.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
