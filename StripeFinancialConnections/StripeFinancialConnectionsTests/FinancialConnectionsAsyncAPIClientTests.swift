@@ -538,6 +538,70 @@ class FinancialConnectionsAsyncAPIClientTests: XCTestCase {
         XCTAssertEqual(body?.contains("pre_collected_consent"), false)
     }
 
+    func testVerifyMicrodepositAmountsSendsAmountsInCents() async {
+        // Given
+        var capturedRequest: URLRequest?
+        let apiClient = makeAPIClientCapturingRequests { capturedRequest = $0 }
+        defer {
+            MockURLProtocol.requestHandler = nil
+        }
+
+        // When
+        _ = try? await apiClient.verifyMicrodepositAmounts(
+            clientSecret: "las_client_secret_123",
+            amountsInCents: [32, 5]
+        )
+
+        // Then
+        XCTAssertEqual(capturedRequest?.httpMethod, "POST")
+        XCTAssertEqual(
+            capturedRequest?.url?.path.hasSuffix(FinancialConnectionsAPIEndpoint.verifyMicrodeposit.rawValue),
+            true
+        )
+        let body = capturedRequest?.httpBodyOrBodyStream.flatMap { String(data: $0, encoding: .utf8) }
+        let queryItems = URLComponents(string: "?\(body ?? "")")?.queryItems ?? []
+        XCTAssertEqual(
+            queryItems.filter { $0.name.hasPrefix("amounts[amounts]") }.map(\.value),
+            ["32", "5"]
+        )
+        XCTAssertEqual(queryItems.first { $0.name == "client_secret" }?.value, "las_client_secret_123")
+    }
+
+    func testFetchMicrodepositStatusIsAGetRequestWithClientSecret() async {
+        // Given
+        var capturedRequest: URLRequest?
+        let apiClient = makeAPIClientCapturingRequests { capturedRequest = $0 }
+        defer {
+            MockURLProtocol.requestHandler = nil
+        }
+
+        // When
+        _ = try? await apiClient.fetchMicrodepositStatus(clientSecret: "las_client_secret_123")
+
+        // Then
+        XCTAssertEqual(capturedRequest?.httpMethod, "GET")
+        XCTAssertEqual(
+            capturedRequest?.url?.path.hasSuffix(FinancialConnectionsAPIEndpoint.microdepositStatus.rawValue),
+            true
+        )
+        XCTAssertEqual(capturedRequest?.url?.query?.contains("client_secret=las_client_secret_123"), true)
+    }
+
+    /// Returns an API client whose requests are passed to `onRequest` and then fail.
+    private func makeAPIClientCapturingRequests(
+        onRequest: @escaping (URLRequest) -> Void
+    ) -> FinancialConnectionsAsyncAPIClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let stpAPIClient = STPAPIClient(publishableKey: "pk_test_123")
+        stpAPIClient.urlSession = URLSession(configuration: configuration)
+        MockURLProtocol.requestHandler = { request in
+            onRequest(request)
+            throw TestError.sampleError
+        }
+        return FinancialConnectionsAsyncAPIClient(apiClient: stpAPIClient)
+    }
+
     private func makePartnerAccount(linkedAccountId: String) throws -> FinancialConnectionsPartnerAccount {
         let jsonObject: [String: Any] = [
             "id": "fca_123",

@@ -16,6 +16,9 @@ enum FinancialConnectionsAPIEndpoint: String {
     case linkMoreAccounts = "link_account_sessions/link_more_accounts"
     case complete = "link_account_sessions/complete"
     case selectInstitution = "link_account_sessions/institution_selected"
+    case detachPaymentAccount = "link_account_sessions/detach_payment_account"
+    case microdepositStatus = "link_account_sessions/microdeposit_status"
+    case verifyMicrodeposit = "link_account_sessions/verify_microdeposit"
 
     // Connections
     case synchronize = "financial_connections/sessions/synchronize"
@@ -63,7 +66,8 @@ enum FinancialConnectionsAPIEndpoint: String {
              .authSessionsCancel, .authSessionsRetrieve, .authSessionsOAuthResults,
              .authSessionsAuthorized, .authSessionsAccounts, .authSessionsSelectedAccounts,
              .authSessionsEvents, .networkedAccounts, .shareNetworkedAccount, .paymentDetails,
-             .authSessionsRepair, .consentAcquired:
+             .authSessionsRepair, .consentAcquired, .detachPaymentAccount,
+             .microdepositStatus, .verifyMicrodeposit:
             return true
         case .listAccounts, .sessionReceipt, .disableNetworking,
              .linkVerified, .saveAccountsToLink,

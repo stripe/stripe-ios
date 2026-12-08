@@ -246,6 +246,30 @@ extension FinancialConnectionsAsyncAPIClient: FinancialConnectionsAPI {
         }
     }
 
+    func fetchMicrodepositStatus(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate> {
+        wrapAsyncToFuture {
+            try await self.fetchMicrodepositStatus(clientSecret: clientSecret)
+        }
+    }
+
+    func verifyMicrodepositAmounts(
+        clientSecret: String,
+        amountsInCents: [Int]
+    ) -> Future<FinancialConnectionsMicrodepositUpdate> {
+        wrapAsyncToFuture {
+            try await self.verifyMicrodepositAmounts(
+                clientSecret: clientSecret,
+                amountsInCents: amountsInCents
+            )
+        }
+    }
+
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest> {
+        wrapAsyncToFuture {
+            try await self.detachPaymentAccount(clientSecret: clientSecret)
+        }
+    }
+
     func recordAuthSessionEvent(
         clientSecret: String,
         authSessionId: String,

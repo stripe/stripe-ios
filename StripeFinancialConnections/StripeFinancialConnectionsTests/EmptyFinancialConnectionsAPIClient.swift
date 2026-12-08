@@ -121,6 +121,21 @@ class EmptyFinancialConnectionsAPIClient: FinancialConnectionsAPI {
         return Promise<StripeAPI.FinancialConnectionsSession>()
     }
 
+    func fetchMicrodepositStatus(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate> {
+        return Promise<FinancialConnectionsMicrodepositUpdate>()
+    }
+
+    func verifyMicrodepositAmounts(
+        clientSecret: String,
+        amountsInCents: [Int]
+    ) -> Future<FinancialConnectionsMicrodepositUpdate> {
+        return Promise<FinancialConnectionsMicrodepositUpdate>()
+    }
+
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest> {
+        return Promise<FinancialConnectionsSessionManifest>()
+    }
+
     func attachBankAccountToLinkAccountSession(
         clientSecret: String,
         accountNumber: String,
