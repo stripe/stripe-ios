@@ -70,6 +70,8 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
         errorContainerView.isHidden = true
         return errorContainerView
     }()
+    // Held so that the footer stays above the keyboard.
+    private var paneLayoutView: PaneLayoutView?
     private var verifyButton: StripeUICore.Button?
     private var havingTroubleButton: StripeUICore.Button?
     private var didDismissFirstDrawer = false
@@ -140,6 +142,7 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
         #if !os(visionOS)
         paneLayoutView.scrollView.keyboardDismissMode = .onDrag
         #endif
+        self.paneLayoutView = paneLayoutView
 
         adjustVerifyButtonStateIfNeeded()
         dataSource.analyticsClient.logPaneLoaded(pane: .manualEntryAmountsVerificationPane)
