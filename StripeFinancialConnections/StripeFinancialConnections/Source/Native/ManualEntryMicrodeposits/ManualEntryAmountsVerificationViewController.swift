@@ -43,6 +43,7 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
 
     private lazy var formView: ManualEntryAmountsFormView = {
         let formView = ManualEntryAmountsFormView(appearance: dataSource.manifest.appearance)
+        formView.havingTroubleTitle = dataSource.content.havingTroubleCta
         formView.delegate = self
         return formView
     }()
@@ -61,10 +62,11 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
     private lazy var errorContainerView: UIView = {
         let errorContainerView = UIStackView(arrangedSubviews: [errorLabel])
         errorContainerView.isLayoutMarginsRelativeArrangement = true
+        // The footer below adds its own top padding, which separates the error from the button.
         errorContainerView.directionalLayoutMargins = NSDirectionalEdgeInsets(
-            top: 0,
+            top: Constants.Layout.defaultVerticalPadding,
             leading: Constants.Layout.defaultHorizontalMargin,
-            bottom: Constants.Layout.defaultVerticalPadding,
+            bottom: 0,
             trailing: Constants.Layout.defaultHorizontalMargin
         )
         errorContainerView.isHidden = true
@@ -73,9 +75,8 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
     // Held so that the footer stays above the keyboard.
     private var paneLayoutView: PaneLayoutView?
     private var verifyButton: StripeUICore.Button?
-    private var havingTroubleButton: StripeUICore.Button?
     private var didDismissFirstDrawer = false
-    private var didStartPolling = false
+    private var didAppearOnce = false
     private weak var presentedDrawer: GenericInfoViewController?
     private var isVerifying = false {
         didSet {
@@ -109,20 +110,12 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
                     self?.didSelectVerify()
                 }
             ),
-            secondaryButtonConfiguration: PaneLayoutView.ButtonConfiguration(
-                title: content.havingTroubleCta,
-                accessibilityIdentifier: "manual_entry_amounts_having_trouble_button",
-                action: { [weak self] in
-                    self?.didSelectHavingTrouble()
-                }
-            ),
             appearance: dataSource.manifest.appearance
         )
         verifyButton = footer.primaryButton
-        havingTroubleButton = footer.secondaryButton
 
         let footerStackView = HitTestStackView(
-            arrangedSubviews: [footer.footerView, errorContainerView].compactMap { $0 }
+            arrangedSubviews: [errorContainerView, footer.footerView].compactMap { $0 }
         )
         footerStackView.axis = .vertical
 
@@ -150,8 +143,9 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        guard !didStartPolling else { return }
-        didStartPolling = true
+        guard !didAppearOnce else { return }
+        didAppearOnce = true
+        formView.focusFirstAmount()
         dataSource.startPollingForDeliveryFailure { [weak self] update in
             guard let self, let failedPane = update.text?.manualEntryFailedPane else { return }
             self.dataSource.analyticsClient.log(
@@ -285,7 +279,7 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
                 willDismissSheet: { [weak self] in
                     guard let self else { return }
                     self.didDismissFirstDrawer = true
-                    self.havingTroubleButton?.title = content.stillHavingTroubleCta
+                    self.formView.havingTroubleTitle = content.stillHavingTroubleCta
                 }
             )
         }
@@ -306,7 +300,7 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
                 title: title,
                 subtitle: nil,
                 icon: nil,
-                alignment: .center
+                alignment: .left
             ),
             body: FinancialConnectionsGenericInfoScreen.Body(
                 entries: [
@@ -314,7 +308,7 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
                         FinancialConnectionsGenericInfoScreen.Body.TextBodyEntry(
                             id: "\(id)_body",
                             text: body,
-                            alignment: .center,
+                            alignment: .left,
                             size: .medium
                         )
                     ),
@@ -359,7 +353,9 @@ final class ManualEntryAmountsVerificationViewController: UIViewController {
                     handleURL: { _, _ in }
                 )
             },
-            willDismissSheet: willDismissSheet
+            willDismissSheet: willDismissSheet,
+            // Shows "Verify later" next to "OK" in the second drawer.
+            preferHorizontalButtonsForLink: true
         )
         presentedDrawer = drawerViewController
         drawerViewController.present(on: self)
@@ -381,5 +377,9 @@ extension ManualEntryAmountsVerificationViewController: ManualEntryAmountsFormVi
     func manualEntryAmountsFormViewTextDidChange(_ view: ManualEntryAmountsFormView) {
         setError(text: nil)
         adjustVerifyButtonStateIfNeeded()
+    }
+
+    func manualEntryAmountsFormViewDidSelectHavingTrouble(_ view: ManualEntryAmountsFormView) {
+        didSelectHavingTrouble()
     }
 }

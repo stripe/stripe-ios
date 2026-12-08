@@ -57,6 +57,7 @@ enum ManualEntryAmountsFormatter {
 
 protocol ManualEntryAmountsFormViewDelegate: AnyObject {
     func manualEntryAmountsFormViewTextDidChange(_ view: ManualEntryAmountsFormView)
+    func manualEntryAmountsFormViewDidSelectHavingTrouble(_ view: ManualEntryAmountsFormView)
 }
 
 final class ManualEntryAmountsFormView: UIView {
@@ -70,6 +71,23 @@ final class ManualEntryAmountsFormView: UIView {
     private lazy var secondAmountTextField = makeAmountTextField(
         accessibilityIdentifier: "manual_entry_amounts_second_amount_text_field"
     )
+    private lazy var havingTroubleButton: StripeUICore.Button = {
+        let button = Button.secondary(appearance: appearance)
+        button.configuration.font = FinancialConnectionsFont.label(.mediumEmphasized).uiFont
+        button.accessibilityIdentifier = "manual_entry_amounts_having_trouble_button"
+        button.addTarget(self, action: #selector(didSelectHavingTrouble), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            button.heightAnchor.constraint(equalToConstant: appearance.buttonHeight),
+        ])
+        return button
+    }()
+
+    /// The title of the button that opens the troubleshooting drawers.
+    var havingTroubleTitle: String? {
+        get { havingTroubleButton.title }
+        set { havingTroubleButton.title = newValue }
+    }
 
     /// Both amounts in cents, or `nil` if the customer hasn't finished entering them.
     var amountsInCents: [Int]? {
@@ -87,18 +105,28 @@ final class ManualEntryAmountsFormView: UIView {
 
         let verticalStackView = UIStackView(
             arrangedSubviews: [
-                ManualEntryDepositsIllustrationView(appearance: appearance),
                 firstAmountTextField,
                 secondAmountTextField,
+                havingTroubleButton,
             ]
         )
         verticalStackView.axis = .vertical
-        verticalStackView.spacing = 16
+        verticalStackView.spacing = 8
+        verticalStackView.setCustomSpacing(16, after: secondAmountTextField)
         addAndPinSubview(verticalStackView)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Focuses the first amount so the customer can start typing right away.
+    func focusFirstAmount() {
+        _ = firstAmountTextField.becomeFirstResponder()
+    }
+
+    @objc private func didSelectHavingTrouble() {
+        delegate?.manualEntryAmountsFormViewDidSelectHavingTrouble(self)
     }
 
     private func makeAmountTextField(accessibilityIdentifier: String) -> RoundedTextField {
@@ -110,6 +138,7 @@ final class ManualEntryAmountsFormView: UIView {
             showDoneToolbar: true,
             appearance: appearance
         )
+        textField.editingPlaceholder = "$0.00"
         textField.textField.keyboardType = .numberPad
         textField.textField.accessibilityIdentifier = accessibilityIdentifier
         textField.delegate = self
@@ -155,96 +184,5 @@ extension ManualEntryAmountsFormView: RoundedTextFieldDelegate {
 
     func roundedTextFieldDidEndEditing(_ textField: RoundedTextField) {
         // no-op
-    }
-}
-
-/// A static illustration of how the deposits appear on a bank statement.
-private final class ManualEntryDepositsIllustrationView: UIView {
-
-    init(appearance: FinancialConnectionsAppearance) {
-        super.init(frame: .zero)
-        backgroundColor = appearance.colors.surfaceSecondary
-        layer.cornerRadius = 6
-        layer.borderWidth = 1
-        layer.borderColor = FinancialConnectionsAppearance.Colors.borderNeutral.cgColor
-
-        let headerRow = Self.makeRow(
-            leading: Self.makeLabel(
-                text: STPLocalizedString(
-                    "Transaction",
-                    "The header of a column in an illustration of a bank statement. The column lists the names of transactions, like small deposits that Stripe sent to verify a bank account."
-                ),
-                font: FinancialConnectionsFont.label(.small).uiFont,
-                color: FinancialConnectionsAppearance.Colors.textSubdued
-            ),
-            trailing: Self.makeLabel(
-                text: STPLocalizedString(
-                    "Amount",
-                    "The header of a column in an illustration of a bank statement. The column lists the amounts of transactions, like small deposits that Stripe sent to verify a bank account."
-                ),
-                font: FinancialConnectionsFont.label(.small).uiFont,
-                color: FinancialConnectionsAppearance.Colors.textSubdued
-            )
-        )
-        let firstDepositRow = Self.makeDepositRow(appearance: appearance)
-        let secondDepositRow = Self.makeDepositRow(appearance: appearance)
-        secondDepositRow.alpha = 0.5
-
-        let verticalStackView = UIStackView(arrangedSubviews: [headerRow, firstDepositRow, secondDepositRow])
-        verticalStackView.axis = .vertical
-        verticalStackView.spacing = 4
-        verticalStackView.isLayoutMarginsRelativeArrangement = true
-        verticalStackView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
-        addAndPinSubview(verticalStackView)
-
-        // The illustration is decorative; the subtitle already explains where to find the deposits.
-        isAccessibilityElement = false
-        accessibilityElementsHidden = true
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
-        layer.borderColor = FinancialConnectionsAppearance.Colors.borderNeutral.resolvedColor(with: traitCollection).cgColor
-    }
-
-    private static func makeDepositRow(appearance: FinancialConnectionsAppearance) -> UIView {
-        let monospacedFont = UIFontMetrics(forTextStyle: .caption1).scaledFont(
-            for: .monospacedSystemFont(ofSize: 12, weight: .medium)
-        )
-        return makeRow(
-            // The statement descriptor isn't localized because it's what appears on the customer's bank statement.
-            leading: makeLabel(
-                text: "ACCTVERIFY",
-                font: monospacedFont,
-                color: FinancialConnectionsAppearance.Colors.textSubdued
-            ),
-            trailing: makeLabel(
-                text: "$0.XX",
-                font: monospacedFont,
-                color: appearance.colors.textAction
-            )
-        )
-    }
-
-    private static func makeRow(leading: UIView, trailing: UIView) -> UIView {
-        let rowStackView = UIStackView(arrangedSubviews: [leading, trailing])
-        rowStackView.axis = .horizontal
-        rowStackView.distribution = .equalSpacing
-        rowStackView.alignment = .center
-        return rowStackView
-    }
-
-    private static func makeLabel(text: String, font: UIFont, color: UIColor) -> UILabel {
-        let label = UILabel()
-        label.text = text
-        label.font = font
-        label.textColor = color
-        label.adjustsFontForContentSizeCategory = true
-        return label
     }
 }

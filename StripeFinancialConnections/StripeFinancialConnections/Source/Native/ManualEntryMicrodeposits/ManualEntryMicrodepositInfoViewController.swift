@@ -101,8 +101,22 @@ final class ManualEntryMicrodepositInfoViewController: UIViewController {
             ),
             appearance: appearance
         )
-        let paneLayoutView = PaneLayoutView(contentView: contentView, footerView: footer.footerView)
+        // Center the content vertically, while still allowing it to scroll if it doesn't fit.
+        let centeringView = UIView()
+        centeringView.addSubview(contentView)
+        contentView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            contentView.leadingAnchor.constraint(equalTo: centeringView.leadingAnchor),
+            contentView.trailingAnchor.constraint(equalTo: centeringView.trailingAnchor),
+            contentView.centerYAnchor.constraint(equalTo: centeringView.centerYAnchor),
+            contentView.topAnchor.constraint(greaterThanOrEqualTo: centeringView.topAnchor),
+            contentView.bottomAnchor.constraint(lessThanOrEqualTo: centeringView.bottomAnchor),
+        ])
+        let paneLayoutView = PaneLayoutView(contentView: centeringView, footerView: footer.footerView)
         paneLayoutView.addTo(view: view)
+        centeringView.heightAnchor.constraint(
+            greaterThanOrEqualTo: paneLayoutView.scrollView.frameLayoutGuide.heightAnchor
+        ).isActive = true
 
         analyticsClient.log(
             eventName: "pane.loaded",
@@ -133,17 +147,36 @@ final class ManualEntryMicrodepositInfoViewController: UIViewController {
     }
 
     private func createIconView() -> UIView? {
-        // Failed panes always show an icon, falling back to a local warning icon.
-        let fallbackImage: Image? = (pane == .manualEntryFailedPane) ? .warning_triangle : nil
+        // Prefer the icon from the backend. The icon from the designs is used when the backend
+        // doesn't send one, and as a placeholder while the backend icon loads.
+        let fallbackImage: Image
+        switch (pane, failureType) {
+        case (.manualEntrySendingMicrodepositPane, _):
+            fallbackImage = .paperplane
+        case (.manualEntryFailedPane, .sendingFailure), (.manualEntryFailedPane, .deferredVerification):
+            // The account can still be verified later.
+            fallbackImage = .clock
+        case (.manualEntryFailedPane, _):
+            fallbackImage = .warning_triangle
+        default:
+            return nil
+        }
         let image: RoundedIconView.ImageType
         if let iconUrl = screen.header?.icon?.default {
             image = .imageUrl(iconUrl, placeholder: fallbackImage)
-        } else if let fallbackImage {
-            image = .image(fallbackImage)
         } else {
-            return nil
+            image = .image(fallbackImage)
         }
-        return RoundedIconView(image: image, style: .circle, appearance: appearance)
+        // The designs use a 24pt glyph, but `warning_triangle` is only a 16pt asset,
+        // so it stays at the default size to avoid upscaling it further.
+        let iconSize: CGFloat = (fallbackImage == .warning_triangle && screen.header?.icon?.default == nil) ? 20 : 24
+        return RoundedIconView(
+            image: image,
+            style: .circle,
+            appearance: appearance,
+            diameter: 64,
+            iconSize: iconSize
+        )
     }
 
     private func didSelectPrimaryCta() {
