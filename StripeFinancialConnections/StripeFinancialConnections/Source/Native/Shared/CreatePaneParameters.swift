@@ -17,14 +17,18 @@ struct CreatePaneParameters {
     // Skips the prepane and opens the institution's OAuth flow as soon as the
     // auth session is created.
     let autoLaunchAuthSession: Bool
+    // The content of the `manual_entry_failed_pane`, which depends on why verification failed.
+    let microdepositFailedPane: FinancialConnectionsMicrodepositPane?
 
     init(
         nextPaneOrDrawerOnSecondaryCta: String? = nil,
         genericErrorPane: FinancialConnectionsGenericErrorPane? = nil,
-        autoLaunchAuthSession: Bool = false
+        autoLaunchAuthSession: Bool = false,
+        microdepositFailedPane: FinancialConnectionsMicrodepositPane? = nil
     ) {
         self.nextPaneOrDrawerOnSecondaryCta = nextPaneOrDrawerOnSecondaryCta
         self.genericErrorPane = genericErrorPane
         self.autoLaunchAuthSession = autoLaunchAuthSession
+        self.microdepositFailedPane = microdepositFailedPane
     }
 }

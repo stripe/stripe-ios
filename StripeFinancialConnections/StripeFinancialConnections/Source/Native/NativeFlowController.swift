@@ -104,6 +104,7 @@ class NativeFlowController {
             navigationController.topViewController is ConsentViewController
             || navigationController.topViewController is StreamlinedConsentViewController
             || navigationController.topViewController is SuccessViewController
+            || (navigationController.topViewController as? ManualEntryMicrodepositInfoViewController)?.pane == .manualEntryFailedPane
             || navigationController.topViewController is TerminalErrorViewController
             || ((navigationController.topViewController as? ErrorViewController)?.isTerminal == true)
             || (navigationController.topViewController is InstitutionPickerViewController && !dataManager.manifest.consentAcquired)
@@ -1149,7 +1150,14 @@ extension NativeFlowController: ManualEntryViewControllerDelegate {
         dataManager.paymentAccountResource = paymentAccountResource
         dataManager.accountNumberLast4 = accountNumberLast4
 
-        if dataManager.manifest.manualEntryUsesMicrodeposits {
+        let nextPane = paymentAccountResource.nextPane ?? .success
+        // The instant microdeposit flow shows server-driven copy instead.
+        let usesInstantMicrodeposits = [
+            .manualEntrySendingMicrodepositPane,
+            .manualEntrySuccessPane,
+            .manualEntryFailedPane,
+        ].contains(nextPane)
+        if dataManager.manifest.manualEntryUsesMicrodeposits && !usesInstantMicrodeposits {
             dataManager.customSuccessPaneCaption = STPLocalizedString(
                 "Almost there",
                 "The title of the success screen that appears when a user manually entered their bank account information."
@@ -1162,7 +1170,111 @@ extension NativeFlowController: ManualEntryViewControllerDelegate {
                 accountNumberLast4
             )
         }
-        pushPane(paymentAccountResource.nextPane ?? .success, animated: true)
+        if nextPane == .manualEntrySuccessPane {
+            // The bank account was already verified with instant microdeposits.
+            dataManager.microdepositsVerified = true
+            dataManager.customSuccessPaneCaption = paymentAccountResource.display?.successPane?.caption
+            dataManager.customSuccessPaneSubCaption = paymentAccountResource.display?.successPane?.subCaption
+        }
+        pushPane(nextPane, animated: true)
+    }
+}
+
+// MARK: - Instant microdeposits
+
+extension NativeFlowController: ManualEntryMicrodepositInfoViewControllerDelegate {
+
+    func manualEntryMicrodepositInfoViewController(
+        _ viewController: ManualEntryMicrodepositInfoViewController,
+        didSelectPrimaryCtaWithAction action: String?
+    ) {
+        switch viewController.pane {
+        case .manualEntrySendingMicrodepositPane:
+            // Submitting the bank account already sent the deposits, so there's nothing to call here.
+            pushPane(.manualEntryAmountsVerificationPane, animated: true)
+        case .manualEntryFailedPane:
+            if action == FinancialConnectionsSessionManifest.NextPane.manualEntry.rawValue {
+                detachPaymentAccountAndRestartManualEntry(from: viewController)
+            } else {
+                // Completing the session without verification. The merchant
+                // receives an unverified bank account, which is verified later.
+                closeAuthFlow()
+            }
+        default:
+            assertionFailure("Unexpected pane: \(viewController.pane)")
+            closeAuthFlow()
+        }
+    }
+
+    private func detachPaymentAccountAndRestartManualEntry(from viewController: ManualEntryMicrodepositInfoViewController) {
+        viewController.setPrimaryButtonLoading(true)
+        dataManager.apiClient
+            .detachPaymentAccount(clientSecret: dataManager.clientSecret)
+            .observe(on: .main) { [weak self, weak viewController] result in
+                guard let self else { return }
+                switch result {
+                case .success:
+                    self.dataManager.paymentAccountResource = nil
+                    self.dataManager.accountNumberLast4 = nil
+                    self.dataManager.microdepositsVerified = false
+                    self.dataManager.customSuccessPaneCaption = nil
+                    self.dataManager.customSuccessPaneSubCaption = nil
+                    // The previous panes can't be revisited because the session state changed.
+                    self.pushPane(.manualEntry, animated: true, clearNavigationStack: true)
+                case .failure(let error):
+                    viewController?.setPrimaryButtonLoading(false)
+                    self.showErrorPane(forError: error, referrerPane: .manualEntryFailedPane)
+                }
+            }
+    }
+}
+
+extension NativeFlowController: ManualEntryAmountsVerificationViewControllerDelegate {
+
+    func manualEntryAmountsVerificationViewController(
+        _ viewController: ManualEntryAmountsVerificationViewController,
+        didVerifyWithSuccessPane successPane: FinancialConnectionsMicrodepositSuccessPane?,
+        nextPane: FinancialConnectionsSessionManifest.NextPane
+    ) {
+        dataManager.microdepositsVerified = true
+        dataManager.customSuccessPaneCaption = successPane?.caption
+        dataManager.customSuccessPaneSubCaption = successPane?.subCaption
+        // The account is verified, so the customer shouldn't return to the amounts pane.
+        pushPane(nextPane, animated: true, clearNavigationStack: true)
+    }
+
+    func manualEntryAmountsVerificationViewController(
+        _ viewController: ManualEntryAmountsVerificationViewController,
+        didRequestFailedPane failedPane: FinancialConnectionsMicrodepositPane
+    ) {
+        pushFailedPane(failedPane)
+    }
+
+    func manualEntryAmountsVerificationViewController(
+        _ viewController: ManualEntryAmountsVerificationViewController,
+        didRequestNextPane nextPane: FinancialConnectionsSessionManifest.NextPane
+    ) {
+        pushPane(nextPane, animated: true)
+    }
+
+    func manualEntryAmountsVerificationViewControllerDidSelectVerifyLater(
+        _ viewController: ManualEntryAmountsVerificationViewController
+    ) {
+        guard let failedPane = dataManager.paymentAccountResource?.display?.manualEntryFailedPane else {
+            // Without the server-driven content, finish the session so the account can be verified later.
+            closeAuthFlow()
+            return
+        }
+        pushFailedPane(failedPane)
+    }
+
+    private func pushFailedPane(_ failedPane: FinancialConnectionsMicrodepositPane) {
+        pushPane(
+            .manualEntryFailedPane,
+            parameters: CreatePaneParameters(microdepositFailedPane: failedPane),
+            animated: true,
+            clearNavigationStack: true
+        )
     }
 }
 
@@ -1742,13 +1854,53 @@ private func CreatePaneViewController(
         let manualEntryViewController = ManualEntryViewController(dataSource: dataSource)
         manualEntryViewController.delegate = nativeFlowController
         viewController = manualEntryViewController
-    case .manualEntrySendingMicrodepositPane,
-        .manualEntryAmountsVerificationPane,
-        .manualEntrySuccessPane,
-        .manualEntryFailedPane:
-        // The instant microdeposit panes aren't supported yet. Like any unknown pane,
-        // these lead to the "pane not found" error.
-        viewController = nil
+    case .manualEntrySendingMicrodepositPane:
+        if let pane = dataManager.paymentAccountResource?.display?.manualEntrySendingMicrodepositPane {
+            let sendingViewController = ManualEntryMicrodepositInfoViewController(
+                pane: .manualEntrySendingMicrodepositPane,
+                screen: pane.screen,
+                appearance: dataManager.manifest.appearance,
+                analyticsClient: dataManager.analyticsClient
+            )
+            sendingViewController.delegate = nativeFlowController
+            viewController = sendingViewController
+        } else {
+            viewController = nil
+        }
+    case .manualEntryAmountsVerificationPane:
+        if
+            let screen = dataManager.paymentAccountResource?.display?.manualEntryAmountsVerificationPane?.screen,
+            let content = ManualEntryAmountsVerificationContent(screen: screen)
+        {
+            let dataSource = ManualEntryAmountsVerificationDataSourceImplementation(
+                manifest: dataManager.manifest,
+                content: content,
+                apiClient: dataManager.apiClient,
+                clientSecret: dataManager.clientSecret,
+                analyticsClient: dataManager.analyticsClient
+            )
+            let amountsVerificationViewController = ManualEntryAmountsVerificationViewController(dataSource: dataSource)
+            amountsVerificationViewController.delegate = nativeFlowController
+            viewController = amountsVerificationViewController
+        } else {
+            viewController = nil
+        }
+    case .manualEntryFailedPane:
+        // Fall back to the "verify later" content if the backend navigates here directly.
+        if let failedPane = parameters?.microdepositFailedPane
+            ?? dataManager.paymentAccountResource?.display?.manualEntryFailedPane
+        {
+            let failedViewController = ManualEntryMicrodepositInfoViewController(
+                pane: .manualEntryFailedPane,
+                screen: failedPane.screen,
+                appearance: dataManager.manifest.appearance,
+                analyticsClient: dataManager.analyticsClient
+            )
+            failedViewController.delegate = nativeFlowController
+            viewController = failedViewController
+        } else {
+            viewController = nil
+        }
     case .networkingLinkSignupPane:
         let networkingLinkSignupDataSource = NetworkingLinkSignupDataSourceImplementation(
             manifest: dataManager.manifest,
@@ -1843,7 +1995,7 @@ private func CreatePaneViewController(
             assertionFailure("Code logic error. Missing parameters for \(pane).")
             viewController = nil
         }
-    case .manualEntrySuccess:
+    case .manualEntrySuccess, .manualEntrySuccessPane:
         fallthrough
     case .success:
         let successDataSource = SuccessDataSourceImplementation(
@@ -1951,9 +2103,10 @@ private func CreatePaneViewController(
         // adding new cases to `paneFromViewController`
         assert(
             FinancialConnectionsAnalyticsClient.paneFromViewController(viewController) == pane
-            // `manualEntrySuccess` is a special case where it maps to the
-            // same thing as `success` so this assert is not necessary
-            || pane == .manualEntrySuccess,
+            // `manualEntrySuccess` and `manualEntrySuccessPane` are special cases where
+            // they map to the same thing as `success` so this assert is not necessary
+            || pane == .manualEntrySuccess
+            || pane == .manualEntrySuccessPane,
             "Found a new view controller (\(viewController.self)) that needs to be added to `paneFromViewController`."
         )
 
