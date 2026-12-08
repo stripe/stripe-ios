@@ -46,7 +46,6 @@ enum LinkSheetContainerFactory {
                 didCancelNative3DS2: didCancelNative3DS2
             )
         }
-
         return LinkBottomSheetViewController(
             contentViewController: contentViewController,
             appearance: LinkUI.appearance,
