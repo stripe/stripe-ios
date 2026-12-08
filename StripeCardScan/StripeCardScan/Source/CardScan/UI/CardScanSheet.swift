@@ -24,6 +24,8 @@ import UIKit
 /// A drop-in class that presents a sheet for a customer to scan their card
 public class CardScanSheet {
 
+    @_spi(InternalOnlyAPI) public var useUpdatedDesign: Bool = false
+
     public init() {}
 
     /// Presents a sheet for a customer to scan their card
@@ -46,6 +48,7 @@ public class CardScanSheet {
 
         let vc = SimpleScanViewController()
         vc.delegate = self
+        vc.useUpdatedDesign = useUpdatedDesign
 
         // Overwrite completion closure to retain self until called
         let overwrittenCompletion: (CardScanSheetResult) -> Void = { status in
