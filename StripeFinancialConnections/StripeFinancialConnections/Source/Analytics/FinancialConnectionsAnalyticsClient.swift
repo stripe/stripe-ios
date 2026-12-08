@@ -224,6 +224,10 @@ extension FinancialConnectionsAnalyticsClient {
             return .success
         case is ManualEntryViewController:
             return .manualEntry
+        case let microdepositInfoViewController as ManualEntryMicrodepositInfoViewController:
+            return microdepositInfoViewController.pane
+        case is ManualEntryAmountsVerificationViewController:
+            return .manualEntryAmountsVerificationPane
         case is ResetFlowViewController:
             return .resetFlow
         case is TerminalErrorViewController:
