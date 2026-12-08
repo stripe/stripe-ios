@@ -279,8 +279,8 @@ class BottomSheetViewController: UIViewController, BottomSheetPresentable, Payme
         // Layout is mostly completed at this point. The new height is the navigation bar + content
         let newHeight = newContentViewController.view.bounds.size.height + navigationBarContainerView.bounds.size.height
 
-        // Force the old height, then force a layout pass
-        if modalPresentationStyle == .custom { // Only if we're using the custom presentation style (e.g. pinned to the bottom)
+        // Before presentation, let the content determine the sheet's initial height.
+        if modalPresentationStyle == .custom, view.window != nil {
             manualHeightConstraint.isActive = true
         }
         rootParent.presentationController?.containerView?.layoutIfNeeded()
