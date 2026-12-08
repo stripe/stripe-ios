@@ -13,34 +13,6 @@ import XCTest
 final class WalletHeaderViewTests: XCTestCase {
     private typealias WalletHeaderView = PaymentSheetViewController.WalletHeaderView
 
-    func testTraitChangesPreserveApplePayButtonWhenStyleIsUnchanged() throws {
-        for background in [UIColor.white, .black, .systemBackground] {
-            for options in [WalletHeaderView.WalletOptions.applePay, [.applePay, .link]] {
-                try withCurrentTraits(UITraitCollection(userInterfaceStyle: .light)) {
-                    // Given a loaded wallet header
-                    var appearance = PaymentSheet.Appearance.default
-                    appearance.colors.background = background
-                    let header = WalletHeaderView(options: options, appearance: appearance, delegate: nil)
-                    let window = UIWindow()
-                    window.overrideUserInterfaceStyle = .light
-                    window.addSubview(header)
-                    let stack = try XCTUnwrap(header.subviews.first as? UIStackView)
-                    let button = try XCTUnwrap(stack.arrangedSubviews.first as? PKPaymentButton)
-
-                    // When UIKit delivers initial, unchanged, and non-color trait updates
-                    header.traitCollectionDidChange(nil)
-                    XCTAssertTrue(stack.arrangedSubviews.first === button)
-                    header.traitCollectionDidChange(UITraitCollection(userInterfaceStyle: .light))
-                    XCTAssertTrue(stack.arrangedSubviews.first === button)
-                    header.traitCollectionDidChange(UITraitCollection(preferredContentSizeCategory: .extraLarge))
-
-                    // Then the visible Apple Pay button is retained
-                    XCTAssertTrue(stack.arrangedSubviews.first === button)
-                }
-            }
-        }
-    }
-
     func testAppearanceChangesReplaceApplePayButtonOnlyWhenStyleChanges() throws {
         for background in [UIColor.white, .black, .systemBackground] {
             for options in [WalletHeaderView.WalletOptions.applePay, [.applePay, .link]] {
@@ -72,9 +44,16 @@ final class WalletHeaderViewTests: XCTestCase {
                     XCTAssertEqual(stack.spacing, 8)
                     XCTAssertEqual(stack.customSpacing(after: button), options.contains(.link) ? UIStackView.spacingUseDefault : 24)
 
-                    // ...and another notification for the same appearance retains it
+                    // ...and initial, unchanged, or content-size-only trait notifications retain it
                     traits.performAsCurrent {
+                        header.traitCollectionDidChange(nil)
+                        XCTAssertTrue(stack.arrangedSubviews.first === button)
                         header.traitCollectionDidChange(traits)
+                        XCTAssertTrue(stack.arrangedSubviews.first === button)
+                        header.traitCollectionDidChange(UITraitCollection(traitsFrom: [
+                            traits,
+                            UITraitCollection(preferredContentSizeCategory: .extraLarge),
+                        ]))
                     }
                     XCTAssertTrue(stack.arrangedSubviews.first === button)
                     previousButton = button
