@@ -116,4 +116,46 @@
     XCTAssertEqualObjects(decrypted, json, @"Decrypted is not equal to the encrypted json");
 }
 
+- (void)testDecryptionAcceptsPlaintextErrorMessage {
+    // Erro is the only message type the ACS may send unencrypted.
+    NSDictionary *errorMessage = @{
+        @"messageType": @"Erro",
+        @"messageVersion": @"2.2.0",
+        @"acsTransID": @"4dc13ac2-90b7-4738-8f36-64c945f3893d",
+        @"errorCode": @"302",
+        @"errorComponent": @"A",
+        @"errorDescription": @"Data could not be decrypted",
+        @"errorDetail": @"CReq",
+    };
+    NSData *body = [NSJSONSerialization dataWithJSONObject:errorMessage options:0 error:nil];
+
+    NSError *error = nil;
+    NSDictionary *decrypted = [STDSJSONWebEncryption decryptData:body
+                                        withContentEncryptionKey:STDSCryptoRandomData(32)
+                                                           error:&error];
+    XCTAssertEqualObjects(decrypted, errorMessage, @"A plaintext Erro message should be returned as-is.");
+    XCTAssertNil(error, @"A plaintext Erro message should not populate error.");
+}
+
+- (void)testDecryptionRejectsPlaintextNonErrorMessages {
+    NSArray<NSString *> *bodies = @[
+        // A forged challenge response
+        @"{\"messageType\":\"CRes\",\"acsCounterAtoS\":\"000\",\"challengeCompletionInd\":\"Y\",\"transStatus\":\"Y\"}",
+        // No message type
+        @"{\"transStatus\":\"Y\"}",
+        // Valid JSON that is not an object
+        @"[\"Erro\"]",
+    ];
+
+    for (NSString *body in bodies) {
+        NSError *error = nil;
+        NSDictionary *decrypted = [STDSJSONWebEncryption decryptData:[body dataUsingEncoding:NSUTF8StringEncoding]
+                                            withContentEncryptionKey:STDSCryptoRandomData(32)
+                                                               error:&error];
+        XCTAssertNil(decrypted, @"Plaintext body must not be returned as decrypted: %@", body);
+        XCTAssertEqualObjects(error.domain, STDSStripe3DS2ErrorDomain, @"Unexpected error domain for: %@", body);
+        XCTAssertEqual(error.code, STDSErrorCodeDecryptionVerification, @"Unexpected error code for: %@", body);
+    }
+}
+
 @end

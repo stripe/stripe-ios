@@ -7,6 +7,9 @@ PATCH
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
 * [Fixed] Fixed an issue that could leave the screen dimmed when a customer tried to add a bank account with no available funding sources.
 
+### Payments
+* [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 

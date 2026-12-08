@@ -296,7 +296,8 @@ static const size_t kAESSubKeyByteCount = 16;
         // Data may be JSON describing error
         NSError *jsonError = nil;
         NSDictionary *errorJSON = [NSJSONSerialization JSONObjectWithData:data options:0 error:&jsonError];
-        if (errorJSON != nil) {
+        // Only Erro messages may arrive unencrypted
+        if ([errorJSON isKindOfClass:[NSDictionary class]] && [errorJSON[@"messageType"] isEqual:@"Erro"]) {
             return errorJSON;
         }
         if (error != NULL) {
