@@ -182,6 +182,8 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
     private struct ApplePayButton: View {
         private enum Constants {
             static let defaultButtonHeight: CGFloat = 44
+            /// Largest `PKPaymentButton.cornerRadius` that PassKit honors; larger values render as a capsule.
+            static let maxPassKitCornerRadius: CGFloat = 14
         }
 
         let height: CGFloat
@@ -195,9 +197,11 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
         }
 
         var body: some View {
-            PKApplePayButtonRepresentable(cornerRadius: cornerRadius, action: action)
+            PKApplePayButtonRepresentable(cornerRadius: min(cornerRadius, Constants.maxPassKitCornerRadius), action: action)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
+                // PassKit falls back to a capsule when `cornerRadius` is too large, so we cap it and clip to the requested radius.
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         }
     }
 
