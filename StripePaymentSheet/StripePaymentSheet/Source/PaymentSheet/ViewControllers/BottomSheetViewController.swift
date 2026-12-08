@@ -132,6 +132,14 @@ class BottomSheetViewController: UIViewController, BottomSheetPresentable, Payme
         view.isUserInteractionEnabled = enabled
     }
 
+    private var presentsAsFormSheet: Bool {
+        #if os(visionOS)
+        return true
+        #else
+        return UIDevice.current.userInterfaceIdiom == .pad || UIDevice.current.userInterfaceIdiom == .mac
+        #endif
+    }
+
     required init(
         contentViewController: BottomSheetContentViewController,
         appearance: PaymentSheet.Appearance,
@@ -144,6 +152,21 @@ class BottomSheetViewController: UIViewController, BottomSheetPresentable, Payme
         self.didCancelNative3DS2 = didCancelNative3DS2
 
         super.init(nibName: nil, bundle: nil)
+
+        // updateContent can read presentationController before presentation, for example when Link
+        // replaces its loader with the no-funding-sources screen. Set the style and delegate before
+        // UIKit can cache its default controller on that first read. Our animator starts the sheet
+        // offscreen and relies on BottomSheetPresentationController's constraints to bring it into view.
+        // Without those constraints, only the dimmed background appears.
+        if presentsAsFormSheet {
+            modalPresentationStyle = .formSheet
+            // Scrolling can otherwise trigger the system pull-down gesture too easily.
+            isModalInPresentation = true
+        } else {
+            modalPresentationStyle = .custom
+            transitioningDelegate = BottomSheetTransitioningDelegate.default
+            modalPresentationCapturesStatusBarAppearance = true
+        }
 
         contentStack = [contentViewController]
 
@@ -533,29 +556,11 @@ extension BottomSheetViewController: UIAdaptivePresentationControllerDelegate {
 
 extension BottomSheetViewController {
 
-    var presentsAsFormSheet: Bool {
-        #if os(visionOS)
-        return true
-        #else
-        return UIDevice.current.userInterfaceIdiom == .pad || UIDevice.current.userInterfaceIdiom == .mac
-        #endif
-    }
-
-    func configureCustomTransition() {
-        modalPresentationStyle = .custom
-        transitioningDelegate = BottomSheetTransitioningDelegate.default
-    }
-
     func present(from presentingViewController: UIViewController, completion: (() -> Void)?) {
-        if presentsAsFormSheet {
-            modalPresentationStyle = .formSheet
-            // Scrolling can otherwise trigger the system pull-down gesture too easily.
-            isModalInPresentation = true
+        if modalPresentationStyle == .formSheet {
             presentationController?.delegate = self
         } else {
-            modalPresentationCapturesStatusBarAppearance = true
             BottomSheetTransitioningDelegate.appearance = appearance
-            configureCustomTransition()
         }
 
         presentingViewController.viewIfLoaded?.endEditing(true)
