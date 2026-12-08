@@ -267,6 +267,18 @@ final class PlaygroundViewModel: ObservableObject {
         )
     }
 
+    var instantMicrodepositsStubMode: Binding<InstantMicrodepositsStub.Mode> {
+        Binding(
+            get: {
+                InstantMicrodepositsStub.mode
+            },
+            set: {
+                InstantMicrodepositsStub.mode = $0
+                self.objectWillChange.send()
+            }
+        )
+    }
+
     var fcLiteSecureWebview: Binding<Bool> {
         Binding(
             get: {
@@ -1057,6 +1069,13 @@ private func PresentFinancialConnectionsSheetWithoutPreCollectedConsent(
         returnURL: isUITest ? nil : PlaygroundViewModel.returnUrl,
         configuration: configuration
     )
+    // The stub only applies to the native flow, which is where the instant microdeposit panes live.
+    if
+        PlaygroundConfiguration.shared.sdkType == .native,
+        let stubAPIClient = InstantMicrodepositsStub.makeAPIClientIfEnabled(publishableKey: publishableKey)
+    {
+        financialConnectionsSheet.apiClient = stubAPIClient
+    }
     financialConnectionsSheet.apiClient.stripeAccount = stripeAccount
     financialConnectionsSheet.onEvent = onEvent
     let topMostViewController = UIViewController.topMostViewController()!
@@ -1132,6 +1151,13 @@ private func PresentFinancialConnectionsSheet(
         returnURL: isUITest ? nil : PlaygroundViewModel.returnUrl,
         configuration: configuration
     )
+    // The stub only applies to the native flow, which is where the instant microdeposit panes live.
+    if
+        PlaygroundConfiguration.shared.sdkType == .native,
+        let stubAPIClient = InstantMicrodepositsStub.makeAPIClientIfEnabled(publishableKey: publishableKey)
+    {
+        financialConnectionsSheet.apiClient = stubAPIClient
+    }
     financialConnectionsSheet.apiClient.stripeAccount = stripeAccount
     financialConnectionsSheet.onEvent = onEvent
     let topMostViewController = UIViewController.topMostViewController()!
