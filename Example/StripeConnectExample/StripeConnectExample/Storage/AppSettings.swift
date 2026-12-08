@@ -10,8 +10,7 @@ import Foundation
 
 class AppSettings {
     enum  Constants {
-        // View and fork the backend code here: https://codesandbox.io/p/devbox/dvmfpc
-        static let defaultServerBaseURL = "https://stripe-connect-mobile-example-v1.stripedemos.com/"
+        static let defaultServerBaseURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/connect/"
         static let serverBaseURLKey = "ServerBaseURL"
         static let appearanceIdKey = "AppearanceId"
 
