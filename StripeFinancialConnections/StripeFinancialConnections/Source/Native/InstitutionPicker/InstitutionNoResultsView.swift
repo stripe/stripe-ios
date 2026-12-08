@@ -49,7 +49,8 @@ final class InstitutionNoResultsView: UIView {
             boldFont: .body(.mediumEmphasized),
             linkFont: .body(.mediumEmphasized),
             textColor: FinancialConnectionsAppearance.Colors.textDefault,
-            linkColor: appearance.colors.textAction,
+            // Link-themed flows use a neutral (black/white) link instead of the brand green.
+            linkColor: appearance.colors == .link ? appearance.colors.textPrimary : appearance.colors.textAction,
             showLinkUnderline: false,
             alignment: .center
         )
