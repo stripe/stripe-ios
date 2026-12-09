@@ -232,8 +232,8 @@ extension PaymentSheetViewController {
             let container = UIView()
             container.backgroundColor = UIColor { traits in
                 traits.userInterfaceStyle == .dark
-                    ? UIColor.white.withAlphaComponent(0.06)
-                    : UIColor.black.withAlphaComponent(0.03)
+                    ? UIColor.white.withAlphaComponent(0.1)
+                    : UIColor.black.withAlphaComponent(0.06)
             }
             container.layer.cornerRadius = Constants.applePayButtonHeight / 2 + padding
             container.layer.cornerCurve = .continuous
