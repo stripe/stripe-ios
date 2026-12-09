@@ -12,13 +12,27 @@ import UIKit
 
 final class FormHeaderView: UIView {
 
-    /// The form's title. The native sheet shows it in the sheet's navigation bar instead of in the content.
+    /// The form's heading, shown above the fields.
     static func title(for paymentMethodType: PaymentSheet.PaymentMethodType, shouldUseNewCardHeader: Bool) -> String {
         if paymentMethodType == .stripe(.card) {
             return shouldUseNewCardHeader ? String.Localized.add_new_card : String.Localized.add_card
         } else if paymentMethodType == .stripe(.USBankAccount) {
             return String.Localized.add_us_bank_account
         } else {
+            return paymentMethodType.displayName
+        }
+    }
+
+    /// The form's title for the sheet's navigation bar, which has far less room than the heading above.
+    /// Each one names what the customer is entering instead of telling them to add it.
+    static func navigationTitle(for paymentMethodType: PaymentSheet.PaymentMethodType) -> String {
+        switch paymentMethodType {
+        case .stripe(.card):
+            return String.Localized.sheet_title_card_details
+        case .stripe(.USBankAccount), .instantDebits, .linkCardBrand:
+            return String.Localized.sheet_title_bank_details
+        case .stripe, .external:
+            // Every other payment method's own name already names the screen, and stays short.
             return paymentMethodType.displayName
         }
     }

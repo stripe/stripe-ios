@@ -57,17 +57,23 @@ final class PaymentSheetViewControllerTests: XCTestCase {
                 previousPaymentOption: nil
             )
             sut.view.autosizeHeight(width: 375)
-            let title = try XCTUnwrap(sut.navigationBar.screenTitle)
-            let headerLabel = try XCTUnwrap(findView(ofType: UILabel.self, in: sut.view) { $0.text == title })
             XCTAssertFalse(sut.isWalletEnabled, "This fixture must leave the heading as the only title.")
 
-            // Then the native sheet's content drops the heading, and the legacy sheet keeps it
+            // Then the bar names the screen, short enough for a navigation title, where the content's heading
+            // is the longer instruction
+            XCTAssertEqual(sut.navigationBar.screenTitle, String.Localized.sheet_title_card_details)
+            let headerLabel = try XCTUnwrap(
+                findView(ofType: UILabel.self, in: sut.view) { $0.text == "Add your payment information" }
+            )
+
+            // ...and the native sheet's content drops the heading, while the legacy sheet keeps it, so neither
+            // sheet says the same thing twice
             XCTAssertEqual(headerLabel.isHidden, usesNativeSheet)
 
-            // ...and the sheet's navigation bar publishes the title as an inline title either way
+            // ...and the sheet's navigation bar publishes the title as an inline title
             let navigationItem = UINavigationItem()
             sut.navigationBar.systemNavigationItem = navigationItem
-            XCTAssertEqual(navigationItem.title, title)
+            XCTAssertEqual(navigationItem.title, String.Localized.sheet_title_card_details)
             XCTAssertEqual(navigationItem.largeTitleDisplayMode, .never)
         }
     }
@@ -87,7 +93,7 @@ final class PaymentSheetViewControllerTests: XCTestCase {
         sut.view.autosizeHeight(width: 375)
 
         // Then the screen still has a title, so VoiceOver lands on it instead of Close
-        XCTAssertEqual(sut.navigationBar.screenTitle, String.Localized.select_your_payment_method)
+        XCTAssertEqual(sut.navigationBar.screenTitle, String.Localized.sheet_title_payment_method)
         XCTAssertEqual(try XCTUnwrap(findView(ofType: UILabel.self, in: sut.view) { $0.text == .Localized.select_your_payment_method }).isHidden, true)
     }
 

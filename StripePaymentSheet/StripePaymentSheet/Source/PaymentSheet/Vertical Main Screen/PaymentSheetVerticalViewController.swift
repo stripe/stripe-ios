@@ -305,11 +305,10 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         guard usesNativeSheetStyling else { return }
         // Which child is on screen decides the title, the same test `selectedPaymentOption` uses.
         if let paymentMethodListViewController, children.contains(paymentMethodListViewController) {
-            navigationBar.screenTitle = .Localized.select_payment_method
+            navigationBar.screenTitle = .Localized.sheet_title_payment_method
         } else if let paymentMethodFormViewController, children.contains(paymentMethodFormViewController) {
-            navigationBar.screenTitle = FormHeaderView.title(
-                for: paymentMethodFormViewController.paymentMethodType,
-                shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card
+            navigationBar.screenTitle = FormHeaderView.navigationTitle(
+                for: paymentMethodFormViewController.paymentMethodType
             )
         } else {
             // TODO(duo-ux): the CVC screen still draws its own heading, so leave the bar untitled rather

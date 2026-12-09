@@ -348,7 +348,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         // The native sheet publishes the screen's title in its navigation bar, which the system centers and
         // iPhone Duo can move into the side strip, so the content doesn't repeat it. The title is published
         // even when the wallet header replaces the visible heading, which is what VoiceOver lands on first.
-        navigationBar.screenTitle = headerLabel.text
+        navigationBar.screenTitle = screenTitle
         if usesNativeSheetStyling {
             headerLabel.isHidden = true
         }
@@ -411,6 +411,23 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
             animateHeightChange(updateButtonVisibility)
         } else {
             updateButtonVisibility()
+        }
+    }
+
+    /// The screen's name, for the sheet's navigation bar. It's shorter than the heading above the content,
+    /// which tells the customer what to do: a navigation title has far less room, and the folded iPhone Duo
+    /// shows it in the side strip.
+    private var screenTitle: String {
+        switch mode {
+        case .addingNew:
+            if let addCardHeaderText = configuration.addCardHeaderText {
+                return addCardHeaderText
+            }
+            return addPaymentMethodViewController.paymentMethodTypes == [.stripe(.card)]
+                ? .Localized.sheet_title_card_details
+                : .Localized.sheet_title_payment_details
+        case .selectingSaved:
+            return .Localized.sheet_title_payment_method
         }
     }
 

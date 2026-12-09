@@ -51,6 +51,9 @@
 /* Text on a screen that indicates bank account details cannot be changed. */
 "Bank account details cannot be changed." = "Bank account details cannot be changed.";
 
+/* Navigation bar title of a screen where the customer enters their bank account details; keep it short */
+"Bank details" = "Bank details";
+
 /* Phone-match instruction before Link email OTP. Placeholder is the last two phone digits. */
 "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@.";
 
@@ -161,6 +164,9 @@
 
 /* Button text on a screen asking the user to approve a payment */
 "Cancel and pay another way" = "Cancel and pay another way";
+
+/* Navigation bar title of a screen where the customer enters their card details; keep it short */
+"Card details" = "Card details";
 
 /* Text on a screen that indicates card details cannot be changed. */
 "Card details cannot be changed." = "Card details cannot be changed.";
@@ -420,8 +426,14 @@ e.g, 'Pay faster at Example, Inc. and thousands of businesses.' */
 /* Label for a section displaying payment details. */
 "Payment" = "Payment";
 
+/* Navigation bar title of a screen where the customer enters the details of a new payment method; keep it short */
+"Payment details" = "Payment details";
+
 /* Text on a screen that indicates a payment has failed */
 "Payment failed" = "Payment failed";
+
+/* Navigation bar title of a screen where the customer picks which payment method to use; keep it short */
+"Payment method" = "Payment method";
 
 /* Text on a screen that indicates payment method details cannot be changed. */
 "Payment method details cannot be changed." = "Payment method details cannot be changed.";
