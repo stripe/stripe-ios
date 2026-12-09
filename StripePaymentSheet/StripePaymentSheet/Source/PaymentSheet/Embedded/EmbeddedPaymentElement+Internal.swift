@@ -255,8 +255,14 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
               let checkout else {
             pendingBillingAddressSyncSelection = nil
             if isBankRowOpeningLinkWallet(embeddedPaymentMethodsView.selectedRowButton?.type) {
-                // The bank account picked in the wallet replaces the list with the Link-only row. Closing the wallet undoes the tap.
-                presentLinkWallet(revertsSelectionOnClose: true, opensFromBankRow: true)
+                switch configuration.formSheetAction {
+                case .continue:
+                    // The bank account picked in the wallet replaces the list with the Link-only row. Closing the wallet undoes the tap.
+                    presentLinkWallet(revertsSelectionOnClose: true, opensFromBankRow: true)
+                case .confirm(let completion):
+                    // The wallet pays with the bank account the customer picks, the same way the bank form sheet pays.
+                    payInLinkWallet(opensFromBankRow: true, completion: completion)
+                }
                 return
             }
             if embeddedPaymentMethodsView.selectedRowButton?.type == .link {

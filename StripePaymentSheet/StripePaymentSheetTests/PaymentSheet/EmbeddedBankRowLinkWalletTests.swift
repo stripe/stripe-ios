@@ -72,6 +72,54 @@ final class EmbeddedBankRowLinkWalletTests: XCTestCase {
         }
     }
 
+    func testTheBankRowPaysInTheLinkWalletWhenFormSheetsConfirm() throws {
+        // Given a merchant whose form sheets confirm, and Link selected
+        var completionResults: [PaymentSheetResult] = []
+        var configuration = makeConfiguration()
+        configuration.formSheetAction = .confirm { completionResults.append($0) }
+        let element = makeElement(configuration: configuration)
+        _ = makeVerifiedLinkAccount()
+        element.embeddedPaymentMethodsView.selectLinkRow()
+        let delegate = EmbeddedBankRowDelegateSpy()
+        element.delegate = delegate
+
+        // Then the Bank row still opens the Link wallet instead of the bank form
+        XCTAssertTrue(element.isBankRowOpeningLinkWallet(.new(paymentMethodType: .instantDebits)))
+        XCTAssertFalse(element.willDisplayForm(for: .new(paymentMethodType: .instantDebits)))
+
+        // When the customer taps it, and the wallet can't be presented
+        element.embeddedPaymentMethodsView.didTap(rowButton: try bankRow(of: element))
+
+        // Then no form opens, Link is selected again, and the merchant hears nothing
+        XCTAssertNil(element.selectedFormViewController)
+        XCTAssertEqual(element.embeddedPaymentMethodsView.selectedRowButton?.type, .link)
+        XCTAssertEqual(delegate.paymentOptionUpdates, 0)
+        XCTAssertTrue(completionResults.isEmpty)
+    }
+
+    func testPayingInTheWalletTheBankRowOpenedReportsTheResult() {
+        // Given Link is selected
+        let element = makeElement()
+        _ = makeVerifiedLinkAccount()
+        element.embeddedPaymentMethodsView.selectLinkRow()
+        var completionResults: [PaymentSheetResult] = []
+
+        // When the customer pays in the wallet the Bank row opened
+        element.linkWalletDidFinishPaying(with: .completed, opensFromBankRow: true) { completionResults.append($0) }
+
+        // Then the merchant's completion gets the result, and the selection stays
+        XCTAssertEqual(completionResults.count, 1)
+        guard case .completed = completionResults.first else { return XCTFail("Expected .completed") }
+        XCTAssertEqual(element.embeddedPaymentMethodsView.selectedRowButton?.type, .link)
+
+        // When a wallet that the Bank row opened is closed without paying
+        element.linkWalletDidFinishPaying(with: .canceled, opensFromBankRow: true) { completionResults.append($0) }
+
+        // Then the merchant's completion gets `.canceled`, like canceling a form sheet
+        XCTAssertEqual(completionResults.count, 2)
+        guard case .canceled = completionResults.last else { return XCTFail("Expected .canceled") }
+    }
+
     func testPickingABankAccountShowsOnlyLink() throws {
         // Given a customer who tapped the Bank row
         let element = makeElement()

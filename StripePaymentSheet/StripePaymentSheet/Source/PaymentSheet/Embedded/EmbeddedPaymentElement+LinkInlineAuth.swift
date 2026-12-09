@@ -433,18 +433,38 @@ extension EmbeddedPaymentElement {
         )
     }
 
-    /// With `formSheetAction = .confirm`, a customer who verifies inline pays in the Link wallet, the same way a form sheet pays.
-    private func payInLinkWallet(completion: @escaping (PaymentSheetResult) -> Void) {
-        guard let presenter = linkInlineAuthPresentingViewController() else { return }
+    /// With `formSheetAction = .confirm`, a customer who verifies inline, or taps the Bank row, pays in the Link wallet, the same way a form sheet pays.
+    /// - Parameter opensFromBankRow: Whether the Bank row opened the wallet, which then only shows bank accounts. If the customer doesn't pay, the tap is undone.
+    func payInLinkWallet(opensFromBankRow: Bool = false, completion: @escaping (PaymentSheetResult) -> Void) {
+        guard let presenter = linkInlineAuthPresentingViewController() else {
+            if opensFromBankRow {
+                restoreSelectionBeforeLink()
+            }
+            return
+        }
         delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
         Task { @MainActor [weak self] in
             guard let self else { return }
             _ = await self.latestUpdateTask?.value
             let authContext = PaymentSheetAuthenticationContextViewController(presentingViewController: presenter, appearance: self.configuration.appearance)
             let brand = self.configuration.resolvedLinkBrand(elementsSession: self.elementsSession, linkAccount: LinkAccountContext.shared.account)
-            let result = await self._confirm(paymentOption: .link(option: .wallet(brand: brand)), authContext: authContext).result
-            completion(result)
+            let paymentOption: PaymentOption = .link(option: .wallet(brand: brand, supportedPaymentMethodTypes: opensFromBankRow ? [.bankAccount] : nil))
+            let result = await self._confirm(paymentOption: paymentOption, authContext: authContext).result
+            self.linkWalletDidFinishPaying(with: result, opensFromBankRow: opensFromBankRow, completion: completion)
         }
+    }
+
+    func linkWalletDidFinishPaying(with result: PaymentSheetResult, opensFromBankRow: Bool, completion: (PaymentSheetResult) -> Void) {
+        switch result {
+        case .completed:
+            break
+        case .canceled, .failed:
+            if opensFromBankRow {
+                // Like canceling the bank form sheet, not paying restores the previously selected row.
+                restoreSelectionBeforeLink()
+            }
+        }
+        completion(result)
     }
 }
 

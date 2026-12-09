@@ -15,7 +15,8 @@ extension PaymentSheet {
 
     enum LinkConfirmOption {
         /// Present the Link wallet.
-        case wallet(brand: LinkBrand)
+        /// - Parameter supportedPaymentMethodTypes: The payment method types the native wallet shows. If `nil` or empty, it shows every available type.
+        case wallet(brand: LinkBrand, supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil)
 
         /// Signup for Link then pay.
         case signUp(
