@@ -102,6 +102,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
                 configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
             },
             isPaymentIntent: intent.isPaymentIntent,
+            usesExpressCheckoutContainer: usesNativeSheetStyling,
             delegate: self
         )
         return header

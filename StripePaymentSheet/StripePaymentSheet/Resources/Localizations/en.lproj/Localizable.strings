@@ -271,6 +271,9 @@ with the transaction. */
 /* Disclaimer shown when the customer selects the merchant's currency, meaning their bank will handle any currency conversion */
 "Exchange rate and fees of your bank may apply." = "Exchange rate and fees of your bank may apply.";
 
+/* Label above the Apple Pay and Link buttons, which pay in one step without filling in the form */
+"Express checkout" = "Express checkout";
+
 /* Title for the Link signup screen */
 "Fast, secure checkout" = "Fast, secure checkout";
 
