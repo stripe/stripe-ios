@@ -19,7 +19,7 @@ import UIKit
 class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
     func testConfirmButton() {
         let appearance = PaymentSheet.Appearance.default.applyingLiquidGlassIfPossible()
-        let confirmButton = ConfirmButton(callToAction: .setup, appearance: appearance, didTap: {})
+        let confirmButton = ConfirmButton(callToAction: .setup(withLock: true), appearance: appearance, didTap: {})
 
         verify(confirmButton)
     }
@@ -32,7 +32,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
         appearance.primaryButton = button
 
         let confirmButton = ConfirmButton(
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -70,7 +70,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
     func testConfirmButtonDefaultDisabledColor() {
         let confirmButton = ConfirmButton(
             status: .disabled,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: .default.applyingLiquidGlassIfPossible(),
             didTap: {}
         )
@@ -88,7 +88,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
 
         let confirmButton = ConfirmButton(
             status: .disabled,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -106,7 +106,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
 
         let confirmButton = ConfirmButton(
             status: .disabled,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -126,7 +126,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
 
         let confirmButton = ConfirmButton(
             status: .disabled,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -144,7 +144,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
 
         let confirmButton = ConfirmButton(
             status: .disabled,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -157,7 +157,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
         var appearance = PaymentSheet.Appearance.default.applyingLiquidGlassIfPossible()
         let confirmButton = ConfirmButton(
             status: .succeeded,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
@@ -175,7 +175,7 @@ class ConfirmButtonSnapshotTests: STPSnapshotTestCase {
 
         let confirmButton = ConfirmButton(
             status: .succeeded,
-            callToAction: .setup,
+            callToAction: .setup(withLock: true),
             appearance: appearance,
             didTap: {}
         )
