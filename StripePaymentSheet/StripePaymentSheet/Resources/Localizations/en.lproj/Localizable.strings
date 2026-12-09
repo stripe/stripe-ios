@@ -552,6 +552,9 @@ is not supported by the merchant */
 /* Error message when an error case happens when linking your account */
 "Something went wrong when linking your account.\nPlease try again later." = "Something went wrong when linking your account.\nPlease try again later.";
 
+/* Hint shown in the empty list on the address search screen before the customer types; suggestions fill the list as they type */
+"Start typing to see address suggestions." = "Start typing to see address suggestions.";
+
 /* Prompt for microdeposit verification before completing saving payment method with merchant. %@ will be replaced by merchant business name */
 "Stripe will deposit $0.01 to your account in 1-2 business days. Then you'll get an email with instructions to finish saving your bank account with %@." = "Stripe will deposit $0.01 to your account in 1-2 business days. Then you'll get an email with instructions to finish saving your bank account with %@.";
 

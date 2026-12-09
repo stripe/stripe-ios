@@ -60,6 +60,7 @@ class AutoCompleteViewController: UIViewController {
         didSet {
             separatorView.isHidden = results.isEmpty
             tableView.reloadData()
+            updateEmptyState()
             let showGoogleAttribution = !results.isEmpty && currentSource?.lowercased() == "google"
             tableView.tableFooterView = showGoogleAttribution ? googleAttributionFooterView : nil
             latestError = nil // reset latest error whenever we get new results
@@ -102,6 +103,56 @@ class AutoCompleteViewController: UIViewController {
         tableView.tableFooterView = UIView()
         return tableView
     }()
+    /// Fills the blank list before the customer types, on the native sheet, where the list area is large.
+    private lazy var emptyStateView: UIView = {
+        let icon = UIImageView(image: Image.icon_map_pin_house.makeImage(template: true))
+        icon.tintColor = PaymentSheet.Appearance.NativeSheet.secondaryText
+        icon.contentMode = .scaleAspectFit
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 32),
+            icon.heightAnchor.constraint(equalToConstant: 32),
+        ])
+
+        let label = UILabel()
+        label.text = Self.emptyStateText
+        label.font = theme.fonts.subheadline
+        label.textColor = PaymentSheet.Appearance.NativeSheet.secondaryText
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+
+        let stack = UIStackView(arrangedSubviews: [icon, label])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 8
+        stack.isAccessibilityElement = true
+        stack.accessibilityLabel = Self.emptyStateText
+
+        let container = UIView()
+        container.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        // A narrow measure keeps the hint off the sheet's edges on the folded iPhone Duo.
+        let preferredWidth = stack.widthAnchor.constraint(equalToConstant: 280)
+        preferredWidth.priority = .defaultHigh
+        // Below required, so the list's zero width before its first layout doesn't break the card's margins.
+        let minimumMargin = stack.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 32)
+        minimumMargin.priority = .required - 1
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            minimumMargin,
+            preferredWidth,
+        ])
+        return container
+    }()
+
+    private func updateEmptyState() {
+        let showsEmptyState = SheetImplementationResolver.prefersNativeSheetStyling
+            && results.isEmpty
+            && autoCompleteLine.text.isEmpty
+        tableView.backgroundView = showsEmptyState ? emptyStateView : nil
+    }
+
     lazy var manualEntryButton: UIButton = {
         let button = UIButton.makeManualEntryButton(appearance: configuration.appearance)
         button.addTarget(self, action: #selector(manualEntryButtonTapped), for: .touchUpInside)
@@ -199,6 +250,7 @@ class AutoCompleteViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = configuration.appearance.addressScreenBackground
+        updateEmptyState()
 
         let buttonContainer = UIView()
         buttonContainer.addAndPinSubview(manualEntryButton, insets: NSDirectionalEdgeInsets(top: 0, leading: configuration.appearance.formInsets.leading, bottom: 8, trailing: configuration.appearance.formInsets.trailing))
@@ -332,6 +384,7 @@ class AutoCompleteViewController: UIViewController {
 extension AutoCompleteViewController: ElementDelegate {
     func didUpdate(element: Element) {
         let query = autoCompleteLine.text
+        updateEmptyState()
         if useAutocompleteEndpoints {
             guard query != lastFetchedQuery else { return }
             lastFetchedQuery = query
@@ -415,6 +468,13 @@ extension AutoCompleteViewController {
         STPLocalizedString(
             "Find an address",
             "Title of a screen where the customer searches for their billing or shipping address and selects it from a list of suggestions"
+        )
+    }
+
+    static var emptyStateText: String {
+        STPLocalizedString(
+            "Start typing to see address suggestions.",
+            "Hint shown in the empty list on the address search screen before the customer types; suggestions fill the list as they type"
         )
     }
 }
