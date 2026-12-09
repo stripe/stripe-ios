@@ -100,7 +100,9 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
            context.containerTraitCollection.verticalBarEdge != .unspecified,
            context.containerTraitCollection.horizontalSizeClass == .compact,
            let window = view.window {
-            return max(0, min(context.maximumDetentValue, window.bounds.height - Self.sideColumnStatusBarHeight))
+            // Detent values exclude the bottom safe area, which UIKit adds back to the sheet's height.
+            let heightBelowStatusBar = window.bounds.height - Self.sideColumnStatusBarHeight - view.safeAreaInsets.bottom
+            return max(0, min(context.maximumDetentValue, heightBelowStatusBar))
         }
         #endif
         return context.maximumDetentValue
