@@ -37,6 +37,8 @@ final class PaymentSheetPresentationTests: XCTestCase {
         )
         var configuration = PaymentSheet.Configuration()
         configuration.link = .init(display: .never)
+        // A merchant background paints the sheet; the default background shows the system material instead.
+        configuration.appearance.colors.background = .dynamic(light: UIColor(white: 0.98, alpha: 1), dark: UIColor(white: 0.04, alpha: 1))
         let content = PaymentSheetFlowControllerViewController(
             configuration: configuration,
             loadResult: loadResult,
@@ -1328,7 +1330,7 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
-    func testScrollViewAvoidsOnlyVisibleKeyboardArea() throws {
+    func testFooterAvoidsOnlyVisibleKeyboardArea() throws {
         // Given
         let sheetViewController = NativeSheetContainerViewController(
             contentViewController: NativeSheetStubContentViewController(),
@@ -1340,8 +1342,12 @@ final class PaymentSheetPresentationTests: XCTestCase {
         sheetViewController.loadViewIfNeeded()
 
         // Then
+        // The scroll view ends at the footer, which follows the keyboard
+        XCTAssertNotNil(sheetViewController.view.constraints.first {
+            $0.firstItem === sheetViewController.scrollView && $0.firstAttribute == .bottom && $0.secondAttribute == .top
+        })
         let keyboardAvoidanceConstraint = try XCTUnwrap(sheetViewController.view.constraints.first {
-            $0.firstItem === sheetViewController.scrollView
+            $0.firstItem !== sheetViewController.scrollView
                 && $0.firstAttribute == .bottom
                 && $0.secondItem === sheetViewController.view.keyboardLayoutGuide
                 && $0.secondAttribute == .top

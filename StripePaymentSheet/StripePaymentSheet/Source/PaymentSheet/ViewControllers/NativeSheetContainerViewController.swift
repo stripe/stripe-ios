@@ -598,6 +598,10 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // Keeping content out of the region under the footer keeps safe-area-derived margins in the form stable.
         footerContainerView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(footerContainerView)
+        // Without pinned content, the footer collapses so the scroll view reaches the keyboard.
+        let emptyFooterHeight = footerContainerView.heightAnchor.constraint(equalToConstant: 0)
+        emptyFooterHeight.priority = .fittingSizeLevel
+        emptyFooterHeight.isActive = true
         let bottomAnchor = footerContainerView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         bottomAnchor.priority = .defaultLow
         keyboardAvoidanceConstraint = bottomAnchor
