@@ -232,6 +232,10 @@ class PaymentMethodFormViewController: UIViewController {
         )
         autoCompleteViewController.delegate = self
 
+        // TODO(duo-ux): this host presents the search with no navigation bar, so it shows neither the screen's
+        // title nor a way back. Hosting it in the sheet's own navigation bar is the fix; a nested
+        // UINavigationController would put a second bar inside the sheet, which iPhone Duo can't move to the
+        // side strip.
         present(autoCompleteViewController, animated: true)
     }
 }

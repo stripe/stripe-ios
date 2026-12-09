@@ -271,6 +271,9 @@ with the transaction. */
 /* Name of a customer's Stripe balance account that has no name of its own; %@ is the last four characters of the account's ID */
 "Financial account · ...%@" = "Financial account · ...%@";
 
+/* Title of a screen where the customer searches for their billing or shipping address and selects it from a list of suggestions */
+"Find an address" = "Find an address";
+
 /* Select a bank dropdown for FPX */
 "FPX Bank" = "FPX Bank";
 

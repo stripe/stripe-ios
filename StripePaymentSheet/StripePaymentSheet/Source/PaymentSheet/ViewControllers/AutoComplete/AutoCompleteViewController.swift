@@ -172,6 +172,9 @@ class AutoCompleteViewController: UIViewController {
         self.keyboardAlreadyShowing = keyboardAlreadyShowing
         self.useAutocompleteEndpoints = useAutocompleteEndpoints
         super.init(nibName: nil, bundle: nil)
+        // Every host shows this screen in a navigation bar, so the screen itself names what it's for.
+        title = Self.navigationTitle
+        navigationItem.largeTitleDisplayMode = .never
         if let initialLine1Text = initialLine1Text, !initialLine1Text.isEmpty {
             if useAutocompleteEndpoints {
                 fetchAPIResults(query: initialLine1Text)
@@ -398,6 +401,16 @@ extension AutoCompleteViewController: MKLocalSearchCompleterDelegate {
         }
 
         self.latestError = error
+    }
+}
+
+// MARK: - Strings
+extension AutoCompleteViewController {
+    static var navigationTitle: String {
+        STPLocalizedString(
+            "Find an address",
+            "Title of a screen where the customer searches for their billing or shipping address and selects it from a list of suggestions"
+        )
     }
 }
 
