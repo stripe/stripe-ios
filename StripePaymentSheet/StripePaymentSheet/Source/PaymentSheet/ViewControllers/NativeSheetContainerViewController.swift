@@ -754,6 +754,8 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             // The hard style, which Apple recommends where pinned text needs legibility: the soft fade leaves a
             // decline message over readable form text.
             scrollView.bottomEdgeEffect.style = .hard
+            // Left automatic, the top edge resolves to the hard style here, which draws a hairline under the title.
+            scrollView.topEdgeEffect.style = .soft
         } else {
             footerContainerView.backgroundColor = appearance.colors.background
         }
