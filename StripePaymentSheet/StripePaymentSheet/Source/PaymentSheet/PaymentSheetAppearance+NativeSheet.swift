@@ -141,6 +141,9 @@ extension PaymentSheet.Appearance {
         theme.textFieldCursorTint = theme.colors.textFieldText
         // The native sheet shows the keyboard's Done button beside its pinned footer instead.
         theme.showsKeyboardDoneToolbar = false
+        // Apple's outline camera, like the sheet's other system controls. Only the scan button changes, since
+        // `iconStyle` also draws payment method icons.
+        theme.cardScanIconStyle = .outlined
 
         return theme
     }

@@ -17,7 +17,7 @@ extension UIButton {
             font: fontMetrics.scaledFont(for: UIFont.systemFont(ofSize: 9, weight: .semibold))
         )
 
-        let image: UIImage? = switch theme.iconStyle {
+        let image: UIImage? = switch theme.cardScanIconStyle ?? theme.iconStyle {
         case .filled:
             UIImage(systemName: "camera.fill", withConfiguration: iconConfig)
         case .outlined:
