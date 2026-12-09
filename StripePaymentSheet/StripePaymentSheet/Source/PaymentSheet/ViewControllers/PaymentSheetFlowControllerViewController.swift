@@ -151,10 +151,13 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     }()
 
     private var callToAction: ConfirmButton.CallToActionType {
+        // The native sheet drops the padlock: the system sheet already presents the payment as a trusted,
+        // system-owned surface.
+        let showsLock = !usesNativeSheetStyling
         if let customCtaLabel = configuration.primaryButtonLabel {
             switch mode {
             case .selectingSaved:
-                return .customWithLock(title: customCtaLabel)
+                return showsLock ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
             case .addingNew:
                 return .custom(title: customCtaLabel)
             }
@@ -162,7 +165,7 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
 
         switch mode {
         case .selectingSaved:
-            return .customWithLock(title: String.Localized.continue)
+            return showsLock ? .customWithLock(title: String.Localized.continue) : .continue
         case .addingNew:
             return .continue
         }

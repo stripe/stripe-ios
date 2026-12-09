@@ -118,13 +118,17 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     private lazy var bottomNoticeTextField: UITextView = {
         return ElementsUI.makeNoticeTextField(theme: configuration.appearance.asElementsTheme)
     }()
+    /// Whether the primary button shows a padlock. The native sheet drops it: the system sheet already
+    /// presents the payment as a trusted, system-owned surface.
+    private var showsLockOnPrimaryButton: Bool { !usesNativeSheetStyling }
+
     private lazy var buyButton: ConfirmButton = {
         let callToAction: ConfirmButton.CallToActionType = {
             if let customCtaLabel = configuration.primaryButtonLabel {
-                return .customWithLock(title: customCtaLabel)
+                return showsLockOnPrimaryButton ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
             }
 
-            return .makeDefaultType(intent: intent)
+            return .makeDefaultType(intent: intent, withLock: showsLockOnPrimaryButton)
         }()
 
         let button = ConfirmButton(
@@ -370,9 +374,9 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         var buyButtonStatus: ConfirmButton.Status
         var showBuyButton: Bool = true
 
-        var callToAction = ConfirmButton.CallToActionType.makeDefaultType(intent: self.intent)
+        var callToAction = ConfirmButton.CallToActionType.makeDefaultType(intent: self.intent, withLock: showsLockOnPrimaryButton)
         if let customCtaLabel = configuration.primaryButtonLabel {
-            callToAction = .customWithLock(title: customCtaLabel)
+            callToAction = showsLockOnPrimaryButton ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
         }
         switch mode {
         case .selectingSaved:

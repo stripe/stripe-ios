@@ -113,7 +113,7 @@ class EmbeddedFormViewController: UIViewController {
 
     private lazy var primaryButton: ConfirmButton = {
         ConfirmButton(
-            callToAction: .setup, // Dummy value; real value is set after init
+            callToAction: .setup(withLock: true), // Dummy value; real value is set after init
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapPrimaryButton()

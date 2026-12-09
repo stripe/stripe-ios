@@ -141,7 +141,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
     lazy var primaryButton: ConfirmButton = {
         ConfirmButton(
-            callToAction: .setup, // Dummy value; real value is set after init
+            callToAction: .setup(withLock: true), // Dummy value; real value is set after init
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapPrimaryButton()
@@ -325,14 +325,19 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
             if isRecollectingCVC {
                 return .custom(title: String.Localized.confirm)
             }
+            // The native sheet drops the padlock: the system sheet already presents the payment as a
+            // trusted, system-owned surface.
+            let showsLock = !usesNativeSheetStyling
             if let customCtaLabel = configuration.primaryButtonLabel {
-                return isFlowController ? .custom(title: customCtaLabel) : .customWithLock(title: customCtaLabel)
+                return isFlowController || !showsLock
+                    ? .custom(title: customCtaLabel)
+                    : .customWithLock(title: customCtaLabel)
             }
 
             if isFlowController {
                 return .continue
             }
-            return .makeDefaultType(intent: intent)
+            return .makeDefaultType(intent: intent, withLock: showsLock)
         }()
         let status: ConfirmButton.Status = {
             if isBusy {
