@@ -357,7 +357,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     }
 
     func updateMandate(animated: Bool = true) {
-        let hadLabelInStackView = mandateView.attributedText != nil || errorLabel.text != nil
+        let hadLabelInStackView = mandateView.attributedText != nil || (!pinsPrimaryButton && errorLabel.text != nil)
         let mandateProvider = VerticalListMandateProvider(configuration: configuration, customerProvider: loadResult.customerProvider, elementsSession: elementsSession, intent: intent, analyticsHelper: analyticsHelper)
         let newMandateText = mandateProvider.mandate(
             for: selectedPaymentOption?.paymentMethodType,
@@ -367,7 +367,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         animateHeightChange {
             self.mandateView.attributedText = newMandateText
             self.mandateView.setHiddenIfNecessary(newMandateText == nil)
-            let hasLabelInStackView = newMandateText != nil || self.errorLabel.text != nil
+            let hasLabelInStackView = newMandateText != nil || (!self.pinsPrimaryButton && self.errorLabel.text != nil)
             if self.isViewLoaded, hadLabelInStackView != hasLabelInStackView {
                 self.primaryButtonTopAnchorConstraint.isActive = false
                 self.primaryButtonTopAnchorConstraint = self.stackView.bottomAnchor.constraint(equalTo: self.primaryButtonTopAnchor, constant: hasLabelInStackView ? -20 : -32)
@@ -549,17 +549,41 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
     var primaryButtonTopAnchorConstraint: NSLayoutConstraint!
 
-    /// The native sheet pins the primary button above the keyboard, outside this view's scrolling content.
-    private lazy var pinsPrimaryButton = nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
-    /// Reserves the space below the form where the primary button sits when it isn't pinned.
+    /// The native sheet pins the primary button and its error above the keyboard, outside this view's scrolling content.
+    private lazy var pinsPrimaryButton = nativeSheetPresentation?.usesNativeSheet ?? false
+    /// Stands in for the primary button's top edge when the sheet pins the button outside this view.
     private let pinnedPrimaryButtonSlot = UILayoutGuide()
     private var primaryButtonTopAnchor: NSLayoutYAxisAnchor {
         pinsPrimaryButton ? pinnedPrimaryButtonSlot.topAnchor : primaryButton.topAnchor
     }
+    /// Keeps an error such as a decline beside the action it's about, while the form stays scrolled to its fields.
+    private lazy var pinnedFooterStackView: UIStackView = {
+        let stackView = UIStackView(arrangedSubviews: [errorLabel, primaryButton])
+        stackView.axis = .vertical
+        stackView.spacing = 12
+        return stackView
+    }()
     var pinnedFooterView: UIView? {
-        pinsPrimaryButton ? primaryButton : nil
+        pinsPrimaryButton ? pinnedFooterStackView : nil
     }
     // MARK: - UIViewController Methods
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if pinsPrimaryButton {
+            // With the primary button pinned outside this view, the form reaches the native sheet's scroll view edges,
+            // which already sit inside the safe area. Margins derived from the safe area there change with the scroll
+            // position and never settle with a vertical bar (the iPhone Duo's side column).
+            stopInsettingLayoutMarginsFromSafeArea(in: view)
+        }
+    }
+
+    private func stopInsettingLayoutMarginsFromSafeArea(in view: UIView) {
+        if view.insetsLayoutMarginsFromSafeArea {
+            view.insetsLayoutMarginsFromSafeArea = false
+        }
+        view.subviews.forEach(stopInsettingLayoutMarginsFromSafeArea(in:))
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -568,7 +592,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         paymentContainerView.directionalLayoutMargins = .zero
 
         // One stack view contains all our subviews
-        let views: [UIView] = [paymentContainerView, mandateView, errorLabel]
+        let views: [UIView] = pinsPrimaryButton ? [paymentContainerView, mandateView] : [paymentContainerView, mandateView, errorLabel]
         for view in views {
             stackView.addArrangedSubview(view)
         }
@@ -595,7 +619,8 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 primaryButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -configuration.appearance.formInsets.bottom),
             ])
         }
-        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButtonTopAnchor, constant: mandateView.attributedText == nil && errorLabel.text == nil ? -32 : -20)
+        let hasLabelInStackView = mandateView.attributedText != nil || (!pinsPrimaryButton && errorLabel.text != nil)
+        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButtonTopAnchor, constant: hasLabelInStackView ? -20 : -32)
         NSLayoutConstraint.activate([
             stackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),

@@ -332,6 +332,7 @@ public class PaymentSheet {
         case .vertical:
             let vc = PaymentSheetVerticalViewController(
                 configuration: configuration,
+                nativeSheetPresentation: nativeSheetPresentation,
                 loadResult: loadResult,
                 isFlowController: false,
                 analyticsHelper: analyticsHelper,

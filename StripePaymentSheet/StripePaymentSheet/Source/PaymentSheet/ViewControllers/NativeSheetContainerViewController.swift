@@ -44,20 +44,19 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         usesSystemSheetMaterial ? nil : appearance.colors.background
     }
 
-    /// Prepares newly laid out content for the native sheet:
-    /// - Content views paint the appearance's background color themselves. Clear those so the sheet material shows
-    ///   through, while components with their own colors, such as fields and buttons, keep them.
-    /// - The scroll view already sits inside the safe area. With a pinned footer, content can reach the scroll view's
-    ///   edges, where safe-area-derived layout margins change with the scroll position and never settle.
-    private func prepareContent(in view: UIView) {
-        if usesSystemSheetMaterial, view.backgroundColor === appearance.colors.background {
+    /// Content views paint the appearance's background color themselves. Clear those so the sheet material shows
+    /// through, while components with their own colors, such as fields and buttons, keep them.
+    private func clearContentBackgrounds(in view: UIView) {
+        guard usesSystemSheetMaterial else { return }
+        if view.backgroundColor === appearance.colors.background {
             view.backgroundColor = .clear
         }
-        if !footerContainerView.subviews.isEmpty, view.insetsLayoutMarginsFromSafeArea {
-            view.insetsLayoutMarginsFromSafeArea = false
-        }
-        view.subviews.forEach(prepareContent(in:))
+        view.subviews.forEach(clearContentBackgrounds(in:))
     }
+
+    /// Space between the pinned footer and the content above it, and below it while the keyboard shows,
+    /// where the sheet's bottom padding would otherwise leave a gap above the keyboard.
+    static let pinnedFooterSpacing: CGFloat = 12
 
     /// UIKit's standard form sheet width.
     static let regularWidthSheetWidth: CGFloat = 540
@@ -97,6 +96,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     private func maximumHeightClearingSideStatusBar(in context: UISheetPresentationControllerDetentResolutionContext) -> CGFloat {
         #if compiler(>=6.4.2)
         if #available(iOS 27.1, *),
+           SheetImplementationResolver.isRequiredForDevice,
            context.containerTraitCollection.verticalBarEdge != .unspecified,
            context.containerTraitCollection.horizontalSizeClass == .compact,
            let window = view.window {
@@ -343,7 +343,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         addChild(newContentViewController)
         contentContainerView.addArrangedSubview(self.contentViewController.view)
         updatePinnedFooter()
-        prepareContent(in: newContentViewController.view)
+        clearContentBackgrounds(in: newContentViewController.view)
 
         contentContainerView.layoutIfNeeded()
         scrollView.layoutIfNeeded()
@@ -466,6 +466,17 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         return navigationBarHeight + contentHeight + footerHeight
     }
 
+    /// The pinned footer covers the bottom of the scroll view, so keep the field being edited visible above it.
+    @objc private func keyboardDidShow() {
+        guard !footerContainerView.subviews.isEmpty,
+              let field = view.firstResponder(),
+              field.isDescendant(of: scrollView) else {
+            return
+        }
+        let fieldFrame = field.convert(field.bounds, to: scrollView).insetBy(dx: 0, dy: -Self.pinnedFooterSpacing)
+        scrollView.scrollRectToVisible(fieldFrame, animated: true)
+    }
+
     /// Moves the displayed content's pinned footer into the sheet's footer container.
     private func updatePinnedFooter() {
         let footer = contentViewController.pinnedFooterView
@@ -478,7 +489,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         NSLayoutConstraint.activate([
             footer.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading),
             footer.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -insets.trailing),
-            footer.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: 12),
+            footer.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: Self.pinnedFooterSpacing),
         ])
         let bottomConstraint = footer.bottomAnchor.constraint(equalTo: footerContainerView.bottomAnchor, constant: -insets.bottom)
         bottomConstraint.isActive = true
@@ -594,15 +605,15 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // Existing form padding extends to the sheet's bottom; only a visible keyboard should shorten it.
         // TODO: When we drop iOS 16 support, set keyboardLayoutGuide.usesBottomSafeArea = false here.
         // The hidden keyboard guide will then reach the view's bottom without the constraint adjustment below.
-        // The footer (empty unless the content pins one) follows the keyboard, and the scrolling content ends above it.
-        // Keeping content out of the region under the footer keeps safe-area-derived margins in the form stable.
+        // The footer (empty unless the content pins one) rides on the scroll view's bottom edge, which follows the keyboard.
+        // Content scrolls beneath it, inset by its height.
         footerContainerView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(footerContainerView)
-        // Without pinned content, the footer collapses so the scroll view reaches the keyboard.
+        // Without pinned content, the footer collapses.
         let emptyFooterHeight = footerContainerView.heightAnchor.constraint(equalToConstant: 0)
         emptyFooterHeight.priority = .fittingSizeLevel
         emptyFooterHeight.isActive = true
-        let bottomAnchor = footerContainerView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        let bottomAnchor = scrollView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         bottomAnchor.priority = .defaultLow
         keyboardAvoidanceConstraint = bottomAnchor
 
@@ -610,13 +621,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             scrollView.topAnchor.constraint(equalTo: usesLiquidGlass ? view.topAnchor : view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            scrollView.bottomAnchor.constraint(equalTo: footerContainerView.topAnchor),
+            footerContainerView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
             footerContainerView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
             footerContainerView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
             bottomAnchor,
         ])
         if #available(iOS 26.0, *) {
-            // Soften the form's edge where it meets the footer, matching the system's bars.
+            // Blur the form where it scrolls under the footer, matching the system's bars.
             let edgeInteraction = UIScrollEdgeElementContainerInteraction()
             edgeInteraction.scrollView = scrollView
             edgeInteraction.edge = .bottom
@@ -625,7 +636,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             footerContainerView.backgroundColor = appearance.colors.background
         }
         updatePinnedFooter()
-        prepareContent(in: contentContainerView)
+        clearContentBackgrounds(in: contentContainerView)
 
         contentContainerView.translatesAutoresizingMaskIntoConstraints = false
         contentContainerView.directionalLayoutMargins = appearance.formInsets
@@ -652,6 +663,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             self?.view.setNeedsLayout()
         }
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardDidShow),
+            name: UIResponder.keyboardDidShowNotification,
+            object: nil
+        )
+
         let hideKeyboardGesture = UITapGestureRecognizer(target: self, action: #selector(didTapAnywhere))
         hideKeyboardGesture.cancelsTouchesInView = false
         hideKeyboardGesture.delegate = self
@@ -667,12 +685,19 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             let insetChange = view.safeAreaInsets.top - scrollView.contentInset.top
             let contentOffset = scrollView.contentOffset
             scrollView.contentInset.top = view.safeAreaInsets.top
-            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top
+            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top + scrollView.contentInset.bottom
             scrollView.contentOffset = CGPoint(x: contentOffset.x, y: contentOffset.y - insetChange)
         }
         updateNavigationBarShadow()
 
-        prepareContent(in: contentContainerView)
+        clearContentBackgrounds(in: contentContainerView)
+
+        let footerHeight = footerContainerView.subviews.isEmpty ? 0 : footerContainerView.bounds.height
+        if scrollView.contentInset.bottom != footerHeight {
+            scrollView.contentInset.bottom = footerHeight
+            scrollView.verticalScrollIndicatorInsets.bottom = footerHeight
+            scrollViewHeightConstraint?.constant = scrollView.contentInset.top + footerHeight
+        }
 
         // The keyboard guide reserves the bottom safe area by default, even with the keyboard hidden.
         // TODO: When we drop iOS 16 support, remove this compensation after setting usesBottomSafeArea = false.
@@ -680,8 +705,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // The guide includes the keyboard's Done toolbar. Its button is opaque, so content stays above it.
         let bottomInset = keyboardHeight <= view.safeAreaInsets.bottom
             ? view.safeAreaInsets.bottom : 0
-        // Above the keyboard, the sheet's bottom padding would leave a gap under the pinned footer.
-        let footerBottomPadding = keyboardHeight > view.safeAreaInsets.bottom ? 12 : appearance.formInsets.bottom
+        let footerBottomPadding = keyboardHeight > view.safeAreaInsets.bottom ? Self.pinnedFooterSpacing : appearance.formInsets.bottom
         if footerBottomConstraint?.constant != -footerBottomPadding {
             footerBottomConstraint?.constant = -footerBottomPadding
         }
@@ -801,7 +825,6 @@ extension NativeSheetContainerViewController {
             sheetPresentationController.preferredCornerRadius = SheetImplementationResolver.isRequiredForDevice ? nil : sheetCornerRadius
             // On wide displays, such as the unfolded iPhone Duo, center the sheet at form-sheet width instead of spanning
             // the display. UIKit ignores the preferred width in compact width, so folding restores the full-width sheet.
-            navigationController.preferredContentSize = CGSize(width: Self.regularWidthSheetWidth, height: lastFittedContentHeight)
             sheetPresentationController.widthFollowsPreferredContentSizeWhenEdgeAttached = true
             #if compiler(>=6.4)
             if #available(iOS 27.0, *) {
