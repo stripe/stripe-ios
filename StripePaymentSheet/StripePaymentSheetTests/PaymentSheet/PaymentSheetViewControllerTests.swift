@@ -5,10 +5,18 @@
 
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) @testable import StripePaymentSheet
+@_spi(InternalOnlyAPI) import StripeUICore
 import XCTest
 
 @MainActor
 final class PaymentSheetViewControllerTests: XCTestCase {
+
+    override func setUp() async throws {
+        try await super.setUp()
+        // The card form builds a country dropdown, which asserts when the shared address specs haven't loaded.
+        // Load them here rather than leaning on another test in the host having loaded them first.
+        await AddressSpecProvider.shared.loadAddressSpecs()
+    }
 
     func testNativeSheetMovesTheScreenTitleFromTheContentToTheNavigationBar() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
