@@ -453,9 +453,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
 
     /// Editing saved payment methods disables Pay. The wallet buttons are another way to pay the same
     /// amount, so they dim with it instead of staying live while the customer is deleting a card.
-    /// Native sheet only; the legacy sheet keeps its existing behaviour.
     private func updateWalletHeaderEnabled() {
-        guard usesNativeSheetStyling else { return }
         walletHeader.isEnabled = !isBusy && !savedPaymentOptionsViewController.isRemovingPaymentMethods
     }
 

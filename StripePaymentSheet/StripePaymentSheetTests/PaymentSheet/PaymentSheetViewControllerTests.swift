@@ -10,43 +10,33 @@ import XCTest
 @MainActor
 final class PaymentSheetViewControllerTests: XCTestCase {
 
-    func testEditingSavedPaymentMethodsDimsTheWalletButtonsOnTheNativeSheetOnly() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
-        try XCTSkipIf(
-            PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice,
-            "This device always uses the native sheet, so the legacy sheet can't be exercised."
+    func testEditingSavedPaymentMethodsDimsTheWalletButtons() throws {
+        // Given a returning customer looking at a saved card, with the wallet header on screen
+        let sut = PaymentSheetViewController(
+            configuration: ._testValue_MostPermissive(),
+            loadResult: makeTestLoadResult(savedPaymentMethods: [._testCard()]),
+            analyticsHelper: ._testValue(),
+            delegate: self,
+            previousPaymentOption: nil
         )
+        sut.view.autosizeHeight(width: 375)
+        let walletHeader = try XCTUnwrap(findView(ofType: PaymentSheetViewController.WalletHeaderView.self, in: sut.view))
+        XCTAssertFalse(walletHeader.isHidden)
+        XCTAssertTrue(walletHeader.isEnabled)
 
-        for usesNativeSheet in [false, true] {
-            // Given a returning customer looking at a saved card, with the wallet header on screen
-            let sut = PaymentSheetViewController(
-                configuration: ._testValue_MostPermissive(),
-                nativeSheetPresentation: .init(isEnabled: usesNativeSheet),
-                loadResult: makeTestLoadResult(savedPaymentMethods: [._testCard()]),
-                analyticsHelper: ._testValue(),
-                delegate: self,
-                previousPaymentOption: nil
-            )
-            sut.view.autosizeHeight(width: 375)
-            let walletHeader = try XCTUnwrap(findView(ofType: PaymentSheetViewController.WalletHeaderView.self, in: sut.view))
-            XCTAssertFalse(walletHeader.isHidden)
-            XCTAssertTrue(walletHeader.isEnabled)
+        // When the customer starts editing their saved payment methods
+        sut.didSelectEditSavedPaymentMethodsButton()
 
-            // When the customer starts editing their saved payment methods
-            sut.didSelectEditSavedPaymentMethodsButton()
+        // Then the wallet buttons dim and stop accepting taps, like Pay does
+        XCTAssertFalse(walletHeader.isEnabled)
+        XCTAssertFalse(walletHeader.isUserInteractionEnabled)
+        XCTAssertEqual(walletHeader.alpha, 0.8, accuracy: 0.001)
 
-            // Then the native sheet's wallet buttons dim and stop accepting taps, like Pay does, and the
-            // legacy sheet is left as it was
-            XCTAssertEqual(walletHeader.isEnabled, !usesNativeSheet)
-            XCTAssertEqual(walletHeader.isUserInteractionEnabled, !usesNativeSheet)
-            XCTAssertEqual(walletHeader.alpha, usesNativeSheet ? 0.8 : 1, accuracy: 0.001)
-
-            // ...and leaving edit mode brings them back
-            sut.didSelectEditSavedPaymentMethodsButton()
-            XCTAssertTrue(walletHeader.isEnabled)
-            XCTAssertTrue(walletHeader.isUserInteractionEnabled)
-            XCTAssertEqual(walletHeader.alpha, 1, accuracy: 0.001)
-        }
+        // ...and leaving edit mode brings them back
+        sut.didSelectEditSavedPaymentMethodsButton()
+        XCTAssertTrue(walletHeader.isEnabled)
+        XCTAssertTrue(walletHeader.isUserInteractionEnabled)
+        XCTAssertEqual(walletHeader.alpha, 1)
     }
 
     func testNativeSheetMovesTheScreenTitleFromTheContentToTheNavigationBar() throws {
