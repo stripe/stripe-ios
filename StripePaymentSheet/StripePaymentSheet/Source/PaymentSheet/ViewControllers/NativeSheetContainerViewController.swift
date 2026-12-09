@@ -839,8 +839,6 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         contentLeadingConstraint?.constant = sideInsets.leading
         contentTrailingConstraint?.constant = -sideInsets.trailing
         contentWidthConstraint?.constant = -(sideInsets.leading + sideInsets.trailing)
-        // Side-scrolling rows, like the payment method carousel, stop at the content's edge instead of running under the system bar.
-        contentContainerView.clipsToBounds = sideInsets.leading > 0 || sideInsets.trailing > 0
         let formInsets = appearance.formInsets
         footerLeadingConstraint?.constant = formInsets.leading + sideInsets.leading
         footerTrailingConstraint?.constant = -(formInsets.trailing + sideInsets.trailing)
