@@ -28,6 +28,13 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     }
     let isApplePayEnabled: Bool
     let configuration: PaymentSheet.Configuration
+    private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this screen's content is styled for the native sheet. Content built before a resolver exists
+    /// falls back to the device-and-override signal, which covers iPhone Duo.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
+    }
 
     let isLinkEnabled: Bool
     let isCVCRecollectionEnabled: Bool
@@ -138,6 +145,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
 
     required init(
         configuration: PaymentSheet.Configuration,
+        nativeSheetPresentation: SheetImplementationResolver? = nil,
         loadResult: PaymentSheetLoader.LoadResult,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         delegate: PaymentSheetViewControllerDelegate,
@@ -146,6 +154,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         // Only call loadResult.intent.cvcRecollectionEnabled once per load
         let isCVCRecollectionEnabled = loadResult.intent.cvcRecollectionEnabled
 
+        self.nativeSheetPresentation = nativeSheetPresentation
         self.loadResult = loadResult
         self.intent = loadResult.intent
         self.elementsSession = loadResult.elementsSession
@@ -335,6 +344,13 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         case .selectingSaved:
             headerLabel.isHidden = shouldShowWalletHeader
             headerLabel.text = .Localized.select_your_payment_method
+        }
+        // The native sheet publishes the screen's title in its navigation bar, which the system centers and
+        // iPhone Duo can move into the side strip, so the content doesn't repeat it. The title is published
+        // even when the wallet header replaces the visible heading, which is what VoiceOver lands on first.
+        navigationBar.screenTitle = headerLabel.text
+        if usesNativeSheetStyling {
+            headerLabel.isHidden = true
         }
 
         // Content

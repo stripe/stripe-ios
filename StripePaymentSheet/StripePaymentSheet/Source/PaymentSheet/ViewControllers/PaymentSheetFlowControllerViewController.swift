@@ -21,6 +21,12 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     let elementsSession: STPElementsSession
     let configuration: PaymentSheet.Configuration
     private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this screen's content is styled for the native sheet. Content built before a resolver exists
+    /// falls back to the device-and-override signal, which covers iPhone Duo.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
+    }
     let formCache: PaymentMethodFormCache = .init()
     let analyticsHelper: PaymentSheetAnalyticsHelper
     let loadResult: PaymentSheetLoader.LoadResult
@@ -436,6 +442,13 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
             } else {
                 headerLabel.text = STPLocalizedString("Choose a payment method", "TODO")
             }
+        }
+        // The native sheet publishes the screen's title in its navigation bar, which the system centers and
+        // iPhone Duo can move into the side strip, so the content doesn't repeat it. The title is published
+        // even when the wallet header replaces the visible heading, which is what VoiceOver lands on first.
+        navigationBar.screenTitle = headerLabel.text
+        if usesNativeSheetStyling {
+            headerLabel.isHidden = true
         }
 
         // Content

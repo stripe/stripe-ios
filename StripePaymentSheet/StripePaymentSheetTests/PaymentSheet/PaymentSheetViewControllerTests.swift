@@ -39,6 +39,58 @@ final class PaymentSheetViewControllerTests: XCTestCase {
         XCTAssertEqual(walletHeader.alpha, 1)
     }
 
+    func testNativeSheetMovesTheScreenTitleFromTheContentToTheNavigationBar() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
+        try XCTSkipIf(
+            PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice,
+            "This device always uses the native sheet, so the legacy sheet can't be exercised."
+        )
+
+        for usesNativeSheet in [false, true] {
+            // Given a new customer on the card form, with no wallet buttons to replace the heading
+            let sut = PaymentSheetViewController(
+                configuration: ._testValue_MostPermissive(isApplePayEnabled: false),
+                nativeSheetPresentation: .init(isEnabled: usesNativeSheet),
+                loadResult: makeTestLoadResult(savedPaymentMethods: []),
+                analyticsHelper: ._testValue(),
+                delegate: self,
+                previousPaymentOption: nil
+            )
+            sut.view.autosizeHeight(width: 375)
+            let title = try XCTUnwrap(sut.navigationBar.screenTitle)
+            let headerLabel = try XCTUnwrap(findView(ofType: UILabel.self, in: sut.view) { $0.text == title })
+            XCTAssertFalse(sut.isWalletEnabled, "This fixture must leave the heading as the only title.")
+
+            // Then the native sheet's content drops the heading, and the legacy sheet keeps it
+            XCTAssertEqual(headerLabel.isHidden, usesNativeSheet)
+
+            // ...and the sheet's navigation bar publishes the title as an inline title either way
+            let navigationItem = UINavigationItem()
+            sut.navigationBar.systemNavigationItem = navigationItem
+            XCTAssertEqual(navigationItem.title, title)
+            XCTAssertEqual(navigationItem.largeTitleDisplayMode, .never)
+        }
+    }
+
+    func testTheSavedScreenIsTitledEvenWhenTheWalletHeaderReplacesItsHeading() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
+
+        // Given a returning customer, where the wallet header takes the heading's place
+        let sut = PaymentSheetViewController(
+            configuration: ._testValue_MostPermissive(),
+            nativeSheetPresentation: .init(isEnabled: true),
+            loadResult: makeTestLoadResult(savedPaymentMethods: [._testCard()]),
+            analyticsHelper: ._testValue(),
+            delegate: self,
+            previousPaymentOption: nil
+        )
+        sut.view.autosizeHeight(width: 375)
+
+        // Then the screen still has a title, so VoiceOver lands on it instead of Close
+        XCTAssertEqual(sut.navigationBar.screenTitle, String.Localized.select_your_payment_method)
+        XCTAssertEqual(try XCTUnwrap(findView(ofType: UILabel.self, in: sut.view) { $0.text == .Localized.select_your_payment_method }).isHidden, true)
+    }
+
     private func makeTestLoadResult(savedPaymentMethods: [STPPaymentMethod]) -> PaymentSheetLoader.LoadResult {
         return .init(
             intent: ._testValue(),

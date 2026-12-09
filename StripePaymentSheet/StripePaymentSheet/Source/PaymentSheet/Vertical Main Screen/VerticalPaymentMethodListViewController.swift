@@ -32,6 +32,8 @@ class VerticalPaymentMethodListViewController: UIViewController {
 
     // Properties moved from initializer captures
     private var overrideHeaderView: UIView?
+    /// False when the sheet's navigation bar shows this screen's title, so the list doesn't repeat it.
+    private let showsTitle: Bool
     private var savedPaymentMethods: [STPPaymentMethod]
     private var initialSelection: RowButtonType?
     private var savedPaymentMethodAccessoryType: RowButton.RightAccessoryButton.AccessoryType?
@@ -63,6 +65,7 @@ class VerticalPaymentMethodListViewController: UIViewController {
         linkBrandProvider: (() -> LinkBrand)? = nil,
         savedPaymentMethodAccessoryType: RowButton.RightAccessoryButton.AccessoryType?,
         overrideHeaderView: UIView?,
+        showsTitle: Bool = true,
         appearance: PaymentSheet.Appearance,
         currency: String?,
         amount: Int?,
@@ -76,6 +79,7 @@ class VerticalPaymentMethodListViewController: UIViewController {
         self.incentive = incentive
         self.delegate = delegate
         self.overrideHeaderView = overrideHeaderView
+        self.showsTitle = showsTitle
         self.savedPaymentMethods = savedPaymentMethods
         self.initialSelection = initialSelection
         self.savedPaymentMethodAccessoryType = savedPaymentMethodAccessoryType
@@ -101,9 +105,13 @@ class VerticalPaymentMethodListViewController: UIViewController {
 
     private func renderContent() {
         // Add the header - either the passed in `header` or "Select payment method"
-        let header = overrideHeaderView ?? PaymentSheetUI.makeHeaderLabel(title: .Localized.select_payment_method, appearance: appearance)
-        stackView.addArrangedSubview(header)
-        stackView.setCustomSpacing(24, after: header)
+        let titleLabel = showsTitle
+            ? PaymentSheetUI.makeHeaderLabel(title: .Localized.select_payment_method, appearance: appearance)
+            : nil // The sheet's navigation bar shows the title instead.
+        if let header = overrideHeaderView ?? titleLabel {
+            stackView.addArrangedSubview(header)
+            stackView.setCustomSpacing(24, after: header)
+        }
 
         // Create stack view views after super.init so that we can reference `self`
         var views = [UIView]()

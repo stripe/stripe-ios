@@ -77,6 +77,12 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     let paymentMethodTypes: [PaymentSheet.PaymentMethodType]
     let configuration: PaymentSheet.Configuration
     private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this screen's content is styled for the native sheet. Content built before a resolver exists
+    /// falls back to the device-and-override signal, which covers iPhone Duo.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
+    }
     let intent: Intent
     let elementsSession: STPElementsSession
     let formCache: PaymentMethodFormCache = .init()
@@ -287,9 +293,29 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
     /// Updates all UI elements (pay button, error, mandate)
     func updateUI() {
+        updateNavigationBarTitle()
         updatePrimaryButton()
         updateMandate()
         updateError()
+    }
+
+    /// The native sheet publishes the visible screen's title in its navigation bar, which the system centers
+    /// and iPhone Duo can move into the side strip, so the content doesn't repeat it.
+    private func updateNavigationBarTitle() {
+        guard usesNativeSheetStyling else { return }
+        // Which child is on screen decides the title, the same test `selectedPaymentOption` uses.
+        if let paymentMethodListViewController, children.contains(paymentMethodListViewController) {
+            navigationBar.screenTitle = .Localized.select_payment_method
+        } else if let paymentMethodFormViewController, children.contains(paymentMethodFormViewController) {
+            navigationBar.screenTitle = FormHeaderView.title(
+                for: paymentMethodFormViewController.paymentMethodType,
+                shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card
+            )
+        } else {
+            // TODO(duo-ux): the CVC screen still draws its own heading, so leave the bar untitled rather
+            // than showing the title of the screen the customer left.
+            navigationBar.screenTitle = nil
+        }
     }
 
     func updatePrimaryButton() {
@@ -489,6 +515,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
             },
             savedPaymentMethodAccessoryType: savedPaymentMethodAccessoryType,
             overrideHeaderView: makeWalletHeaderView(),
+            showsTitle: !usesNativeSheetStyling,
             appearance: configuration.appearance,
             currency: loadResult.intent.currency,
             amount: loadResult.intent.amount,
@@ -1013,7 +1040,7 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                 return nil
             }
         }()
-        let headerView: UIView = {
+        let headerView: UIView? = {
             let incentive = paymentMethodListViewController?.incentive?.takeIfAppliesTo(paymentMethodType)
             let currentForm = formCache[paymentMethodType]
 
@@ -1036,7 +1063,8 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                             shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card,
                             appearance: configuration.appearance,
                             currency: intent.currency,
-                            incentive: displayedIncentive
+                            incentive: displayedIncentive,
+                            showsTitle: !usesNativeSheetStyling
                         ),
                     ])
                     containerView.axis = .vertical
@@ -1045,6 +1073,9 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                 }
 
                 return wallet
+            } else if usesNativeSheetStyling, displayedIncentive == nil {
+                // The sheet's navigation bar shows the form's title, and there's no promo badge to keep.
+                return nil
             } else {
                 return FormHeaderView(
                     paymentMethodType: paymentMethodType,
@@ -1052,7 +1083,8 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                     shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card,
                     appearance: configuration.appearance,
                     currency: intent.currency,
-                    incentive: displayedIncentive
+                    incentive: displayedIncentive,
+                    showsTitle: !usesNativeSheetStyling
                 )
             }
         }()

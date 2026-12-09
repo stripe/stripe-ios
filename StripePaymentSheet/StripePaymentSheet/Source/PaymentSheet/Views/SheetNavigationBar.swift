@@ -86,7 +86,16 @@ class SheetNavigationBar: UIView {
         }
     }
 
-    var systemNavigationTitle: String? { nil }
+    /// The title of the screen this bar belongs to. The native sheet publishes it as the bar's inline title,
+    /// which iPhone Duo can move into the side strip; legacy bars draw no title and leave the heading in the content.
+    var screenTitle: String? {
+        didSet {
+            guard screenTitle != oldValue else { return }
+            updateSystemNavigationBar()
+        }
+    }
+
+    var systemNavigationTitle: String? { screenTitle }
     var systemNavigationTitleView: UIView? { nil }
 
     /// Publishes controls to the navigation controller while retaining the existing screen actions.
@@ -150,6 +159,8 @@ class SheetNavigationBar: UIView {
         systemNavigationItem.rightBarButtonItems = trailingItems
         systemNavigationItem.title = systemNavigationTitle
         systemNavigationItem.titleView = systemNavigationTitleView
+        // A sheet's title stays inline, so the system can center it or move it to iPhone Duo's side strip.
+        systemNavigationItem.largeTitleDisplayMode = .never
     }
 
     override var isUserInteractionEnabled: Bool {

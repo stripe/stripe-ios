@@ -12,20 +12,28 @@ import UIKit
 
 final class FormHeaderView: UIView {
 
+    /// The form's title. The native sheet shows it in the sheet's navigation bar instead of in the content.
+    static func title(for paymentMethodType: PaymentSheet.PaymentMethodType, shouldUseNewCardHeader: Bool) -> String {
+        if paymentMethodType == .stripe(.card) {
+            return shouldUseNewCardHeader ? String.Localized.add_new_card : String.Localized.add_card
+        } else if paymentMethodType == .stripe(.USBankAccount) {
+            return String.Localized.add_us_bank_account
+        } else {
+            return paymentMethodType.displayName
+        }
+    }
+
     private lazy var label: UILabel = {
         let label = PaymentSheetUI.makeHeaderLabel(appearance: appearance)
-        if paymentMethodType == .stripe(.card) {
-            label.text = shouldUseNewCardHeader ? String.Localized.add_new_card : String.Localized.add_card
-        } else if paymentMethodType == .stripe(.USBankAccount) {
-            label.text = String.Localized.add_us_bank_account
-        } else {
-            label.text = paymentMethodType.displayName
-        }
-
+        label.text = Self.title(for: paymentMethodType, shouldUseNewCardHeader: shouldUseNewCardHeader)
         return label
     }()
 
     private lazy var imageView: PaymentMethodTypeImageView? = {
+        guard showsTitle else {
+            // Without the title beside it, the icon reads as decoration.
+            return nil
+        }
         switch paymentMethodType {
         case .stripe(.card), .stripe(.USBankAccount):
             // Don't show an image on the form header for card and US bank account
@@ -48,7 +56,8 @@ final class FormHeaderView: UIView {
     }()
 
     private lazy var stackView: UIStackView = {
-        var views = [imageView, label].compactMap { $0 }
+        // The native sheet puts the title in the sheet's navigation bar instead, leaving only a promo badge here.
+        var views: [UIView] = showsTitle ? [imageView, label].compactMap { $0 } : []
         if let promoBadgeView {
             views.append(contentsOf: [promoBadgeView, spacerView])
         }
@@ -68,6 +77,8 @@ final class FormHeaderView: UIView {
     private let shouldUseNewCardHeader: Bool // true if the customer has a saved payment method that is type card
     private let appearance: PaymentSheet.Appearance
     private let currency: String?
+    /// False when the sheet's navigation bar shows the form's title, leaving this header to a promo badge alone.
+    private let showsTitle: Bool
     private var incentive: PaymentMethodIncentive?
 
     init(
@@ -75,12 +86,14 @@ final class FormHeaderView: UIView {
         shouldUseNewCardHeader: Bool,
         appearance: PaymentSheet.Appearance,
         currency: String?,
-        incentive: PaymentMethodIncentive?
+        incentive: PaymentMethodIncentive?,
+        showsTitle: Bool = true
     ) {
         self.paymentMethodType = paymentMethodType
         self.shouldUseNewCardHeader = shouldUseNewCardHeader
         self.appearance = appearance
         self.currency = currency
+        self.showsTitle = showsTitle
         self.incentive = incentive
         self.promoBadgeView = Self.makePromoBadge(for: incentive, with: appearance)
         super.init(frame: .zero)
