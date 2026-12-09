@@ -272,7 +272,15 @@ public class PaymentSheet {
     )
 
     /// The STPPaymentHandler instance
-    lazy var paymentHandler: STPPaymentHandler = { STPPaymentHandler(apiClient: configuration.apiClient) }()
+    lazy var paymentHandler: STPPaymentHandler = {
+        guard nativeSheetPresentation.usesNativeSheet else {
+            return STPPaymentHandler(apiClient: configuration.apiClient)
+        }
+        return STPPaymentHandler(
+            apiClient: configuration.apiClient,
+            threeDSCustomizationSettings: .makeMatchingPrimaryButton(appearance: configuration.appearance)
+        )
+    }()
 
     /// Shared with Link so that its sheets match the PaymentSheet container.
     lazy var nativeSheetPresentation = SheetImplementationResolver(

@@ -275,7 +275,15 @@ extension PaymentSheet {
         // MARK: - Private properties
         var intent: Intent { viewController.loadResult.intent }
         var elementsSession: STPElementsSession { viewController.loadResult.elementsSession }
-        lazy var paymentHandler: STPPaymentHandler = { STPPaymentHandler(apiClient: configuration.apiClient) }()
+        lazy var paymentHandler: STPPaymentHandler = {
+            guard nativeSheetPresentation.usesNativeSheet else {
+                return STPPaymentHandler(apiClient: configuration.apiClient)
+            }
+            return STPPaymentHandler(
+                apiClient: configuration.apiClient,
+                threeDSCustomizationSettings: .makeMatchingPrimaryButton(appearance: configuration.appearance)
+            )
+        }()
         var viewController: FlowControllerViewControllerProtocol
 
         private var presentPaymentOptionsCompletionWithResult: ((Bool) -> Void)?
