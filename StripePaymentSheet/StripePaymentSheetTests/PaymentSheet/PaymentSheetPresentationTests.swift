@@ -289,7 +289,7 @@ final class PaymentSheetPresentationTests: XCTestCase {
 
     @MainActor
     // @iOS26
-    func testNativeSheetScrollsBehindTransparentKeyboardToolbar() async throws {
+    func testNativeSheetKeepsContentAboveKeyboardToolbar() async throws {
         guard #available(iOS 16.0, *) else { throw XCTSkip("Content-sized detents require iOS 16.") }
         // Given scrollable content with the same keyboard toolbar used by payment fields
         let content = NativeSheetStubContentViewController()
@@ -318,13 +318,11 @@ final class PaymentSheetPresentationTests: XCTestCase {
             await fulfillment(of: [keyboardShown], timeout: 5)
             sheet.view.layoutIfNeeded()
 
-            // Then content extends behind transparent controls, but stays above opaque keyboards/toolbars
-            let transparentToolbarHeight = LiquidGlassDetector.isEnabledInMerchantApp
-                ? toolbar.bounds.height : 0
+            // Then content ends above the toolbar, whose Done button is opaque
             XCTAssertGreaterThan(sheet.view.keyboardLayoutGuide.layoutFrame.height, sheet.view.safeAreaInsets.bottom)
             XCTAssertEqual(
                 sheet.scrollView.frame.maxY,
-                sheet.view.keyboardLayoutGuide.layoutFrame.minY + transparentToolbarHeight,
+                sheet.view.keyboardLayoutGuide.layoutFrame.minY,
                 accuracy: 0.5
             )
 
