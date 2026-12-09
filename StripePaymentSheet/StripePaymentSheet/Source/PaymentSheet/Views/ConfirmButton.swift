@@ -352,6 +352,11 @@ class ConfirmButton: UIControl {
             lockIcon.isHidden = false
             addIcon.isHidden = true
         }
+        if SheetImplementationResolver.prefersNativeSheetStyling {
+            // The system sheet already presents the payment as a trusted, system-owned surface, so the
+            // lock adds nothing to the button.
+            lockIcon.isHidden = true
+        }
 
         // Update accessibility information
         accessibilityLabel = text
