@@ -107,6 +107,49 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     private let footerContainerView = UIView()
     private var footerBottomConstraint: NSLayoutConstraint?
     private var footerLeadingConstraint: NSLayoutConstraint?
+    /// The footer's one row: the pinned footer, or a spacer without one, then the keyboard's Done button.
+    private lazy var footerRow: UIStackView = {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.alignment = .bottom
+        row.spacing = Self.pinnedFooterSpacing
+        row.translatesAutoresizingMaskIntoConstraints = false
+        return row
+    }()
+    private let footerSpacer = UIView()
+    private var isKeyboardShowing = false {
+        didSet {
+            guard isKeyboardShowing != oldValue else { return }
+            view.setNeedsLayout()
+        }
+    }
+    /// Closes a keyboard that has no return key. Native-sheet fields drop the Done toolbar, so the button sits in
+    /// the footer's row beside Pay instead of on a row of its own above the keyboard.
+    private lazy var keyboardDoneButton: UIButton = {
+        var configuration: UIButton.Configuration
+        if #available(iOS 26.0, *) {
+            configuration = .prominentGlass()
+        } else {
+            configuration = .filled()
+        }
+        configuration.image = UIImage(systemName: "checkmark")
+        configuration.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(textStyle: .headline)
+        configuration.cornerStyle = .capsule
+        let button = UIButton(configuration: configuration, primaryAction: UIAction { [weak self] _ in
+            self?.view.endEditing(true)
+        })
+        button.tintColor = appearance.colors.primary
+        button.accessibilityLabel = UIButton.doneButtonTitle
+        // The sheet's Edit control also reads "Done", so UI tests need a way to tell them apart.
+        button.accessibilityIdentifier = "keyboard_done_button"
+        button.isHidden = true
+        let size = appearance.primaryButton.height
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: size),
+            button.heightAnchor.constraint(equalToConstant: size),
+        ])
+        return button
+    }()
     private var footerTrailingConstraint: NSLayoutConstraint?
     /// The scroll view spans the sheet so the footer's edge effect does too. These keep the content clear of a
     /// vertical system bar, such as the folded iPhone Duo's side column, without safe-area-derived margins, which
@@ -498,6 +541,18 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         return navigationBarHeight + contentHeight + footerHeight
     }
 
+    @objc private func keyboardWillShow() {
+        isKeyboardShowing = true
+    }
+
+    @objc private func keyboardWillHide() {
+        isKeyboardShowing = false
+    }
+
+    @objc private func editingFieldDidChange() {
+        view.setNeedsLayout()
+    }
+
     /// The pinned footer covers the bottom of the scroll view, so keep the field being edited visible above it.
     @objc private func keyboardDidShow() {
         guard !footerContainerView.subviews.isEmpty,
@@ -509,28 +564,55 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         scrollView.scrollRectToVisible(fieldFrame, animated: true)
     }
 
-    /// Moves the displayed content's pinned footer into the sheet's footer container.
+    /// Whether the field being edited has a keyboard with no return key and no toolbar of its own to close it.
+    private var keyboardNeedsDoneButton: Bool {
+        // A centered sheet moves above the keyboard, so the keyboard layout guide can't tell whether one is up.
+        // On iOS 26 the first responder is the text field's internal editor view, so look for the field around it.
+        var responder = view.firstResponder()
+        while let candidate = responder, !(candidate is UITextField) {
+            responder = candidate.superview
+        }
+        guard isKeyboardShowing, let field = responder as? UITextField else {
+            return false
+        }
+        return field.inputAccessoryView == nil && !field.keyboardType.hasReturnKey
+    }
+
+    /// Lays out the footer's row: the displayed content's pinned footer and, while a keyboard without a return key
+    /// is up, the Done button. With neither, the footer collapses.
     private func updatePinnedFooter() {
         let footer = contentViewController.pinnedFooterView
-        guard footer?.superview !== footerContainerView else { return }
-        footerContainerView.subviews.forEach { $0.removeFromSuperview() }
-        guard let footer else { return }
-        footer.translatesAutoresizingMaskIntoConstraints = false
-        footerContainerView.addSubview(footer)
+        let showsDoneButton = keyboardNeedsDoneButton
+        let leadingView = footer ?? footerSpacer
+        if footerRow.arrangedSubviews.first !== leadingView {
+            footerRow.arrangedSubviews.forEach { $0.removeFromSuperview() }
+            leadingView.translatesAutoresizingMaskIntoConstraints = false
+            footerRow.addArrangedSubview(leadingView)
+            footerRow.addArrangedSubview(keyboardDoneButton)
+        }
+        keyboardDoneButton.setHiddenIfNecessary(!showsDoneButton)
+
+        let wantsRow = footer != nil || showsDoneButton
+        guard wantsRow != (footerRow.superview === footerContainerView) else { return }
+        guard wantsRow else {
+            footerRow.removeFromSuperview()
+            return
+        }
+        footerContainerView.addSubview(footerRow)
         let insets = appearance.formInsets
         let sideInsets = sideBarInsets
-        let leading = footer.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading + sideInsets.leading)
-        let trailing = footer.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -(insets.trailing + sideInsets.trailing))
+        let leading = footerRow.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading + sideInsets.leading)
+        let trailing = footerRow.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -(insets.trailing + sideInsets.trailing))
+        let bottom = footerRow.bottomAnchor.constraint(equalTo: footerContainerView.bottomAnchor, constant: -insets.bottom)
         footerLeadingConstraint = leading
         footerTrailingConstraint = trailing
+        footerBottomConstraint = bottom
         NSLayoutConstraint.activate([
             leading,
             trailing,
-            footer.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: Self.pinnedFooterSpacing),
+            bottom,
+            footerRow.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: Self.pinnedFooterSpacing),
         ])
-        let bottomConstraint = footer.bottomAnchor.constraint(equalTo: footerContainerView.bottomAnchor, constant: -insets.bottom)
-        bottomConstraint.isActive = true
-        footerBottomConstraint = bottomConstraint
     }
 
     func prepareForPresentation(in availableWidth: CGFloat) {
@@ -717,6 +799,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             object: nil
         )
 
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
+        // Moving between fields can swap keyboards without showing or hiding one, so re-check the Done button.
+        for name in [UITextField.textDidBeginEditingNotification, UITextField.textDidEndEditingNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(editingFieldDidChange), name: name, object: nil)
+        }
+
         let hideKeyboardGesture = UITapGestureRecognizer(target: self, action: #selector(didTapAnywhere))
         hideKeyboardGesture.cancelsTouchesInView = false
         hideKeyboardGesture.delegate = self
@@ -763,6 +852,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         }
         updateNavigationBarShadow()
         updateSideBarInsets()
+        updatePinnedFooter()
 
         clearContentBackgrounds(in: contentContainerView)
 

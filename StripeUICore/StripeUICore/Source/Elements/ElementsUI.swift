@@ -128,6 +128,10 @@ import UIKit
     /// The tint for a text field's cursor and selection handles. When `nil`, fields inherit the app's tint.
     public var textFieldCursorTint: UIColor?
 
+    /// Whether a text field whose keyboard has no return key gets a Done toolbar above the keyboard.
+    /// Turn it off only where the screen shows its own Done button for those keyboards.
+    public var showsKeyboardDoneToolbar = true
+
     public var shadow: Shadow? = Shadow()
     public var textFieldInsets = ElementsUI.contentViewInsets
     public var iconStyle: IconStyle = .filled

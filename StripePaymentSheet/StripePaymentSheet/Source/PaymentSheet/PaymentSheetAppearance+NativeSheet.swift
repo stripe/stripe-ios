@@ -139,6 +139,8 @@ extension PaymentSheet.Appearance {
             )
         )
         theme.textFieldCursorTint = theme.colors.textFieldText
+        // The native sheet shows the keyboard's Done button beside its pinned footer instead.
+        theme.showsKeyboardDoneToolbar = false
 
         return theme
     }

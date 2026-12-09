@@ -35,6 +35,8 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         XCTAssertEqual(theme.colors.border, .separator)
         XCTAssertEqual(theme.colors.divider, .separator)
         XCTAssertEqual(theme.textFieldCursorTint, .label)
+        // The sheet shows the keyboard's Done button beside its pinned footer instead of on a toolbar.
+        XCTAssertFalse(theme.showsKeyboardDoneToolbar)
 
         guard case .highlightBorder(let configuration) = theme.selectionBehavior else {
             return XCTFail("Expected a focus ring")
@@ -158,6 +160,7 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         let plainTheme = plain.asElementsTheme
         XCTAssertNil(plainTheme.inputFieldCornerRadius)
         XCTAssertNil(plainTheme.textFieldCursorTint)
+        XCTAssertTrue(plainTheme.showsKeyboardDoneToolbar)
         guard case .default = plainTheme.selectionBehavior else {
             return XCTFail("Expected no focus ring without the native sheet")
         }

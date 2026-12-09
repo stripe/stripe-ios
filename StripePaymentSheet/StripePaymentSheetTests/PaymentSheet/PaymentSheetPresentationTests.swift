@@ -1416,7 +1416,8 @@ final class PaymentSheetPresentationTests: XCTestCase {
         sheet.view.layoutIfNeeded()
 
         // Then the footer leaves the content view, sits on the scroll view's bottom edge, and insets the content by its height
-        let footerContainer = try XCTUnwrap(pinning.footer.superview)
+        // The footer sits in a row with the keyboard's Done button, inside the footer container.
+        let footerContainer = try XCTUnwrap(pinning.footer.superview?.superview)
         XCTAssertFalse(pinning.footer.isDescendant(of: pinning.view))
         XCTAssertFalse(footerContainer.isDescendant(of: sheet.scrollView))
         XCTAssertEqual(footerContainer.frame.maxY, sheet.scrollView.frame.maxY, accuracy: 0.5)

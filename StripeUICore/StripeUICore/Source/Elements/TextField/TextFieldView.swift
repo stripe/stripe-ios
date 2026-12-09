@@ -248,7 +248,8 @@ class TextFieldView: UIView {
         if viewModel.keyboardProperties.type != textField.keyboardType {
             textField.keyboardType = viewModel.keyboardProperties.type
 #if !os(visionOS)
-            textField.inputAccessoryView = textField.keyboardType.hasReturnKey ? nil : toolbar
+            let needsDoneToolbar = !textField.keyboardType.hasReturnKey && viewModel.theme.showsKeyboardDoneToolbar
+            textField.inputAccessoryView = needsDoneToolbar ? toolbar : nil
 #endif
             textField.reloadInputViews()
         }
