@@ -357,8 +357,8 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
             return paymentRequest
         }, elementsSession: ._testCardValue(flags: ["elements_mobile_card_funding_filtering": true]))
 
-        // Then the context restores EMV while preserving the debit-only restriction
-        XCTAssertEqual(capabilitiesAfterFiltering, [.threeDSecure, .debit])
+        // Then intent filtering restores EMV before the handler, preserving the debit-only restriction
+        XCTAssertEqual(capabilitiesAfterFiltering, [.threeDSecure, .emv, .debit])
         XCTAssertTrue(paymentRequest.supportedNetworks.contains(.chinaUnionPay))
         XCTAssertEqual(paymentRequest.merchantCapabilities, [.threeDSecure, .emv, .debit])
     }
