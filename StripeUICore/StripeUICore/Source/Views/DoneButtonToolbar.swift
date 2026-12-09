@@ -44,6 +44,8 @@ import UIKit
             target: self,
             action: #selector(didTapDone)
         )
+        // The sheet's Edit control also reads "Done", so UI tests need a way to tell them apart.
+        doneButton.accessibilityIdentifier = "keyboard_done_button"
         self.doneButton = doneButton
         self.doneButtonTintColor = theme.colors.primary
         updateDoneButtonTintColor()
@@ -105,9 +107,11 @@ import UIKit
         }
 
         // On iOS 26+, the toolbar eats all taps, even when you tap the empty space outside of the toolbar buttons, preventing you from dismissing the keyboard.
-        // Hack: To tell if the touch is inside a button vs. the background, look at the touched view's width. The button is observed to be 38 points wide.
-        let buttonWidthGuess = 50.0
-        if hitView?.frame.size.width ?? 0 > buttonWidthGuess {
+        // To tell a touch on a button from one on the background, compare the touched view with the bar: the
+        // background spans the bar's width, while a button and its glass padding stay small. A fixed cut-off
+        // doesn't hold, because the glass Done button already measures 48 points and grows with Dynamic Type
+        // and with longer translations of "Done".
+        if hitView?.bounds.width ?? 0 > bounds.width / 2 {
             // Don't return the background view or any other non-button view
             return nil
         }
