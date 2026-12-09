@@ -106,8 +106,8 @@ class AutoCompleteViewController: UIViewController {
     /// Fills the blank list before the customer types, on the native sheet, where the list area is large.
     private lazy var emptyStateView: UIView = {
         let icon = UIImageView(image: Image.icon_map_pin_house.makeImage(template: true))
-        // Decorative, so it can sit lighter than the text.
-        icon.tintColor = .tertiaryLabel
+        // Decorative, so it can sit lighter than the text, but still clears 3:1 as a graphic.
+        icon.tintColor = .systemGray
         icon.contentMode = .scaleAspectFit
         NSLayoutConstraint.activate([
             icon.widthAnchor.constraint(equalToConstant: 24),
@@ -127,7 +127,7 @@ class AutoCompleteViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [icon, label])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 6
+        stack.spacing = 10
         stack.isAccessibilityElement = true
         stack.accessibilityLabel = Self.emptyStateText
 
