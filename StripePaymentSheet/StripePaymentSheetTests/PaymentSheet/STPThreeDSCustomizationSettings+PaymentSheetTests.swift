@@ -20,7 +20,7 @@ final class STPThreeDSCustomizationSettingsPaymentSheetTests: XCTestCase {
         appearance.primaryButton.font = UIFont.systemFont(ofSize: 19, weight: .medium)
 
         // When the native sheet builds its 3DS2 challenge settings
-        let settings = STPThreeDSCustomizationSettings.makeMatchingPrimaryButton(appearance: appearance)
+        let settings = STPThreeDSCustomizationSettings.forPaymentSheet(appearance: appearance, usesNativeSheet: true)
 
         // Then the buttons that complete the challenge match the primary button
         for buttonType in [STPThreeDSCustomizationButtonType.submit, .continue] {
@@ -40,6 +40,19 @@ final class STPThreeDSCustomizationSettingsPaymentSheetTests: XCTestCase {
         }
     }
 
+    func testTheLegacySheetKeepsThe3DS2Defaults() {
+        // Given the legacy sheet, which doesn't restyle the challenge
+        let customization = STPThreeDSCustomizationSettings
+            .forPaymentSheet(appearance: .default, usesNativeSheet: false)
+            .uiCustomization
+            .buttonCustomization(for: .submit)
+
+        // Then Submit is 3DS2's own button, not the sheet's
+        let `default` = STPThreeDSButtonCustomization.defaultSettings(for: .submit)
+        XCTAssertEqual(customization.backgroundColor, `default`.backgroundColor)
+        XCTAssertEqual(customization.cornerRadius, `default`.cornerRadius)
+    }
+
     func testDefaultAppearanceFallsBackToTheSheetsPrimaryColorAndCornerRadius() {
         // Given the default appearance, where the primary button has no colors or corner radius of its own
         let appearance = PaymentSheet.Appearance.default
@@ -47,7 +60,7 @@ final class STPThreeDSCustomizationSettingsPaymentSheetTests: XCTestCase {
 
         // When the native sheet builds its 3DS2 challenge settings
         let customization = STPThreeDSCustomizationSettings
-            .makeMatchingPrimaryButton(appearance: appearance)
+            .forPaymentSheet(appearance: appearance, usesNativeSheet: true)
             .uiCustomization
             .buttonCustomization(for: .submit)
 
@@ -57,6 +70,7 @@ final class STPThreeDSCustomizationSettingsPaymentSheetTests: XCTestCase {
         XCTAssertEqual(customization.cornerRadius, 6)
     }
 
+    // @iOS26
     func testLiquidGlassSubmitMatchesThePrimaryButtonsCapsule() throws {
         try XCTSkipUnless(
             LiquidGlassDetector.isEnabledInMerchantApp,
@@ -71,7 +85,7 @@ final class STPThreeDSCustomizationSettingsPaymentSheetTests: XCTestCase {
 
         // When the native sheet builds its 3DS2 challenge settings
         let customization = STPThreeDSCustomizationSettings
-            .makeMatchingPrimaryButton(appearance: appearance)
+            .forPaymentSheet(appearance: appearance, usesNativeSheet: true)
             .uiCustomization
             .buttonCustomization(for: .submit)
 

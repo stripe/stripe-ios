@@ -299,10 +299,9 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         updateError()
     }
 
-    /// The native sheet publishes the visible screen's title in its navigation bar, which the system centers
-    /// and iPhone Duo can move into the side strip, so the content doesn't repeat it.
+    /// The screen always names itself; only the native sheet's bar draws the name, which the system centers
+    /// and iPhone Duo can move into the side strip. The horizontal screens publish theirs the same way.
     private func updateNavigationBarTitle() {
-        guard usesNativeSheetStyling else { return }
         // Which child is on screen decides the title, the same test `selectedPaymentOption` uses.
         if let paymentMethodListViewController, children.contains(paymentMethodListViewController) {
             navigationBar.screenTitle = .Localized.sheet_title_payment_method

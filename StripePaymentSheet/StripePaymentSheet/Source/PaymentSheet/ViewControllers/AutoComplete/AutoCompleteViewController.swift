@@ -172,7 +172,9 @@ class AutoCompleteViewController: UIViewController {
         self.keyboardAlreadyShowing = keyboardAlreadyShowing
         self.useAutocompleteEndpoints = useAutocompleteEndpoints
         super.init(nibName: nil, bundle: nil)
-        // Every host shows this screen in a navigation bar, so the screen itself names what it's for.
+        // The screen names itself, for the hosts that give it a navigation bar: the Address Element pushes
+        // it, and the Customer Sheet and the inline address form wrap it in one. PaymentSheet's card form
+        // presents it bare and shows no title yet (see `PaymentMethodFormViewController.presentAutocomplete`).
         title = Self.navigationTitle
         navigationItem.largeTitleDisplayMode = .never
         if let initialLine1Text = initialLine1Text, !initialLine1Text.isEmpty {

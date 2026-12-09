@@ -10,12 +10,17 @@ import UIKit
 
 extension STPThreeDSCustomizationSettings {
 
-    /// 3DS2 challenge settings whose action buttons match the sheet's primary button.
-    /// Only the native sheet asks for these: the 3DS2 defaults (a #1D73FA button with 8pt corners) read as a
-    /// different product next to a Pay button the merchant's appearance owns.
+    /// 3DS2 challenge settings for a sheet. On the native sheet the challenge's action buttons match the
+    /// sheet's primary button, because the 3DS2 defaults (a #1D73FA button with 8pt corners) read as a
+    /// different product next to a Pay button the merchant's appearance owns. The legacy sheet keeps those
+    /// defaults.
     /// - Note: Merchants can't customize 3DS2 through `PaymentSheet.Configuration`, so this only replaces defaults.
-    static func makeMatchingPrimaryButton(appearance: PaymentSheet.Appearance) -> STPThreeDSCustomizationSettings {
+    static func forPaymentSheet(
+        appearance: PaymentSheet.Appearance,
+        usesNativeSheet: Bool
+    ) -> STPThreeDSCustomizationSettings {
         let settings = STPThreeDSCustomizationSettings()
+        guard usesNativeSheet else { return settings }
         // primaryButton.backgroundColor takes priority over appearance.colors.primary, as in ConfirmButton.
         let backgroundColor = appearance.primaryButton.backgroundColor ?? appearance.colors.primary
         // The primary button's resolved corner radius, mirroring `ConfirmButton.applyCornerRadius()`.

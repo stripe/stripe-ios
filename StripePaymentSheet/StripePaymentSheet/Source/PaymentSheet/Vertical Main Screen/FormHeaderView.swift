@@ -12,17 +12,6 @@ import UIKit
 
 final class FormHeaderView: UIView {
 
-    /// The form's heading, shown above the fields.
-    static func title(for paymentMethodType: PaymentSheet.PaymentMethodType, shouldUseNewCardHeader: Bool) -> String {
-        if paymentMethodType == .stripe(.card) {
-            return shouldUseNewCardHeader ? String.Localized.add_new_card : String.Localized.add_card
-        } else if paymentMethodType == .stripe(.USBankAccount) {
-            return String.Localized.add_us_bank_account
-        } else {
-            return paymentMethodType.displayName
-        }
-    }
-
     /// The form's title for the sheet's navigation bar, which has far less room than the heading above.
     /// Each one names what the customer is entering instead of telling them to add it.
     static func navigationTitle(for paymentMethodType: PaymentSheet.PaymentMethodType) -> String {
@@ -39,7 +28,13 @@ final class FormHeaderView: UIView {
 
     private lazy var label: UILabel = {
         let label = PaymentSheetUI.makeHeaderLabel(appearance: appearance)
-        label.text = Self.title(for: paymentMethodType, shouldUseNewCardHeader: shouldUseNewCardHeader)
+        if paymentMethodType == .stripe(.card) {
+            label.text = shouldUseNewCardHeader ? String.Localized.add_new_card : String.Localized.add_card
+        } else if paymentMethodType == .stripe(.USBankAccount) {
+            label.text = String.Localized.add_us_bank_account
+        } else {
+            label.text = paymentMethodType.displayName
+        }
         return label
     }()
 

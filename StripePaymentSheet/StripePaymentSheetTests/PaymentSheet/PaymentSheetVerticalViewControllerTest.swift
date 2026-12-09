@@ -317,9 +317,11 @@ final class PaymentSheetVerticalViewControllerTest: XCTestCase {
         XCTAssertEqual(form.navigationBar.screenTitle, String.Localized.sheet_title_card_details)
         XCTAssertNil((form.children.first as? PaymentMethodFormViewController)?.headerView)
 
-        // ...and the legacy sheet keeps its heading in the content, with an untitled bar
+        // ...and the legacy sheet names itself the same way, but keeps its heading in the content: its bar
+        // never draws a title
         let legacyForm = makeViewController(savedPaymentMethods: [], usesNativeSheet: false)
-        XCTAssertNil(legacyForm.navigationBar.screenTitle)
+        XCTAssertEqual(legacyForm.navigationBar.screenTitle, String.Localized.sheet_title_card_details)
+        XCTAssertFalse(legacyForm.navigationBar.usesSystemNavigationBar)
         XCTAssertTrue((legacyForm.children.first as? PaymentMethodFormViewController)?.headerView is FormHeaderView)
     }
 }
