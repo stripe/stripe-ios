@@ -10,8 +10,8 @@ import UIKit
 
 extension PaymentSheet.Appearance {
 
-    /// The input field style the native sheet uses, from Verde's input field spec: a 10pt rounded rectangle
-    /// with a `separator` hairline, one focus ring that moves between rows, and a cursor tinted like the text.
+    /// What the native sheet styles: its input fields, from Verde's input field spec, and the text colours
+    /// that small text needs to clear WCAG 4.5:1 on the sheet's own backgrounds.
     enum NativeSheet {
         static let inputFieldCornerRadius: CGFloat = 10
         static let inputFieldBorderWidth: CGFloat = 1
@@ -26,6 +26,22 @@ extension PaymentSheet.Appearance {
             animator.isInterruptible = true
             return animator
         }()
+
+        // Small text on the native sheet needs WCAG 4.5:1 on both of the sheet's backgrounds: white and
+        // #F2F2F7 in light mode, #1C1C1E in dark. The system's dark values already clear it, so only the
+        // light ones move. Ratios below are measured against white, then #F2F2F7.
+
+        /// `secondaryLabel`'s own tint at 75% rather than 60%, for labels and placeholders: 5.15:1, 4.61:1.
+        /// `secondaryLabel` itself resolves to #8A8A8E over white, which is 3.44:1 and 3.30:1.
+        static let secondaryText = UIColor.dynamic(light: UIColor(hex: 0x6D6D72), dark: .secondaryLabel)
+
+        /// A darker `systemBlue` for link text such as "Scan card": 5.23:1, 4.68:1.
+        /// iOS 26's `systemBlue` is #0088FF, which is 3.52:1 and 3.15:1.
+        static let linkText = UIColor.dynamic(light: UIColor(hex: 0x006CCC), dark: .systemBlue)
+
+        /// A darker `systemRed` for error text: 5.24:1, 4.69:1.
+        /// iOS 26's `systemRed` is #FF383C, which is 3.57:1 and 3.20:1.
+        static let dangerText = UIColor.dynamic(light: UIColor(hex: 0xCE2B2E), dark: .systemRed)
     }
 
     /// Whether `cornerRadius` and `borderWidth` still hold `Appearance.default`'s values, or the preset
@@ -52,6 +68,19 @@ extension PaymentSheet.Appearance {
             if colors.componentDivider == sdkDefaults.componentDivider {
                 theme.colors.divider = .separator
             }
+        }
+
+        if colors.textSecondary == sdkDefaults.textSecondary {
+            theme.colors.secondaryText = NativeSheet.secondaryText
+        }
+        if colors.componentPlaceholderText == sdkDefaults.componentPlaceholderText {
+            theme.colors.placeholderText = NativeSheet.secondaryText
+        }
+        if colors.primary == sdkDefaults.primary {
+            theme.colors.primary = NativeSheet.linkText
+        }
+        if colors.danger == sdkDefaults.danger {
+            theme.colors.danger = NativeSheet.dangerText
         }
 
         theme.selectionBehavior = .highlightBorder(

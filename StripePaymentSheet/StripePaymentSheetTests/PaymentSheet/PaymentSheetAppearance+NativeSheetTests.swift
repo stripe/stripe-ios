@@ -34,7 +34,7 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         XCTAssertEqual(configuration.scope, .focusedRow)
         XCTAssertEqual(configuration.cornerRadius, 10)
         XCTAssertEqual(configuration.width, 1.5)
-        XCTAssertEqual(configuration.color, UIColor.systemBlue)
+        XCTAssertEqual(configuration.color, PaymentSheet.Appearance.NativeSheet.linkText)
     }
 
     func testStylesInputFieldsWhenTheMerchantAppliedLiquidGlass() throws {
@@ -81,6 +81,53 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
             return XCTFail("Expected a focus ring")
         }
         XCTAssertEqual(configuration.color, .systemGreen)
+    }
+
+    func testSmallTextClearsWCAGContrastOnBothBackgrounds() {
+        // Given the native sheet's text colours...
+        let appearance = PaymentSheet.Appearance().applyingLiquidGlassIfPossible()
+        let theme = appearance.nativeSheetTheme
+
+        // ...each one clears 4.5:1 on the sheet's background and on a field's, in both modes.
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let backgrounds = [
+                ("sheet", appearance.colors.background.composited(over: .white, with: traits)),
+                ("field", appearance.colors.componentBackground.composited(over: .white, with: traits)),
+            ]
+            let textColors = [
+                ("secondaryText", theme.colors.secondaryText),
+                ("placeholderText", theme.colors.placeholderText),
+                ("primary", theme.colors.primary),
+                ("danger", theme.colors.danger),
+            ]
+            for (colorName, color) in textColors {
+                for (backgroundName, background) in backgrounds {
+                    let ratio = color.composited(over: background, with: traits).contrastRatio(to: background)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio,
+                        4.5,
+                        "\(colorName) on the \(backgroundName) background in \(style == .light ? "light" : "dark") mode is \(ratio):1"
+                    )
+                }
+            }
+        }
+    }
+
+    func testMerchantTextColorsWin() {
+        // Given a merchant that set its own text colours...
+        var appearance = PaymentSheet.Appearance()
+        appearance.colors.textSecondary = .systemPink
+        appearance.colors.componentPlaceholderText = .systemTeal
+        appearance.colors.primary = .systemPurple
+        appearance.colors.danger = .systemOrange
+
+        // ...the sheet keeps them, however low their contrast.
+        let theme = appearance.nativeSheetTheme
+        XCTAssertEqual(theme.colors.secondaryText, .systemPink)
+        XCTAssertEqual(theme.colors.placeholderText, .systemTeal)
+        XCTAssertEqual(theme.colors.primary, .systemPurple)
+        XCTAssertEqual(theme.colors.danger, .systemOrange)
     }
 
     // MARK: - Where it's applied
@@ -135,5 +182,23 @@ private extension PaymentSheet.Appearance {
     /// The elements theme the native sheet builds from this appearance.
     var nativeSheetTheme: ElementsAppearance {
         return applyingNativeSheetStyle(to: asElementsTheme)
+    }
+}
+
+private extension UIColor {
+    /// This colour flattened onto `background`, since `luminance` ignores alpha and iOS's text colours are translucent.
+    func composited(over background: UIColor, with traits: UITraitCollection) -> UIColor {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+
+        var backgroundRed: CGFloat = 0, backgroundGreen: CGFloat = 0, backgroundBlue: CGFloat = 0
+        background.resolvedColor(with: traits).getRed(&backgroundRed, green: &backgroundGreen, blue: &backgroundBlue, alpha: nil)
+
+        return UIColor(
+            red: alpha * red + (1 - alpha) * backgroundRed,
+            green: alpha * green + (1 - alpha) * backgroundGreen,
+            blue: alpha * blue + (1 - alpha) * backgroundBlue,
+            alpha: 1
+        )
     }
 }
