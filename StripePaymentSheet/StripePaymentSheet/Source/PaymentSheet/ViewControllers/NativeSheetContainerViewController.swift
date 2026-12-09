@@ -25,6 +25,35 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         appearance.sheetCornerRadius
     }
 
+    /// Lets the system's sheet material show when the merchant kept the default background, as Apple recommends for
+    /// Liquid Glass sheets. A merchant's own background color still paints the sheet.
+    private lazy var usesSystemSheetMaterial: Bool = {
+        guard usesLiquidGlass, #available(iOS 26.0, *) else { return false }
+        let background = appearance.colors.background
+        var liquidGlassAppearance = PaymentSheet.Appearance()
+        liquidGlassAppearance.applyLiquidGlass()
+        return [PaymentSheet.Appearance.default.colors.background, liquidGlassAppearance.colors.background].contains { defaultBackground in
+            [UIUserInterfaceStyle.light, .dark].allSatisfy { style in
+                let traits = UITraitCollection(userInterfaceStyle: style)
+                return background.resolvedColor(with: traits) == defaultBackground.resolvedColor(with: traits)
+            }
+        }
+    }()
+
+    private var sheetBackgroundColor: UIColor? {
+        usesSystemSheetMaterial ? nil : appearance.colors.background
+    }
+
+    /// Content views paint the appearance's background color themselves. Clear those so the sheet material shows
+    /// through, while components with their own colors, such as fields and buttons, keep them.
+    private func clearContentBackgrounds(in view: UIView) {
+        guard usesSystemSheetMaterial else { return }
+        if view.backgroundColor === appearance.colors.background {
+            view.backgroundColor = .clear
+        }
+        view.subviews.forEach(clearContentBackgrounds(in:))
+    }
+
     /// UIKit's standard form sheet width.
     static let regularWidthSheetWidth: CGFloat = 540
 
@@ -172,7 +201,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         contentContainerView.addArrangedSubview(contentViewController.view)
         contentViewController.navigationBar.checkoutSessionID = checkoutSessionID
         contentViewController.navigationBar.systemNavigationItem = navigationItem
-        self.view.backgroundColor = appearance.colors.background
+        self.view.backgroundColor = sheetBackgroundColor
     }
 
     required init?(coder: NSCoder) {
@@ -631,6 +660,8 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         }
         updateNavigationBarShadow()
 
+        clearContentBackgrounds(in: contentContainerView)
+
         let footerHeight = footerContainerView.subviews.isEmpty ? 0 : footerContainerView.bounds.height
         if scrollView.contentInset.bottom != footerHeight {
             scrollView.contentInset.bottom = footerHeight
@@ -712,9 +743,10 @@ extension NativeSheetContainerViewController {
         let navigationController = navigationController ?? UINavigationController(rootViewController: self)
         // Resolve semantic colors so UIKit doesn't blend the sheet background with its material.
         // Keep the provider dynamic so the header and form still update together in light and dark mode.
-        let backgroundColor = appearance.colors.background
-        navigationController.view.backgroundColor = UIColor { traits in
-            backgroundColor.resolvedColor(with: traits)
+        if let backgroundColor = sheetBackgroundColor {
+            navigationController.view.backgroundColor = UIColor { traits in
+                backgroundColor.resolvedColor(with: traits)
+            }
         }
         navigationController.modalPresentationStyle = .automatic
         // Dismissal is handled by the sheet's explicit controls rather than UIKit's interactive gestures.
