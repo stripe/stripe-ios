@@ -626,6 +626,71 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testFullScreenContentAsksForTheWholeCenteredSheetHeight() async throws {
+        // Given a regular-width sheet, as on an unfolded phone, showing a short screen
+        let (window, sheet, navigationController, availableHeight) = try await presentRegularWidthSheet(
+            content: MeasuredSheetContentViewController(contentHeight: 200)
+        )
+        defer { window.isHidden = true }
+        XCTAssertLessThan(navigationController.preferredContentSize.height, availableHeight)
+
+        // When the 3DS2 challenge replaces it, whose view is pinned to its host's edges and fits no height of its own
+        sheet.pushContentViewController(FullScreenSheetContentViewController())
+        try await waitForSheetLayout { navigationController.preferredContentSize.height >= availableHeight }
+
+        // Then the sheet asks for the whole available height instead of keeping the short screen's
+        XCTAssertGreaterThanOrEqual(navigationController.preferredContentSize.height, availableHeight)
+    }
+
+    @MainActor
+    func testCenteredSheetAsksForTheFittedHeightOfOrdinaryContent() async throws {
+        // Given the same regular-width sheet
+        let (window, sheet, navigationController, availableHeight) = try await presentRegularWidthSheet(
+            content: MeasuredSheetContentViewController(contentHeight: 200)
+        )
+        defer { window.isHidden = true }
+        let shortRequestedHeight = navigationController.preferredContentSize.height
+
+        // When a taller screen that doesn't ask for the full screen replaces it
+        sheet.pushContentViewController(MeasuredSheetContentViewController(contentHeight: 400))
+        try await waitForSheetLayout { navigationController.preferredContentSize.height > shortRequestedHeight + 1 }
+
+        // Then the sheet asks for that screen's height and stops there
+        XCTAssertGreaterThan(navigationController.preferredContentSize.height, shortRequestedHeight + 1)
+        XCTAssertLessThan(navigationController.preferredContentSize.height, availableHeight)
+    }
+
+    /// A centered sheet is laid out from its preferred content size, so that is what these tests read. They can't
+    /// read the sheet's own frame instead: the test host's window is phone-sized, so UIKit edge-attaches the sheet
+    /// and sizes it from the content detent, which already answers `maximumDetentValue` for full-screen content.
+    @MainActor
+    private func presentRegularWidthSheet(
+        content: BottomSheetContentViewController
+    ) async throws -> (UIWindow, NativeSheetContainerViewController, UINavigationController, CGFloat) {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Trait overrides require iOS 17.") }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let presenter = UIViewController()
+        presenter.traitOverrides.horizontalSizeClass = .regular
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        let sheet = NativeSheetContainerViewController(
+            contentViewController: content,
+            appearance: .default,
+            didCancelNative3DS2: {}
+        )
+        let presented = expectation(description: "Regular-width native sheet presented")
+        presenter.presentAsSheet(sheet) { presented.fulfill() }
+        await fulfillment(of: [presented], timeout: 3)
+        let navigationController = try XCTUnwrap(presenter.presentedViewController as? UINavigationController)
+        let availableHeight = try XCTUnwrap(navigationController.presentationController?.containerView?.bounds.height)
+        // Settle the opening animation before measuring the height it settled at.
+        try await Task.sleep(nanoseconds: 700_000_000)
+        return (window, sheet, navigationController, availableHeight)
+    }
+
+    @MainActor
     func testNativeGlassPresentationFadesBackground() async throws {
         guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass requires iOS 26.") }
         guard !UIAccessibility.isReduceMotionEnabled else { throw XCTSkip("Presentation animations require Reduce Motion to be off.") }
@@ -1421,6 +1486,21 @@ private final class NativeSheetStubContentViewController: UIViewController, Bott
     func didTapOrSwipeToDismiss() {
         dismissalAttemptCount += 1
     }
+}
+
+/// Stands in for the 3DS2 challenge: it asks for the full screen and hosts a view pinned to its own edges,
+/// so it reports no height to fit.
+private final class FullScreenSheetContentViewController: UIViewController, BottomSheetContentViewController {
+
+    lazy var navigationBar = SheetNavigationBar(appearance: .default)
+    let requiresFullScreen = true
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.addAndPinSubview(UIView())
+    }
+
+    func didTapOrSwipeToDismiss() {}
 }
 
 private final class PinnedFooterStubContentViewController: UIViewController, BottomSheetContentViewController {

@@ -431,10 +431,25 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
               (navigationController.presentingViewController ?? navigationController).traitCollection.horizontalSizeClass == .regular else {
             return
         }
-        let size = CGSize(width: Self.regularWidthSheetWidth, height: lastFittedContentHeight)
+        let size = CGSize(width: Self.regularWidthSheetWidth, height: centeredSheetHeight)
         if navigationController.preferredContentSize != size {
             navigationController.preferredContentSize = size
         }
+    }
+
+    /// Content that asks for the full screen, the 3DS2 challenge, pins its own view to its host's edges and so
+    /// reports no height to fit. The content detent answers `maximumDetentValue` for it, but a centered sheet is
+    /// sized by its preferred content size instead and needs the same answer, or the challenge keeps the height of
+    /// the screen it replaced and clips.
+    private var centeredSheetHeight: CGFloat {
+        guard contentRequiresFullScreen else {
+            return lastFittedContentHeight
+        }
+        // UIKit caps the sheet at the room its container leaves, so asking for the container's height asks for all of it.
+        let availableHeight = rootParent.presentationController?.containerView?.bounds.height
+            ?? view.window?.bounds.height
+            ?? 0
+        return max(lastFittedContentHeight, availableHeight)
     }
 
     public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
