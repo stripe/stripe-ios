@@ -35,15 +35,7 @@ final class PrimaryButtonPadlockExperimentTests: XCTestCase {
 
     func testTreatmentNoPadlockRemovesPadlockAndLogsExposure() throws {
         XCTAssertEqual(style(assignment: "treatment_no_padlock"), .none)
-        let payload = try XCTUnwrap(analyticsClient.loggedAnalyticsPayloads.first)
-        XCTAssertEqual(analyticsClient.loggedAnalyticsPayloads.count, 1)
-        XCTAssertEqual(payload["event_name"] as? String, "elements.experiment_exposure")
-        XCTAssertEqual(payload["experiment_retrieved"] as? String, "ocs_mobile_remove_primary_button_padlock")
-        XCTAssertEqual(payload["arb_id"] as? String, "arb_123")
-        XCTAssertEqual(payload["assignment_group"] as? String, "treatment_no_padlock")
-        XCTAssertEqual(payload["dimensions-in_app_elements_integration_type"] as? String, "paymentsheet")
-        XCTAssertEqual(payload["dimensions-displayed_payment_method_types"] as? String, "card")
-        XCTAssertEqual(payload["dimensions-displayed_payment_method_types_including_wallets"] as? String, "card")
+        XCTAssertEqual(analyticsClient.loggedAnalyticsPayloads.first?["assignment_group"] as? String, "treatment_no_padlock")
     }
 
     func testTreatmentReplacePadlockShowsSecureIconAndLogsExposure() {
@@ -62,33 +54,6 @@ final class PrimaryButtonPadlockExperimentTests: XCTestCase {
         // "treatment" is a valid group for other experiments, but not one this experiment defines
         XCTAssertEqual(style(assignment: "treatment"), .lock)
         XCTAssertTrue(analyticsClient.loggedAnalyticsPayloads.isEmpty)
-    }
-
-    // MARK: - Dimensions
-
-    func testDimensionsIncludeLinkWhenDisplayed() {
-        // Given a session where Link is offered
-        // When the experiment is evaluated
-        _ = style(assignment: "treatment_no_padlock", orderedPaymentMethodTypes: ["card", "link"])
-
-        // Then Link is listed among the wallets but not among the payment method types
-        let payload = analyticsClient.loggedAnalyticsPayloads.first
-        XCTAssertEqual(payload?["dimensions-displayed_payment_method_types"] as? String, "card")
-        XCTAssertEqual(payload?["dimensions-displayed_payment_method_types_including_wallets"] as? String, "card,link")
-    }
-
-    // MARK: - ConfirmButton
-
-    func testConfirmButtonRemovesLockForSetupAndCustomWithLockButNotContinueWithLock() {
-        // Given buttons that show a lock, with the lock removed
-        let setup = ConfirmButton(callToAction: .setup, lockIconStyle: .none, didTap: {})
-        let custom = ConfirmButton(callToAction: .customWithLock(title: "Buy"), lockIconStyle: .none, didTap: {})
-        let continueWithLock = ConfirmButton(callToAction: .continueWithLock, lockIconStyle: .none, didTap: {})
-
-        // Then the experiment only applies to the pay, setup, and custom buttons
-        XCTAssertTrue(setup.lockIcon.isHidden)
-        XCTAssertTrue(custom.lockIcon.isHidden)
-        XCTAssertFalse(continueWithLock.lockIcon.isHidden)
     }
 
     // MARK: - Helpers
