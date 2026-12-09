@@ -106,6 +106,14 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     /// Holds the content's pinned footer (the primary button) above the keyboard while the form scrolls beneath it.
     private let footerContainerView = UIView()
     private var footerBottomConstraint: NSLayoutConstraint?
+    private var footerLeadingConstraint: NSLayoutConstraint?
+    private var footerTrailingConstraint: NSLayoutConstraint?
+    /// The scroll view spans the sheet so the footer's edge effect does too. These keep the content clear of a
+    /// vertical system bar, such as the folded iPhone Duo's side column, without safe-area-derived margins, which
+    /// loop on that device.
+    private var contentLeadingConstraint: NSLayoutConstraint?
+    private var contentTrailingConstraint: NSLayoutConstraint?
+    private var contentWidthConstraint: NSLayoutConstraint?
     lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.automaticallyAdjustsScrollIndicatorInsets = false
@@ -510,9 +518,14 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         footer.translatesAutoresizingMaskIntoConstraints = false
         footerContainerView.addSubview(footer)
         let insets = appearance.formInsets
+        let sideInsets = sideBarInsets
+        let leading = footer.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading + sideInsets.leading)
+        let trailing = footer.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -(insets.trailing + sideInsets.trailing))
+        footerLeadingConstraint = leading
+        footerTrailingConstraint = trailing
         NSLayoutConstraint.activate([
-            footer.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading),
-            footer.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -insets.trailing),
+            leading,
+            trailing,
             footer.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: Self.pinnedFooterSpacing),
         ])
         let bottomConstraint = footer.bottomAnchor.constraint(equalTo: footerContainerView.bottomAnchor, constant: -insets.bottom)
@@ -643,8 +656,8 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
 
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: usesLiquidGlass ? view.topAnchor : view.safeAreaLayoutGuide.topAnchor),
-            scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-            scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             footerContainerView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
             footerContainerView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
             footerContainerView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
@@ -656,6 +669,9 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             edgeInteraction.scrollView = scrollView
             edgeInteraction.edge = .bottom
             footerContainerView.addInteraction(edgeInteraction)
+            // The hard style, which Apple recommends where pinned text needs legibility: the soft fade leaves a
+            // decline message over readable form text.
+            scrollView.bottomEdgeEffect.style = .hard
         } else {
             footerContainerView.backgroundColor = appearance.colors.background
         }
@@ -666,17 +682,24 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         contentContainerView.directionalLayoutMargins = appearance.formInsets
         scrollView.addSubview(contentContainerView)
 
+        let contentLeading = contentContainerView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor)
+        let contentTrailing = contentContainerView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor)
+        let contentWidth = contentContainerView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        contentLeadingConstraint = contentLeading
+        contentTrailingConstraint = contentTrailing
+        contentWidthConstraint = contentWidth
+
         // Prefer the content's natural height while allowing UIKit to cap the sheet at the available height.
         let scrollViewHeightConstraint = scrollView.heightAnchor.constraint(equalTo: scrollView.contentLayoutGuide.heightAnchor)
         scrollViewHeightConstraint.priority = .fittingSizeLevel
         self.scrollViewHeightConstraint = scrollViewHeightConstraint
 
         NSLayoutConstraint.activate([
-            contentContainerView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-            contentContainerView.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+            contentLeading,
+            contentTrailing,
             contentContainerView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
             contentContainerView.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-            contentContainerView.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor),
+            contentWidth,
             scrollViewHeightConstraint,
         ])
 
@@ -700,6 +723,32 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         view.addGestureRecognizer(hideKeyboardGesture)
     }
 
+    /// The sheet's horizontal safe-area insets, which are nonzero beside a vertical system bar.
+    private var sideBarInsets: NSDirectionalEdgeInsets {
+        let insets = view.safeAreaInsets
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        return NSDirectionalEdgeInsets(
+            top: 0,
+            leading: isRightToLeft ? insets.right : insets.left,
+            bottom: 0,
+            trailing: isRightToLeft ? insets.left : insets.right
+        )
+    }
+
+    private func updateSideBarInsets() {
+        let sideInsets = sideBarInsets
+        guard contentLeadingConstraint?.constant != sideInsets.leading
+            || contentTrailingConstraint?.constant != -sideInsets.trailing else { return }
+        contentLeadingConstraint?.constant = sideInsets.leading
+        contentTrailingConstraint?.constant = -sideInsets.trailing
+        contentWidthConstraint?.constant = -(sideInsets.leading + sideInsets.trailing)
+        let formInsets = appearance.formInsets
+        footerLeadingConstraint?.constant = formInsets.leading + sideInsets.leading
+        footerTrailingConstraint?.constant = -(formInsets.trailing + sideInsets.trailing)
+        scrollView.verticalScrollIndicatorInsets.right = view.safeAreaInsets.right
+        scrollView.verticalScrollIndicatorInsets.left = view.safeAreaInsets.left
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
@@ -713,6 +762,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             scrollView.contentOffset = CGPoint(x: contentOffset.x, y: contentOffset.y - insetChange)
         }
         updateNavigationBarShadow()
+        updateSideBarInsets()
 
         clearContentBackgrounds(in: contentContainerView)
 
