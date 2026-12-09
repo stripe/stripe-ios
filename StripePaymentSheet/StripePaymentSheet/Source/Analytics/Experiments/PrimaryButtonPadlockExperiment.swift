@@ -32,18 +32,18 @@ struct PrimaryButtonPadlockExperiment: LoggableExperiment {
               let group = experimentsData.experimentAssignments[experimentName] else {
             return .lock
         }
-//        let style: ConfirmButton.LockIconStyle
-//        switch group {
-//        case .control, .controlTest:
-//            style = .lock
-//        case .treatmentNoPadlock:
-//            style = .none
-//        case .treatmentReplacePadlock:
-//            style = .secure
-//        case .treatment, .holdback:
-//            // Not variants of this experiment. Don't log an exposure for unrecognized variants.
-//            return .lock
-//        }
+        let style: ConfirmButton.LockIconStyle
+        switch group {
+        case .control, .controlTest:
+            style = .lock
+        case .treatmentNoPadlock:
+            style = .none
+        case .treatmentReplacePadlock:
+            style = .secure
+        case .treatment, .holdback:
+            // Not variants of this experiment. Don't log an exposure for unrecognized variants.
+            return .lock
+        }
 
         let paymentMethodTypeNames = paymentMethodTypes.map { $0.identifier }
         var paymentMethodTypesIncludingWallets = paymentMethodTypeNames
@@ -65,6 +65,6 @@ struct PrimaryButtonPadlockExperiment: LoggableExperiment {
                 ]
             )
         )
-        return .secure
+        return style
     }
 }
