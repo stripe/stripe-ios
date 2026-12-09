@@ -57,6 +57,20 @@ extension PaymentSheetViewController {
             }
         }
 
+        /// Dims the wallet buttons and stops them accepting taps, for the times another part of the sheet
+        /// owns the customer's next action. The one owner of the header's disabled look.
+        var isEnabled: Bool = true {
+            didSet {
+                guard isEnabled != oldValue else { return }
+                isUserInteractionEnabled = isEnabled
+                alpha = isEnabled ? 1 : 0.8
+                // Dimming alone isn't enough: VoiceOver still offers a dimmed button unless its control is disabled.
+                for control in stackView.arrangedSubviews.compactMap({ $0 as? UIControl }) {
+                    control.isEnabled = isEnabled
+                }
+            }
+        }
+
         private let options: WalletOptions
         private let appearance: PaymentSheet.Appearance
         private let applePayButtonType: PKPaymentButtonType
@@ -225,6 +239,7 @@ extension PaymentSheetViewController {
             }
 
             button.accessibilityIdentifier = "apple_pay_button"
+            button.isEnabled = isEnabled
             button.addTarget(self, action: #selector(handleTapApplePay), for: .touchUpInside)
 
             NSLayoutConstraint.activate([
@@ -263,9 +278,9 @@ extension PaymentSheetViewController.WalletHeaderView: EventHandler {
     func handleEvent(_ event: STPEvent) {
         switch event {
         case .shouldEnableUserInteraction:
-            alpha = 1
+            isEnabled = true
         case .shouldDisableUserInteraction:
-            alpha = 0.8
+            isEnabled = false
         default:
             break
         }
