@@ -21,6 +21,31 @@ extension SheetImplementationResolver {
 
 extension PaymentSheet.Appearance {
 
+    /// Whether the merchant kept the default background, or the one `applyLiquidGlass()` sets. On iOS 26 those
+    /// leave the sheet unpainted so the system's sheet material shows, as Apple recommends for Liquid Glass
+    /// sheets. A merchant's own background color still paints the sheet.
+    /// The background the address screens paint. They have no `SheetImplementationResolver`, so on a device that
+    /// prefers native sheet styling they read the device signal, and leave the system's sheet material showing like
+    /// the payment sheet does.
+    var addressScreenBackground: UIColor {
+        let showsSheetMaterial = SheetImplementationResolver.prefersNativeSheetStyling
+            && LiquidGlassDetector.isEnabledInMerchantApp
+            && keepsSystemSheetBackground
+        return showsSheetMaterial ? .clear : colors.background
+    }
+
+    var keepsSystemSheetBackground: Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        var liquidGlassAppearance = PaymentSheet.Appearance()
+        liquidGlassAppearance.applyLiquidGlass()
+        return [Self.default.colors.background, liquidGlassAppearance.colors.background].contains { defaultBackground in
+            [UIUserInterfaceStyle.light, .dark].allSatisfy { style in
+                let traits = UITraitCollection(userInterfaceStyle: style)
+                return colors.background.resolvedColor(with: traits) == defaultBackground.resolvedColor(with: traits)
+            }
+        }
+    }
+
     /// The values the native sheet uses in place of the SDK's defaults: input fields with 10 pt corners,
     /// a 1 pt hairline and a 1.5 pt focus ring, and colours that clear WCAG 4.5:1 on every background the
     /// sheet shows.

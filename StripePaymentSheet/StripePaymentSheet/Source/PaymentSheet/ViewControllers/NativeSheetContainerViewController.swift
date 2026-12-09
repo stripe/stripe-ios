@@ -27,18 +27,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
 
     /// Lets the system's sheet material show when the merchant kept the default background, as Apple recommends for
     /// Liquid Glass sheets. A merchant's own background color still paints the sheet.
-    private lazy var usesSystemSheetMaterial: Bool = {
-        guard usesLiquidGlass, #available(iOS 26.0, *) else { return false }
-        let background = appearance.colors.background
-        var liquidGlassAppearance = PaymentSheet.Appearance()
-        liquidGlassAppearance.applyLiquidGlass()
-        return [PaymentSheet.Appearance.default.colors.background, liquidGlassAppearance.colors.background].contains { defaultBackground in
-            [UIUserInterfaceStyle.light, .dark].allSatisfy { style in
-                let traits = UITraitCollection(userInterfaceStyle: style)
-                return background.resolvedColor(with: traits) == defaultBackground.resolvedColor(with: traits)
-            }
-        }
-    }()
+    private lazy var usesSystemSheetMaterial: Bool = usesLiquidGlass && appearance.keepsSystemSheetBackground
 
     private var sheetBackgroundColor: UIColor? {
         usesSystemSheetMaterial ? nil : appearance.colors.background

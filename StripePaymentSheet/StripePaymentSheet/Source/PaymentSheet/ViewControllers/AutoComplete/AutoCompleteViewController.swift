@@ -98,7 +98,7 @@ class AutoCompleteViewController: UIViewController {
         #if !os(visionOS)
         tableView.keyboardDismissMode = .onDrag
         #endif
-        tableView.backgroundColor = configuration.appearance.colors.background
+        tableView.backgroundColor = configuration.appearance.addressScreenBackground
         tableView.separatorColor = configuration.appearance.colors.componentDivider
         tableView.tableFooterView = UIView()
         return tableView
@@ -198,7 +198,7 @@ class AutoCompleteViewController: UIViewController {
     // MARK: - Overrides
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = configuration.appearance.colors.background
+        view.backgroundColor = configuration.appearance.addressScreenBackground
 
         let buttonContainer = UIView()
         buttonContainer.addAndPinSubview(manualEntryButton, insets: NSDirectionalEdgeInsets(top: 0, leading: configuration.appearance.formInsets.leading, bottom: 8, trailing: configuration.appearance.formInsets.trailing))
@@ -400,7 +400,7 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellReuseIdentifier) ??
              UITableViewCell(style: .subtitle, reuseIdentifier: cellReuseIdentifier)
-        cell.backgroundColor = configuration.appearance.colors.background
+        cell.backgroundColor = configuration.appearance.addressScreenBackground
 
         let result = results[indexPath.row]
         cell.textLabel?.attributedText = result.title.highlightSearchString(highlightRanges: result.titleHighlightRanges,
