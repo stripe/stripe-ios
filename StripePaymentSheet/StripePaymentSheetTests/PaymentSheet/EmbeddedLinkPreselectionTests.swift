@@ -234,6 +234,14 @@ final class EmbeddedLinkPreselectionTests: XCTestCase {
         // ...and it's logged as paying another way, not closing the wallet
         XCTAssertTrue(analyticsClient.events.contains { $0.event == .linkEmbeddedInlineAuthPaidAnotherWay })
         XCTAssertFalse(analyticsClient.events.contains { $0.event == .linkEmbeddedInlineAuthWalletClosed })
+
+        // When the merchant updates the element before the customer picks a payment method
+        element.applyLoadResult(makeLoadResult(paymentMethodTypes: [.stripe(.card), .stripe(.cashApp)]), confirmationChallenge: nil, configuration: makeConfiguration())
+
+        // Then Link isn't selected again as the customer's default
+        XCTAssertFalse(element.showsOnlyLink)
+        XCTAssertNil(element.embeddedPaymentMethodsView.selectedRowButton)
+        XCTAssertNil(element.paymentOption)
     }
 
     func testClosingTheWalletKeepsOnlyLink() async throws {

@@ -283,6 +283,7 @@ public final class EmbeddedPaymentElement {
             loadResult: loadResult,
             analyticsHelper: analyticsHelper,
             previousSelection: shouldSelectPreviousRow ? previousSelectedRowType : nil,
+            selectsCustomerDefault: !(didPayAnotherWay && previousSelectedRowType == nil),
             previousSelectedRowChangeButtonState: shouldSelectPreviousRow ? previousSelectedRowChangeButtonState : nil,
             placesLinkFirst: placesLinkFirst,
             linkInlineVerificationView: linkOnlyPaymentDetails == nil ? linkInlineAuth?.makeCardView(appearance: configuration.appearance) : nil,
@@ -505,6 +506,8 @@ public final class EmbeddedPaymentElement {
     internal var preselectedLinkPaymentDetailsID: String?
     /// Whether Link, with the payment details picked after inline verification, is the only row until the customer pays another way.
     internal var showsOnlyLink = false
+    /// Whether the customer chose to pay another way than Link, so updates don't select their default, Link, while nothing is selected.
+    internal var didPayAnotherWay = false
     var notifiesDelegateOnInitialHeight: Bool {
         get {
             return embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight

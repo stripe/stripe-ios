@@ -240,6 +240,7 @@ extension EmbeddedPaymentElement {
     private func payAnotherWay() {
         linkConfirmOption = nil
         preselectedLinkPaymentDetailsID = nil
+        didPayAnotherWay = true
         remakeEmbeddedPaymentMethodsView(selection: nil, linkOnlyPaymentDetails: nil)
         informDelegateIfPaymentOptionUpdated()
     }
