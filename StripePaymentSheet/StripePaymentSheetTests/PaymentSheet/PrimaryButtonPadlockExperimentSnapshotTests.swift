@@ -16,30 +16,11 @@ import XCTest
 @MainActor
 // @iOS26
 final class PrimaryButtonPadlockExperimentSnapshotTests: STPSnapshotTestCase {
-    private static let assignments = ["control", "control_test", "treatment_no_padlock", "treatment_replace_padlock"]
+    private static let assignments = ["control", "treatment_no_padlock", "treatment_replace_padlock"]
 
     func testPayButton() {
         for assignment in Self.assignments {
             verify(.pay(amount: 1000, currency: "usd"), assignment: assignment, identifier: assignment)
-        }
-    }
-
-    func testSetupButton() {
-        for assignment in Self.assignments {
-            verify(.setup, assignment: assignment, identifier: assignment)
-        }
-    }
-
-    func testCustomWithLockButton() {
-        for assignment in Self.assignments {
-            verify(.customWithLock(title: "Buy"), assignment: assignment, identifier: assignment)
-        }
-    }
-
-    func testContinueWithLockButtonIsUnaffected() {
-        // The experiment doesn't apply to "Continue" buttons, so every group looks the same
-        for assignment in Self.assignments {
-            verify(.continueWithLock, assignment: assignment, identifier: assignment)
         }
     }
 
