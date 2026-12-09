@@ -106,16 +106,17 @@ class AutoCompleteViewController: UIViewController {
     /// Fills the blank list before the customer types, on the native sheet, where the list area is large.
     private lazy var emptyStateView: UIView = {
         let icon = UIImageView(image: Image.icon_map_pin_house.makeImage(template: true))
-        icon.tintColor = PaymentSheet.Appearance.NativeSheet.secondaryText
+        // Decorative, so it can sit lighter than the text.
+        icon.tintColor = .tertiaryLabel
         icon.contentMode = .scaleAspectFit
         NSLayoutConstraint.activate([
-            icon.widthAnchor.constraint(equalToConstant: 32),
-            icon.heightAnchor.constraint(equalToConstant: 32),
+            icon.widthAnchor.constraint(equalToConstant: 24),
+            icon.heightAnchor.constraint(equalToConstant: 24),
         ])
 
         let label = UILabel()
         label.text = Self.emptyStateText
-        label.font = theme.fonts.subheadline
+        label.font = theme.fonts.footnote
         label.textColor = PaymentSheet.Appearance.NativeSheet.secondaryText
         label.textAlignment = .center
         label.numberOfLines = 0
@@ -124,7 +125,7 @@ class AutoCompleteViewController: UIViewController {
         let stack = UIStackView(arrangedSubviews: [icon, label])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 8
+        stack.spacing = 6
         stack.isAccessibilityElement = true
         stack.accessibilityLabel = Self.emptyStateText
 
@@ -139,7 +140,8 @@ class AutoCompleteViewController: UIViewController {
         minimumMargin.priority = .required - 1
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-            stack.centerYAnchor.constraint(equalTo: container.centerYAnchor),
+            // Just under the field, where the suggestions will appear, rather than floating mid-list.
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 24),
             minimumMargin,
             preferredWidth,
         ])
