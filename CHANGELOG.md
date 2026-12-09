@@ -10,6 +10,9 @@ PATCH
 ### Payments
 * [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.
 
+### Apple Pay
+* [Added] When you add China UnionPay as a supported Apple Pay network, you no longer need to manually set .capabilityEMV to the Apple Pay payment request merchantCapabilities list - it's added automatically.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 

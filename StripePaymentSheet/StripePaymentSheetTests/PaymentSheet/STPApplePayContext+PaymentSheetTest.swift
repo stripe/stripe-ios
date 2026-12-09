@@ -224,6 +224,94 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
         }
     }
 
+    // MARK: - Merchant Capabilities Tests
+
+    func testCreate_removesEMVWhenBrandFilterRemovesChinaUnionPay() {
+        // Given UnionPay is enabled globally but excluded by PaymentSheet's brand filter
+        let originalNetworks = StripeAPI.additionalEnabledApplePayNetworks
+        StripeAPI.additionalEnabledApplePayNetworks = [.chinaUnionPay]
+        defer { StripeAPI.additionalEnabledApplePayNetworks = originalNetworks }
+        configuration.cardBrandAcceptance = .allowed(brands: [.visa])
+
+        // When PaymentSheet hands the filtered request to the Apple Pay context
+        let paymentRequest = paymentRequestAfterCustomHandler { $0 }
+
+        // Then the builder's EMV capability is removed with UnionPay
+        XCTAssertEqual(paymentRequest.supportedNetworks, [.visa])
+        XCTAssertEqual(paymentRequest.merchantCapabilities, .threeDSecure)
+    }
+
+    func testCreate_normalizesEMVAfterMerchantHandler() {
+        let cases: [(networks: [PKPaymentNetwork], capabilities: PKMerchantCapability, expected: PKMerchantCapability)] = [
+            ([.visa, .chinaUnionPay], [.threeDSecure, .credit], [.threeDSecure, .emv, .credit]),
+            ([.visa], [.threeDSecure, .emv, .debit], [.threeDSecure, .debit]),
+        ]
+
+        for testCase in cases {
+            let paymentRequest = paymentRequestAfterCustomHandler { paymentRequest in
+                paymentRequest.supportedNetworks = testCase.networks
+                paymentRequest.merchantCapabilities = testCase.capabilities
+                return paymentRequest
+            }
+
+            XCTAssertEqual(paymentRequest.supportedNetworks, testCase.networks)
+            XCTAssertEqual(paymentRequest.merchantCapabilities, testCase.expected, "\(testCase.networks)")
+        }
+    }
+
+    func testCreate_restoresEMVAfterDebitFiltering() {
+        // Given UnionPay is enabled and PaymentSheet only accepts debit cards
+        let originalNetworks = StripeAPI.additionalEnabledApplePayNetworks
+        StripeAPI.additionalEnabledApplePayNetworks = [.chinaUnionPay]
+        defer { StripeAPI.additionalEnabledApplePayNetworks = originalNetworks }
+        configuration.allowedCardFundingTypes = .debit
+        var capabilitiesAfterFiltering: PKMerchantCapability?
+
+        // When PaymentSheet hands the filtered request to the Apple Pay context
+        let paymentRequest = paymentRequestAfterCustomHandler({ paymentRequest in
+            capabilitiesAfterFiltering = paymentRequest.merchantCapabilities
+            return paymentRequest
+        }, elementsSession: ._testCardValue(flags: ["elements_mobile_card_funding_filtering": true]))
+
+        // Then the context restores EMV while preserving the debit-only restriction
+        XCTAssertEqual(capabilitiesAfterFiltering, [.threeDSecure, .debit])
+        XCTAssertTrue(paymentRequest.supportedNetworks.contains(.chinaUnionPay))
+        XCTAssertEqual(paymentRequest.merchantCapabilities, [.threeDSecure, .emv, .debit])
+    }
+
+    private func paymentRequestAfterCustomHandler(
+        _ paymentRequestHandler: @escaping (PKPaymentRequest) -> PKPaymentRequest,
+        elementsSession: STPElementsSession = ._testValue()
+    ) -> PKPaymentRequest {
+        var handledPaymentRequest: PKPaymentRequest?
+        let handlers = PaymentSheet.ApplePayConfiguration.Handlers(paymentRequestHandler: { paymentRequest in
+            let paymentRequest = paymentRequestHandler(paymentRequest)
+            handledPaymentRequest = paymentRequest
+            return paymentRequest
+        })
+        var configuration = configuration
+        configuration.applePay = PaymentSheet.ApplePayConfiguration(
+            merchantId: "merchant_id",
+            merchantCountryCode: "GB",
+            customHandlers: handlers
+        )
+        let intent = Intent._testValue()
+        let clientAttributionMetadata = STPClientAttributionMetadata.makeClientAttributionMetadata(
+            intent: intent,
+            elementsSession: elementsSession
+        )
+
+        _ = STPApplePayContext.create(
+            intent: intent,
+            elementsSession: elementsSession,
+            configuration: configuration,
+            clientAttributionMetadata: clientAttributionMetadata,
+            completion: { _, _ in }
+        )
+
+        return handledPaymentRequest!
+    }
+
     // MARK: - Card Funding Acceptance Tests
 
     func testCreatePaymentRequest_fundingAcceptance_all() {

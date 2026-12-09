@@ -68,6 +68,31 @@ class STPApplePayTestDelegateiOS11: NSObject, STPApplePayContextDelegate {
 }
 
 class STPApplePayContextTest: XCTestCase {
+    func testInitNormalizesEMVForMerchantBuiltRequests() {
+        let cases: [(networks: [PKPaymentNetwork], capabilities: PKMerchantCapability, expected: PKMerchantCapability)] = [
+            ([.visa, .chinaUnionPay], [.threeDSecure, .credit, .debit], [.threeDSecure, .emv, .credit, .debit]),
+            ([.visa], [.threeDSecure, .emv, .credit, .debit], [.threeDSecure, .credit, .debit]),
+        ]
+
+        for testCase in cases {
+            // Given a merchant-built request with a missing or stale EMV bit
+            let request = PKPaymentRequest()
+            request.merchantIdentifier = "merchant_id"
+            request.countryCode = "CN"
+            request.currencyCode = "CNY"
+            request.supportedNetworks = testCase.networks
+            request.merchantCapabilities = testCase.capabilities
+            request.paymentSummaryItems = [PKPaymentSummaryItem(label: "Test", amount: NSDecimalNumber(value: 1))]
+
+            // When handing it to Stripe's Apple Pay context
+            XCTAssertNotNil(STPApplePayContext(paymentRequest: request, delegate: nil))
+
+            // Then only EMV changes; the networks and other capabilities are preserved
+            XCTAssertEqual(request.supportedNetworks, testCase.networks)
+            XCTAssertEqual(request.merchantCapabilities, testCase.expected, "\(testCase.networks)")
+        }
+    }
+
     func testInvalidPaymentRequest() {
         // An invalid request (missing payment summary items)...
         let request = StripeAPI.paymentRequest(
