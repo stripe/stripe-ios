@@ -196,6 +196,7 @@ class AutoCompleteViewController: UIViewController {
     }
 
     // MARK: - Overrides
+    var stackViewBottomConstraint: NSLayoutConstraint!
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = configuration.appearance.addressScreenBackground
@@ -216,12 +217,9 @@ class AutoCompleteViewController: UIViewController {
 
         buttonContainer.translatesAutoresizingMaskIntoConstraints = false
 
-        // The keyboard is often already up when this screen opens, because the address form it comes from
-        // puts the cursor in a field first. Then no keyboard notification follows, so the guide's current
-        // position is the only way to know where the keyboard is. With no keyboard the guide tracks the
-        // bottom safe area.
+        stackViewBottomConstraint = stackView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
-            stackView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
+            stackViewBottomConstraint,
 
             stackView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: verticalOffset),
             stackView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
@@ -252,8 +250,38 @@ class AutoCompleteViewController: UIViewController {
         tableView.verticalScrollIndicatorInsets.bottom = buttonHeight
     }
 
+    private func registerForKeyboardNotifications() {
+        NotificationCenter.default.removeObserver(self)
+        NotificationCenter.default.addObserver(self, selector: #selector(adjustForKeyboard), name: UIResponder.keyboardWillHideNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(adjustForKeyboard), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+    }
+
+    @objc private func adjustForKeyboard(notification: Notification) {
+        guard
+            let keyboardScreenEndFrame = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue
+        else {
+            return
+        }
+
+        view.layoutIfNeeded() // Ensures the view is laid out before animating
+        let keyboardViewEndFrame = view.convert(keyboardScreenEndFrame, from: view.window)
+        let keyboardInViewHeight = view.safeAreaLayoutGuide.layoutFrame.intersection(keyboardViewEndFrame).height
+        if notification.name == UIResponder.keyboardWillHideNotification {
+            stackViewBottomConstraint.constant = 0
+        } else {
+            stackViewBottomConstraint.constant = -keyboardInViewHeight
+        }
+
+        // Animate the container above the keyboard
+        view.setNeedsLayout()
+        UIView.animateAlongsideKeyboard(notification) {
+            self.view.layoutIfNeeded()
+        }
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        registerForKeyboardNotifications()
         autocompleteStartTime = Date()
         STPAnalyticsClient.sharedClient.logAddressAutocompleteStart(addressCountryCode: selectedCountry, sessionToken: sessionToken, checkoutSessionID: checkoutSessionID, apiClient: configuration.apiClient)
 
@@ -264,6 +292,11 @@ class AutoCompleteViewController: UIViewController {
         } else {
             autoCompleteLine.beginEditing()
         }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        NotificationCenter.default.removeObserver(self)
     }
 
     // MARK: Private functions
