@@ -86,9 +86,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         }
     }()
 
+    // Only the iOS 27.1 SDK reports which edge holds a vertical system bar, so the measurement below is read
+    // only where that is available. Declaring it there too keeps older toolchains from seeing it as unused.
+    #if compiler(>=6.4.2)
     /// The height of the status bar at the top of a vertical system bar, such as the folded iPhone Duo's side column,
     /// measured on the iPhone Duo's outer display. UIKit reports no frame for it (`statusBarFrame` is a 2 pt strip).
     static let sideColumnStatusBarHeight: CGFloat = 164
+    #endif
 
     /// With vertical system bars and a full-width sheet, the status bar sits beside the sheet's top edge.
     /// Keep a content-sized sheet's top edge below it so the sheet's corner doesn't run into the clock.

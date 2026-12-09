@@ -34,16 +34,6 @@ final class SheetImplementationResolver {
 
     private let isEnabled: Bool
 
-    /// Whether content should use the native sheet's styling before a resolver is available, such as while building forms.
-    /// Covers iPhone Duo and the playground override; server-flagged sessions still resolve per flow through `usesNativeSheet`.
-    static var prefersNativeSheetStyling: Bool {
-        #if os(visionOS)
-        return false
-        #else
-        return isRequiredForDevice || PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride == true
-        #endif
-    }
-
     @MainActor
     var usesNativeSheet: Bool {
         // iPhone Duo requires native presentation even when the feature flag is disabled.
