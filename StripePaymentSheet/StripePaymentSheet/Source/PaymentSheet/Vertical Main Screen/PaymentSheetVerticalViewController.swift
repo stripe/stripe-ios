@@ -345,7 +345,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
             let hasLabelInStackView = newMandateText != nil || self.errorLabel.text != nil
             if self.isViewLoaded, hadLabelInStackView != hasLabelInStackView {
                 self.primaryButtonTopAnchorConstraint.isActive = false
-                self.primaryButtonTopAnchorConstraint = self.stackView.bottomAnchor.constraint(equalTo: self.primaryButton.topAnchor, constant: hasLabelInStackView ? -20 : -32)
+                self.primaryButtonTopAnchorConstraint = self.stackView.bottomAnchor.constraint(equalTo: self.primaryButtonTopAnchor, constant: hasLabelInStackView ? -20 : -32)
                 self.primaryButtonTopAnchorConstraint.isActive = true
             }
         }
@@ -522,6 +522,17 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     }
 
     var primaryButtonTopAnchorConstraint: NSLayoutConstraint!
+
+    /// The native sheet pins the primary button above the keyboard, outside this view's scrolling content.
+    private lazy var pinsPrimaryButton = nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
+    /// Reserves the space below the form where the primary button sits when it isn't pinned.
+    private let pinnedPrimaryButtonSlot = UILayoutGuide()
+    private var primaryButtonTopAnchor: NSLayoutYAxisAnchor {
+        pinsPrimaryButton ? pinnedPrimaryButtonSlot.topAnchor : primaryButton.topAnchor
+    }
+    var pinnedFooterView: UIView? {
+        pinsPrimaryButton ? primaryButton : nil
+    }
     // MARK: - UIViewController Methods
 
     override func viewDidLoad() {
@@ -541,20 +552,29 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         stackView.axis = .vertical
         stackView.sendSubviewToBack(mandateView)
 
-        for subview in [stackView, primaryButton] {
-            subview.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(subview)
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stackView)
+        if pinsPrimaryButton {
+            view.addLayoutGuide(pinnedPrimaryButtonSlot)
+            NSLayoutConstraint.activate([
+                pinnedPrimaryButtonSlot.heightAnchor.constraint(equalToConstant: 0),
+                pinnedPrimaryButtonSlot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ])
+        } else {
+            primaryButton.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(primaryButton)
+            NSLayoutConstraint.activate([
+                primaryButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: configuration.appearance.formInsets.leading),
+                primaryButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -configuration.appearance.formInsets.trailing),
+                primaryButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -configuration.appearance.formInsets.bottom),
+            ])
         }
-        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButton.topAnchor, constant: mandateView.attributedText == nil && errorLabel.text == nil ? -32 : -20)
+        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButtonTopAnchor, constant: mandateView.attributedText == nil && errorLabel.text == nil ? -32 : -20)
         NSLayoutConstraint.activate([
             stackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            primaryButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: configuration.appearance.formInsets.leading),
-            primaryButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -configuration.appearance.formInsets.trailing),
-
             stackView.topAnchor.constraint(equalTo: view.topAnchor),
             primaryButtonTopAnchorConstraint,
-            primaryButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -configuration.appearance.formInsets.bottom),
         ])
     }
 

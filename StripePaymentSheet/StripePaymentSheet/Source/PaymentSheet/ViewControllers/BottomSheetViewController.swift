@@ -19,7 +19,13 @@ protocol BottomSheetContentViewController: UIViewController {
     /// - Note: Implementing `navigationBar` as a computed variable will result in undefined behavior.
     var navigationBar: SheetNavigationBar { get }
     var requiresFullScreen: Bool { get }
+    /// A view the native sheet pins to its bottom edge, above the keyboard, while the rest of the content scrolls.
+    var pinnedFooterView: UIView? { get }
     func didTapOrSwipeToDismiss()
+}
+
+extension BottomSheetContentViewController {
+    var pinnedFooterView: UIView? { nil }
 }
 
 /// A VC containing a content view controller and manages the layout of its SheetNavigationBar.

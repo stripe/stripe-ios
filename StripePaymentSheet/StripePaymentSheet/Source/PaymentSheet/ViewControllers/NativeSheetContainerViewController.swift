@@ -25,6 +25,9 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         appearance.sheetCornerRadius
     }
 
+    /// UIKit's standard form sheet width.
+    static let regularWidthSheetWidth: CGFloat = 540
+
     #if !os(visionOS)
     static let contentDetentIdentifier = UISheetPresentationController.Detent.Identifier(
         "com.stripe.paymentsheet.content"
@@ -45,12 +48,34 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             }
             // Since the form may change before a resize starts, we use the last measured height.
             // UIKit adds its own bottom safe area padding, and so we remove that since our content already includes the intended bottom padding.
-            return min(max(0, self.lastFittedContentHeight - self.view.safeAreaInsets.bottom), context.maximumDetentValue)
+            let fittedHeight = max(0, self.lastFittedContentHeight - self.view.safeAreaInsets.bottom)
+            return min(fittedHeight, self.maximumHeightClearingSideStatusBar(in: context))
         }
     }()
+
+    /// With vertical system bars, such as the folded iPhone Duo's side column, the status bar sits at the top of the
+    /// column and the sheet's own bar sits below it. Keep a content-sized sheet's top edge below the start of that bar
+    /// so the sheet's corner doesn't run into the clock.
+    @available(iOS 16.0, *)
+    private func maximumHeightClearingSideStatusBar(in context: UISheetPresentationControllerDetentResolutionContext) -> CGFloat {
+        #if compiler(>=6.4.2)
+        if #available(iOS 27.1, *),
+           context.containerTraitCollection.verticalBarEdge != .unspecified,
+           let window = view.window,
+           let navigationBar = navigationController?.navigationBar,
+           navigationBar.bounds.height > navigationBar.bounds.width {
+            let barFrame = navigationBar.convert(navigationBar.bounds, to: window)
+            return max(0, min(context.maximumDetentValue, window.bounds.height - barFrame.minY))
+        }
+        #endif
+        return context.maximumDetentValue
+    }
     #endif
 
     // MARK: - Views
+    /// Holds the content's pinned footer (the primary button) above the keyboard while the form scrolls beneath it.
+    private let footerContainerView = UIView()
+    private var footerBottomConstraint: NSLayoutConstraint?
     lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.automaticallyAdjustsScrollIndicatorInsets = false
@@ -280,6 +305,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // When your custom container calls the addChild(_:) method, it automatically calls the willMove(toParent:) method of the view controller to be added as a child before adding it.
         addChild(newContentViewController)
         contentContainerView.addArrangedSubview(self.contentViewController.view)
+        updatePinnedFooter()
 
         contentContainerView.layoutIfNeeded()
         scrollView.layoutIfNeeded()
@@ -350,7 +376,15 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     private var keyboardAvoidanceConstraint: NSLayoutConstraint?
     private var contentSizeObservation: NSKeyValueObservation?
 
-    private var lastFittedContentHeight: CGFloat = 0
+    private var lastFittedContentHeight: CGFloat = 0 {
+        didSet {
+            // A centered sheet sizes itself from its preferred content size rather than its detents.
+            navigationController?.preferredContentSize = CGSize(
+                width: Self.regularWidthSheetWidth,
+                height: lastFittedContentHeight
+            )
+        }
+    }
     private var hasScheduledDetentInvalidation = false
     private var isWaitingForDetentTransition = false
 
@@ -386,7 +420,31 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             withHorizontalFittingPriority: .required,
             verticalFittingPriority: .fittingSizeLevel
         ).height
-        return navigationBarHeight + contentHeight
+        let footerHeight = footerContainerView.subviews.isEmpty ? 0 : footerContainerView.systemLayoutSizeFitting(
+            fittingSize,
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        ).height
+        return navigationBarHeight + contentHeight + footerHeight
+    }
+
+    /// Moves the displayed content's pinned footer into the sheet's footer container.
+    private func updatePinnedFooter() {
+        let footer = contentViewController.pinnedFooterView
+        guard footer?.superview !== footerContainerView else { return }
+        footerContainerView.subviews.forEach { $0.removeFromSuperview() }
+        guard let footer else { return }
+        footer.translatesAutoresizingMaskIntoConstraints = false
+        footerContainerView.addSubview(footer)
+        let insets = appearance.formInsets
+        NSLayoutConstraint.activate([
+            footer.leadingAnchor.constraint(equalTo: footerContainerView.leadingAnchor, constant: insets.leading),
+            footer.trailingAnchor.constraint(equalTo: footerContainerView.trailingAnchor, constant: -insets.trailing),
+            footer.topAnchor.constraint(equalTo: footerContainerView.topAnchor, constant: 12),
+        ])
+        let bottomConstraint = footer.bottomAnchor.constraint(equalTo: footerContainerView.bottomAnchor, constant: -insets.bottom)
+        bottomConstraint.isActive = true
+        footerBottomConstraint = bottomConstraint
     }
 
     func prepareForPresentation(in availableWidth: CGFloat) {
@@ -509,6 +567,25 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             bottomAnchor,
         ])
 
+        footerContainerView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(footerContainerView)
+        NSLayoutConstraint.activate([
+            footerContainerView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
+            footerContainerView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
+            // The scroll view's bottom follows the keyboard, so the footer rides directly above it.
+            footerContainerView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
+        ])
+        if #available(iOS 26.0, *) {
+            // Blur the form where it scrolls under the footer, matching the system's bars.
+            let edgeInteraction = UIScrollEdgeElementContainerInteraction()
+            edgeInteraction.scrollView = scrollView
+            edgeInteraction.edge = .bottom
+            footerContainerView.addInteraction(edgeInteraction)
+        } else {
+            footerContainerView.backgroundColor = appearance.colors.background
+        }
+        updatePinnedFooter()
+
         contentContainerView.translatesAutoresizingMaskIntoConstraints = false
         contentContainerView.directionalLayoutMargins = appearance.formInsets
         scrollView.addSubview(contentContainerView)
@@ -549,10 +626,17 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             let insetChange = view.safeAreaInsets.top - scrollView.contentInset.top
             let contentOffset = scrollView.contentOffset
             scrollView.contentInset.top = view.safeAreaInsets.top
-            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top
+            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top + scrollView.contentInset.bottom
             scrollView.contentOffset = CGPoint(x: contentOffset.x, y: contentOffset.y - insetChange)
         }
         updateNavigationBarShadow()
+
+        let footerHeight = footerContainerView.subviews.isEmpty ? 0 : footerContainerView.bounds.height
+        if scrollView.contentInset.bottom != footerHeight {
+            scrollView.contentInset.bottom = footerHeight
+            scrollView.verticalScrollIndicatorInsets.bottom = footerHeight
+            scrollViewHeightConstraint?.constant = scrollView.contentInset.top + footerHeight
+        }
 
         // The keyboard guide reserves the bottom safe area by default, even with the keyboard hidden.
         // TODO: When we drop iOS 16 support, remove this compensation after setting usesBottomSafeArea = false.
@@ -560,6 +644,11 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // The guide includes the keyboard's Done toolbar. Its button is opaque, so content stays above it.
         let bottomInset = keyboardHeight <= view.safeAreaInsets.bottom
             ? view.safeAreaInsets.bottom : 0
+        // Above the keyboard, the sheet's bottom padding would leave a gap under the pinned footer.
+        let footerBottomPadding = keyboardHeight > view.safeAreaInsets.bottom ? 12 : appearance.formInsets.bottom
+        if footerBottomConstraint?.constant != -footerBottomPadding {
+            footerBottomConstraint?.constant = -footerBottomPadding
+        }
         if keyboardAvoidanceConstraint?.constant != bottomInset {
             keyboardAvoidanceConstraint?.constant = bottomInset
             view.layoutIfNeeded()
@@ -659,7 +748,11 @@ extension NativeSheetContainerViewController {
 
         if let sheetPresentationController = navigationController.sheetPresentationController {
             if #available(iOS 16.0, *) {
-                prepareForPresentation(in: presentingViewController.view.bounds.width)
+                let presentingWidth = presentingViewController.view.bounds.width
+                prepareForPresentation(
+                    in: presentingViewController.traitCollection.horizontalSizeClass == .regular
+                        ? min(presentingWidth, Self.regularWidthSheetWidth) : presentingWidth
+                )
                 sheetPresentationController.detents = [contentSizedDetent]
                 sheetPresentationController.selectedDetentIdentifier = Self.contentDetentIdentifier
             } else {
@@ -669,6 +762,15 @@ extension NativeSheetContainerViewController {
             // Duo's full-height sheets can meet the screen's rounded corners. Let UIKit adapt
             // their radius to the display instead of forcing the form's smaller corner radius.
             sheetPresentationController.preferredCornerRadius = SheetImplementationResolver.isRequiredForDevice ? nil : sheetCornerRadius
+            // On wide displays, such as the unfolded iPhone Duo, center the sheet at form-sheet width instead of spanning
+            // the display. UIKit ignores the preferred width in compact width, so folding restores the full-width sheet.
+            navigationController.preferredContentSize = CGSize(width: Self.regularWidthSheetWidth, height: lastFittedContentHeight)
+            sheetPresentationController.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+            #if compiler(>=6.4)
+            if #available(iOS 27.0, *) {
+                sheetPresentationController.preferredPlacement = .center
+            }
+            #endif
             sheetPresentationController.prefersGrabberVisible = false
             sheetPresentationController.prefersScrollingExpandsWhenScrolledToEdge = false
         }
