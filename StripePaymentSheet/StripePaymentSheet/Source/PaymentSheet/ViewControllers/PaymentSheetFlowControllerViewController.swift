@@ -22,10 +22,10 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     let configuration: PaymentSheet.Configuration
     private let nativeSheetPresentation: SheetImplementationResolver?
 
-    /// Whether this screen's content is styled for the native sheet. Content built before a resolver exists
-    /// falls back to the device-and-override signal, which covers iPhone Duo.
+    /// Whether this flow resolved to the native sheet. The one gate for this screen's styling and layout:
+    /// every host passes a resolver, and content built without one (tests) stays on the legacy sheet.
     private var usesNativeSheetStyling: Bool {
-        nativeSheetPresentation?.usesNativeSheet ?? SheetImplementationResolver.prefersNativeSheetStyling
+        nativeSheetPresentation?.usesNativeSheet ?? false
     }
 
     /// The screen's name, for the sheet's navigation bar. It's shorter than the heading above the content,
