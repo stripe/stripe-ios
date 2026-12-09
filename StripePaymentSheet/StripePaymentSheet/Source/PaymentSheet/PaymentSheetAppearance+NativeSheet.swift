@@ -74,7 +74,7 @@ extension PaymentSheet.Appearance {
             appearance.colors.danger = NativeSheet.dangerText
         }
 
-        appearance.usesNativeSheetStyling = true
+        appearance.isRestyledForNativeSheet = true
         return appearance
     }
 

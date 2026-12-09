@@ -1413,7 +1413,7 @@ extension PaymentSheet.Appearance {
 
         // `restyledForNativeSheet` already changed the colours above; the input field styling needs the
         // theme, so it's applied here. Link's own screens never carry the flag, so they keep their style.
-        guard usesNativeSheetStyling else {
+        guard isRestyledForNativeSheet else {
             return theme
         }
         return applyingNativeSheetInputFieldStyle(to: theme)

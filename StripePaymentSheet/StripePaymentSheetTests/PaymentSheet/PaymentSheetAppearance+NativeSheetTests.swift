@@ -154,7 +154,7 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
     func testOnlyARestyledAppearanceStylesItsFields() {
         // An appearance the flow didn't restyle keeps the SDK's own field styling...
         let plain = PaymentSheet.Appearance()
-        XCTAssertFalse(plain.usesNativeSheetStyling)
+        XCTAssertFalse(plain.isRestyledForNativeSheet)
         let plainTheme = plain.asElementsTheme
         XCTAssertNil(plainTheme.inputFieldCornerRadius)
         XCTAssertNil(plainTheme.textFieldCursorTint)
@@ -163,7 +163,7 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         }
 
         // ...and the restyle is what turns it on, not a process-wide flag.
-        XCTAssertTrue(plain.restyledForNativeSheet.usesNativeSheetStyling)
+        XCTAssertTrue(plain.restyledForNativeSheet.isRestyledForNativeSheet)
         XCTAssertEqual(plain.restyledForNativeSheet.asElementsTheme.inputFieldCornerRadius, 10)
     }
 
@@ -173,7 +173,7 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         let merchantAppearance = PaymentSheet.Appearance()
         _ = merchantAppearance.restyledForNativeSheet
 
-        XCTAssertFalse(merchantAppearance.usesNativeSheetStyling)
+        XCTAssertFalse(merchantAppearance.isRestyledForNativeSheet)
         XCTAssertEqual(merchantAppearance.colors.primary, PaymentSheet.Appearance.default.colors.primary)
         XCTAssertEqual(merchantAppearance.colors.textSecondary, PaymentSheet.Appearance.default.colors.textSecondary)
         XCTAssertEqual(merchantAppearance.colors.danger, PaymentSheet.Appearance.default.colors.danger)
@@ -192,16 +192,16 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         )
 
         XCTAssertEqual(sheet.configuration.appearance.colors.primary, PaymentSheet.Appearance.default.colors.primary)
-        XCTAssertFalse(sheet.configuration.appearance.usesNativeSheetStyling)
+        XCTAssertFalse(sheet.configuration.appearance.isRestyledForNativeSheet)
 
         // ...while the appearance it hands its own views is restyled.
         XCTAssertEqual(sheet.sheetAppearance.colors.primary, PaymentSheet.Appearance.NativeSheet.accessiblePrimary)
-        XCTAssertTrue(sheet.sheetConfiguration.appearance.usesNativeSheetStyling)
+        XCTAssertTrue(sheet.sheetConfiguration.appearance.isRestyledForNativeSheet)
     }
 
     func testLinksOwnScreensAreNotRestyled() {
         // Link styles itself through LinkUI and never goes through `restyledForNativeSheet`.
-        XCTAssertFalse(LinkUI.appearance.usesNativeSheetStyling)
+        XCTAssertFalse(LinkUI.appearance.isRestyledForNativeSheet)
 
         let theme = LinkUI.appearance.asElementsTheme
         XCTAssertNil(theme.inputFieldCornerRadius)

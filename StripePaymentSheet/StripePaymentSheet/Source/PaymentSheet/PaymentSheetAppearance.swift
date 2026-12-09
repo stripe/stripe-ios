@@ -99,7 +99,7 @@ public extension PaymentSheet {
         /// Whether `restyledForNativeSheet` produced this appearance, so the views built from it round their
         /// input fields and ring the focused one. It rides on the appearance rather than on a process-wide
         /// flag, so one flow's `SheetImplementationResolver` decision reaches every view that flow builds.
-        internal var usesNativeSheetStyling: Bool = false
+        internal var isRestyledForNativeSheet: Bool = false
 
         // MARK: NavigationBar
         /// Describes navigation bar styles
