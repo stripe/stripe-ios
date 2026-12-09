@@ -132,9 +132,6 @@ import UIKit
     /// Turn it off only where the screen shows its own Done button for those keyboards.
     public var showsKeyboardDoneToolbar = true
 
-    /// The icon style for the card scan button, when it differs from `iconStyle`.
-    public var cardScanIconStyle: IconStyle?
-
     public var shadow: Shadow? = Shadow()
     public var textFieldInsets = ElementsUI.contentViewInsets
     public var iconStyle: IconStyle = .filled
