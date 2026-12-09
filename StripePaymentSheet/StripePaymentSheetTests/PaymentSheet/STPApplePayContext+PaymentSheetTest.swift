@@ -249,7 +249,7 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
             )
             let deferredIntent = Intent.deferredIntent(intentConfig: .init(
                 mode: .payment(
-                    amount: 2345, currency: "USD", setupFutureUsage: topLevel,
+                    amount: 2345, currency: "USD", setupFutureUsage: topLevel, captureMethod: .automatic,
                     paymentMethodOptions: .init(setupFutureUsageValues: cardOverride.map { [.card: $0] })
                 ),
                 confirmHandler: dummyDeferredConfirmHandler
@@ -276,7 +276,7 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
             .deferredIntent(intentConfig: .init(mode: .setup(currency: "USD", setupFutureUsage: .onSession), confirmHandler: dummyDeferredConfirmHandler)),
             .deferredIntent(intentConfig: .init(mode: .setup(currency: "USD"), confirmHandler: dummyDeferredConfirmHandler)),
             ._testPaymentIntent(paymentMethodTypes: [.card], setupFutureUsage: .offSession),
-            .deferredIntent(intentConfig: .init(mode: .payment(amount: 2345, currency: "USD", setupFutureUsage: .offSession), confirmHandler: dummyDeferredConfirmHandler)),
+            .deferredIntent(intentConfig: .init(mode: .payment(amount: 2345, currency: "USD", setupFutureUsage: .offSession, captureMethod: .automatic), confirmHandler: dummyDeferredConfirmHandler)),
         ]
         for intent in intents {
             // When a merchant replaces the entire request and attempts to re-enable UnionPay
