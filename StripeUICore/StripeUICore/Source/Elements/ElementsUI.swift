@@ -96,6 +96,27 @@ import UIKit
     }
     public var borderWidth = ElementsUI.fieldBorderWidth
     public var cornerRadius: CGFloat? = ElementsUI.defaultCornerRadius
+
+    /// The corner radius an input field's container uses, when it differs from `cornerRadius`.
+    /// Set this where fields should round on their own, since buttons and payment method rows read `cornerRadius` too.
+    public var inputFieldCornerRadius: CGFloat?
+
+    /// This appearance with `cornerRadius` resolved for an input field's container.
+    var forInputFieldContainer: ElementsAppearance {
+        guard let inputFieldCornerRadius else {
+            return self
+        }
+        var appearance = self
+        appearance.cornerRadius = inputFieldCornerRadius
+        return appearance
+    }
+
+    /// How a field shows that it's being edited.
+    public var selectionBehavior: SelectionBehavior = .default
+
+    /// The tint for a text field's cursor and selection handles. When `nil`, fields inherit the app's tint.
+    public var textFieldCursorTint: UIColor?
+
     public var shadow: Shadow? = Shadow()
     public var textFieldInsets = ElementsUI.contentViewInsets
     public var iconStyle: IconStyle = .filled

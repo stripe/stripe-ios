@@ -49,7 +49,7 @@ extension PaymentSheetFormFactory {
     func makeBacsMandate() -> PaymentMethodElementWrapper<CheckboxElement> {
         let mandateText = String(format: String.Localized.bacs_mandate_text, configuration.merchantDisplayName)
         let element = CheckboxElement(
-            theme: configuration.appearance.asElementsTheme,
+            theme: theme,
             label: mandateText,
             // If the previous customer input is non-nil, it means the customer checked the box (see 🍞)
             isSelectedByDefault: previousCustomerInput != nil

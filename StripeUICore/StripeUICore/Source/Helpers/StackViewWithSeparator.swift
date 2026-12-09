@@ -43,6 +43,16 @@ import UIKit
         }
     }
 
+    /// An arranged subview whose neighbouring separators aren't drawn, so a border drawn around that
+    /// subview keeps clean rounded corners.
+    /// - Note: Only a vertical stack with `separatorStyle` `.full` draws the separators this hides.
+    weak var viewWithoutAdjacentSeparators: UIView? {
+        didSet {
+            guard viewWithoutAdjacentSeparators != oldValue else { return }
+            setNeedsLayout()
+        }
+    }
+
     public var borderWidth: CGFloat = 0 {
         didSet {
             backgroundView.layer.borderWidth = borderWidth
@@ -158,13 +168,18 @@ import UIKit
 
             let isRTL = traitCollection.layoutDirection == .rightToLeft
 
-            for view in nonHiddenArrangedSubviews {
+            for (index, view) in nonHiddenArrangedSubviews.enumerated() {
 
                 if axis == .vertical {
 
                     switch separatorStyle {
                     case .full:
                         if view == nonHiddenArrangedSubviews.last {
+                            continue
+                        }
+                        if view == viewWithoutAdjacentSeparators
+                            || nonHiddenArrangedSubviews[index + 1] == viewWithoutAdjacentSeparators
+                        {
                             continue
                         }
                         path.move(to: CGPoint(x: view.frame.minX, y: view.frame.maxY + 0.5 * spacing))

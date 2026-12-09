@@ -28,6 +28,9 @@ final class SectionView: UIView {
     let viewModel: SectionViewModel
     private var isHighlighted = false
 
+    /// Set while a re-read of the first responder is already queued.
+    private var isFocusRingUpdateScheduled = false
+
     private lazy var selectedBorderLayer = CAShapeLayer()
 
     // MARK: - Initializers
@@ -71,10 +74,31 @@ final class SectionView: UIView {
         selectedBorderLayer.frame = bounds
     }
 
+    private func updateFocusRingPath() {
+        guard let focusedRow = containerView.focusedRow, focusedRow.isDescendant(of: containerView) else {
+            // No row to ring, or the row went away when the section rebuilt its fields.
+            selectedBorderLayer.opacity = 0
+            return
+        }
+        // Keep the stroke inside the row so it stays visible at accessibility text sizes.
+        let inset = selectedBorderLayer.lineWidth / 2.0
+        let ringRect = containerView.convert(focusedRow.bounds, from: focusedRow).insetBy(dx: inset, dy: inset)
+
+        let bezierPath = UIBezierPath(roundedRect: ringRect, cornerRadius: selectedBorderLayer.cornerRadius)
+        selectedBorderLayer.path = bezierPath.cgPath
+        selectedBorderLayer.frame = containerView.bounds
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        if isHighlighted {
+        guard isHighlighted, case .highlightBorder(let configuration) = viewModel.selectionBehavior else {
+            return
+        }
+        switch configuration.scope {
+        case .section:
             updateBorderPath()
+        case .focusedRow:
+            updateFocusRingPath()
         }
     }
 
@@ -113,27 +137,75 @@ final class SectionView: UIView {
             return
         }
 
-        let isEditing: Bool = {
-            switch element {
-            case let textField as TextFieldElement:
-                return textField.isEditing
-            case let dropdown as DropdownFieldElement:
-                return dropdown.isEditing
-            default:
-                return false
+        switch configuration.scope {
+        case .section:
+            let isEditing: Bool = {
+                switch element {
+                case let textField as TextFieldElement:
+                    return textField.isEditing
+                case let dropdown as DropdownFieldElement:
+                    return dropdown.isEditing
+                default:
+                    return false
+                }
+            }()
+            self.isHighlighted = isEditing
+            let borderChanges = {
+                if isEditing {
+                    self.applyHighlightedBorder(with: configuration)
+                } else {
+                    self.applyDefaultBorder()
+                }
             }
-        }()
-        self.isHighlighted = isEditing
+            configuration.animator.addAnimations(borderChanges)
+            configuration.animator.startAnimation()
+        case .focusedRow:
+            // Read the first responder rather than `element`, which is whichever child reported an update:
+            // a wrapper or a row, not necessarily the field the customer is in, and not necessarily focused.
+            updateFocusRing(with: configuration)
+        }
+    }
 
-        let borderChanges = {
-            if isEditing {
-                self.applyHighlightedBorder(with: configuration)
-            } else {
-                self.applyDefaultBorder()
-            }
+    private func updateFocusRing(with configuration: HighlightBorderConfiguration) {
+        guard containerView.rowContainingFirstResponder == nil else {
+            moveFocusRing(with: configuration)
+            return
+        }
+        guard !isFocusRingUpdateScheduled else {
+            return
+        }
+        // Focus moves in two steps: a field resigns before the next one takes over. Re-read the first
+        // responder a turn later so one ring transforms between rows instead of fading out and back in.
+        isFocusRingUpdateScheduled = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.isFocusRingUpdateScheduled = false
+            self.moveFocusRing(with: configuration)
+        }
+    }
+
+    private func moveFocusRing(with configuration: HighlightBorderConfiguration) {
+        containerView.focusedRow = containerView.rowContainingFirstResponder
+        isHighlighted = containerView.focusedRow != nil
+
+        selectedBorderLayer.strokeColor = configuration.color.cgColor
+        selectedBorderLayer.lineWidth = configuration.width
+        selectedBorderLayer.cornerRadius = configuration.cornerRadius
+        if selectedBorderLayer.superlayer != containerView.layer {
+            // The container doesn't clip, unlike the stack view that holds the rows, so the ring's stroke
+            // stays whole at the section's own edges.
+            selectedBorderLayer.opacity = 0
+            containerView.layer.addSublayer(selectedBorderLayer)
+            // Start from the target row so the first ring only fades in.
+            layoutIfNeeded()
+            updateFocusRingPath()
         }
 
-        configuration.animator.addAnimations(borderChanges)
+        configuration.animator.addAnimations { [weak self] in
+            guard let self else { return }
+            self.selectedBorderLayer.opacity = self.isHighlighted ? 1 : 0
+            self.updateFocusRingPath()
+        }
         configuration.animator.startAnimation()
     }
 

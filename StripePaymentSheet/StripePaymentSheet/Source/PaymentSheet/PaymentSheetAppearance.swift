@@ -92,7 +92,8 @@ public extension PaymentSheet {
         /// Describes the style of navigation bar style
         public var navigationBarStyle: NavigationBarStyle = .plain
 
-        /// Internal variable to determine if applyLiquidGlass() was called. Strictly intended for analytics.
+        /// Internal variable to determine if applyLiquidGlass() was called. Used for analytics, and to tell
+        /// that preset's values from a merchant's own (see `keepsSDKInputFieldOutline`).
         internal var didCallApplyLiquidGlass: Bool = false
 
         // MARK: NavigationBar

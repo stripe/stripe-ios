@@ -79,7 +79,14 @@ class PaymentSheetFormFactory {
     }
 
     var theme: ElementsAppearance {
-        return configuration.appearance.asElementsTheme
+        let theme = configuration.appearance.asElementsTheme
+        // The native sheet restyles the fields this factory builds. It's applied here rather than in
+        // `asElementsTheme` because Link's own screens derive their theme from `LinkUI.appearance` and
+        // style themselves through `LinkUI`.
+        guard SheetImplementationResolver.prefersNativeSheetStyling else {
+            return theme
+        }
+        return configuration.appearance.applyingNativeSheetStyle(to: theme)
     }
 
     private static let PayByBankDescriptionText = STPLocalizedString(
@@ -575,7 +582,7 @@ extension PaymentSheetFormFactory {
             }
         }()
         let element = CheckboxElement(
-            theme: configuration.appearance.asElementsTheme,
+            theme: theme,
             label: label,
             isSelectedByDefault: isSelectedByDefault,
             didToggle: didToggle
@@ -604,7 +611,7 @@ extension PaymentSheetFormFactory {
             return false
         }()
         let element = CheckboxElement(
-            theme: configuration.appearance.asElementsTheme,
+            theme: theme,
             label: String.Localized.set_as_default_payment_method,
             isSelectedByDefault: isSelectedByDefault,
             didToggle: didToggle

@@ -52,7 +52,7 @@ final class CVCRecollectionElement: ContainerElement {
             let cardDetails = StaticElement(view: CardDetailView(paymentMethod: paymentMethod, appearance: appearance))
             elements = [SectionElement.MultiElementRow([cardDetails, textFieldElement], theme: appearance.asElementsTheme)]
         }
-        let sectionElement = SectionElement(title: title, elements: elements, selectionBehavior: .default, theme: appearance.asElementsTheme)
+        let sectionElement = SectionElement(title: title, elements: elements, theme: appearance.asElementsTheme)
         sectionElement.delegate = self
         return sectionElement
     }()
