@@ -211,8 +211,9 @@ extension PaymentSheetViewController {
 
         private func buildExpressCheckoutContainer(buttons: [UIView]) {
             let titleLabel = UILabel()
-            titleLabel.text = Self.expressCheckoutTitle
-            titleLabel.font = appearance.scaledFont(for: appearance.font.base.medium, style: .footnote, maximumPointSize: 21)
+            // Small caption type, tracked in slightly from the system's loose small-size tracking.
+            titleLabel.attributedText = NSAttributedString(string: Self.expressCheckoutTitle, attributes: [.kern: -0.1])
+            titleLabel.font = appearance.scaledFont(for: appearance.font.base.medium, style: .caption2, maximumPointSize: 18)
             titleLabel.textColor = PaymentSheet.Appearance.NativeSheet.secondaryText
             titleLabel.textAlignment = .center
             titleLabel.adjustsFontForContentSizeCategory = true
@@ -226,10 +227,14 @@ extension PaymentSheetViewController {
             let padding = Constants.containerPadding
             stackView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: padding - 2, leading: padding, bottom: padding, trailing: padding)
 
-            // A system fill gives the group just enough contrast above the sheet, glass or opaque (Apple layers fills,
+            // A faint fill gives the group just enough contrast above the sheet, glass or opaque (Apple layers fills,
             // not more glass, on glass), with continuous corners concentric with the capsule buttons inside it.
             let container = UIView()
-            container.backgroundColor = .tertiarySystemFill
+            container.backgroundColor = UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor.white.withAlphaComponent(0.06)
+                    : UIColor.black.withAlphaComponent(0.03)
+            }
             container.layer.cornerRadius = Constants.applePayButtonHeight / 2 + padding
             container.layer.cornerCurve = .continuous
             container.addAndPinSubview(stackView)
