@@ -111,6 +111,11 @@ public class PaymentSheet {
         self.configuration = configuration
         self.analyticsHelper = PaymentSheetAnalyticsHelper(integrationShape: .complete, configuration: configuration)
         analyticsHelper.logInitialized()
+        // One gate per flow: see `restyledForNativeSheet`. It runs after the analytics helper captures the
+        // merchant's own configuration, so the appearance payload still reports only what the merchant set.
+        if nativeSheetPresentation.usesNativeSheet {
+            self.configuration.appearance = configuration.appearance.restyledForNativeSheet
+        }
     }
 
     /// Presents a sheet for a customer to complete their payment

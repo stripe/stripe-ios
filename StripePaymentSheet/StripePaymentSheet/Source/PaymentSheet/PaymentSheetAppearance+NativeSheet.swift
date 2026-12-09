@@ -10,38 +10,61 @@ import UIKit
 
 extension PaymentSheet.Appearance {
 
-    /// What the native sheet styles: its input fields, from Verde's input field spec, and the text colours
-    /// that small text needs to clear WCAG 4.5:1 on the sheet's own backgrounds.
+    /// The values the native sheet uses in place of the SDK's defaults: input fields with 10 pt corners,
+    /// a 1 pt hairline and a 1.5 pt focus ring, and colours that clear WCAG 4.5:1 on every background the
+    /// sheet shows.
+    ///
+    /// The light-mode colours are measured on four backgrounds: a white field, the `#F2F2F7` sheet, and the
+    /// glass material, which renders `#E4E4E4` down to `#DEDEDE`. The darkest glass is the binding case, and
+    /// the ratios below run white → `#F2F2F7` → `#E4E4E4` → `#DEDEDE`. The system's dark-mode values already
+    /// clear 4.5:1 on `#1C1C1E`, so only the light ones change. How dark the glass goes over a dark merchant
+    /// screen is unmeasured.
     enum NativeSheet {
         static let inputFieldCornerRadius: CGFloat = 10
         static let inputFieldBorderWidth: CGFloat = 1
         static let focusRingWidth: CGFloat = 1.5
 
-        /// One interruptible spring, shared so a section's ring transforms between rows instead of fading out and back in.
-        static let focusRingAnimator: UIViewPropertyAnimator = {
-            let animator = UIViewPropertyAnimator(
-                duration: 0,
-                timingParameters: UISpringTimingParameters(mass: 1.0, dampingRatio: 0.93, frequencyResponse: 0.22)
-            )
-            animator.isInterruptible = true
-            return animator
-        }()
+        /// `secondaryLabel`'s own tint, opaque and deeper, for labels and placeholders:
+        /// 6.45:1, 5.78:1, 5.07:1, 4.79:1. `secondaryLabel` resolves to `#8A8A8E`, which is 3.44:1 and 3.30:1.
+        static let secondaryText = UIColor.dynamic(light: UIColor(hex: 0x5E5E63), dark: .secondaryLabel)
 
-        // Small text on the native sheet needs WCAG 4.5:1 on both of the sheet's backgrounds: white and
-        // #F2F2F7 in light mode, #1C1C1E in dark. The system's dark values already clear it, so only the
-        // light ones move. Ratios below are measured against white, then #F2F2F7.
+        /// A darker `systemBlue`, used both as text ("Scan card", mandate links) and as the fill behind the
+        /// primary button's white label: 6.08:1, 5.45:1, 4.78:1, 4.52:1 as text, and 6.08:1 under white.
+        /// iOS 26's `systemBlue` is `#0088FF`, which is 3.52:1 as text and 3.52:1 under white.
+        static let accessiblePrimary = UIColor.dynamic(light: UIColor(hex: 0x0062BA), dark: .systemBlue)
 
-        /// `secondaryLabel`'s own tint at 75% rather than 60%, for labels and placeholders: 5.15:1, 4.61:1.
-        /// `secondaryLabel` itself resolves to #8A8A8E over white, which is 3.44:1 and 3.30:1.
-        static let secondaryText = UIColor.dynamic(light: UIColor(hex: 0x6D6D72), dark: .secondaryLabel)
+        /// A darker `systemRed` for error text: 6.27:1, 5.62:1, 4.93:1, 4.66:1.
+        /// iOS 26's `systemRed` is `#FF383C`, which is 3.57:1 and 3.20:1.
+        static let dangerText = UIColor.dynamic(light: UIColor(hex: 0xB8262A), dark: .systemRed)
+    }
 
-        /// A darker `systemBlue` for link text such as "Scan card": 5.23:1, 4.68:1.
-        /// iOS 26's `systemBlue` is #0088FF, which is 3.52:1 and 3.15:1.
-        static let linkText = UIColor.dynamic(light: UIColor(hex: 0x006CCC), dark: .systemBlue)
+    /// This appearance restyled for the native sheet.
+    ///
+    /// Each value changes only where this appearance kept `Appearance.default`'s, so a merchant's own
+    /// `Appearance` always wins. Call it once, where a flow's `SheetImplementationResolver` decides that the
+    /// flow presents natively; every view built from the result then styles itself to match, including the
+    /// labels, buttons and 3DS customisation that never see an `ElementsAppearance`.
+    var restyledForNativeSheet: PaymentSheet.Appearance {
+        var appearance = self
+        let sdkDefaults = Self.default.colors
 
-        /// A darker `systemRed` for error text: 5.24:1, 4.69:1.
-        /// iOS 26's `systemRed` is #FF383C, which is 3.57:1 and 3.20:1.
-        static let dangerText = UIColor.dynamic(light: UIColor(hex: 0xCE2B2E), dark: .systemRed)
+        if colors.textSecondary == sdkDefaults.textSecondary {
+            appearance.colors.textSecondary = NativeSheet.secondaryText
+        }
+        if colors.componentPlaceholderText == sdkDefaults.componentPlaceholderText {
+            appearance.colors.componentPlaceholderText = NativeSheet.secondaryText
+        }
+        // Also the fill behind the primary button's white label, which reads
+        // `primaryButton.backgroundColor ?? colors.primary`, and the 3DS buttons that follow it.
+        if colors.primary == sdkDefaults.primary {
+            appearance.colors.primary = NativeSheet.accessiblePrimary
+        }
+        if colors.danger == sdkDefaults.danger {
+            appearance.colors.danger = NativeSheet.dangerText
+        }
+
+        appearance.usesNativeSheetStyling = true
+        return appearance
     }
 
     /// Whether `cornerRadius` and `borderWidth` still hold `Appearance.default`'s values, or the preset
@@ -53,9 +76,9 @@ extension PaymentSheet.Appearance {
         return cornerRadius == Self.defaultCornerRadius && borderWidth == Self.defaultBorderWidth
     }
 
-    /// `theme` restyled for the native sheet. Each value changes only where this appearance kept
-    /// `Appearance.default`'s value, so a merchant's `Appearance` always wins.
-    func applyingNativeSheetStyle(to theme: ElementsAppearance) -> ElementsAppearance {
+    /// `theme` with the native sheet's input field styling: a 10 pt corner radius, a 1 pt `separator`
+    /// hairline, one focus ring that moves between rows, and a cursor tinted like the text.
+    func applyingNativeSheetInputFieldStyle(to theme: ElementsAppearance) -> ElementsAppearance {
         var theme = theme
         let sdkDefaults = Self.default.colors
 
@@ -70,26 +93,13 @@ extension PaymentSheet.Appearance {
             }
         }
 
-        if colors.textSecondary == sdkDefaults.textSecondary {
-            theme.colors.secondaryText = NativeSheet.secondaryText
-        }
-        if colors.componentPlaceholderText == sdkDefaults.componentPlaceholderText {
-            theme.colors.placeholderText = NativeSheet.secondaryText
-        }
-        if colors.primary == sdkDefaults.primary {
-            theme.colors.primary = NativeSheet.linkText
-        }
-        if colors.danger == sdkDefaults.danger {
-            theme.colors.danger = NativeSheet.dangerText
-        }
-
         theme.selectionBehavior = .highlightBorder(
             configuration: HighlightBorderConfiguration(
                 width: NativeSheet.focusRingWidth,
                 cornerRadius: theme.inputFieldCornerRadius ?? theme.cornerRadius ?? NativeSheet.inputFieldCornerRadius,
                 color: colors.selectedComponentBorder ?? theme.colors.primary,
                 scope: .focusedRow,
-                animator: NativeSheet.focusRingAnimator
+                animator: ElementsUI.fieldHighlightAnimator
             )
         )
         theme.textFieldCursorTint = theme.colors.textFieldText

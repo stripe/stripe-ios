@@ -48,7 +48,7 @@ final class SectionElementSnapshotTest: STPSnapshotTestCase {
     }
 
     func testNativeSheetStyle() {
-        let theme = appearance.applyingNativeSheetStyle(to: appearance.asElementsTheme)
+        let theme = appearance.restyledForNativeSheet.asElementsTheme
 
         let textFieldElement1 = TextFieldElement(configuration: ExampleTextFieldElementConfiguration(), theme: theme)
         let textFieldElement2 = TextFieldElement(configuration: ExampleTextFieldElementConfiguration(), theme: theme)

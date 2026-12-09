@@ -116,16 +116,9 @@ enum LinkUI {
 
     // MARK: - Animations
 
-    static let animator: UIViewPropertyAnimator = {
-        let params = UISpringTimingParameters(
-            mass: 1.0,
-            dampingRatio: 0.93,
-            frequencyResponse: 0.22
-        )
-        let animator = UIViewPropertyAnimator(duration: 0, timingParameters: params)
-        animator.isInterruptible = true
-        return animator
-    }()
+    /// The shared field-highlight spring. Link's field borders and the native sheet's focus ring use the
+    /// same one, so only one ring animates at a time.
+    static let animator: UIViewPropertyAnimator = ElementsUI.fieldHighlightAnimator
 }
 
 // MARK: Development flags

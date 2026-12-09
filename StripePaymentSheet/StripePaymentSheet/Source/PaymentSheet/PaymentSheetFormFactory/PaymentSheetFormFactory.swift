@@ -79,14 +79,7 @@ class PaymentSheetFormFactory {
     }
 
     var theme: ElementsAppearance {
-        let theme = configuration.appearance.asElementsTheme
-        // The native sheet restyles the fields this factory builds. It's applied here rather than in
-        // `asElementsTheme` because Link's own screens derive their theme from `LinkUI.appearance` and
-        // style themselves through `LinkUI`.
-        guard SheetImplementationResolver.prefersNativeSheetStyling else {
-            return theme
-        }
-        return configuration.appearance.applyingNativeSheetStyle(to: theme)
+        return configuration.appearance.asElementsTheme
     }
 
     private static let PayByBankDescriptionText = STPLocalizedString(
@@ -1417,7 +1410,13 @@ extension PaymentSheet.Appearance {
         theme.colors = colors
         theme.fonts = fonts
         theme.iconStyle = iconStyle.asElementsThemeIconStyle
-        return theme
+
+        // `restyledForNativeSheet` already changed the colours above; the input field styling needs the
+        // theme, so it's applied here. Link's own screens never carry the flag, so they keep their style.
+        guard usesNativeSheetStyling else {
+            return theme
+        }
+        return applyingNativeSheetInputFieldStyle(to: theme)
     }
 }
 

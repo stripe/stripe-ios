@@ -490,6 +490,11 @@ public final class EmbeddedPaymentElement {
             elementsSession: loadResult.elementsSession
         )
         self.configuration = configuration
+        // One gate per flow: see `restyledForNativeSheet`. The analytics helper is built upstream from the
+        // merchant's own configuration, so the appearance payload still reports what they set.
+        if nativeSheetPresentation.usesNativeSheet {
+            self.configuration.appearance = configuration.appearance.restyledForNativeSheet
+        }
         self.loadResult = loadResult
         self.savedPaymentMethods = loadResult.savedPaymentMethods
         self.defaultPaymentMethod = loadResult.elementsSession.customer?.getDefaultPaymentMethod()

@@ -11,15 +11,18 @@ import XCTest
 
 final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
 
-    override func tearDown() {
-        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = nil
-        super.tearDown()
-    }
+    /// Every light background the native sheet draws text on: a white field, the sheet, and the glass
+    /// material at both ends of the range measured on an iPhone Duo.
+    private static let lightBackgrounds: [(String, UIColor)] = [
+        ("white field", .white),
+        ("sheet #F2F2F7", UIColor(hex: 0xF2F2F7)),
+        ("light glass #E4E4E4", UIColor(hex: 0xE4E4E4)),
+        ("dark glass #DEDEDE", UIColor(hex: 0xDEDEDE)),
+    ]
 
-    // MARK: - The style itself
+    // MARK: - Input field styling
 
     func testStylesInputFields() {
-        // Given an appearance the merchant left alone, the native sheet styles its fields Verde's way.
         let theme = PaymentSheet.Appearance().nativeSheetTheme
         XCTAssertEqual(theme.inputFieldCornerRadius, 10)
         XCTAssertEqual(theme.forInputFieldContainer.cornerRadius, 10)
@@ -34,17 +37,19 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         XCTAssertEqual(configuration.scope, .focusedRow)
         XCTAssertEqual(configuration.cornerRadius, 10)
         XCTAssertEqual(configuration.width, 1.5)
-        XCTAssertEqual(configuration.color, PaymentSheet.Appearance.NativeSheet.linkText)
+        XCTAssertEqual(configuration.color, PaymentSheet.Appearance.NativeSheet.accessiblePrimary)
+        // One spring for every field ring, Link's included.
+        XCTAssertTrue(configuration.animator === ElementsUI.fieldHighlightAnimator)
     }
 
+    // @iOS26
     func testStylesInputFieldsWhenTheMerchantAppliedLiquidGlass() throws {
-        // Given an appearance that only called applyLiquidGlass()...
         let appearance = PaymentSheet.Appearance().applyingLiquidGlassIfPossible()
         guard appearance.didCallApplyLiquidGlass else {
             throw XCTSkip("applyLiquidGlass() needs iOS 26.")
         }
 
-        // ...its borderless, fully rounded fields still take Verde's outline.
+        // Its borderless, fully rounded fields still take the native sheet's outline.
         let theme = appearance.nativeSheetTheme
         XCTAssertEqual(theme.inputFieldCornerRadius, 10)
         XCTAssertEqual(theme.borderWidth, 1)
@@ -52,20 +57,17 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
     }
 
     func testMerchantOutlineWins() {
-        // Given a merchant that set its own outline...
         var appearance = PaymentSheet.Appearance()
         appearance.cornerRadius = 20
         appearance.borderWidth = 3
         appearance.colors.componentBorder = .systemPink
 
-        // ...the fields keep the merchant's radius, width and colour...
         let theme = appearance.nativeSheetTheme
         XCTAssertNil(theme.inputFieldCornerRadius)
         XCTAssertEqual(theme.cornerRadius, 20)
         XCTAssertEqual(theme.borderWidth, 3)
         XCTAssertEqual(theme.colors.border, .systemPink)
 
-        // ...and the focus ring follows the merchant's radius.
         guard case .highlightBorder(let configuration) = theme.selectionBehavior else {
             return XCTFail("Expected a focus ring")
         }
@@ -73,7 +75,6 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
     }
 
     func testSelectedComponentBorderColorsTheFocusRing() {
-        // Given a merchant-set selected border colour, the focus ring uses it.
         var appearance = PaymentSheet.Appearance()
         appearance.colors.selectedComponentBorder = .systemGreen
 
@@ -83,105 +84,131 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         XCTAssertEqual(configuration.color, .systemGreen)
     }
 
-    func testSmallTextClearsWCAGContrastOnBothBackgrounds() {
-        // Given the native sheet's text colours...
-        let appearance = PaymentSheet.Appearance().applyingLiquidGlassIfPossible()
-        let theme = appearance.nativeSheetTheme
+    // MARK: - Colours
 
-        // ...each one clears 4.5:1 on the sheet's background and on a field's, in both modes.
-        for style in [UIUserInterfaceStyle.light, .dark] {
-            let traits = UITraitCollection(userInterfaceStyle: style)
-            let backgrounds = [
-                ("sheet", appearance.colors.background.composited(over: .white, with: traits)),
-                ("field", appearance.colors.componentBackground.composited(over: .white, with: traits)),
-            ]
-            let textColors = [
-                ("secondaryText", theme.colors.secondaryText),
-                ("placeholderText", theme.colors.placeholderText),
-                ("primary", theme.colors.primary),
-                ("danger", theme.colors.danger),
-            ]
-            for (colorName, color) in textColors {
-                for (backgroundName, background) in backgrounds {
-                    let ratio = color.composited(over: background, with: traits).contrastRatio(to: background)
-                    XCTAssertGreaterThanOrEqual(
-                        ratio,
-                        4.5,
-                        "\(colorName) on the \(backgroundName) background in \(style == .light ? "light" : "dark") mode is \(ratio):1"
-                    )
-                }
+    func testSmallTextClearsWCAGContrastOnEveryBackground() {
+        let appearance = PaymentSheet.Appearance().restyledForNativeSheet
+        let theme = appearance.asElementsTheme
+        let textColors = [
+            ("textSecondary", appearance.colors.textSecondary),
+            ("componentPlaceholderText", appearance.colors.componentPlaceholderText),
+            ("primary as text", appearance.colors.primary),
+            ("danger", appearance.colors.danger),
+            ("secondaryText via the theme", theme.colors.secondaryText),
+            ("placeholderText via the theme", theme.colors.placeholderText),
+        ]
+
+        // Light mode: a field, the sheet, and both ends of the glass material.
+        let lightTraits = UITraitCollection(userInterfaceStyle: .light)
+        for (colorName, color) in textColors {
+            for (backgroundName, background) in Self.lightBackgrounds {
+                assertClearsSmallTextContrast(color, on: background, traits: lightTraits, "\(colorName) on \(backgroundName)")
+            }
+        }
+
+        // Dark mode keeps the system's values, which already clear 4.5:1 on the sheet's dark backgrounds.
+        let darkTraits = UITraitCollection(userInterfaceStyle: .dark)
+        for (colorName, color) in textColors {
+            for (backgroundName, background) in [
+                ("sheet", appearance.colors.background),
+                ("field", appearance.colors.componentBackground),
+            ] {
+                assertClearsSmallTextContrast(color, on: background, traits: darkTraits, "\(colorName) on the dark \(backgroundName)")
             }
         }
     }
 
-    func testMerchantTextColorsWin() {
-        // Given a merchant that set its own text colours...
+    func testWhitePrimaryButtonLabelClearsContrastOnItsFill() {
+        // ConfirmButton and the 3DS buttons both read `primaryButton.backgroundColor ?? colors.primary`.
+        let appearance = PaymentSheet.Appearance().restyledForNativeSheet
+        XCTAssertNil(appearance.primaryButton.backgroundColor)
+        assertClearsSmallTextContrast(
+            .white,
+            on: appearance.colors.primary,
+            traits: UITraitCollection(userInterfaceStyle: .light),
+            "the white Pay label on its fill"
+        )
+    }
+
+    func testMerchantColorsWin() {
         var appearance = PaymentSheet.Appearance()
         appearance.colors.textSecondary = .systemPink
         appearance.colors.componentPlaceholderText = .systemTeal
         appearance.colors.primary = .systemPurple
         appearance.colors.danger = .systemOrange
 
-        // ...the sheet keeps them, however low their contrast.
-        let theme = appearance.nativeSheetTheme
-        XCTAssertEqual(theme.colors.secondaryText, .systemPink)
-        XCTAssertEqual(theme.colors.placeholderText, .systemTeal)
-        XCTAssertEqual(theme.colors.primary, .systemPurple)
-        XCTAssertEqual(theme.colors.danger, .systemOrange)
+        let restyled = appearance.restyledForNativeSheet
+        XCTAssertEqual(restyled.colors.textSecondary, .systemPink)
+        XCTAssertEqual(restyled.colors.componentPlaceholderText, .systemTeal)
+        XCTAssertEqual(restyled.colors.primary, .systemPurple)
+        XCTAssertEqual(restyled.colors.danger, .systemOrange)
     }
 
-    // MARK: - Where it's applied
+    // MARK: - One gate
 
-    @MainActor
-    func testFormFactoryAppliesItOnlyOnTheNativeSheet() throws {
-        try XCTSkipIf(PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice, "iPhone Duo always styles natively.")
-        let factory = PaymentSheetFormFactory(
-            intent: ._testValue(),
-            elementsSession: ._testCardValue(),
-            configuration: .paymentElement(
-                PaymentSheet.Configuration._testValue_MostPermissive(),
-                customerProvider: CustomerProvider(customer: nil)
-            ),
-            paymentMethod: .stripe(.card)
-        )
-
-        // Off the native sheet the form's fields keep the SDK's own values...
-        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = false
-        XCTAssertNil(factory.theme.inputFieldCornerRadius)
-        guard case .default = factory.theme.selectionBehavior else {
-            return XCTFail("Expected no focus ring off the native sheet")
+    func testOnlyARestyledAppearanceStylesItsFields() {
+        // An appearance the flow didn't restyle keeps the SDK's own field styling...
+        let plain = PaymentSheet.Appearance()
+        XCTAssertFalse(plain.usesNativeSheetStyling)
+        let plainTheme = plain.asElementsTheme
+        XCTAssertNil(plainTheme.inputFieldCornerRadius)
+        XCTAssertNil(plainTheme.textFieldCursorTint)
+        guard case .default = plainTheme.selectionBehavior else {
+            return XCTFail("Expected no focus ring without the native sheet")
         }
 
-        // ...and on it they take Verde's.
-        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = true
-        XCTAssertEqual(factory.theme.inputFieldCornerRadius, 10)
-        guard case .highlightBorder = factory.theme.selectionBehavior else {
-            return XCTFail("Expected a focus ring on the native sheet")
-        }
+        // ...and the restyle is what turns it on, not a process-wide flag.
+        XCTAssertTrue(plain.restyledForNativeSheet.usesNativeSheetStyling)
+        XCTAssertEqual(plain.restyledForNativeSheet.asElementsTheme.inputFieldCornerRadius, 10)
+    }
+
+    func testTheRestyleLeavesTheMerchantsAppearanceUntouched() {
+        // The analytics helper captures the configuration it was built with, so the restyle has to be a
+        // pure function: a flow restyling its own copy must not change the merchant's.
+        let merchantAppearance = PaymentSheet.Appearance()
+        _ = merchantAppearance.restyledForNativeSheet
+
+        XCTAssertFalse(merchantAppearance.usesNativeSheetStyling)
+        XCTAssertEqual(merchantAppearance.colors.primary, PaymentSheet.Appearance.default.colors.primary)
+        XCTAssertEqual(merchantAppearance.colors.textSecondary, PaymentSheet.Appearance.default.colors.textSecondary)
+        XCTAssertEqual(merchantAppearance.colors.danger, PaymentSheet.Appearance.default.colors.danger)
     }
 
     func testLinksOwnScreensAreNotRestyled() {
-        // Link styles itself through LinkUI and builds its theme from the shared bridge, so the native
-        // sheet must leave that bridge alone.
-        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = true
+        // Link styles itself through LinkUI and never goes through `restyledForNativeSheet`.
+        XCTAssertFalse(LinkUI.appearance.usesNativeSheetStyling)
 
-        for appearance in [PaymentSheet.Appearance(), LinkUI.appearance] {
-            let theme = appearance.asElementsTheme
-            XCTAssertNil(theme.inputFieldCornerRadius)
-            XCTAssertNil(theme.textFieldCursorTint)
-            XCTAssertEqual(theme.borderWidth, appearance.borderWidth)
-            XCTAssertEqual(theme.colors.danger, appearance.colors.danger)
-            guard case .default = theme.selectionBehavior else {
-                return XCTFail("Expected no focus ring")
-            }
+        let theme = LinkUI.appearance.asElementsTheme
+        XCTAssertNil(theme.inputFieldCornerRadius)
+        XCTAssertNil(theme.textFieldCursorTint)
+        XCTAssertEqual(theme.colors.danger, LinkUI.appearance.colors.danger)
+        guard case .default = theme.selectionBehavior else {
+            return XCTFail("Expected no focus ring on Link's own screens")
         }
+    }
+}
+
+// MARK: - Helpers
+
+private extension PaymentSheetAppearanceNativeSheetTests {
+    func assertClearsSmallTextContrast(
+        _ color: UIColor,
+        on background: UIColor,
+        traits: UITraitCollection,
+        _ what: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let flattenedBackground = background.composited(over: .white, with: traits)
+        let ratio = color.composited(over: flattenedBackground, with: traits).contrastRatio(to: flattenedBackground)
+        XCTAssertGreaterThanOrEqual(ratio, 4.5, "\(what) is \(ratio):1", file: file, line: line)
     }
 }
 
 private extension PaymentSheet.Appearance {
     /// The elements theme the native sheet builds from this appearance.
     var nativeSheetTheme: ElementsAppearance {
-        return applyingNativeSheetStyle(to: asElementsTheme)
+        return restyledForNativeSheet.asElementsTheme
     }
 }
 

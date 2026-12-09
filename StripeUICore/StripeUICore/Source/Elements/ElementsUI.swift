@@ -35,6 +35,17 @@ import UIKit
         )
     }()
 
+    /// The one spring that moves a field's highlight or focus ring. Shared, and interruptible, so a ring
+    /// transforms from wherever it is instead of restarting when focus moves.
+    public static let fieldHighlightAnimator: UIViewPropertyAnimator = {
+        let animator = UIViewPropertyAnimator(
+            duration: 0,
+            timingParameters: UISpringTimingParameters(mass: 1.0, dampingRatio: 0.93, frequencyResponse: 0.22)
+        )
+        animator.isInterruptible = true
+        return animator
+    }()
+
     public static func makeErrorLabel(theme: ElementsAppearance) -> UILabel {
         return makeErrorLabel(font: theme.fonts.error, textColor: theme.colors.danger)
     }
