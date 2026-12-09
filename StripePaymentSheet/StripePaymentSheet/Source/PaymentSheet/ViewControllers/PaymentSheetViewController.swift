@@ -349,7 +349,6 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         // Content header
         walletHeader.isHidden = !shouldShowWalletHeader
         walletHeader.showsCardPaymentMessage = (addPaymentMethodViewController.paymentMethodTypes == [.stripe(.card)])
-        updateWalletHeaderEnabled()
 
         switch mode {
         case .addingNew:
@@ -449,12 +448,6 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         case .selectingSaved:
             return .Localized.sheet_title_payment_method
         }
-    }
-
-    /// Editing saved payment methods disables Pay. The wallet buttons are another way to pay the same
-    /// amount, so they dim with it instead of staying live while the customer is deleting a card.
-    private func updateWalletHeaderEnabled() {
-        walletHeader.isEnabled = !isBusy && !savedPaymentOptionsViewController.isRemovingPaymentMethods
     }
 
     func buyButtonEnabledForSavedPayments() -> ConfirmButton.Status {
@@ -701,7 +694,6 @@ extension PaymentSheetViewController: SavedPaymentOptionsViewControllerDelegate 
         } else {
             buyButton.update(status: buyButtonEnabledForSavedPayments())
         }
-        updateWalletHeaderEnabled()
         navigationBar.configureEditButton(isEditingPaymentMethods: savedPaymentOptionsViewController.isRemovingPaymentMethods)
         navigationBar.additionalButton.addTarget(
             self,
