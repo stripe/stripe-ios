@@ -723,6 +723,46 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    // @iOS26
+    func testLegacyLinkSheetUsesCustomPresentationControllerAfterEarlyContentSwap() async throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone, !SheetImplementationResolver.isRequiredForDevice else {
+            throw XCTSkip("Requires an iPhone that supports the legacy Link sheet.")
+        }
+
+        // A cold test-host launch may still be connecting its window scene.
+        let sceneConnected = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            UIApplication.shared.connectedScenes.contains { $0 is UIWindowScene }
+        }, object: nil)
+
+        await fulfillment(of: [sceneConnected], timeout: 5)
+
+        let window = UIWindow.makeForTesting()
+        let presentingViewController = UIViewController()
+        window.rootViewController = presentingViewController
+        window.makeKeyAndVisible()
+
+        defer {
+            presentingViewController.dismiss(animated: false)
+            window.isHidden = true
+        }
+
+        // Link can replace its loader with the no-funding-sources screen before presenting.
+        // We test this behavior to ensure that we don't reintroduce a failed presentation as fixed
+        // here: https://github.com/stripe/stripe-ios/pull/7783/
+        let sheet = LinkSheetContainerFactory.make(contentViewController: MeasuredSheetContentViewController())
+        sheet.setViewControllers([MeasuredSheetContentViewController()])
+
+        let presented = expectation(description: "Sheet was successfully presented")
+        presentingViewController.presentAsSheet(sheet) {
+            presented.fulfill()
+        }
+
+        await fulfillment(of: [presented], timeout: 3)
+
+        XCTAssertTrue(presentingViewController.presentedViewController?.presentationController is BottomSheetPresentationController)
+    }
+
+    @MainActor
     func testPresentAsSheetUsesNativeSheetBehavior() throws {
         // Given
         let contentViewController = NativeSheetStubContentViewController()
