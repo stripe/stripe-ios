@@ -121,6 +121,8 @@ class AutoCompleteViewController: UIViewController {
         label.textAlignment = .center
         label.numberOfLines = 0
         label.adjustsFontForContentSizeCategory = true
+        // Keeps a single word from sitting alone on the second line.
+        label.lineBreakStrategy = .pushOut
 
         let stack = UIStackView(arrangedSubviews: [icon, label])
         stack.axis = .vertical
@@ -136,12 +138,12 @@ class AutoCompleteViewController: UIViewController {
         let preferredWidth = stack.widthAnchor.constraint(equalToConstant: 280)
         preferredWidth.priority = .defaultHigh
         // Below required, so the list's zero width before its first layout doesn't break the card's margins.
-        let minimumMargin = stack.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 32)
+        let minimumMargin = stack.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 24)
         minimumMargin.priority = .required - 1
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
             // Just under the field, where the suggestions will appear, rather than floating mid-list.
-            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 24),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 4),
             minimumMargin,
             preferredWidth,
         ])
@@ -157,6 +159,10 @@ class AutoCompleteViewController: UIViewController {
 
     lazy var manualEntryButton: UIButton = {
         let button = UIButton.makeManualEntryButton(appearance: configuration.appearance)
+        if SheetImplementationResolver.prefersNativeSheetStyling {
+            // System blue is 2.7:1 on the native sheet's grey; this blue keeps the link at 4.5:1.
+            button.tintColor = PaymentSheet.Appearance.NativeSheet.accessiblePrimary
+        }
         button.addTarget(self, action: #selector(manualEntryButtonTapped), for: .touchUpInside)
         return button
     }()

@@ -214,7 +214,8 @@ extension PaymentSheetViewController {
             // Small caption type, tracked in slightly from the system's loose small-size tracking.
             titleLabel.attributedText = NSAttributedString(string: Self.expressCheckoutTitle, attributes: [.kern: -0.1])
             titleLabel.font = appearance.scaledFont(for: appearance.font.base.medium, style: .caption2, maximumPointSize: 18)
-            titleLabel.textColor = PaymentSheet.Appearance.NativeSheet.secondaryText
+            // A step darker than the sheet's secondary text, so the caption stays above 4.5:1 on the container's fill.
+            titleLabel.textColor = UIColor.dynamic(light: UIColor(hex: 0x545458), dark: .secondaryLabel)
             titleLabel.textAlignment = .center
             titleLabel.adjustsFontForContentSizeCategory = true
             titleLabel.accessibilityTraits = .header

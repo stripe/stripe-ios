@@ -80,7 +80,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     #if compiler(>=6.4.2)
     /// The height of the status bar at the top of a vertical system bar, such as the folded iPhone Duo's side column,
     /// measured on the iPhone Duo's outer display. UIKit reports no frame for it (`statusBarFrame` is a 2 pt strip).
-    static let sideColumnStatusBarHeight: CGFloat = 164
+    static let sideColumnStatusBarHeight: CGFloat = 176
     #endif
 
     /// With vertical system bars and a full-width sheet, the status bar sits beside the sheet's top edge.
@@ -177,12 +177,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     /// Content offset of the scroll view as a percentage (0 - 1.0) of the total height.
     var contentOffsetPercentage: CGFloat {
         get {
-            let scrollableHeight = scrollView.contentSize.height + scrollView.adjustedContentInset.top - scrollView.bounds.height
+            // The pinned footer sits in the bottom inset, so the furthest offset includes it.
+            let scrollableHeight = scrollView.contentSize.height + scrollView.adjustedContentInset.top + scrollView.adjustedContentInset.bottom - scrollView.bounds.height
             guard scrollableHeight > 0 else { return 0 }
             return (scrollView.contentOffset.y + scrollView.adjustedContentInset.top) / scrollableHeight
         }
         set {
-            let maxContentOffset = max(0, scrollView.contentSize.height + scrollView.adjustedContentInset.top - scrollView.bounds.height)
+            let maxContentOffset = max(0, scrollView.contentSize.height + scrollView.adjustedContentInset.top + scrollView.adjustedContentInset.bottom - scrollView.bounds.height)
             let newContentOffset = maxContentOffset * newValue - scrollView.adjustedContentInset.top
             scrollView.setContentOffset(CGPoint(x: 0, y: newContentOffset), animated: false)
         }
@@ -560,8 +561,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
               field.isDescendant(of: scrollView) else {
             return
         }
-        let fieldFrame = field.convert(field.bounds, to: scrollView).insetBy(dx: 0, dy: -Self.pinnedFooterSpacing)
-        scrollView.scrollRectToVisible(fieldFrame, animated: true)
+        // Only scroll when the footer actually covers the field; a small nudge would fade the content under the title.
+        let fieldFrame = field.convert(field.bounds, to: scrollView)
+        let visibleBottom = scrollView.contentOffset.y + scrollView.bounds.height - scrollView.adjustedContentInset.bottom
+        guard fieldFrame.maxY > visibleBottom else {
+            return
+        }
+        scrollView.scrollRectToVisible(fieldFrame.insetBy(dx: 0, dy: -Self.pinnedFooterSpacing), animated: true)
     }
 
     /// Whether the field being edited has a keyboard with no return key and no toolbar of its own to close it.
@@ -833,6 +839,8 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         contentLeadingConstraint?.constant = sideInsets.leading
         contentTrailingConstraint?.constant = -sideInsets.trailing
         contentWidthConstraint?.constant = -(sideInsets.leading + sideInsets.trailing)
+        // Side-scrolling rows, like the payment method carousel, stop at the content's edge instead of running under the system bar.
+        contentContainerView.clipsToBounds = sideInsets.leading > 0 || sideInsets.trailing > 0
         let formInsets = appearance.formInsets
         footerLeadingConstraint?.constant = formInsets.leading + sideInsets.leading
         footerTrailingConstraint?.constant = -(formInsets.trailing + sideInsets.trailing)

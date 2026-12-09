@@ -390,7 +390,8 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 errorLabel.layoutIfNeeded()
             }
         }, postLayoutAnimations: {
-            if self.error != nil {
+            // A pinned footer already shows the error beside the button, so the form stays where the customer left it.
+            if self.error != nil, !self.pinsPrimaryButton {
                 // Scroll the view to the bottom to ensure the error is visible
                 self.bottomSheetController?.contentOffsetPercentage = 1
             }
