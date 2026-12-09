@@ -445,9 +445,12 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
         // Content header
         walletHeader.isHidden = !shouldShowWalletHeader
         walletHeader.showsCardPaymentMessage = (addPaymentMethodViewController.paymentMethodTypes == [.stripe(.card)])
-        // Editing saved payment methods disables Continue. The wallet buttons choose a payment method too,
-        // so they dim with it instead of staying live while the customer is deleting a card.
-        walletHeader.isEnabled = !savedPaymentOptionsViewController.isRemovingPaymentMethods
+        if usesNativeSheetStyling {
+            // Editing saved payment methods disables Continue. The wallet buttons choose a payment method
+            // too, so they dim with it instead of staying live while the customer is deleting a card.
+            // Native sheet only; the legacy sheet keeps its existing behaviour.
+            walletHeader.isEnabled = !savedPaymentOptionsViewController.isRemovingPaymentMethods
+        }
         headerLabel.isHidden = shouldShowWalletHeader
 
         switch mode {
