@@ -13,8 +13,8 @@ import StripePaymentsObjcTestUtils
 import UIKit
 import XCTest
 
-// @iOS26
 @MainActor
+// @iOS26
 final class PrimaryButtonPadlockExperimentSnapshotTests: STPSnapshotTestCase {
     private static let assignments = ["control", "control_test", "treatment_no_padlock", "treatment_replace_padlock"]
 
