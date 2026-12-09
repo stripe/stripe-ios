@@ -72,11 +72,10 @@ class AutoCompleteViewController: UIViewController {
         }
     }
     private var theme: ElementsAppearance {
-        let theme = configuration.appearance.asElementsTheme
         // This screen has no `SheetImplementationResolver`, so it reads the device signal to match the
-        // native sheet's fields, focus ring included.
-        guard SheetImplementationResolver.prefersNativeSheetStyling else { return theme }
-        return configuration.appearance.applyingNativeSheetInputFieldStyle(to: theme)
+        // native sheet's fields and colours, focus ring included.
+        guard SheetImplementationResolver.prefersNativeSheetStyling else { return configuration.appearance.asElementsTheme }
+        return configuration.appearance.restyledForNativeSheet.asElementsTheme
     }
 
     // MARK: - Views

@@ -80,11 +80,23 @@ final class SectionView: UIView {
             selectedBorderLayer.opacity = 0
             return
         }
-        // Keep the stroke inside the row so it stays visible at accessibility text sizes.
+        // A row on the section's outer edge sits inside the section's own border. Reach that edge, so the ring
+        // covers the border instead of leaving a sliver of it outside the ring.
+        let bounds = containerView.bounds
+        let edgeTolerance = containerView.layer.borderWidth + 0.5
+        let rowRect = containerView.convert(focusedRow.bounds, from: focusedRow)
+        let minX = rowRect.minX - bounds.minX <= edgeTolerance ? bounds.minX : rowRect.minX
+        let minY = rowRect.minY - bounds.minY <= edgeTolerance ? bounds.minY : rowRect.minY
+        let maxX = bounds.maxX - rowRect.maxX <= edgeTolerance ? bounds.maxX : rowRect.maxX
+        let maxY = bounds.maxY - rowRect.maxY <= edgeTolerance ? bounds.maxY : rowRect.maxY
+        let ringBounds = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+        // Keep the stroke inside the section so it stays visible at accessibility text sizes, with corners
+        // concentric with the section's.
         let inset = selectedBorderLayer.lineWidth / 2.0
-        let ringRect = containerView.convert(focusedRow.bounds, from: focusedRow).insetBy(dx: inset, dy: inset)
+        let ringRect = ringBounds.insetBy(dx: inset, dy: inset)
+        let cornerRadius = max(0, selectedBorderLayer.cornerRadius - inset)
 
-        let bezierPath = UIBezierPath(roundedRect: ringRect, cornerRadius: selectedBorderLayer.cornerRadius)
+        let bezierPath = UIBezierPath(roundedRect: ringRect, cornerRadius: cornerRadius)
         selectedBorderLayer.path = bezierPath.cgPath
         selectedBorderLayer.frame = containerView.bounds
     }
