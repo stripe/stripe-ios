@@ -78,6 +78,38 @@ final class PaymentSheetViewControllerTests: XCTestCase {
         }
     }
 
+    func testTheNativeSheetTakesThePrimaryButtonAsItsPinnedFooter() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
+        try XCTSkipIf(
+            PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice,
+            "This device always uses the native sheet, so the legacy sheet can't be exercised."
+        )
+
+        for usesNativeSheet in [false, true] {
+            // Given the card form
+            let sut = PaymentSheetViewController(
+                configuration: ._testValue_MostPermissive(isApplePayEnabled: false),
+                nativeSheetPresentation: .init(isEnabled: usesNativeSheet),
+                loadResult: makeTestLoadResult(savedPaymentMethods: []),
+                analyticsHelper: ._testValue(),
+                delegate: self,
+                previousPaymentOption: nil
+            )
+            sut.view.autosizeHeight(width: 375)
+
+            // Then the native sheet takes the button for its footer and the content no longer holds it, so the
+            // keyboard can't cover it; the legacy sheet keeps it at the bottom of the scrolling content
+            let buttonInContent = findView(ofType: ConfirmButton.self, in: sut.view)
+            if usesNativeSheet {
+                XCTAssertTrue(sut.pinnedFooterView is ConfirmButton)
+                XCTAssertNil(buttonInContent, "A pinned button must not also sit in the scrolling content.")
+            } else {
+                XCTAssertNil(sut.pinnedFooterView)
+                XCTAssertNotNil(buttonInContent)
+            }
+        }
+    }
+
     func testTheSavedScreenIsTitledEvenWhenTheWalletHeaderReplacesItsHeading() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
 

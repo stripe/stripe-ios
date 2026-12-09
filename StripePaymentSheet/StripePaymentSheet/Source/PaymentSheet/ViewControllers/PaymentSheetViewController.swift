@@ -141,6 +141,17 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         return button
     }()
 
+    /// The native sheet pins the primary button above the keyboard, outside this view's scrolling content,
+    /// the same way `PaymentSheetVerticalViewController` does.
+    /// - Note: Pinned, the button no longer inherits this view's `isUserInteractionEnabled`. Its own status
+    /// is what stops a second tap: every path that disables the view also makes it `.processing`, which
+    /// `ConfirmButton.update(status:callToAction:animated:)` turns into `isUserInteractionEnabled = false`.
+    private lazy var pinsPrimaryButton = usesNativeSheetStyling
+
+    var pinnedFooterView: UIView? {
+        pinsPrimaryButton ? buyButton : nil
+    }
+
     // MARK: - Init
 
     required init?(coder: NSCoder) {
@@ -233,10 +244,10 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         super.viewDidLoad()
         self.view.backgroundColor = configuration.appearance.colors.background
 
-        // One stack view contains all our subviews
+        // One stack view contains all our subviews. The sheet's footer holds the pinned button instead.
         let arrangedSubviews: [UIView] = [
-            headerLabel, walletHeader, paymentContainerView, errorLabel, buyButton, bottomNoticeTextField,
-        ]
+            headerLabel, walletHeader, paymentContainerView, errorLabel,
+        ] + (pinsPrimaryButton ? [] : [buyButton]) + [bottomNoticeTextField]
         let stackView = UIStackView(arrangedSubviews: arrangedSubviews)
         stackView.directionalLayoutMargins = configuration.appearance.topFormInsets
         // Form padding is explicit; safe-area adjustments can create a layout loop for small bottom insets.
@@ -246,7 +257,9 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         stackView.axis = .vertical
         stackView.bringSubviewToFront(headerLabel)
         stackView.setCustomSpacing(32, after: paymentContainerView)
-        stackView.setCustomSpacing(0, after: buyButton)
+        if !pinsPrimaryButton {
+            stackView.setCustomSpacing(0, after: buyButton)
+        }
 
         // Hack: Payment container needs to extend to the edges, so we'll 'cancel out' the layout margins with negative padding
         paymentContainerView.directionalLayoutMargins = .insets(
@@ -408,7 +421,10 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         )
 
         let updateButtonVisibility = {
-            self.buyButton.isHidden = !showBuyButton
+            // The sheet's footer reads `pinnedFooterView` once per screen, so a pinned button can't come and
+            // go with the selection without leaving an empty footer behind. Keep it, disabled, the way the
+            // vertical layout always does.
+            self.buyButton.isHidden = self.pinsPrimaryButton ? false : !showBuyButton
         }
 
         if animated {
@@ -442,6 +458,11 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     }
 
     func buyButtonEnabledForSavedPayments() -> ConfirmButton.Status {
+        if savedPaymentOptionsViewController.selectedPaymentOption == nil {
+            // A pinned button stays on screen with nothing selected, so it has to say it isn't actionable.
+            // Tapping it with no selection is an invariant failure (`didTapBuyButton`).
+            return .disabled
+        }
         if savedPaymentOptionsViewController.isRemovingPaymentMethods || (savedPaymentOptionsViewController.selectedPaymentOptionIntentConfirmParamsRequired &&
             savedPaymentOptionsViewController.selectedPaymentOptionIntentConfirmParams == nil) {
             return .disabled
