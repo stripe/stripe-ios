@@ -44,7 +44,7 @@ final class PaymentSheetPresentationTests: XCTestCase {
             loadResult: loadResult,
             analyticsHelper: ._testValue()
         )
-        let (window, sheet) = try await presentAppearanceTestSheet(content: content)
+        let (window, sheet) = try await presentAppearanceTestSheet(content: content, appearance: configuration.appearance)
         defer {
             window.rootViewController?.dismiss(animated: false)
             window.isHidden = true
@@ -95,25 +95,21 @@ final class PaymentSheetPresentationTests: XCTestCase {
             }
             let expectedColor = configuration.appearance.colors.background.resolvedColor(with: navigationBar.traitCollection).rgba
             let expectedComponents = [expectedColor.red, expectedColor.green, expectedColor.blue]
-            // The navigation title's scroll edge effect fades the header toward white in light mode and black in dark mode.
-            let edgeEffectComponent: CGFloat = style == .dark ? 0 : 255
             for channel in 0..<3 {
-                let configured = expectedComponents[channel] * 255
-                let header = CGFloat(colors[0][channel])
-                XCTAssertTrue(
-                    (min(configured, edgeEffectComponent) - 5...max(configured, edgeEffectComponent) + 5).contains(header),
-                    "\(style): the header must use the configured background, got \(header) for \(configured)"
-                )
+                XCTAssertEqual(CGFloat(colors[0][channel]), expectedComponents[channel] * 255, accuracy: 5, "\(style): the header must use the configured background")
                 XCTAssertEqual(CGFloat(colors[0][channel]), CGFloat(colors[1][channel]), accuracy: 5, "\(style): the header must not expose the merchant background")
             }
         }
     }
 
     @MainActor
-    private func presentAppearanceTestSheet(content: BottomSheetContentViewController) async throws -> (UIWindow, NativeSheetContainerViewController) {
+    private func presentAppearanceTestSheet(
+        content: BottomSheetContentViewController,
+        appearance: PaymentSheet.Appearance = .default
+    ) async throws -> (UIWindow, NativeSheetContainerViewController) {
         let sheet = NativeSheetContainerViewController(
             contentViewController: content,
-            appearance: .default,
+            appearance: appearance,
             didCancelNative3DS2: {}
         )
         // A cold test-host launch may still be connecting its window scene.

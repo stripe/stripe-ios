@@ -416,11 +416,27 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
 
     private var lastFittedContentHeight: CGFloat = 0 {
         didSet {
-            // A centered sheet sizes itself from its preferred content size rather than its detents.
-            navigationController?.preferredContentSize = CGSize(
-                width: Self.regularWidthSheetWidth,
-                height: lastFittedContentHeight
-            )
+            updateCenteredSheetSize()
+        }
+    }
+
+    /// A centered sheet on a wide display sizes itself from its preferred content size rather than its detents.
+    /// Compact widths keep the content-sized detent, so leave their preferred size alone to avoid extra presentation updates.
+    private func updateCenteredSheetSize() {
+        guard let navigationController,
+              (navigationController.presentingViewController ?? navigationController).traitCollection.horizontalSizeClass == .regular else {
+            return
+        }
+        let size = CGSize(width: Self.regularWidthSheetWidth, height: lastFittedContentHeight)
+        if navigationController.preferredContentSize != size {
+            navigationController.preferredContentSize = size
+        }
+    }
+
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.horizontalSizeClass != traitCollection.horizontalSizeClass {
+            updateCenteredSheetSize()
         }
     }
     private var hasScheduledDetentInvalidation = false
