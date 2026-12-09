@@ -11,6 +11,11 @@ import XCTest
 
 final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
 
+    override func tearDown() {
+        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = nil
+        super.tearDown()
+    }
+
     /// Every light background the native sheet draws text on: a white field, the sheet, and the glass
     /// material at both ends of the range measured on an iPhone Duo.
     private static let lightBackgrounds: [(String, UIColor)] = [
@@ -172,6 +177,26 @@ final class PaymentSheetAppearanceNativeSheetTests: XCTestCase {
         XCTAssertEqual(merchantAppearance.colors.primary, PaymentSheet.Appearance.default.colors.primary)
         XCTAssertEqual(merchantAppearance.colors.textSecondary, PaymentSheet.Appearance.default.colors.textSecondary)
         XCTAssertEqual(merchantAppearance.colors.danger, PaymentSheet.Appearance.default.colors.danger)
+    }
+
+    @MainActor
+    func testTheMerchantsConfigurationKeepsTheAppearanceTheyPassed() throws {
+        // `PaymentSheet.configuration` and friends are documented as the configuration the merchant
+        // passed in, so the restyle must reach only the views the flow builds.
+        try XCTSkipIf(PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice, "iPhone Duo always styles natively.")
+        PaymentSheet.NativeSheetFeatureFlags.nativeSheetEnabledOverride = true
+
+        let sheet = PaymentSheet(
+            paymentIntentClientSecret: "pi_123_secret_123",
+            configuration: PaymentSheet.Configuration._testValue_MostPermissive()
+        )
+
+        XCTAssertEqual(sheet.configuration.appearance.colors.primary, PaymentSheet.Appearance.default.colors.primary)
+        XCTAssertFalse(sheet.configuration.appearance.usesNativeSheetStyling)
+
+        // ...while the appearance it hands its own views is restyled.
+        XCTAssertEqual(sheet.sheetAppearance.colors.primary, PaymentSheet.Appearance.NativeSheet.accessiblePrimary)
+        XCTAssertTrue(sheet.sheetConfiguration.appearance.usesNativeSheetStyling)
     }
 
     func testLinksOwnScreensAreNotRestyled() {

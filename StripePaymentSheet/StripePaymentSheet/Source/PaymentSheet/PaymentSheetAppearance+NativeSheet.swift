@@ -8,6 +8,17 @@
 @_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
+extension SheetImplementationResolver {
+
+    /// `appearance` restyled for the native sheet when this flow presents in one, otherwise unchanged.
+    /// The one place a flow turns its presentation decision into styling, so a flow restyles the views it
+    /// builds without any of them re-reading a process-wide flag.
+    @MainActor
+    func styling(_ appearance: PaymentSheet.Appearance) -> PaymentSheet.Appearance {
+        return usesNativeSheet ? appearance.restyledForNativeSheet : appearance
+    }
+}
+
 extension PaymentSheet.Appearance {
 
     /// The values the native sheet uses in place of the SDK's defaults: input fields with 10 pt corners,

@@ -275,10 +275,17 @@ extension PaymentSheet {
         // MARK: - Private properties
         var intent: Intent { viewController.loadResult.intent }
         var elementsSession: STPElementsSession { viewController.loadResult.elementsSession }
+        /// The appearance the views this flow builds draw with: restyled when the flow presents in the
+        /// native sheet. `configuration` keeps the appearance the merchant passed, as its doc promises.
+        var sheetAppearance: PaymentSheet.Appearance {
+            return nativeSheetPresentation.styling(configuration.appearance)
+        }
+
         lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(
             apiClient: configuration.apiClient,
             threeDSCustomizationSettings: .forPaymentSheet(
-                appearance: configuration.appearance,
+                // The restyled appearance, so the 3DS buttons match the sheet's Pay button.
+                appearance: sheetAppearance,
                 usesNativeSheet: nativeSheetPresentation.usesNativeSheet
             )
         )
@@ -375,11 +382,6 @@ extension PaymentSheet {
             )
             self.configuration = configuration
             self.analyticsHelper = analyticsHelper
-            // One gate per flow: see `restyledForNativeSheet`. The analytics helper is built upstream from
-            // the merchant's own configuration, so the appearance payload still reports what they set.
-            if nativeSheetPresentation.usesNativeSheet {
-                self.configuration.appearance = configuration.appearance.restyledForNativeSheet
-            }
             self.analyticsHelper.didLoad(loadResult)
             self.analyticsHelper.logInitialized()
             self.analyticsHelper.startTimeMeasurement(.checkout)
@@ -603,7 +605,7 @@ extension PaymentSheet {
         ) {
             let loadingVC = LoadingViewController(
                 delegate: self,
-                appearance: configuration.appearance
+                appearance: sheetAppearance
             )
             let bottomSheetVC = Self.makePaymentSheetContainerViewController(
                 loadingVC,
@@ -960,7 +962,7 @@ extension PaymentSheet {
             let usesNativeSheet = nativeSheetPresentation?.usesNativeSheet ?? false
             let sheet = PaymentSheetContainerFactory.make(
                 contentViewController: contentViewController,
-                appearance: configuration.appearance,
+                appearance: nativeSheetPresentation?.styling(configuration.appearance) ?? configuration.appearance,
                 usesNativeSheet: usesNativeSheet,
                 checkoutSessionID: checkoutSessionID,
                 didCancelNative3DS2: didCancelNative3DS2 ?? { } // TODO(MOBILESDK-864): Refactor this out.
@@ -979,6 +981,11 @@ extension PaymentSheet {
             checkout: CheckoutSessionUpdater?,
             initialState: FlowControllerViewControllerInitialState = .preservingFormInput(from: nil)
         ) -> FlowControllerViewControllerProtocol {
+            // The views this flow builds draw with the native sheet's styling. The merchant's own
+            // `configuration` keeps the appearance they passed; see `restyledForNativeSheet`.
+            var configuration = configuration
+            configuration.appearance = nativeSheetPresentation.styling(configuration.appearance)
+
             let controller: FlowControllerViewControllerProtocol
             switch loadResult.paymentMethodOrientation {
             case .horizontal:
