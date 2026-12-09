@@ -1,3 +1,10 @@
+//
+//  PrimaryButtonPadlockExperimentTests.swift
+//  StripePaymentSheetTests
+//
+//  Created by Joyce Qin on 12/09/2026.
+//
+
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripeCoreTestUtils
 @testable @_spi(InternalOnlyAPI) import StripePayments

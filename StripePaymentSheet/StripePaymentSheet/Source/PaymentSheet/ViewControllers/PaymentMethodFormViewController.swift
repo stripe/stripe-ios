@@ -447,7 +447,7 @@ extension PaymentMethodFormViewController {
         }()
         return .init(
             enabled: isEnabled,
-            ctaType: ConfirmButton.CallToActionType.customWithLock(title: String.Localized.continue)
+            ctaType: ConfirmButton.CallToActionType.continueWithLock
         )
     }
 
