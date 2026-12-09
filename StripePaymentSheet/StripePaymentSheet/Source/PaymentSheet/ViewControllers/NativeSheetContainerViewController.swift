@@ -44,14 +44,19 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         usesSystemSheetMaterial ? nil : appearance.colors.background
     }
 
-    /// Content views paint the appearance's background color themselves. Clear those so the sheet material shows
-    /// through, while components with their own colors, such as fields and buttons, keep them.
-    private func clearContentBackgrounds(in view: UIView) {
-        guard usesSystemSheetMaterial else { return }
-        if view.backgroundColor === appearance.colors.background {
+    /// Prepares newly laid out content for the native sheet:
+    /// - Content views paint the appearance's background color themselves. Clear those so the sheet material shows
+    ///   through, while components with their own colors, such as fields and buttons, keep them.
+    /// - The scroll view already sits inside the safe area. With a pinned footer, content can reach the scroll view's
+    ///   edges, where safe-area-derived layout margins change with the scroll position and never settle.
+    private func prepareContent(in view: UIView) {
+        if usesSystemSheetMaterial, view.backgroundColor === appearance.colors.background {
             view.backgroundColor = .clear
         }
-        view.subviews.forEach(clearContentBackgrounds(in:))
+        if !footerContainerView.subviews.isEmpty, view.insetsLayoutMarginsFromSafeArea {
+            view.insetsLayoutMarginsFromSafeArea = false
+        }
+        view.subviews.forEach(prepareContent(in:))
     }
 
     /// UIKit's standard form sheet width.
@@ -82,19 +87,20 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         }
     }()
 
-    /// With vertical system bars, such as the folded iPhone Duo's side column, the status bar sits at the top of the
-    /// column and the sheet's own bar sits below it. Keep a content-sized sheet's top edge below the start of that bar
-    /// so the sheet's corner doesn't run into the clock.
+    /// The height of the status bar at the top of a vertical system bar, such as the folded iPhone Duo's side column,
+    /// measured on the iPhone Duo's outer display. UIKit reports no frame for it (`statusBarFrame` is a 2 pt strip).
+    static let sideColumnStatusBarHeight: CGFloat = 164
+
+    /// With vertical system bars and a full-width sheet, the status bar sits beside the sheet's top edge.
+    /// Keep a content-sized sheet's top edge below it so the sheet's corner doesn't run into the clock.
     @available(iOS 16.0, *)
     private func maximumHeightClearingSideStatusBar(in context: UISheetPresentationControllerDetentResolutionContext) -> CGFloat {
         #if compiler(>=6.4.2)
         if #available(iOS 27.1, *),
            context.containerTraitCollection.verticalBarEdge != .unspecified,
-           let window = view.window,
-           let navigationBar = navigationController?.navigationBar,
-           navigationBar.bounds.height > navigationBar.bounds.width {
-            let barFrame = navigationBar.convert(navigationBar.bounds, to: window)
-            return max(0, min(context.maximumDetentValue, window.bounds.height - barFrame.minY))
+           context.containerTraitCollection.horizontalSizeClass == .compact,
+           let window = view.window {
+            return max(0, min(context.maximumDetentValue, window.bounds.height - Self.sideColumnStatusBarHeight))
         }
         #endif
         return context.maximumDetentValue
@@ -335,6 +341,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         addChild(newContentViewController)
         contentContainerView.addArrangedSubview(self.contentViewController.view)
         updatePinnedFooter()
+        prepareContent(in: newContentViewController.view)
 
         contentContainerView.layoutIfNeeded()
         scrollView.layoutIfNeeded()
@@ -585,7 +592,11 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // Existing form padding extends to the sheet's bottom; only a visible keyboard should shorten it.
         // TODO: When we drop iOS 16 support, set keyboardLayoutGuide.usesBottomSafeArea = false here.
         // The hidden keyboard guide will then reach the view's bottom without the constraint adjustment below.
-        let bottomAnchor = scrollView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
+        // The footer (empty unless the content pins one) follows the keyboard, and the scrolling content ends above it.
+        // Keeping content out of the region under the footer keeps safe-area-derived margins in the form stable.
+        footerContainerView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(footerContainerView)
+        let bottomAnchor = footerContainerView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)
         bottomAnchor.priority = .defaultLow
         keyboardAvoidanceConstraint = bottomAnchor
 
@@ -593,19 +604,13 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             scrollView.topAnchor.constraint(equalTo: usesLiquidGlass ? view.topAnchor : view.safeAreaLayoutGuide.topAnchor),
             scrollView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
             scrollView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-            bottomAnchor,
-        ])
-
-        footerContainerView.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(footerContainerView)
-        NSLayoutConstraint.activate([
+            scrollView.bottomAnchor.constraint(equalTo: footerContainerView.topAnchor),
             footerContainerView.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
             footerContainerView.trailingAnchor.constraint(equalTo: scrollView.trailingAnchor),
-            // The scroll view's bottom follows the keyboard, so the footer rides directly above it.
-            footerContainerView.bottomAnchor.constraint(equalTo: scrollView.bottomAnchor),
+            bottomAnchor,
         ])
         if #available(iOS 26.0, *) {
-            // Blur the form where it scrolls under the footer, matching the system's bars.
+            // Soften the form's edge where it meets the footer, matching the system's bars.
             let edgeInteraction = UIScrollEdgeElementContainerInteraction()
             edgeInteraction.scrollView = scrollView
             edgeInteraction.edge = .bottom
@@ -614,6 +619,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             footerContainerView.backgroundColor = appearance.colors.background
         }
         updatePinnedFooter()
+        prepareContent(in: contentContainerView)
 
         contentContainerView.translatesAutoresizingMaskIntoConstraints = false
         contentContainerView.directionalLayoutMargins = appearance.formInsets
@@ -655,19 +661,12 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             let insetChange = view.safeAreaInsets.top - scrollView.contentInset.top
             let contentOffset = scrollView.contentOffset
             scrollView.contentInset.top = view.safeAreaInsets.top
-            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top + scrollView.contentInset.bottom
+            scrollViewHeightConstraint?.constant = view.safeAreaInsets.top
             scrollView.contentOffset = CGPoint(x: contentOffset.x, y: contentOffset.y - insetChange)
         }
         updateNavigationBarShadow()
 
-        clearContentBackgrounds(in: contentContainerView)
-
-        let footerHeight = footerContainerView.subviews.isEmpty ? 0 : footerContainerView.bounds.height
-        if scrollView.contentInset.bottom != footerHeight {
-            scrollView.contentInset.bottom = footerHeight
-            scrollView.verticalScrollIndicatorInsets.bottom = footerHeight
-            scrollViewHeightConstraint?.constant = scrollView.contentInset.top + footerHeight
-        }
+        prepareContent(in: contentContainerView)
 
         // The keyboard guide reserves the bottom safe area by default, even with the keyboard hidden.
         // TODO: When we drop iOS 16 support, remove this compensation after setting usesBottomSafeArea = false.
