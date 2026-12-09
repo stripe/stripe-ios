@@ -44,7 +44,7 @@ extension AnalyticLoggableError where Self: Error {}
 
 // MARK: - Error extension methods that serialize errors for analytics logging
 @_spi(InternalOnlyAPI) extension Error {
-    /// Serialize an Error for logging to q.stripe.com and the `sdk.analytics_events` table
+    /// Serializes an error for logging with `STPAnalyticsClient`.
     ///
     /// It sends the following fields:
     /// - error_type: For Stripe API errors, the error’s [type](https://docs.stripe.com/api/errors#errors-type) e.g. “invalid_request_error”.

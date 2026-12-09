@@ -51,9 +51,8 @@ enum CheckoutElementsControllerLoader {
         configuration: CheckoutElementsController.Configuration,
         analyticsHelper: ExperimentAnalyticsHelper
     ) async {
-        // Link lookup logs analytics and FC experiment dimensions using these session settings.
+        // Link lookup logs FC experiment dimensions using these session settings.
         PaymentSheetLoader.applyFinancialConnectionsSettings(elementsSession: session.elementsSession)
-        STPAnalyticsClient.sendAnalyticsToRStripe = session.elementsSession.isAnalyticsToRStripeEnabled
         let paymentElementConfiguration = configuration.paymentElement.map {
             makeFlowControllerConfiguration(paymentElementConfiguration: $0, configuration: configuration, session: session)
         }
@@ -113,7 +112,6 @@ enum CheckoutElementsControllerLoader {
     /// This method contains all the stuff we have to do after (1) init and (2) updates i.e. when the session+elements session changes:
     ///
     /// - Apply Financial Connections settings
-    /// - Set analytics to R
     /// - Create a confirmation challenge from the current session settings.
     /// - If PaymentElement is configured, also derive FC/Embedded configurations and layouts, filter
     ///   available and saved payment methods, update analytics context, and start a shared promotions
@@ -127,7 +125,6 @@ enum CheckoutElementsControllerLoader {
         let session = checkout.session
         let elementsSession = session.elementsSession
         PaymentSheetLoader.applyFinancialConnectionsSettings(elementsSession: elementsSession)
-        STPAnalyticsClient.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
         let confirmationChallenge = ConfirmationChallenge(
             elementsSession: elementsSession,
             stripeAttest: checkout.apiClient.stripeAttest
