@@ -164,7 +164,8 @@ class MainViewController: UITableViewController {
             return
         case .notificationBanner:
             // An inline component sits inside the app's own screen, so it ignores the presentation settings
-            let bannerExample = NotificationBannerExampleViewController(embeddedComponentManager: embeddedComponentManager)
+            let bannerExample = NotificationBannerExampleViewController(embeddedComponentManager: embeddedComponentManager,
+                                                                     merchantId: merchant.id)
             bannerExample.title = "Home"
             addChangeAppearanceButtonNavigationItem(to: bannerExample)
             navigationController?.pushViewController(bannerExample, animated: true)
