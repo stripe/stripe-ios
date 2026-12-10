@@ -1,7 +1,10 @@
 The next release's version bump will so far be:
-PATCH
+MINOR
 
 ## X.Y.Z - changes pending release
+
+### StripeConnect
+* [Changed] `NotificationBannerViewController`, `NotificationBannerViewControllerDelegate`, and `EmbeddedComponentManager.createNotificationBannerViewController(collectionOptions:)` are now part of the public API and no longer require `@_spi(PrivatePreviewConnect)` to access.
 
 ### PaymentSheet
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
