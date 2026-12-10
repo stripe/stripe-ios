@@ -163,6 +163,8 @@ import UIKit
         public var disabledBackground = ElementsUI.disabledBackgroundColor
         public var border = ElementsUI.fieldBorderColor
         public var divider = ElementsUI.fieldBorderColor
+        /// The empty checkbox's outline. When nil, the checkbox uses `border`.
+        public var checkboxBorder: UIColor?
         public var textFieldText = UIColor.label
         public var bodyText = UIColor.label
         public var secondaryText = UIColor.secondaryLabel

@@ -50,6 +50,10 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     /// UIKit's standard form sheet width.
     static let regularWidthSheetWidth: CGFloat = 540
 
+    /// How much footer growth, such as a decline message, a centered sheet covers with the form's empty bottom
+    /// padding before it grows. A taller centered sheet re-centers, which would move the form the buyer is re-reading.
+    static let centeredFooterGrowthAllowance: CGFloat = 20
+
     #if !os(visionOS)
     static let contentDetentIdentifier = UISheetPresentationController.Detent.Identifier(
         "com.stripe.paymentsheet.content"
@@ -70,7 +74,7 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
             }
             // Since the form may change before a resize starts, we use the last measured height.
             // UIKit adds its own bottom safe area padding, and so we remove that since our content already includes the intended bottom padding.
-            let fittedHeight = max(0, self.lastFittedContentHeight - self.view.safeAreaInsets.bottom)
+            let fittedHeight = max(0, self.presentedContentHeight - self.view.safeAreaInsets.bottom)
             return min(fittedHeight, self.maximumHeightClearingSideStatusBar(in: context))
         }
     }()
@@ -461,15 +465,23 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
 
     private var lastFittedContentHeight: CGFloat = 0 {
         didSet {
+            coveredFooterGrowth = isCenteredSheet ? min(centeredFooterGrowth, Self.centeredFooterGrowthAllowance) : 0
             updateCenteredSheetSize()
         }
+    }
+
+    /// Footer growth that a centered sheet covers with the form's bottom padding instead of growing.
+    private var coveredFooterGrowth: CGFloat = 0
+
+    /// The height the sheet presents at.
+    private var presentedContentHeight: CGFloat {
+        return lastFittedContentHeight - coveredFooterGrowth
     }
 
     /// A centered sheet on a wide display sizes itself from its preferred content size rather than its detents.
     /// Compact widths keep the content-sized detent, so leave their preferred size alone to avoid extra presentation updates.
     private func updateCenteredSheetSize() {
-        guard let navigationController,
-              (navigationController.presentingViewController ?? navigationController).traitCollection.horizontalSizeClass == .regular else {
+        guard let navigationController, isCenteredSheet else {
             return
         }
         let size = CGSize(width: Self.regularWidthSheetWidth, height: centeredSheetHeight)
@@ -484,13 +496,34 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     /// the screen it replaced and clips.
     private var centeredSheetHeight: CGFloat {
         guard contentRequiresFullScreen else {
-            return lastFittedContentHeight
+            return presentedContentHeight
         }
         // UIKit caps the sheet at the room its container leaves, so asking for the container's height asks for all of it.
         let availableHeight = rootParent.presentationController?.containerView?.bounds.height
             ?? view.window?.bounds.height
             ?? 0
-        return max(lastFittedContentHeight, availableHeight)
+        return max(presentedContentHeight, availableHeight)
+    }
+
+    private var isCenteredSheet: Bool {
+        guard let navigationController else { return false }
+        return (navigationController.presentingViewController ?? navigationController).traitCollection.horizontalSizeClass == .regular
+    }
+
+    /// The footer row's smallest height so far, with no message above Pay.
+    private var restingFooterRowHeight: CGFloat?
+
+    /// How much taller the footer row is than at rest.
+    private var centeredFooterGrowth: CGFloat {
+        guard footerRow.superview != nil, footerRow.bounds.width > 0 else { return 0 }
+        let height = footerRow.systemLayoutSizeFitting(
+            CGSize(width: footerRow.bounds.width, height: UIView.layoutFittingCompressedSize.height),
+            withHorizontalFittingPriority: .required,
+            verticalFittingPriority: .fittingSizeLevel
+        ).height
+        let restingHeight = min(restingFooterRowHeight ?? height, height)
+        restingFooterRowHeight = restingHeight
+        return height - restingHeight
     }
 
     public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -877,7 +910,14 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         // The guide includes the keyboard's Done toolbar. Its button is opaque, so content stays above it.
         let bottomInset = keyboardHeight <= view.safeAreaInsets.bottom
             ? view.safeAreaInsets.bottom : 0
-        let footerBottomPadding = keyboardHeight > view.safeAreaInsets.bottom ? Self.pinnedFooterSpacing : appearance.formInsets.bottom
+        let footerBottomPadding: CGFloat
+        if isCenteredSheet, !isKeyboardShowing {
+            // A centered sheet floats with no bottom safe area. Inset Pay from the bottom edge as from the sides,
+            // so its corners nest in the sheet's.
+            footerBottomPadding = appearance.formInsets.leading
+        } else {
+            footerBottomPadding = keyboardHeight > view.safeAreaInsets.bottom ? Self.pinnedFooterSpacing : appearance.formInsets.bottom
+        }
         if footerBottomConstraint?.constant != -footerBottomPadding {
             footerBottomConstraint?.constant = -footerBottomPadding
         }

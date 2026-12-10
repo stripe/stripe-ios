@@ -123,6 +123,9 @@ extension PaymentSheet.Appearance {
             theme.borderWidth = NativeSheet.inputFieldBorderWidth
             if colors.componentBorder == sdkDefaults.componentBorder {
                 theme.colors.border = .separator
+                // A field's hairline can be faint, but an empty checkbox's outline is the only thing that shows it.
+                // This clears 3:1 on white and on the glass.
+                theme.colors.checkboxBorder = NativeSheet.secondaryText
             }
             if colors.componentDivider == sdkDefaults.componentDivider {
                 theme.colors.divider = .separator
