@@ -131,6 +131,12 @@ extension NotificationBannerExampleViewController: NotificationBannerViewControl
     }
 
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
+                            didChangeNotificationsWithTotal total: Int,
+                            actionRequired: Int) {
+        debugPanel.setNotifications(total: total, actionRequired: actionRequired)
+    }
+
+    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didFailLoadWithError error: Error) {
         notificationBanner.view.isHidden = true
         ToastManager.shared.show("Error loading the notification banner")
@@ -256,6 +262,7 @@ private class BannerDebugPanel: UIView {
     private let requirementsRow = Row(title: "Requirements")
     private let disabledRow = Row(title: "Disabled")
     private let heightRow = Row(title: "Banner height")
+    private let notificationsRow = Row(title: "Notifications")
 
     var expectedBanner = "Loading…" {
         didSet {
@@ -271,6 +278,11 @@ private class BannerDebugPanel: UIView {
         }
     }
     var bannerHeight: CGFloat = 0 { didSet { heightRow.value = "\(Int(bannerHeight.rounded())) pt" } }
+
+    /// The counts the banner reports through its delegate
+    func setNotifications(total: Int, actionRequired: Int) {
+        notificationsRow.value = "\(total) total · \(actionRequired) action required"
+    }
 
     init() {
         super.init(frame: .zero)
@@ -318,12 +330,13 @@ private class BannerDebugPanel: UIView {
         expectedRow.value = expectedBanner
         requirementsRow.value = requirements
         heightRow.value = "0 pt"
+        notificationsRow.value = "Not reported yet"
 
         details.axis = .vertical
         details.spacing = 8
         details.isLayoutMarginsRelativeArrangement = true
         details.directionalLayoutMargins = .init(top: 10, leading: 0, bottom: 0, trailing: 0)
-        [expectedRow, requirementsRow, disabledRow, heightRow].forEach(details.addArrangedSubview)
+        [expectedRow, requirementsRow, disabledRow, notificationsRow, heightRow].forEach(details.addArrangedSubview)
         details.isHidden = true
 
         let stack = UIStackView(arrangedSubviews: [header, details])
