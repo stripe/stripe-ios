@@ -15,6 +15,10 @@ import XCTest
 @testable import StripeIdentity
 
 final class VerificationSheetControllerMock: VerificationSheetControllerProtocol {
+    func finishAfterHostRemoval() {
+        delegate?.verificationSheetController(self, didFinish: testModeReturnResult ?? .flowCanceled)
+    }
+
     func loadAndUpdateUI(skipTestMode: Bool) {
         self.skipTestMode = skipTestMode
     }
