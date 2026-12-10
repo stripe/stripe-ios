@@ -1523,6 +1523,35 @@ final class CheckoutUnitTests: XCTestCase {
         json["items"] = checkoutItems
     }
 
+    // MARK: - SessionUpdate
+
+    func testSetTaxRegionOmitsEmptyAndNilAddressFields() {
+        // Given an address that mixes populated, empty-string, and nil optional fields,
+        // such as a customer who left the apartment (line2) field blank.
+        let address = CheckoutElementsController.Address(
+            country: "US",
+            line1: "510 Townsend St",
+            line2: "",
+            city: nil,
+            state: "CA",
+            postalCode: "94103"
+        )
+
+        // When building the tax region update that gets sent to the server.
+        let parameters = CheckoutElementsController.SessionUpdate.setTaxRegion(address).parameters
+
+        // Then empty-string and nil fields are omitted, so the server doesn't reject the
+        // update with parameter_invalid_empty, matching how the SDK's other address sources
+        // already treat empty fields as absent.
+        XCTAssertNil(parameters["tax_region[line2]"])
+        XCTAssertNil(parameters["tax_region[city]"])
+        // ...and the populated fields are sent unchanged.
+        XCTAssertEqual(parameters["tax_region[country]"] as? String, "US")
+        XCTAssertEqual(parameters["tax_region[line1]"] as? String, "510 Townsend St")
+        XCTAssertEqual(parameters["tax_region[state]"] as? String, "CA")
+        XCTAssertEqual(parameters["tax_region[postal_code]"] as? String, "94103")
+    }
+
 }
 
 private func currencySelectorInitEvents(in analyticsClient: STPAnalyticsClient) -> [[String: Any]] {
