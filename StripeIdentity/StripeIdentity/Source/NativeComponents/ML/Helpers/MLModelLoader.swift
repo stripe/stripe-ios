@@ -152,6 +152,23 @@ final class MLModelLoader {
             return promise
         }
     }
+
+    /// Downloads a file stored on a remote URL, without compiling it, and caches it.
+    /// If the file was downloaded before, the cached file is returned instead.
+    ///
+    /// - Parameters:
+    ///   - remoteURL: The URL to download the file from.
+    ///
+    /// - Returns: A future resolving to the local URL of the file.
+    func loadFile(fromRemote remoteURL: URL) -> Future<URL> {
+        let cachedURL = getCachedLocation(forRemoteURL: remoteURL)
+        if FileManager.default.fileExists(atPath: cachedURL.path) {
+            return Promise(value: cachedURL)
+        }
+        return fileDownloader.downloadFileTemporarily(from: remoteURL).transformed { [weak self] tmpFileURL in
+            self?.cache(compiledModel: tmpFileURL, downloadedFrom: remoteURL) ?? tmpFileURL
+        }
+    }
 }
 
 private extension MLModelLoader {

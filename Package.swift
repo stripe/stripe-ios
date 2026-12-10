@@ -129,8 +129,7 @@ let package = Package(
             exclude: ["Info.plist"],
             resources: [
                 .process("Resources/Audio"),
-                .process("Resources/Images"),
-                .copy("Resources/face_landmarker.task")
+                .process("Resources/Images")
             ]
         ),
         .target(

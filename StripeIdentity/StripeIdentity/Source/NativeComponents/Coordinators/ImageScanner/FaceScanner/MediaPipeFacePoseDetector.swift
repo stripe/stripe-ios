@@ -216,15 +216,12 @@ private extension MediaPipeFacePoseDetector {
 
 enum FaceGeometryDetectorFactoryError: Error, CustomStringConvertible {
     case mediaPipeModuleUnavailable
-    case missingModelResource(bundlePath: String)
     case failedToInitializeMediaPipeLandmarker(String)
 
     var description: String {
         switch self {
         case .mediaPipeModuleUnavailable:
             return "MediaPipe Tasks Vision module is not available to StripeIdentity"
-        case .missingModelResource(let bundlePath):
-            return "face_landmarker.task was not found in \(bundlePath)"
         case .failedToInitializeMediaPipeLandmarker(let errorDescription):
             return "FaceLandmarker failed to initialize: \(errorDescription)"
         }
@@ -232,16 +229,7 @@ enum FaceGeometryDetectorFactoryError: Error, CustomStringConvertible {
 }
 
 enum FaceGeometryDetectorFactory {
-    static func makeDefaultDetector() throws -> FaceGeometryDetector {
-        guard let modelPath = StripeIdentityBundleLocator.resourcesBundle.path(
-            forResource: "face_landmarker",
-            ofType: "task"
-        ) else {
-            throw FaceGeometryDetectorFactoryError.missingModelResource(
-                bundlePath: StripeIdentityBundleLocator.resourcesBundle.bundlePath
-            )
-        }
-
+    static func makeDetector(modelPath: String) throws -> FaceGeometryDetector {
         #if canImport(MediaPipeSPMRuntime) || canImport(MediaPipeTasksVision)
         do {
             return try MediaPipeFacePoseDetector(modelPath: modelPath)

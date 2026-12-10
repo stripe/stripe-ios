@@ -14,6 +14,7 @@ extension StripeAPI {
         let faceDetectorMinIou: Decimal
         let faceDetectorMinScore: Decimal
         let faceDetectorUrl: String
+        let faceLandmarkerUrl: String?
     }
 
 }
