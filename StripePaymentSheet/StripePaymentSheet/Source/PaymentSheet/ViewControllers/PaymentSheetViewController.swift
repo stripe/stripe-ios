@@ -111,6 +111,15 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     private lazy var bottomNoticeTextField: UITextView = {
         return ElementsUI.makeNoticeTextField(theme: configuration.appearance.asElementsTheme)
     }()
+    /// Resolved once so the experiment exposure is logged a single time per sheet.
+    private lazy var lockIconStyle: ConfirmButton.LockIconStyle = {
+        PrimaryButtonPadlockExperiment.lockIconStyle(
+            elementsSession: elementsSession,
+            paymentMethodTypes: loadResult.paymentMethodTypes,
+            displayedWallets: analyticsHelper.displayedWallets,
+            analyticsHelper: analyticsHelper.experimentAnalyticsHelper
+        )
+    }()
     private lazy var buyButton: ConfirmButton = {
         let callToAction: ConfirmButton.CallToActionType = {
             if let customCtaLabel = configuration.primaryButtonLabel {
@@ -122,6 +131,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
 
         let button = ConfirmButton(
             callToAction: callToAction,
+            lockIconStyle: lockIconStyle,
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapBuyButton()

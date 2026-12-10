@@ -24,6 +24,12 @@ class ConfirmButton: UIControl {
         case spinnerWithInteractionDisabled
         case succeeded
     }
+    /// The icon shown next to the label of call to actions that display a lock.
+    enum LockIconStyle {
+        case lock
+        case secure
+        case none
+    }
     enum CallToActionType {
         case pay(amount: Int, currency: String, withLock: Bool = true)
         case add(paymentMethodType: PaymentSheet.PaymentMethodType)
@@ -74,6 +80,7 @@ class ConfirmButton: UIControl {
     private(set) var callToAction: CallToActionType
     private let appearance: PaymentSheet.Appearance
     private let showProcessingLabel: Bool
+    private let lockIconStyle: LockIconStyle
     private let didTap: () -> Void
     private let didTapWhenDisabled: () -> Void
 
@@ -123,7 +130,7 @@ class ConfirmButton: UIControl {
         return label
     }()
     lazy var lockIcon: UIImageView = {
-        let image = Image.icon_lock.makeImage(template: true)
+        let image = (lockIconStyle == .secure ? Image.icon_secure : Image.icon_lock).makeImage(template: true)
         let icon = UIImageView(image: image)
         icon.setContentCompressionResistancePriority(.required, for: .horizontal)
         return icon
@@ -163,6 +170,7 @@ class ConfirmButton: UIControl {
         status: Status = .enabled,
         callToAction: CallToActionType,
         showProcessingLabel: Bool = true,
+        lockIconStyle: LockIconStyle = .lock,
         appearance: PaymentSheet.Appearance = .default,
         didTap: @escaping () -> Void,
         didTapWhenDisabled: @escaping () -> Void = {}
@@ -170,6 +178,7 @@ class ConfirmButton: UIControl {
         self.status = status
         self.callToAction = callToAction
         self.showProcessingLabel = showProcessingLabel
+        self.lockIconStyle = lockIconStyle
         self.appearance = appearance
         self.didTap = didTap
         self.didTapWhenDisabled = didTapWhenDisabled
@@ -342,14 +351,17 @@ class ConfirmButton: UIControl {
         case .custom, .continue:
             lockIcon.isHidden = true
             addIcon.isHidden = true
-        case .customWithLock, .continueWithLock:
+        case .continueWithLock:
             lockIcon.isHidden = false
+            addIcon.isHidden = true
+        case .customWithLock:
+            lockIcon.isHidden = lockIconStyle == .none
             addIcon.isHidden = true
         case .pay(_, _, let withLock):
-            lockIcon.isHidden = !withLock
+            lockIcon.isHidden = !withLock || lockIconStyle == .none
             addIcon.isHidden = true
         case .setup:
-            lockIcon.isHidden = false
+            lockIcon.isHidden = lockIconStyle == .none
             addIcon.isHidden = true
         }
 
