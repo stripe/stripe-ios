@@ -30,6 +30,14 @@ class NSDecimalNumberStripeTest: XCTestCase {
         "rsd",
         "huf",
         "lbp",
+        "idr",
+        "isk",
+        "ugx",
+        "all",
+        "afn",
+        "mmk",
+        "sos",
+        "yer",
     ]
 
     private let noDecimalPointCurrencies = [

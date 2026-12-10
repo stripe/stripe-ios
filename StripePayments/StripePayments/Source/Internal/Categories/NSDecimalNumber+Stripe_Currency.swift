@@ -21,6 +21,12 @@ extension NSDecimalNumber {
         "ISK": 2,
         "HUF": 2,
         "LBP": 2,
+        "UGX": 2,
+        "ALL": 2,
+        "AFN": 2,
+        "MMK": 2,
+        "SOS": 2,
+        "YER": 2,
     ]
 
     /// Converts an amount from a currency's minor units to its major units.
