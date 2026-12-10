@@ -347,7 +347,9 @@ class CheckBox: UIView {
             fillColor.setFill()
         }
         borderPath.fill()
-        if theme.colors.border.rgba.alpha != 0 {
+        if let checkboxBorder = theme.colors.checkboxBorder {
+            checkboxBorder.setStroke()
+        } else if theme.colors.border.rgba.alpha != 0 {
             theme.colors.border.setStroke()
         } else {
             // If the border is clear, fall back to secondaryText

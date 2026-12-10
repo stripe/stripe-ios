@@ -272,7 +272,7 @@ public class AddressViewController: UIViewController {
         super.viewDidLoad()
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: AddressViewController.self)
 
-        view.backgroundColor = configuration.appearance.colors.background
+        view.backgroundColor = configuration.appearance.addressScreenBackground
         // Tapping on the background view should dismiss the keyboard
         let hideKeyboardGesture = UITapGestureRecognizer(target: self, action: #selector(didTapBackground))
         hideKeyboardGesture.cancelsTouchesInView = false

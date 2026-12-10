@@ -21,6 +21,26 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     let elementsSession: STPElementsSession
     let configuration: PaymentSheet.Configuration
     private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this flow resolved to the native sheet. The one gate for this screen's styling and layout:
+    /// every host passes a resolver, and content built without one (tests) stays on the legacy sheet.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? false
+    }
+
+    /// The screen's name, for the sheet's navigation bar. It's shorter than the heading above the content,
+    /// which tells the customer what to do: a navigation title has far less room, and the folded iPhone Duo
+    /// shows it in the side strip.
+    private var screenTitle: String {
+        switch mode {
+        case .selectingSaved:
+            return .Localized.sheet_title_payment_method
+        case .addingNew:
+            return addPaymentMethodViewController.paymentMethodTypes == [.stripe(.card)]
+                ? .Localized.sheet_title_card_details
+                : .Localized.sheet_title_payment_details
+        }
+    }
     let formCache: PaymentMethodFormCache = .init()
     let analyticsHelper: PaymentSheetAnalyticsHelper
     let loadResult: PaymentSheetLoader.LoadResult
@@ -131,10 +151,13 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     }()
 
     private var callToAction: ConfirmButton.CallToActionType {
+        // The native sheet drops the padlock: the system sheet already presents the payment as a trusted,
+        // system-owned surface.
+        let showsLock = !usesNativeSheetStyling
         if let customCtaLabel = configuration.primaryButtonLabel {
             switch mode {
             case .selectingSaved:
-                return .customWithLock(title: customCtaLabel)
+                return showsLock ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
             case .addingNew:
                 return .custom(title: customCtaLabel)
             }
@@ -142,7 +165,7 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
 
         switch mode {
         case .selectingSaved:
-            return .customWithLock(title: String.Localized.continue)
+            return showsLock ? .customWithLock(title: String.Localized.continue) : .continue
         case .addingNew:
             return .continue
         }
@@ -165,6 +188,7 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
                 configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
             },
             isPaymentIntent: intent.isPaymentIntent,
+            usesExpressCheckoutContainer: usesNativeSheetStyling,
             delegate: self
         )
         return header
@@ -433,6 +457,13 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
             } else {
                 headerLabel.text = STPLocalizedString("Choose a payment method", "TODO")
             }
+        }
+        // The native sheet publishes the screen's title in its navigation bar, which the system centers and
+        // iPhone Duo can move into the side strip, so the content doesn't repeat it. The title is published
+        // even when the wallet header replaces the visible heading, which is what VoiceOver lands on first.
+        navigationBar.screenTitle = screenTitle
+        if usesNativeSheetStyling {
+            headerLabel.isHidden = true
         }
 
         // Content

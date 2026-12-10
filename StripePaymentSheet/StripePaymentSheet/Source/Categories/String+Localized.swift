@@ -543,6 +543,37 @@ extension String.Localized {
         )
     }
 
+    // The sheet's navigation bar names the screen, where the content's heading tells the customer what to do.
+    // A navigation title has much less room, so these have their own keys; keep them short when translating.
+
+    static var sheet_title_payment_method: String {
+        STPLocalizedString(
+            "Payment method",
+            "Navigation bar title of a screen where the customer picks which payment method to use; keep it short"
+        )
+    }
+
+    static var sheet_title_payment_details: String {
+        STPLocalizedString(
+            "Payment details",
+            "Navigation bar title of a screen where the customer enters the details of a new payment method; keep it short"
+        )
+    }
+
+    static var sheet_title_card_details: String {
+        STPLocalizedString(
+            "Card details",
+            "Navigation bar title of a screen where the customer enters their card details; keep it short"
+        )
+    }
+
+    static var sheet_title_bank_details: String {
+        STPLocalizedString(
+            "Bank details",
+            "Navigation bar title of a screen where the customer enters their bank account details; keep it short"
+        )
+    }
+
     static var buy_now_pay_later_with_cash_app_afterpay: String {
         STPLocalizedString(
             "Buy Now, Pay Later with Cash App Afterpay",

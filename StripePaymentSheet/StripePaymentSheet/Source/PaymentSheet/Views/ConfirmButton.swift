@@ -29,7 +29,7 @@ class ConfirmButton: UIControl {
         case add(paymentMethodType: PaymentSheet.PaymentMethodType)
         case `continue`
         case continueWithLock
-        case setup
+        case setup(withLock: Bool)
         case custom(title: String)
         case customWithLock(title: String)
 
@@ -39,19 +39,19 @@ class ConfirmButton: UIControl {
             case .paymentIntent(let paymentIntent):
                 return .pay(amount: paymentIntent.amount, currency: paymentIntent.currency, withLock: withLock)
             case .setupIntent:
-                return .setup
+                return .setup(withLock: withLock)
             case .deferredIntent(let intentConfig):
                 switch intentConfig.mode {
                 case .payment(let amount, let currency, _, _, _):
                     return .pay(amount: amount, currency: currency, withLock: withLock)
                 case .setup:
-                    return .setup
+                    return .setup(withLock: withLock)
                 }
             case .checkout(let session):
-                guard !session.noPaymentRequired else { return .setup }
+                guard !session.noPaymentRequired else { return .setup(withLock: withLock) }
                 guard let currency = session.activePresentmentCurrency else {
                     stpAssertionFailure("Checkout session is missing currency")
-                    return .setup
+                    return .setup(withLock: withLock)
                 }
                 return .pay(amount: session.amount, currency: currency, withLock: withLock)
             }
@@ -348,8 +348,8 @@ class ConfirmButton: UIControl {
         case .pay(_, _, let withLock):
             lockIcon.isHidden = !withLock
             addIcon.isHidden = true
-        case .setup:
-            lockIcon.isHidden = false
+        case .setup(let withLock):
+            lockIcon.isHidden = !withLock
             addIcon.isHidden = true
         }
 

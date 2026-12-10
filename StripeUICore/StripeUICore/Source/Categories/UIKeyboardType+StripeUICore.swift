@@ -8,7 +8,7 @@
 
 import UIKit
 
-extension UIKeyboardType {
+@_spi(InternalOnlyAPI) public extension UIKeyboardType {
     /// Whether this keyboard has a return key
     var hasReturnKey: Bool {
         switch self {

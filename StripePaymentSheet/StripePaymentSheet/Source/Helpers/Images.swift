@@ -96,6 +96,8 @@ enum Image: String, CaseIterable, ImageMaker {
     case icon_chevron_right = "icon_chevron_right"
     case icon_info = "icon_info"
     case icon_lock = "icon_lock"
+    /// Lucide "map-pin-house" (ISC license, https://lucide.dev/license)
+    case icon_map_pin_house = "icon_map_pin_house"
     case icon_menu = "icon_menu"
     case icon_menu_horizontal = "icon_menu_horizontal"
     case icon_plus = "icon_plus"

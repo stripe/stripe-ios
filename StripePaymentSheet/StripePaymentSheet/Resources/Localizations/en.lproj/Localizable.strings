@@ -51,6 +51,9 @@
 /* Text on a screen that indicates bank account details cannot be changed. */
 "Bank account details cannot be changed." = "Bank account details cannot be changed.";
 
+/* Navigation bar title of a screen where the customer enters their bank account details; keep it short */
+"Bank details" = "Bank details";
+
 /* Phone-match instruction before Link email OTP. Placeholder is the last two phone digits. */
 "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@.";
 
@@ -162,6 +165,9 @@
 /* Button text on a screen asking the user to approve a payment */
 "Cancel and pay another way" = "Cancel and pay another way";
 
+/* Navigation bar title of a screen where the customer enters their card details; keep it short */
+"Card details" = "Card details";
+
 /* Text on a screen that indicates card details cannot be changed. */
 "Card details cannot be changed." = "Card details cannot be changed.";
 
@@ -265,11 +271,17 @@ with the transaction. */
 /* Disclaimer shown when the customer selects the merchant's currency, meaning their bank will handle any currency conversion */
 "Exchange rate and fees of your bank may apply." = "Exchange rate and fees of your bank may apply.";
 
+/* Label above the Apple Pay and Link buttons, which pay in one step without filling in the form */
+"Express checkout" = "Express checkout";
+
 /* Title for the Link signup screen */
 "Fast, secure checkout" = "Fast, secure checkout";
 
 /* Name of a customer's Stripe balance account that has no name of its own; %@ is the last four characters of the account's ID */
 "Financial account · ...%@" = "Financial account · ...%@";
+
+/* Title of a screen where the customer searches for their billing or shipping address and selects it from a list of suggestions */
+"Find an address" = "Find an address";
 
 /* Select a bank dropdown for FPX */
 "FPX Bank" = "FPX Bank";
@@ -417,8 +429,14 @@ e.g, 'Pay faster at Example, Inc. and thousands of businesses.' */
 /* Label for a section displaying payment details. */
 "Payment" = "Payment";
 
+/* Navigation bar title of a screen where the customer enters the details of a new payment method; keep it short */
+"Payment details" = "Payment details";
+
 /* Text on a screen that indicates a payment has failed */
 "Payment failed" = "Payment failed";
+
+/* Navigation bar title of a screen where the customer picks which payment method to use; keep it short */
+"Payment method" = "Payment method";
 
 /* Text on a screen that indicates payment method details cannot be changed. */
 "Payment method details cannot be changed." = "Payment method details cannot be changed.";
@@ -536,6 +554,9 @@ is not supported by the merchant */
 
 /* Error message when an error case happens when linking your account */
 "Something went wrong when linking your account.\nPlease try again later." = "Something went wrong when linking your account.\nPlease try again later.";
+
+/* Hint shown in the empty list on the address search screen before the customer types; suggestions fill the list as they type */
+"Start typing to see address suggestions." = "Start typing to see address suggestions.";
 
 /* Prompt for microdeposit verification before completing saving payment method with merchant. %@ will be replaced by merchant business name */
 "Stripe will deposit $0.01 to your account in 1-2 business days. Then you'll get an email with instructions to finish saving your bank account with %@." = "Stripe will deposit $0.01 to your account in 1-2 business days. Then you'll get an email with instructions to finish saving your bank account with %@.";

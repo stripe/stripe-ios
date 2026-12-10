@@ -92,8 +92,14 @@ public extension PaymentSheet {
         /// Describes the style of navigation bar style
         public var navigationBarStyle: NavigationBarStyle = .plain
 
-        /// Internal variable to determine if applyLiquidGlass() was called. Strictly intended for analytics.
+        /// Internal variable to determine if applyLiquidGlass() was called. Used for analytics, and to tell
+        /// that preset's values from a merchant's own (see `keepsSDKInputFieldOutline`).
         internal var didCallApplyLiquidGlass: Bool = false
+
+        /// Whether `restyledForNativeSheet` produced this appearance, so the views built from it round their
+        /// input fields and ring the focused one. It rides on the appearance rather than on a process-wide
+        /// flag, so one flow's `SheetImplementationResolver` decision reaches every view that flow builds.
+        internal var isRestyledForNativeSheet: Bool = false
 
         // MARK: NavigationBar
         /// Describes navigation bar styles

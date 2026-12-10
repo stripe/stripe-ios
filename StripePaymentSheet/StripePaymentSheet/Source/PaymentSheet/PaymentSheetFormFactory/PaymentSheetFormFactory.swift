@@ -575,7 +575,7 @@ extension PaymentSheetFormFactory {
             }
         }()
         let element = CheckboxElement(
-            theme: configuration.appearance.asElementsTheme,
+            theme: theme,
             label: label,
             isSelectedByDefault: isSelectedByDefault,
             didToggle: didToggle
@@ -604,7 +604,7 @@ extension PaymentSheetFormFactory {
             return false
         }()
         let element = CheckboxElement(
-            theme: configuration.appearance.asElementsTheme,
+            theme: theme,
             label: String.Localized.set_as_default_payment_method,
             isSelectedByDefault: isSelectedByDefault,
             didToggle: didToggle
@@ -1410,7 +1410,13 @@ extension PaymentSheet.Appearance {
         theme.colors = colors
         theme.fonts = fonts
         theme.iconStyle = iconStyle.asElementsThemeIconStyle
-        return theme
+
+        // `restyledForNativeSheet` already changed the colours above; the input field styling needs the
+        // theme, so it's applied here. Link's own screens never carry the flag, so they keep their style.
+        guard isRestyledForNativeSheet else {
+            return theme
+        }
+        return applyingNativeSheetInputFieldStyle(to: theme)
     }
 }
 

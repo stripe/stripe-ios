@@ -83,15 +83,16 @@ import UIKit
 
     // MARK: - Initializers
 
+    /// - Parameter selectionBehavior: How a field shows that it's being edited. When `nil`, `theme.selectionBehavior` applies.
     public init(
         title: String? = nil,
         elements: [Element],
-        selectionBehavior: SelectionBehavior = .default,
+        selectionBehavior: SelectionBehavior? = nil,
         theme: ElementsAppearance = .default
     ) {
         self.title = title
         self.elements = elements
-        self.selectionBehavior = selectionBehavior
+        self.selectionBehavior = selectionBehavior ?? theme.selectionBehavior
         self.theme = theme
         elements.forEach {
             $0.delegate = self

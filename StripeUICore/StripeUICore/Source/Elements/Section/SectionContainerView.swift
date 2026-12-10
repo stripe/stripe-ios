@@ -32,7 +32,7 @@ class SectionContainerView: UIView {
     }()
 
     lazy var stackView: StackViewWithSeparator = {
-        let view = buildStackView(views: views, theme: theme)
+        let view = buildStackView(views: views, theme: theme, rowWithoutAdjacentSeparators: focusedRow)
         return view
     }()
 
@@ -47,7 +47,7 @@ class SectionContainerView: UIView {
      */
     init(views: [UIView], theme: ElementsAppearance = .default) {
         self.views = views
-        self.theme = theme
+        self.theme = theme.forInputFieldContainer
         super.init(frame: .zero)
         addAndPinSubview(bottomPinningContainerView)
         updateUI()
@@ -96,6 +96,21 @@ class SectionContainerView: UIView {
     }
 
     // MARK: - Internal methods
+
+    /// The row holding the first responder, which is the field's own row unless it shares a `MultiElementRowView`.
+    var rowContainingFirstResponder: UIView? {
+        return stackView.arrangedSubviews.first { $0.firstResponder() != nil }
+    }
+
+    /// The row a focus ring is drawn around. Its neighbouring dividers are hidden so the ring's rounded
+    /// corners stay clean. Owned here because `updateUI` rebuilds the stack view that draws them.
+    weak var focusedRow: UIView? {
+        didSet {
+            guard focusedRow != oldValue else { return }
+            stackView.viewWithoutAdjacentSeparators = focusedRow
+        }
+    }
+
     func updateUI(newViews: [UIView]? = nil, animated: Bool = true) {
         layer.applyShadow(shadow: theme.shadow)
         // We apply corner radius here so that our shadow uses it too.
@@ -140,7 +155,7 @@ class SectionContainerView: UIView {
             return nil
         }()
 
-        let newStack = buildStackView(views: newStackViews, theme: theme)
+        let newStack = buildStackView(views: newStackViews, theme: theme, rowWithoutAdjacentSeparators: focusedRow)
         newStack.arrangedSubviews.forEach { $0.alpha = 0 }
         bottomPinningContainerView.addPinnedSubview(newStack)
         bottomPinningContainerView.layoutIfNeeded()
@@ -266,8 +281,9 @@ extension SectionContainerView {
 
 /// Builds the primary stack view that contains all others.
 /// ⚠️ Don't modify stackView properties outside of this or it won't carry over when we call `buildStackView` again in `updateUI`
-private func buildStackView(views: [UIView], theme: ElementsAppearance = .default) -> StackViewWithSeparator {
+private func buildStackView(views: [UIView], theme: ElementsAppearance = .default, rowWithoutAdjacentSeparators: UIView? = nil) -> StackViewWithSeparator {
     let stackView = StackViewWithSeparator(arrangedSubviews: views)
+    stackView.viewWithoutAdjacentSeparators = rowWithoutAdjacentSeparators
     stackView.axis = .vertical
     stackView.spacing = theme.separatorWidth
     stackView.separatorColor = theme.colors.divider

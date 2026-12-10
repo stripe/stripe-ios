@@ -108,6 +108,22 @@ class PaymentMethodTypeCollectionView: UICollectionView {
         return CGSize(width: UIView.noIntrinsicMetric, height: cellHeight)
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard SheetImplementationResolver.prefersNativeSheetStyling else { return }
+        // On the native sheet, chips stop at the content's side edge, so they don't run under a vertical system bar.
+        // The clip is sideways only, leaving room above and below for the selected chip's border and shadow.
+        let mask = layer.mask ?? CALayer()
+        mask.backgroundColor = UIColor.black.cgColor
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        mask.frame = bounds.insetBy(dx: 0, dy: -Self.sideClipVerticalOutset)
+        CATransaction.commit()
+        layer.mask = mask
+    }
+
+    private static let sideClipVerticalOutset: CGFloat = 8
+
     func setIncentive(_ incentive: PaymentMethodIncentive?) {
         guard self.incentive != incentive, let index = self.indexPathsForSelectedItems?.first else {
             return

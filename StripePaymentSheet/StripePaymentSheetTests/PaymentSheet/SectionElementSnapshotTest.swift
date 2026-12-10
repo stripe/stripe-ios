@@ -46,6 +46,17 @@ final class SectionElementSnapshotTest: STPSnapshotTestCase {
         _test(borders: false)
         _test(borders: true)
     }
+
+    func testNativeSheetStyle() {
+        let theme = appearance.restyledForNativeSheet.asElementsTheme
+
+        let textFieldElement1 = TextFieldElement(configuration: ExampleTextFieldElementConfiguration(), theme: theme)
+        let textFieldElement2 = TextFieldElement(configuration: ExampleTextFieldElementConfiguration(), theme: theme)
+        let textFieldElement3 = TextFieldElement(configuration: ExampleTextFieldElementConfiguration(), theme: theme)
+        let multiElementRow = SectionElement.MultiElementRow([textFieldElement1, textFieldElement2], theme: theme)
+        let section = SectionElement(title: "Native sheet section", elements: [multiElementRow, textFieldElement3], theme: theme)
+        verify(section, identifier: "native_sheet_section")
+    }
 }
 
 private extension SectionElementSnapshotTest {

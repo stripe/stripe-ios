@@ -69,6 +69,9 @@ class TextFieldView: UIView {
         textField.spellCheckingType = .no
         textField.adjustsFontForContentSizeCategory = true
         textField.font = viewModel.theme.fonts.subheadline
+        if let cursorTint = viewModel.theme.textFieldCursorTint {
+            textField.tintColor = cursorTint
+        }
         if #available(iOS 26.0, *) {
             // Opt-out of iOS 26 behavior which shows a floating numpad popover on iPad that
             // may misposition it self or lead to showing two keyboards.
@@ -245,7 +248,8 @@ class TextFieldView: UIView {
         if viewModel.keyboardProperties.type != textField.keyboardType {
             textField.keyboardType = viewModel.keyboardProperties.type
 #if !os(visionOS)
-            textField.inputAccessoryView = textField.keyboardType.hasReturnKey ? nil : toolbar
+            let needsDoneToolbar = !textField.keyboardType.hasReturnKey && viewModel.theme.showsKeyboardDoneToolbar
+            textField.inputAccessoryView = needsDoneToolbar ? toolbar : nil
 #endif
             textField.reloadInputViews()
         }

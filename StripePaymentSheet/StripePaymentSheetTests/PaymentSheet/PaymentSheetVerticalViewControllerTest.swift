@@ -275,4 +275,53 @@ final class PaymentSheetVerticalViewControllerTest: XCTestCase {
         // ...it should default to nothing
         XCTAssertEqual(vc.paymentMethodListViewController?.currentSelection, nil)
     }
+
+    func testNativeSheetTitlesTheVisibleScreen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The native sheet is phone-only.")
+        try XCTSkipIf(
+            PaymentSheet.NativeSheetFeatureFlags.isNativeSheetRequiredForDevice,
+            "This device always uses the native sheet, so the legacy sheet can't be exercised."
+        )
+
+        func makeViewController(savedPaymentMethods: [STPPaymentMethod], usesNativeSheet: Bool) -> PaymentSheetVerticalViewController {
+            PaymentSheetVerticalViewController(
+                configuration: ._testValue_MostPermissive(isApplePayEnabled: false),
+                nativeSheetPresentation: .init(isEnabled: usesNativeSheet),
+                loadResult: .init(
+                    intent: ._testPaymentIntent(paymentMethodTypes: [.card]),
+                    elementsSession: ._testCardValue(),
+                    savedPaymentMethods: savedPaymentMethods,
+                    paymentMethodTypes: [.stripe(.card)],
+                    paymentMethodMessagingPromotionsHelper: ._testValue(),
+                    paymentMethodOrientation: .vertical,
+                    customerProvider: CustomerProvider(customer: nil)
+                ),
+                isFlowController: false,
+                analyticsHelper: ._testValue(),
+                previousPaymentOption: nil
+            )
+        }
+
+        // Given the native sheet showing the payment method list
+        let list = makeViewController(savedPaymentMethods: [._testCard()], usesNativeSheet: true)
+        XCTAssertTrue(list.children.first is VerticalPaymentMethodListViewController)
+
+        // Then the sheet's navigation bar names the list
+        XCTAssertEqual(list.navigationBar.screenTitle, String.Localized.sheet_title_payment_method)
+
+        // Given the native sheet showing a card form instead
+        let form = makeViewController(savedPaymentMethods: [], usesNativeSheet: true)
+        XCTAssertTrue(form.children.first is PaymentMethodFormViewController)
+
+        // Then the bar carries the form's title, and the form has no header view left to repeat it
+        XCTAssertEqual(form.navigationBar.screenTitle, String.Localized.sheet_title_card_details)
+        XCTAssertNil((form.children.first as? PaymentMethodFormViewController)?.headerView)
+
+        // ...and the legacy sheet names itself the same way, but keeps its heading in the content: its bar
+        // never draws a title
+        let legacyForm = makeViewController(savedPaymentMethods: [], usesNativeSheet: false)
+        XCTAssertEqual(legacyForm.navigationBar.screenTitle, String.Localized.sheet_title_card_details)
+        XCTAssertFalse(legacyForm.navigationBar.usesSystemNavigationBar)
+        XCTAssertTrue((legacyForm.children.first as? PaymentMethodFormViewController)?.headerView is FormHeaderView)
+    }
 }

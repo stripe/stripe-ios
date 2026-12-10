@@ -28,6 +28,13 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     }
     let isApplePayEnabled: Bool
     let configuration: PaymentSheet.Configuration
+    private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this flow resolved to the native sheet. The one gate for this screen's styling and layout:
+    /// every host passes a resolver, and content built without one (tests) stays on the legacy sheet.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? false
+    }
 
     let isLinkEnabled: Bool
     let isCVCRecollectionEnabled: Bool
@@ -95,6 +102,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
                 configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
             },
             isPaymentIntent: intent.isPaymentIntent,
+            usesExpressCheckoutContainer: usesNativeSheetStyling,
             delegate: self
         )
         return header
@@ -111,13 +119,17 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     private lazy var bottomNoticeTextField: UITextView = {
         return ElementsUI.makeNoticeTextField(theme: configuration.appearance.asElementsTheme)
     }()
+    /// Whether the primary button shows a padlock. The native sheet drops it: the system sheet already
+    /// presents the payment as a trusted, system-owned surface.
+    private var showsLockOnPrimaryButton: Bool { !usesNativeSheetStyling }
+
     private lazy var buyButton: ConfirmButton = {
         let callToAction: ConfirmButton.CallToActionType = {
             if let customCtaLabel = configuration.primaryButtonLabel {
-                return .customWithLock(title: customCtaLabel)
+                return showsLockOnPrimaryButton ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
             }
 
-            return .makeDefaultType(intent: intent)
+            return .makeDefaultType(intent: intent, withLock: showsLockOnPrimaryButton)
         }()
 
         let button = ConfirmButton(
@@ -130,6 +142,17 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         return button
     }()
 
+    /// The native sheet pins the primary button above the keyboard, outside this view's scrolling content,
+    /// the same way `PaymentSheetVerticalViewController` does.
+    /// - Note: Pinned, the button no longer inherits this view's `isUserInteractionEnabled`. Its own status
+    /// is what stops a second tap: every path that disables the view also makes it `.processing`, which
+    /// `ConfirmButton.update(status:callToAction:animated:)` turns into `isUserInteractionEnabled = false`.
+    private lazy var pinsPrimaryButton = usesNativeSheetStyling
+
+    var pinnedFooterView: UIView? {
+        pinsPrimaryButton ? buyButton : nil
+    }
+
     // MARK: - Init
 
     required init?(coder: NSCoder) {
@@ -138,6 +161,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
 
     required init(
         configuration: PaymentSheet.Configuration,
+        nativeSheetPresentation: SheetImplementationResolver? = nil,
         loadResult: PaymentSheetLoader.LoadResult,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         delegate: PaymentSheetViewControllerDelegate,
@@ -146,6 +170,7 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         // Only call loadResult.intent.cvcRecollectionEnabled once per load
         let isCVCRecollectionEnabled = loadResult.intent.cvcRecollectionEnabled
 
+        self.nativeSheetPresentation = nativeSheetPresentation
         self.loadResult = loadResult
         self.intent = loadResult.intent
         self.elementsSession = loadResult.elementsSession
@@ -220,10 +245,10 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         super.viewDidLoad()
         self.view.backgroundColor = configuration.appearance.colors.background
 
-        // One stack view contains all our subviews
+        // One stack view contains all our subviews. The sheet's footer holds the pinned button instead.
         let arrangedSubviews: [UIView] = [
-            headerLabel, walletHeader, paymentContainerView, errorLabel, buyButton, bottomNoticeTextField,
-        ]
+            headerLabel, walletHeader, paymentContainerView, errorLabel,
+        ] + (pinsPrimaryButton ? [] : [buyButton]) + [bottomNoticeTextField]
         let stackView = UIStackView(arrangedSubviews: arrangedSubviews)
         stackView.directionalLayoutMargins = configuration.appearance.topFormInsets
         // Form padding is explicit; safe-area adjustments can create a layout loop for small bottom insets.
@@ -233,7 +258,9 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         stackView.axis = .vertical
         stackView.bringSubviewToFront(headerLabel)
         stackView.setCustomSpacing(32, after: paymentContainerView)
-        stackView.setCustomSpacing(0, after: buyButton)
+        if !pinsPrimaryButton {
+            stackView.setCustomSpacing(0, after: buyButton)
+        }
 
         // Hack: Payment container needs to extend to the edges, so we'll 'cancel out' the layout margins with negative padding
         paymentContainerView.directionalLayoutMargins = .insets(
@@ -335,6 +362,13 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
             headerLabel.isHidden = shouldShowWalletHeader
             headerLabel.text = .Localized.select_your_payment_method
         }
+        // The native sheet publishes the screen's title in its navigation bar, which the system centers and
+        // iPhone Duo can move into the side strip, so the content doesn't repeat it. The title is published
+        // even when the wallet header replaces the visible heading, which is what VoiceOver lands on first.
+        navigationBar.screenTitle = screenTitle
+        if usesNativeSheetStyling {
+            headerLabel.isHidden = true
+        }
 
         // Content
         switchContentIfNecessary(
@@ -353,9 +387,9 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         var buyButtonStatus: ConfirmButton.Status
         var showBuyButton: Bool = true
 
-        var callToAction = ConfirmButton.CallToActionType.makeDefaultType(intent: self.intent)
+        var callToAction = ConfirmButton.CallToActionType.makeDefaultType(intent: self.intent, withLock: showsLockOnPrimaryButton)
         if let customCtaLabel = configuration.primaryButtonLabel {
-            callToAction = .customWithLock(title: customCtaLabel)
+            callToAction = showsLockOnPrimaryButton ? .customWithLock(title: customCtaLabel) : .custom(title: customCtaLabel)
         }
         switch mode {
         case .selectingSaved:
@@ -387,7 +421,10 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         )
 
         let updateButtonVisibility = {
-            self.buyButton.isHidden = !showBuyButton
+            // The sheet's footer reads `pinnedFooterView` once per screen, so a pinned button can't come and
+            // go with the selection without leaving an empty footer behind. Keep it, disabled, the way the
+            // vertical layout always does.
+            self.buyButton.isHidden = self.pinsPrimaryButton ? false : !showBuyButton
         }
 
         if animated {
@@ -397,7 +434,29 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
         }
     }
 
+    /// The screen's name, for the sheet's navigation bar. It's shorter than the heading above the content,
+    /// which tells the customer what to do: a navigation title has far less room, and the folded iPhone Duo
+    /// shows it in the side strip.
+    private var screenTitle: String {
+        switch mode {
+        case .addingNew:
+            if let addCardHeaderText = configuration.addCardHeaderText {
+                return addCardHeaderText
+            }
+            return addPaymentMethodViewController.paymentMethodTypes == [.stripe(.card)]
+                ? .Localized.sheet_title_card_details
+                : .Localized.sheet_title_payment_details
+        case .selectingSaved:
+            return .Localized.sheet_title_payment_method
+        }
+    }
+
     func buyButtonEnabledForSavedPayments() -> ConfirmButton.Status {
+        if savedPaymentOptionsViewController.selectedPaymentOption == nil {
+            // A pinned button stays on screen with nothing selected, so it has to say it isn't actionable.
+            // Tapping it with no selection is an invariant failure (`didTapBuyButton`).
+            return .disabled
+        }
         if savedPaymentOptionsViewController.isRemovingPaymentMethods || (savedPaymentOptionsViewController.selectedPaymentOptionIntentConfirmParamsRequired &&
             savedPaymentOptionsViewController.selectedPaymentOptionIntentConfirmParams == nil) {
             return .disabled

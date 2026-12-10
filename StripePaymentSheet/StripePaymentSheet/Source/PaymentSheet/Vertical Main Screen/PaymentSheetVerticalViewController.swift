@@ -77,6 +77,12 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     let paymentMethodTypes: [PaymentSheet.PaymentMethodType]
     let configuration: PaymentSheet.Configuration
     private let nativeSheetPresentation: SheetImplementationResolver?
+
+    /// Whether this flow resolved to the native sheet. The one gate for this screen's styling and layout:
+    /// every host passes a resolver, and content built without one (tests) stays on the legacy sheet.
+    private var usesNativeSheetStyling: Bool {
+        nativeSheetPresentation?.usesNativeSheet ?? false
+    }
     let intent: Intent
     let elementsSession: STPElementsSession
     let formCache: PaymentMethodFormCache = .init()
@@ -135,7 +141,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
     lazy var primaryButton: ConfirmButton = {
         ConfirmButton(
-            callToAction: .setup, // Dummy value; real value is set after init
+            callToAction: .setup(withLock: true), // Dummy value; real value is set after init
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapPrimaryButton()
@@ -287,9 +293,27 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
 
     /// Updates all UI elements (pay button, error, mandate)
     func updateUI() {
+        updateNavigationBarTitle()
         updatePrimaryButton()
         updateMandate()
         updateError()
+    }
+
+    /// The screen always names itself; only the native sheet's bar draws the name, which the system centers
+    /// and iPhone Duo can move into the side strip. The horizontal screens publish theirs the same way.
+    private func updateNavigationBarTitle() {
+        // Which child is on screen decides the title, the same test `selectedPaymentOption` uses.
+        if let paymentMethodListViewController, children.contains(paymentMethodListViewController) {
+            navigationBar.screenTitle = .Localized.sheet_title_payment_method
+        } else if let paymentMethodFormViewController, children.contains(paymentMethodFormViewController) {
+            navigationBar.screenTitle = FormHeaderView.navigationTitle(
+                for: paymentMethodFormViewController.paymentMethodType
+            )
+        } else {
+            // TODO(duo-ux): the CVC screen still draws its own heading, so leave the bar untitled rather
+            // than showing the title of the screen the customer left.
+            navigationBar.screenTitle = nil
+        }
     }
 
     func updatePrimaryButton() {
@@ -300,14 +324,19 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
             if isRecollectingCVC {
                 return .custom(title: String.Localized.confirm)
             }
+            // The native sheet drops the padlock: the system sheet already presents the payment as a
+            // trusted, system-owned surface.
+            let showsLock = !usesNativeSheetStyling
             if let customCtaLabel = configuration.primaryButtonLabel {
-                return isFlowController ? .custom(title: customCtaLabel) : .customWithLock(title: customCtaLabel)
+                return isFlowController || !showsLock
+                    ? .custom(title: customCtaLabel)
+                    : .customWithLock(title: customCtaLabel)
             }
 
             if isFlowController {
                 return .continue
             }
-            return .makeDefaultType(intent: intent)
+            return .makeDefaultType(intent: intent, withLock: showsLock)
         }()
         let status: ConfirmButton.Status = {
             if isBusy {
@@ -332,7 +361,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     }
 
     func updateMandate(animated: Bool = true) {
-        let hadLabelInStackView = mandateView.attributedText != nil || errorLabel.text != nil
+        let hadLabelInStackView = mandateView.attributedText != nil || (!pinsPrimaryButton && errorLabel.text != nil)
         let mandateProvider = VerticalListMandateProvider(configuration: configuration, customerProvider: loadResult.customerProvider, elementsSession: elementsSession, intent: intent, analyticsHelper: analyticsHelper)
         let newMandateText = mandateProvider.mandate(
             for: selectedPaymentOption?.paymentMethodType,
@@ -342,10 +371,10 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         animateHeightChange {
             self.mandateView.attributedText = newMandateText
             self.mandateView.setHiddenIfNecessary(newMandateText == nil)
-            let hasLabelInStackView = newMandateText != nil || self.errorLabel.text != nil
+            let hasLabelInStackView = newMandateText != nil || (!self.pinsPrimaryButton && self.errorLabel.text != nil)
             if self.isViewLoaded, hadLabelInStackView != hasLabelInStackView {
                 self.primaryButtonTopAnchorConstraint.isActive = false
-                self.primaryButtonTopAnchorConstraint = self.stackView.bottomAnchor.constraint(equalTo: self.primaryButton.topAnchor, constant: hasLabelInStackView ? -20 : -32)
+                self.primaryButtonTopAnchorConstraint = self.stackView.bottomAnchor.constraint(equalTo: self.primaryButtonTopAnchor, constant: hasLabelInStackView ? -20 : -32)
                 self.primaryButtonTopAnchorConstraint.isActive = true
             }
         }
@@ -361,7 +390,8 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 errorLabel.layoutIfNeeded()
             }
         }, postLayoutAnimations: {
-            if self.error != nil {
+            // A pinned footer already shows the error beside the button, so the form stays where the customer left it.
+            if self.error != nil, !self.pinsPrimaryButton {
                 // Scroll the view to the bottom to ensure the error is visible
                 self.bottomSheetController?.contentOffsetPercentage = 1
             }
@@ -489,6 +519,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
             },
             savedPaymentMethodAccessoryType: savedPaymentMethodAccessoryType,
             overrideHeaderView: makeWalletHeaderView(),
+            showsTitle: !usesNativeSheetStyling,
             appearance: configuration.appearance,
             currency: loadResult.intent.currency,
             amount: loadResult.intent.amount,
@@ -513,6 +544,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
             },
             isPaymentIntent: intent.isPaymentIntent,
+            usesExpressCheckoutContainer: usesNativeSheetStyling,
             delegate: self
         )
     }
@@ -522,7 +554,42 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     }
 
     var primaryButtonTopAnchorConstraint: NSLayoutConstraint!
+
+    /// The native sheet pins the primary button and its error above the keyboard, outside this view's scrolling content.
+    private lazy var pinsPrimaryButton = nativeSheetPresentation?.usesNativeSheet ?? false
+    /// Stands in for the primary button's top edge when the sheet pins the button outside this view.
+    private let pinnedPrimaryButtonSlot = UILayoutGuide()
+    private var primaryButtonTopAnchor: NSLayoutYAxisAnchor {
+        pinsPrimaryButton ? pinnedPrimaryButtonSlot.topAnchor : primaryButton.topAnchor
+    }
+    /// Keeps an error such as a decline beside the action it's about, while the form stays scrolled to its fields.
+    private lazy var pinnedFooterStackView: UIStackView = {
+        let stackView = UIStackView(arrangedSubviews: [errorLabel, primaryButton])
+        stackView.axis = .vertical
+        stackView.spacing = 12
+        return stackView
+    }()
+    var pinnedFooterView: UIView? {
+        pinsPrimaryButton ? pinnedFooterStackView : nil
+    }
     // MARK: - UIViewController Methods
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if pinsPrimaryButton {
+            // With the primary button pinned outside this view, the form reaches the native sheet's scroll view edges,
+            // which already sit inside the safe area. Margins derived from the safe area there change with the scroll
+            // position and never settle with a vertical bar (the iPhone Duo's side column).
+            stopInsettingLayoutMarginsFromSafeArea(in: view)
+        }
+    }
+
+    private func stopInsettingLayoutMarginsFromSafeArea(in view: UIView) {
+        if view.insetsLayoutMarginsFromSafeArea {
+            view.insetsLayoutMarginsFromSafeArea = false
+        }
+        view.subviews.forEach(stopInsettingLayoutMarginsFromSafeArea(in:))
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -531,7 +598,7 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         paymentContainerView.directionalLayoutMargins = .zero
 
         // One stack view contains all our subviews
-        let views: [UIView] = [paymentContainerView, mandateView, errorLabel]
+        let views: [UIView] = pinsPrimaryButton ? [paymentContainerView, mandateView] : [paymentContainerView, mandateView, errorLabel]
         for view in views {
             stackView.addArrangedSubview(view)
         }
@@ -541,20 +608,30 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         stackView.axis = .vertical
         stackView.sendSubviewToBack(mandateView)
 
-        for subview in [stackView, primaryButton] {
-            subview.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(subview)
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stackView)
+        if pinsPrimaryButton {
+            view.addLayoutGuide(pinnedPrimaryButtonSlot)
+            NSLayoutConstraint.activate([
+                pinnedPrimaryButtonSlot.heightAnchor.constraint(equalToConstant: 0),
+                pinnedPrimaryButtonSlot.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ])
+        } else {
+            primaryButton.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(primaryButton)
+            NSLayoutConstraint.activate([
+                primaryButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: configuration.appearance.formInsets.leading),
+                primaryButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -configuration.appearance.formInsets.trailing),
+                primaryButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -configuration.appearance.formInsets.bottom),
+            ])
         }
-        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButton.topAnchor, constant: mandateView.attributedText == nil && errorLabel.text == nil ? -32 : -20)
+        let hasLabelInStackView = mandateView.attributedText != nil || (!pinsPrimaryButton && errorLabel.text != nil)
+        primaryButtonTopAnchorConstraint = stackView.bottomAnchor.constraint(equalTo: primaryButtonTopAnchor, constant: hasLabelInStackView ? -20 : -32)
         NSLayoutConstraint.activate([
             stackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            primaryButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: configuration.appearance.formInsets.leading),
-            primaryButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -configuration.appearance.formInsets.trailing),
-
             stackView.topAnchor.constraint(equalTo: view.topAnchor),
             primaryButtonTopAnchorConstraint,
-            primaryButton.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -configuration.appearance.formInsets.bottom),
         ])
     }
 
@@ -997,7 +1074,7 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                 return nil
             }
         }()
-        let headerView: UIView = {
+        let headerView: UIView? = {
             let incentive = paymentMethodListViewController?.incentive?.takeIfAppliesTo(paymentMethodType)
             let currentForm = formCache[paymentMethodType]
 
@@ -1020,7 +1097,8 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                             shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card,
                             appearance: configuration.appearance,
                             currency: intent.currency,
-                            incentive: displayedIncentive
+                            incentive: displayedIncentive,
+                            showsTitle: !usesNativeSheetStyling
                         ),
                     ])
                     containerView.axis = .vertical
@@ -1029,6 +1107,9 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                 }
 
                 return wallet
+            } else if usesNativeSheetStyling, displayedIncentive == nil {
+                // The sheet's navigation bar shows the form's title, and there's no promo badge to keep.
+                return nil
             } else {
                 return FormHeaderView(
                     paymentMethodType: paymentMethodType,
@@ -1036,7 +1117,8 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
                     shouldUseNewCardHeader: savedPaymentMethods.first?.type == .card,
                     appearance: configuration.appearance,
                     currency: intent.currency,
-                    incentive: displayedIncentive
+                    incentive: displayedIncentive,
+                    showsTitle: !usesNativeSheetStyling
                 )
             }
         }()

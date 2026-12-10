@@ -37,12 +37,14 @@ final class PaymentSheetPresentationTests: XCTestCase {
         )
         var configuration = PaymentSheet.Configuration()
         configuration.link = .init(display: .never)
+        // A merchant background paints the sheet; the default background shows the system material instead.
+        configuration.appearance.colors.background = .dynamic(light: UIColor(white: 0.98, alpha: 1), dark: UIColor(white: 0.04, alpha: 1))
         let content = PaymentSheetFlowControllerViewController(
             configuration: configuration,
             loadResult: loadResult,
             analyticsHelper: ._testValue()
         )
-        let (window, sheet) = try await presentAppearanceTestSheet(content: content)
+        let (window, sheet) = try await presentAppearanceTestSheet(content: content, appearance: configuration.appearance)
         defer {
             window.rootViewController?.dismiss(animated: false)
             window.isHidden = true
@@ -69,7 +71,8 @@ final class PaymentSheetPresentationTests: XCTestCase {
             let headerFrame = navigationBar.convert(navigationBar.bounds, to: window)
             let contentFrame = content.view.convert(content.view.bounds, to: window)
             let points = [
-                CGPoint(x: headerFrame.midX, y: headerFrame.midY),
+                // Above the centered navigation title
+                CGPoint(x: headerFrame.midX, y: headerFrame.minY + 4),
                 CGPoint(x: contentFrame.midX, y: contentFrame.maxY - 5),
             ]
             let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
@@ -100,10 +103,13 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
-    private func presentAppearanceTestSheet(content: BottomSheetContentViewController) async throws -> (UIWindow, NativeSheetContainerViewController) {
+    private func presentAppearanceTestSheet(
+        content: BottomSheetContentViewController,
+        appearance: PaymentSheet.Appearance = .default
+    ) async throws -> (UIWindow, NativeSheetContainerViewController) {
         let sheet = NativeSheetContainerViewController(
             contentViewController: content,
-            appearance: .default,
+            appearance: appearance,
             didCancelNative3DS2: {}
         )
         // A cold test-host launch may still be connecting its window scene.
@@ -289,7 +295,7 @@ final class PaymentSheetPresentationTests: XCTestCase {
 
     @MainActor
     // @iOS26
-    func testNativeSheetScrollsBehindTransparentKeyboardToolbar() async throws {
+    func testNativeSheetKeepsContentAboveKeyboardToolbar() async throws {
         guard #available(iOS 16.0, *) else { throw XCTSkip("Content-sized detents require iOS 16.") }
         // Given scrollable content with the same keyboard toolbar used by payment fields
         let content = NativeSheetStubContentViewController()
@@ -318,13 +324,11 @@ final class PaymentSheetPresentationTests: XCTestCase {
             await fulfillment(of: [keyboardShown], timeout: 5)
             sheet.view.layoutIfNeeded()
 
-            // Then content extends behind transparent controls, but stays above opaque keyboards/toolbars
-            let transparentToolbarHeight = LiquidGlassDetector.isEnabledInMerchantApp
-                ? toolbar.bounds.height : 0
+            // Then content ends above the toolbar, whose Done button is opaque
             XCTAssertGreaterThan(sheet.view.keyboardLayoutGuide.layoutFrame.height, sheet.view.safeAreaInsets.bottom)
             XCTAssertEqual(
                 sheet.scrollView.frame.maxY,
-                sheet.view.keyboardLayoutGuide.layoutFrame.minY + transparentToolbarHeight,
+                sheet.view.keyboardLayoutGuide.layoutFrame.minY,
                 accuracy: 0.5
             )
 
@@ -333,7 +337,10 @@ final class PaymentSheetPresentationTests: XCTestCase {
             XCTAssertTrue(textField.resignFirstResponder())
             await fulfillment(of: [keyboardHidden], timeout: 5)
             sheet.view.layoutIfNeeded()
-            XCTAssertEqual(sheet.scrollView.frame.maxY, sheet.view.bounds.maxY, accuracy: 0.5)
+            // With a hardware keyboard, the Done toolbar stays on screen after the software keyboard hides
+            let guide = sheet.view.keyboardLayoutGuide.layoutFrame
+            let expectedMaxY = guide.height <= sheet.view.safeAreaInsets.bottom ? sheet.view.bounds.maxY : guide.minY
+            XCTAssertEqual(sheet.scrollView.frame.maxY, expectedMaxY, accuracy: 0.5)
         }
     }
 
@@ -616,6 +623,71 @@ final class PaymentSheetPresentationTests: XCTestCase {
         let dismissed = expectation(description: "Regular-width native sheet dismissed")
         presenter.dismiss(animated: false) { dismissed.fulfill() }
         await fulfillment(of: [dismissed], timeout: 3)
+    }
+
+    @MainActor
+    func testFullScreenContentAsksForTheWholeCenteredSheetHeight() async throws {
+        // Given a regular-width sheet, as on an unfolded phone, showing a short screen
+        let (window, sheet, navigationController, availableHeight) = try await presentRegularWidthSheet(
+            content: MeasuredSheetContentViewController(contentHeight: 200)
+        )
+        defer { window.isHidden = true }
+        XCTAssertLessThan(navigationController.preferredContentSize.height, availableHeight)
+
+        // When the 3DS2 challenge replaces it, whose view is pinned to its host's edges and fits no height of its own
+        sheet.pushContentViewController(FullScreenSheetContentViewController())
+        try await waitForSheetLayout { navigationController.preferredContentSize.height >= availableHeight }
+
+        // Then the sheet asks for the whole available height instead of keeping the short screen's
+        XCTAssertGreaterThanOrEqual(navigationController.preferredContentSize.height, availableHeight)
+    }
+
+    @MainActor
+    func testCenteredSheetAsksForTheFittedHeightOfOrdinaryContent() async throws {
+        // Given the same regular-width sheet
+        let (window, sheet, navigationController, availableHeight) = try await presentRegularWidthSheet(
+            content: MeasuredSheetContentViewController(contentHeight: 200)
+        )
+        defer { window.isHidden = true }
+        let shortRequestedHeight = navigationController.preferredContentSize.height
+
+        // When a taller screen that doesn't ask for the full screen replaces it
+        sheet.pushContentViewController(MeasuredSheetContentViewController(contentHeight: 400))
+        try await waitForSheetLayout { navigationController.preferredContentSize.height > shortRequestedHeight + 1 }
+
+        // Then the sheet asks for that screen's height and stops there
+        XCTAssertGreaterThan(navigationController.preferredContentSize.height, shortRequestedHeight + 1)
+        XCTAssertLessThan(navigationController.preferredContentSize.height, availableHeight)
+    }
+
+    /// A centered sheet is laid out from its preferred content size, so that is what these tests read. They can't
+    /// read the sheet's own frame instead: the test host's window is phone-sized, so UIKit edge-attaches the sheet
+    /// and sizes it from the content detent, which already answers `maximumDetentValue` for full-screen content.
+    @MainActor
+    private func presentRegularWidthSheet(
+        content: BottomSheetContentViewController
+    ) async throws -> (UIWindow, NativeSheetContainerViewController, UINavigationController, CGFloat) {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("Trait overrides require iOS 17.") }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let presenter = UIViewController()
+        presenter.traitOverrides.horizontalSizeClass = .regular
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        window.rootViewController = presenter
+        window.makeKeyAndVisible()
+        let sheet = NativeSheetContainerViewController(
+            contentViewController: content,
+            appearance: .default,
+            didCancelNative3DS2: {}
+        )
+        let presented = expectation(description: "Regular-width native sheet presented")
+        presenter.presentAsSheet(sheet) { presented.fulfill() }
+        await fulfillment(of: [presented], timeout: 3)
+        let navigationController = try XCTUnwrap(presenter.presentedViewController as? UINavigationController)
+        let availableHeight = try XCTUnwrap(navigationController.presentationController?.containerView?.bounds.height)
+        // Settle the opening animation before measuring the height it settled at.
+        try await Task.sleep(nanoseconds: 700_000_000)
+        return (window, sheet, navigationController, availableHeight)
     }
 
     @MainActor
@@ -1330,6 +1402,36 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testPinnedFooterRidesOnTheScrollViewAndInsetsContent() throws {
+        // Given content that pins a footer, then content that doesn't
+        let pinning = PinnedFooterStubContentViewController()
+        let sheet = NativeSheetContainerViewController(
+            contentViewController: pinning,
+            appearance: .default,
+            didCancelNative3DS2: {}
+        )
+        let navigationController = UINavigationController(rootViewController: sheet)
+        navigationController.view.frame = CGRect(x: 0, y: 0, width: 375, height: 800)
+        navigationController.view.layoutIfNeeded()
+        sheet.view.layoutIfNeeded()
+
+        // Then the footer leaves the content view, sits on the scroll view's bottom edge, and insets the content by its height
+        // The footer sits in a row with the keyboard's Done button, inside the footer container.
+        let footerContainer = try XCTUnwrap(pinning.footer.superview?.superview)
+        XCTAssertFalse(pinning.footer.isDescendant(of: pinning.view))
+        XCTAssertFalse(footerContainer.isDescendant(of: sheet.scrollView))
+        XCTAssertEqual(footerContainer.frame.maxY, sheet.scrollView.frame.maxY, accuracy: 0.5)
+        XCTAssertGreaterThan(footerContainer.bounds.height, 44)
+        XCTAssertEqual(sheet.scrollView.contentInset.bottom, footerContainer.bounds.height, accuracy: 0.5)
+
+        // When switching to content without a footer, the footer empties and the inset goes away
+        sheet.pushContentViewController(NativeSheetStubContentViewController())
+        sheet.view.layoutIfNeeded()
+        XCTAssertNil(pinning.footer.superview)
+        XCTAssertTrue(footerContainer.subviews.isEmpty)
+        XCTAssertEqual(sheet.scrollView.contentInset.bottom, 0)
+    }
+
     func testScrollViewAvoidsOnlyVisibleKeyboardArea() throws {
         // Given
         let sheetViewController = NativeSheetContainerViewController(
@@ -1385,6 +1487,42 @@ private final class NativeSheetStubContentViewController: UIViewController, Bott
     func didTapOrSwipeToDismiss() {
         dismissalAttemptCount += 1
     }
+}
+
+/// Stands in for the 3DS2 challenge: it asks for the full screen and hosts a view pinned to its own edges,
+/// so it reports no height to fit.
+private final class FullScreenSheetContentViewController: UIViewController, BottomSheetContentViewController {
+
+    lazy var navigationBar = SheetNavigationBar(appearance: .default)
+    let requiresFullScreen = true
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.addAndPinSubview(UIView())
+    }
+
+    func didTapOrSwipeToDismiss() {}
+}
+
+private final class PinnedFooterStubContentViewController: UIViewController, BottomSheetContentViewController {
+
+    lazy var navigationBar = SheetNavigationBar(appearance: .default)
+    let requiresFullScreen = false
+    let footer: UIView = {
+        let footer = UIView()
+        footer.heightAnchor.constraint(equalToConstant: 44).isActive = true
+        return footer
+    }()
+    var pinnedFooterView: UIView? { footer }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let content = UIView()
+        content.heightAnchor.constraint(equalToConstant: 300).isActive = true
+        view.addAndPinSubview(content)
+    }
+
+    func didTapOrSwipeToDismiss() {}
 }
 
 private final class DetentInvalidationSpyViewController: NativeSheetContainerViewController {

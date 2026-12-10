@@ -60,6 +60,7 @@ class AutoCompleteViewController: UIViewController {
         didSet {
             separatorView.isHidden = results.isEmpty
             tableView.reloadData()
+            updateEmptyState()
             let showGoogleAttribution = !results.isEmpty && currentSource?.lowercased() == "google"
             tableView.tableFooterView = showGoogleAttribution ? googleAttributionFooterView : nil
             latestError = nil // reset latest error whenever we get new results
@@ -72,7 +73,10 @@ class AutoCompleteViewController: UIViewController {
         }
     }
     private var theme: ElementsAppearance {
-        return configuration.appearance.asElementsTheme
+        // This screen has no `SheetImplementationResolver`, so it reads the device signal to match the
+        // native sheet's fields and colours, focus ring included.
+        guard SheetImplementationResolver.prefersNativeSheetStyling else { return configuration.appearance.asElementsTheme }
+        return configuration.appearance.restyledForNativeSheet.asElementsTheme
     }
 
     // MARK: - Views
@@ -94,13 +98,71 @@ class AutoCompleteViewController: UIViewController {
         #if !os(visionOS)
         tableView.keyboardDismissMode = .onDrag
         #endif
-        tableView.backgroundColor = configuration.appearance.colors.background
+        tableView.backgroundColor = configuration.appearance.addressScreenBackground
         tableView.separatorColor = configuration.appearance.colors.componentDivider
         tableView.tableFooterView = UIView()
         return tableView
     }()
+    /// Fills the blank list before the customer types, on the native sheet, where the list area is large.
+    private lazy var emptyStateView: UIView = {
+        let icon = UIImageView(image: Image.icon_map_pin_house.makeImage(template: true))
+        // Decorative, so it can sit lighter than the text, but still clears 3:1 as a graphic.
+        icon.tintColor = .systemGray
+        icon.contentMode = .scaleAspectFit
+        NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalToConstant: 24),
+            icon.heightAnchor.constraint(equalToConstant: 24),
+        ])
+
+        let label = UILabel()
+        label.text = Self.emptyStateText
+        label.font = theme.fonts.footnote
+        label.textColor = PaymentSheet.Appearance.NativeSheet.secondaryText
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        label.adjustsFontForContentSizeCategory = true
+        // Keeps a single word from sitting alone on the second line.
+        label.lineBreakStrategy = .pushOut
+
+        let stack = UIStackView(arrangedSubviews: [icon, label])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 10
+        stack.isAccessibilityElement = true
+        stack.accessibilityLabel = Self.emptyStateText
+
+        let container = UIView()
+        container.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        // A narrow measure keeps the hint off the sheet's edges on the folded iPhone Duo.
+        let preferredWidth = stack.widthAnchor.constraint(equalToConstant: 280)
+        preferredWidth.priority = .defaultHigh
+        // Below required, so the list's zero width before its first layout doesn't break the card's margins.
+        let minimumMargin = stack.leadingAnchor.constraint(greaterThanOrEqualTo: container.leadingAnchor, constant: 24)
+        minimumMargin.priority = .required - 1
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            // Just under the field, where the suggestions will appear, rather than floating mid-list.
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 4),
+            minimumMargin,
+            preferredWidth,
+        ])
+        return container
+    }()
+
+    private func updateEmptyState() {
+        let showsEmptyState = SheetImplementationResolver.prefersNativeSheetStyling
+            && results.isEmpty
+            && autoCompleteLine.text.isEmpty
+        tableView.backgroundView = showsEmptyState ? emptyStateView : nil
+    }
+
     lazy var manualEntryButton: UIButton = {
         let button = UIButton.makeManualEntryButton(appearance: configuration.appearance)
+        if SheetImplementationResolver.prefersNativeSheetStyling {
+            // System blue is 2.7:1 on the native sheet's grey; this blue keeps the link at 4.5:1.
+            button.tintColor = PaymentSheet.Appearance.NativeSheet.accessiblePrimary
+        }
         button.addTarget(self, action: #selector(manualEntryButtonTapped), for: .touchUpInside)
         return button
     }()
@@ -172,6 +234,11 @@ class AutoCompleteViewController: UIViewController {
         self.keyboardAlreadyShowing = keyboardAlreadyShowing
         self.useAutocompleteEndpoints = useAutocompleteEndpoints
         super.init(nibName: nil, bundle: nil)
+        // The screen names itself, for the hosts that give it a navigation bar: the Address Element pushes
+        // it, and the Customer Sheet and the inline address form wrap it in one. PaymentSheet's card form
+        // presents it bare and shows no title yet (see `PaymentMethodFormViewController.presentAutocomplete`).
+        title = Self.navigationTitle
+        navigationItem.largeTitleDisplayMode = .never
         if let initialLine1Text = initialLine1Text, !initialLine1Text.isEmpty {
             if useAutocompleteEndpoints {
                 fetchAPIResults(query: initialLine1Text)
@@ -190,7 +257,8 @@ class AutoCompleteViewController: UIViewController {
     var stackViewBottomConstraint: NSLayoutConstraint!
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = configuration.appearance.colors.background
+        view.backgroundColor = configuration.appearance.addressScreenBackground
+        updateEmptyState()
 
         let buttonContainer = UIView()
         buttonContainer.addAndPinSubview(manualEntryButton, insets: NSDirectionalEdgeInsets(top: 0, leading: configuration.appearance.formInsets.leading, bottom: 8, trailing: configuration.appearance.formInsets.trailing))
@@ -324,6 +392,7 @@ class AutoCompleteViewController: UIViewController {
 extension AutoCompleteViewController: ElementDelegate {
     func didUpdate(element: Element) {
         let query = autoCompleteLine.text
+        updateEmptyState()
         if useAutocompleteEndpoints {
             guard query != lastFetchedQuery else { return }
             lastFetchedQuery = query
@@ -401,6 +470,23 @@ extension AutoCompleteViewController: MKLocalSearchCompleterDelegate {
     }
 }
 
+// MARK: - Strings
+extension AutoCompleteViewController {
+    static var navigationTitle: String {
+        STPLocalizedString(
+            "Find an address",
+            "Title of a screen where the customer searches for their billing or shipping address and selects it from a list of suggestions"
+        )
+    }
+
+    static var emptyStateText: String {
+        STPLocalizedString(
+            "Start typing to see address suggestions.",
+            "Hint shown in the empty list on the address search screen before the customer types; suggestions fill the list as they type"
+        )
+    }
+}
+
 // MARK: TableView
 extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource {
     func numberOfSections(in tableView: UITableView) -> Int {
@@ -414,7 +500,7 @@ extension AutoCompleteViewController: UITableViewDelegate, UITableViewDataSource
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: cellReuseIdentifier) ??
              UITableViewCell(style: .subtitle, reuseIdentifier: cellReuseIdentifier)
-        cell.backgroundColor = configuration.appearance.colors.background
+        cell.backgroundColor = configuration.appearance.addressScreenBackground
 
         let result = results[indexPath.row]
         cell.textLabel?.attributedText = result.title.highlightSearchString(highlightRanges: result.titleHighlightRanges,

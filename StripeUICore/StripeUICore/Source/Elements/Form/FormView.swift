@@ -28,7 +28,8 @@ import UIKit
             stack.separatorColor = viewModel.theme.colors.divider
             stack.borderColor = viewModel.theme.colors.border
             // TODO(iOS 26): Does this need to respect corner radius = nil?
-            stack.borderCornerRadius = viewModel.theme.cornerRadius ?? 6.0
+            // This stack is a field group, so it rounds with the fields, not with buttons and rows.
+            stack.borderCornerRadius = viewModel.theme.forInputFieldContainer.cornerRadius ?? 6.0
             stack.spacing = viewModel.theme.separatorWidth
             stack.borderWidth = viewModel.theme.borderWidth
             stack.hideShadow = true

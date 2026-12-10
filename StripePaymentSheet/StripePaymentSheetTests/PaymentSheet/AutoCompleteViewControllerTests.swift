@@ -111,6 +111,21 @@ class AutoCompleteViewControllerTests: XCTestCase {
         // Then MapKit resolves it and the delegate receives the populated address
         await fulfillment(of: [mapKitSearched, addressSelected], timeout: 5)
     }
+
+    @MainActor
+    func testScreenIsTitledForEveryHost() {
+        // Given the address search screen
+        let viewController = AutoCompleteViewController(
+            configuration: AddressViewController.Configuration(),
+            initialLine1Text: nil,
+            selectedCountry: "US"
+        )
+
+        // Then it names itself for whichever navigation bar shows it, as an inline title
+        XCTAssertEqual(viewController.title, AutoCompleteViewController.navigationTitle)
+        XCTAssertEqual(viewController.navigationItem.title, AutoCompleteViewController.navigationTitle)
+        XCTAssertEqual(viewController.navigationItem.largeTitleDisplayMode, .never)
+    }
 }
 
 private final class AddressSelectionDelegate: AutoCompleteViewControllerDelegate {

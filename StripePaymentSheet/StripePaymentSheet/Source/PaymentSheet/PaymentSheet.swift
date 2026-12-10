@@ -268,11 +268,32 @@ public class PaymentSheet {
     /// Loading View Controller
     lazy var loadingViewController = LoadingViewController(
         delegate: self,
-        appearance: configuration.appearance
+        appearance: sheetAppearance
     )
 
     /// The STPPaymentHandler instance
-    lazy var paymentHandler: STPPaymentHandler = { STPPaymentHandler(apiClient: configuration.apiClient) }()
+    lazy var paymentHandler: STPPaymentHandler = STPPaymentHandler(
+        apiClient: configuration.apiClient,
+        threeDSCustomizationSettings: .forPaymentSheet(
+            // The restyled appearance, so the 3DS buttons match the sheet's Pay button.
+            appearance: sheetAppearance,
+            usesNativeSheet: nativeSheetPresentation.usesNativeSheet
+        )
+    )
+
+    /// The appearance the views this flow builds draw with: restyled when the flow presents in the native
+    /// sheet, so its fields, labels, buttons and 3DS screens all match. `configuration` itself is left
+    /// exactly as the merchant passed it, which is what its doc comment promises and what analytics report.
+    var sheetAppearance: PaymentSheet.Appearance {
+        return nativeSheetPresentation.styling(configuration.appearance)
+    }
+
+    /// `configuration` carrying `sheetAppearance`, for the view controllers this flow builds.
+    var sheetConfiguration: Configuration {
+        var configuration = self.configuration
+        configuration.appearance = sheetAppearance
+        return configuration
+    }
 
     /// Shared with Link so that its sheets match the PaymentSheet container.
     lazy var nativeSheetPresentation = SheetImplementationResolver(
@@ -286,7 +307,7 @@ public class PaymentSheet {
 
         let vc = PaymentSheetContainerFactory.make(
             contentViewController: loadingViewController,
-            appearance: configuration.appearance,
+            appearance: sheetAppearance,
             usesNativeSheet: usesNativeSheet,
             didCancelNative3DS2: { [weak self] in
                 self?.paymentHandler.cancel3DS2ChallengeFlow()
@@ -313,7 +334,8 @@ public class PaymentSheet {
         switch loadResult.paymentMethodOrientation {
         case .horizontal:
             let vc = PaymentSheetViewController(
-                configuration: configuration,
+                configuration: sheetConfiguration,
+                nativeSheetPresentation: nativeSheetPresentation,
                 loadResult: loadResult,
                 analyticsHelper: analyticsHelper,
                 delegate: self,
@@ -322,7 +344,8 @@ public class PaymentSheet {
             return vc
         case .vertical:
             let vc = PaymentSheetVerticalViewController(
-                configuration: configuration,
+                configuration: sheetConfiguration,
+                nativeSheetPresentation: nativeSheetPresentation,
                 loadResult: loadResult,
                 isFlowController: false,
                 analyticsHelper: analyticsHelper,

@@ -341,6 +341,10 @@ final class LinkInlineSignupViewModel {
     var containerCornerRadius: CGFloat? {
         switch mode {
         case .checkbox:
+            // On the native sheet the box sits among the input fields, so it takes their corner radius.
+            if configuration.appearance.isRestyledForNativeSheet && configuration.appearance.keepsSDKInputFieldOutline {
+                return PaymentSheet.Appearance.NativeSheet.inputFieldCornerRadius
+            }
             return configuration.appearance.cornerRadius
         case .checkboxWithDefaultOptIn, .textFieldsOnlyEmailFirst, .textFieldsOnlyPhoneFirst, .signupOptIn:
             // The content is right at the border of the view. Remove the corner radius so that we don't cut off anything.

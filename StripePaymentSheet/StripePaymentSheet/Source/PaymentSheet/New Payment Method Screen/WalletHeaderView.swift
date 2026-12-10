@@ -40,6 +40,8 @@ extension PaymentSheetViewController {
             static let labelSpacing: CGFloat = 24
             /// Height for the Apple Pay button
             static let applePayButtonHeight: CGFloat = 44
+            /// Padding inside the native sheet's express checkout container
+            static let containerPadding: CGFloat = 12
         }
 
         struct WalletOptions: OptionSet {
@@ -61,6 +63,9 @@ extension PaymentSheetViewController {
         private let appearance: PaymentSheet.Appearance
         private let applePayButtonType: PKPaymentButtonType
         private let isPaymentIntent: Bool
+        /// On the native sheet, the buttons sit in a subtle material container under an "Express checkout" label,
+        /// instead of above an "Or pay using" divider.
+        private let usesExpressCheckoutContainer: Bool
         private let linkBrandProvider: () -> LinkBrand
         private var linkBrand: LinkBrand {
             didSet {
@@ -129,6 +134,7 @@ extension PaymentSheetViewController {
              linkBrand: LinkBrand = .link,
              linkBrandProvider: (() -> LinkBrand)? = nil,
              isPaymentIntent: Bool = true,
+             usesExpressCheckoutContainer: Bool = false,
              delegate: WalletHeaderViewDelegate?) {
             self.options = options
             self.appearance = appearance
@@ -136,6 +142,7 @@ extension PaymentSheetViewController {
             self.linkBrand = linkBrand
             self.linkBrandProvider = linkBrandProvider ?? { linkBrand }
             self.isPaymentIntent = isPaymentIntent
+            self.usesExpressCheckoutContainer = usesExpressCheckoutContainer
             self.delegate = delegate
             super.init(frame: .zero)
 
@@ -178,6 +185,12 @@ extension PaymentSheetViewController {
                 buttons.append(payWithLinkButton)
             }
 
+            if usesExpressCheckoutContainer {
+                isApplePayLastButton = false
+                buildExpressCheckoutContainer(buttons: buttons)
+                return
+            }
+
             stackView = UIStackView(arrangedSubviews: buttons + [separatorLabel])
             stackView.axis = .vertical
             stackView.spacing = Constants.buttonSpacing
@@ -189,6 +202,46 @@ extension PaymentSheetViewController {
 
             addAndPinSubview(stackView)
         }
+        static var expressCheckoutTitle: String {
+            STPLocalizedString(
+                "Express checkout",
+                "Label above the Apple Pay and Link buttons, which pay in one step without filling in the form"
+            )
+        }
+
+        private func buildExpressCheckoutContainer(buttons: [UIView]) {
+            let titleLabel = UILabel()
+            // Small caption type, tracked in slightly from the system's loose small-size tracking.
+            titleLabel.attributedText = NSAttributedString(string: Self.expressCheckoutTitle, attributes: [.kern: -0.1])
+            titleLabel.font = appearance.scaledFont(for: appearance.font.base.medium, style: .caption2, maximumPointSize: 18)
+            // A step darker than the sheet's secondary text, so the caption stays above 4.5:1 on the container's fill.
+            titleLabel.textColor = UIColor.dynamic(light: UIColor(hex: 0x545458), dark: .secondaryLabel)
+            titleLabel.textAlignment = .center
+            titleLabel.adjustsFontForContentSizeCategory = true
+            titleLabel.accessibilityTraits = .header
+
+            stackView = UIStackView(arrangedSubviews: [titleLabel] + buttons)
+            stackView.axis = .vertical
+            stackView.spacing = Constants.buttonSpacing
+            stackView.setCustomSpacing(Constants.containerPadding - 2, after: titleLabel)
+            stackView.isLayoutMarginsRelativeArrangement = true
+            let padding = Constants.containerPadding
+            stackView.directionalLayoutMargins = NSDirectionalEdgeInsets(top: padding - 2, leading: padding, bottom: padding, trailing: padding)
+
+            // A faint fill gives the group just enough contrast above the sheet, glass or opaque (Apple layers fills,
+            // not more glass, on glass), with continuous corners concentric with the capsule buttons inside it.
+            let container = UIView()
+            container.backgroundColor = UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor.white.withAlphaComponent(0.1)
+                    : UIColor.black.withAlphaComponent(0.06)
+            }
+            container.layer.cornerRadius = Constants.applePayButtonHeight / 2 + padding
+            container.layer.cornerCurve = .continuous
+            container.addAndPinSubview(stackView)
+            addAndPinSubview(container)
+        }
+
         private func regenerateApplePayButton() {
 
             // Find the Apple Pay button currently in the stackview

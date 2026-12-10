@@ -35,6 +35,17 @@ import UIKit
         )
     }()
 
+    /// The one spring that moves a field's highlight or focus ring. Shared, and interruptible, so a ring
+    /// transforms from wherever it is instead of restarting when focus moves.
+    public static let fieldHighlightAnimator: UIViewPropertyAnimator = {
+        let animator = UIViewPropertyAnimator(
+            duration: 0,
+            timingParameters: UISpringTimingParameters(mass: 1.0, dampingRatio: 0.93, frequencyResponse: 0.22)
+        )
+        animator.isInterruptible = true
+        return animator
+    }()
+
     public static func makeErrorLabel(theme: ElementsAppearance) -> UILabel {
         return makeErrorLabel(font: theme.fonts.error, textColor: theme.colors.danger)
     }
@@ -96,6 +107,31 @@ import UIKit
     }
     public var borderWidth = ElementsUI.fieldBorderWidth
     public var cornerRadius: CGFloat? = ElementsUI.defaultCornerRadius
+
+    /// The corner radius an input field's container uses, when it differs from `cornerRadius`.
+    /// Set this where fields should round on their own, since buttons and payment method rows read `cornerRadius` too.
+    public var inputFieldCornerRadius: CGFloat?
+
+    /// This appearance with `cornerRadius` resolved for an input field's container.
+    var forInputFieldContainer: ElementsAppearance {
+        guard let inputFieldCornerRadius else {
+            return self
+        }
+        var appearance = self
+        appearance.cornerRadius = inputFieldCornerRadius
+        return appearance
+    }
+
+    /// How a field shows that it's being edited.
+    public var selectionBehavior: SelectionBehavior = .default
+
+    /// The tint for a text field's cursor and selection handles. When `nil`, fields inherit the app's tint.
+    public var textFieldCursorTint: UIColor?
+
+    /// Whether a text field whose keyboard has no return key gets a Done toolbar above the keyboard.
+    /// Turn it off only where the screen shows its own Done button for those keyboards.
+    public var showsKeyboardDoneToolbar = true
+
     public var shadow: Shadow? = Shadow()
     public var textFieldInsets = ElementsUI.contentViewInsets
     public var iconStyle: IconStyle = .filled
@@ -127,6 +163,8 @@ import UIKit
         public var disabledBackground = ElementsUI.disabledBackgroundColor
         public var border = ElementsUI.fieldBorderColor
         public var divider = ElementsUI.fieldBorderColor
+        /// The empty checkbox's outline. When nil, the checkbox uses `border`.
+        public var checkboxBorder: UIColor?
         public var textFieldText = UIColor.label
         public var bodyText = UIColor.label
         public var secondaryText = UIColor.secondaryLabel
