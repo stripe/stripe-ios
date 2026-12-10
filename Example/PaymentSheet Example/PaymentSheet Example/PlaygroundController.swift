@@ -276,6 +276,8 @@ import UIKit
             switch settings.formSheetAction {
             case .confirm:
                 return .confirm { [weak self] result in
+                    // Stay on the embedded screen when the customer closes a sheet without paying.
+                    if case .canceled = result { return }
                     self?.embeddedPlaygroundViewController?.dismiss(animated: true)
                     self?.lastPaymentResult = result
                 }

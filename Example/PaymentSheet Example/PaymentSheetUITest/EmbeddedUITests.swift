@@ -1305,6 +1305,37 @@ extension EmbeddedUITests {
         XCTAssertTrue(app.staticTexts["Success!"].waitForExistence(timeout: 10))
     }
 
+    func testLinkBankRow_whenFormSheetsConfirm_paysInTheLinkWallet() {
+        // Given a returning Link customer, and a merchant whose form sheets confirm
+        var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
+        settings.uiStyle = .embedded
+        settings.mode = .payment
+        settings.integrationType = .deferred_csc
+        settings.customerMode = .new
+        settings.apmsEnabled = .off
+        settings.applePayEnabled = .off
+        settings.supportedPaymentMethods = "card,link"
+        settings.defaultBillingAddress = .on // the email on the default billing details is signed up for Link
+        settings.formSheetAction = .confirm
+        settings.embeddedLinkInlineVerification = .off
+        loadPlayground(app, settings)
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+
+        // When they tap the Bank row and verify in Link
+        app.buttons["Bank"].waitForExistenceAndTap(timeout: 10)
+        let codeField = app.textViews["Code field"]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        codeField.typeText("000000")
+
+        // Then they pay in the Link wallet, and the merchant hears about it
+        let wallet = app.otherElements["Stripe.Link.PayWithLinkViewController"]
+        XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        let payButton = wallet.buttons["Pay $50.99"]
+        XCTAssertTrue(payButton.waitForExistence(timeout: 15))
+        payButton.tap()
+        XCTAssertTrue(app.staticTexts["Success!"].waitForExistence(timeout: 20))
+    }
+
     private func linkInlineVerificationSettings(_ inlineVerification: PaymentSheetTestPlaygroundSettings.EmbeddedLinkInlineVerification) -> PaymentSheetTestPlaygroundSettings {
         var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
         settings.uiStyle = .embedded
