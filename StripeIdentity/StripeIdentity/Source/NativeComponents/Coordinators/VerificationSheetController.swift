@@ -35,6 +35,8 @@ protocol VerificationSheetControllerProtocol: AnyObject {
 
     func loadAndUpdateUI(skipTestMode: Bool)
 
+    func finishAfterHostRemoval()
+
     func saveAndTransition(
         from fromScreen: IdentityAnalyticsClient.ScreenName,
         collectedData: StripeAPI.VerificationPageCollectedData,
@@ -183,6 +185,14 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
         self.analyticsClient = analyticsClient
 
         flowController.delegate = self
+    }
+
+    func finishAfterHostRemoval() {
+        if flowController.isUsingWebView {
+            verificationSheetFlowControllerDidDismissWebView(flowController)
+        } else {
+            verificationSheetFlowControllerDidDismissNativeView(flowController)
+        }
     }
 
     // MARK: - Load

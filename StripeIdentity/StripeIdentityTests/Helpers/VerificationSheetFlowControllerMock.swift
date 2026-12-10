@@ -20,6 +20,7 @@ final class VerificationSheetFlowControllerMock: VerificationSheetFlowController
     var isFinishedCollecting = false
     var analyticsLastScreen: IdentityFlowViewController?
 
+    var isUsingWebView = false
     var visitedIndividualWelcomePage = false
     var primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default
     var secondaryButtonStyle: IdentityVerificationSheet.Configuration.SecondaryButtonStyle = .default
