@@ -115,8 +115,8 @@ class PaymentSheetViewController: UIViewController, PaymentSheetViewControllerPr
     private lazy var lockIconStyle: ConfirmButton.LockIconStyle = {
         PrimaryButtonPadlockExperiment.lockIconStyle(
             elementsSession: elementsSession,
-            configuration: configuration,
             paymentMethodTypes: loadResult.paymentMethodTypes,
+            displayedWallets: analyticsHelper.displayedWallets,
             analyticsHelper: analyticsHelper.experimentAnalyticsHelper
         )
     }()

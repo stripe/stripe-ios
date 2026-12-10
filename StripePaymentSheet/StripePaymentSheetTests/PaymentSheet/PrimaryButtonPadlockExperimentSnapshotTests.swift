@@ -44,8 +44,8 @@ final class PrimaryButtonPadlockExperimentSnapshotTests: STPSnapshotTestCase {
         // When a primary button is built with the icon style the experiment picks
         let lockIconStyle = PrimaryButtonPadlockExperiment.lockIconStyle(
             elementsSession: elementsSession,
-            configuration: PaymentSheet.Configuration(),
             paymentMethodTypes: [.stripe(.card)],
+            displayedWallets: [],
             analyticsHelper: ExperimentAnalyticsHelper(integrationShape: .paymentSheet, analyticsClientV2: MockAnalyticsClientV2())
         )
         let button = ConfirmButton(callToAction: callToAction, lockIconStyle: lockIconStyle, didTap: {})

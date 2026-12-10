@@ -40,6 +40,18 @@ extension PaymentSheetAnalyticsHelper {
             return .linkController
         }
     }
+
+    var displayedWallets: [String] {
+        guard let elementsSession else { return [] }
+        var wallets: [String] = []
+        if PaymentSheet.isApplePayEnabled(elementsSession: elementsSession, configuration: configuration) {
+            wallets.append("apple_pay")
+        }
+        if PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration) {
+            wallets.append("link")
+        }
+        return wallets
+    }
 }
 
 final class ExperimentAnalyticsHelper {

@@ -19,13 +19,12 @@ struct PrimaryButtonPadlockExperiment: LoggableExperiment {
 
     /// Returns the icon the primary button should show next to its label and logs an exposure.
     ///
-    /// Only call this when displaying a confirm button that would otherwise show a padlock.
     /// Sessions without a recognized assignment keep the padlock and don't log an exposure.
     @MainActor
     static func lockIconStyle(
         elementsSession: STPElementsSession,
-        configuration: PaymentElementConfiguration,
         paymentMethodTypes: [PaymentSheet.PaymentMethodType],
+        displayedWallets: [String],
         analyticsHelper: ExperimentAnalyticsHelper
     ) -> ConfirmButton.LockIconStyle {
         guard let experimentsData = elementsSession.experimentsData,
@@ -46,13 +45,6 @@ struct PrimaryButtonPadlockExperiment: LoggableExperiment {
         }
 
         let paymentMethodTypeNames = paymentMethodTypes.map { $0.identifier }
-        var paymentMethodTypesIncludingWallets = paymentMethodTypeNames
-        if PaymentSheet.isApplePayEnabled(elementsSession: elementsSession, configuration: configuration) {
-            paymentMethodTypesIncludingWallets.append("apple_pay")
-        }
-        if PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration) {
-            paymentMethodTypesIncludingWallets.append("link")
-        }
 
         analyticsHelper.logExposure(
             experiment: PrimaryButtonPadlockExperiment(
@@ -61,7 +53,7 @@ struct PrimaryButtonPadlockExperiment: LoggableExperiment {
                 dimensions: [
                     "in_app_elements_integration_type": analyticsHelper.integrationShape.rawValue,
                     "displayed_payment_method_types": paymentMethodTypeNames.joined(separator: ","),
-                    "displayed_payment_method_types_including_wallets": paymentMethodTypesIncludingWallets.joined(separator: ","),
+                    "displayed_payment_method_types_including_wallets": (paymentMethodTypeNames + displayedWallets).joined(separator: ","),
                 ]
             )
         )

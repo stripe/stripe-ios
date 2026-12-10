@@ -117,13 +117,13 @@ class EmbeddedFormViewController: UIViewController {
         guard !shouldDeferConfirmation else { return .lock }
         return PrimaryButtonPadlockExperiment.lockIconStyle(
             elementsSession: elementsSession,
-            configuration: configuration,
             paymentMethodTypes: PaymentSheet.PaymentMethodType.filteredPaymentMethodTypes(
                 from: intent,
                 elementsSession: elementsSession,
                 configuration: configuration,
                 stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts
             ),
+            displayedWallets: analyticsHelper.displayedWallets,
             analyticsHelper: analyticsHelper.experimentAnalyticsHelper
         )
     }()

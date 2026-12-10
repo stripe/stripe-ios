@@ -56,12 +56,35 @@ final class PrimaryButtonPadlockExperimentTests: XCTestCase {
         XCTAssertTrue(analyticsClient.loggedAnalyticsPayloads.isEmpty)
     }
 
+    // MARK: - Dimensions
+
+    func testExposureDimensionsIncludeDisplayedWallets() {
+        _ = style(assignment: "treatment_no_padlock", displayedWallets: ["apple_pay", "link"])
+
+        let payload = analyticsClient.loggedAnalyticsPayloads.first
+        XCTAssertEqual(payload?["dimensions-displayed_payment_method_types"] as? String, "card")
+        XCTAssertEqual(payload?["dimensions-displayed_payment_method_types_including_wallets"] as? String, "card,apple_pay,link")
+    }
+
+    func testAnalyticsHelperDisplaysLinkWhenSessionOffersIt() {
+        // Given an analytics helper whose elements session offers Link, with no Apple Pay configured
+        var json = STPTestUtils.jsonNamed("ElementsSession")!
+        json[jsonDict: "payment_method_preference"]?["ordered_payment_method_types"] = ["card", "link"]
+        let analyticsHelper = PaymentSheetAnalyticsHelper(integrationShape: .complete, configuration: PaymentSheet.Configuration())
+        XCTAssertEqual(analyticsHelper.displayedWallets, [])
+        analyticsHelper.elementsSession = STPElementsSession.decodedObject(fromAPIResponse: json)!
+
+        // Then only Link is displayed
+        XCTAssertEqual(analyticsHelper.displayedWallets, ["link"])
+    }
+
     // MARK: - Helpers
 
     private func style(
         assignment: String? = "control",
         experimentsData: [String: Any]? = ["arb_id": "arb_123"],
         orderedPaymentMethodTypes: [String] = ["card"],
+        displayedWallets: [String] = [],
         integrationShape: ExperimentIntegrationShape = .paymentSheet
     ) -> ConfirmButton.LockIconStyle {
         // Given an elements session with the given assignment
@@ -76,8 +99,8 @@ final class PrimaryButtonPadlockExperimentTests: XCTestCase {
         // When the primary button asks which icon to show
         return PrimaryButtonPadlockExperiment.lockIconStyle(
             elementsSession: elementsSession,
-            configuration: PaymentSheet.Configuration(),
             paymentMethodTypes: [.stripe(.card)],
+            displayedWallets: displayedWallets,
             analyticsHelper: ExperimentAnalyticsHelper(integrationShape: integrationShape, analyticsClientV2: analyticsClient)
         )
     }

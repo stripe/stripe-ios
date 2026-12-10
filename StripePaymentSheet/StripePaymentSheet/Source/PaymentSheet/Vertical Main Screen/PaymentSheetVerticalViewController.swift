@@ -139,8 +139,8 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         guard !isFlowController else { return .lock }
         return PrimaryButtonPadlockExperiment.lockIconStyle(
             elementsSession: elementsSession,
-            configuration: configuration,
             paymentMethodTypes: loadResult.paymentMethodTypes,
+            displayedWallets: analyticsHelper.displayedWallets,
             analyticsHelper: analyticsHelper.experimentAnalyticsHelper
         )
     }()
