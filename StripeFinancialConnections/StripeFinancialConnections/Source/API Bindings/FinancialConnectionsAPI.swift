@@ -115,6 +115,17 @@ protocol FinancialConnectionsAPI {
         eventName: String
     ) -> Future<EmptyResponse>
 
+    // MARK: - Instant Microdeposits
+
+    func fetchMicrodepositStatus(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate>
+
+    func verifyMicrodepositAmounts(
+        clientSecret: String,
+        amountsInCents: [Int]
+    ) -> Future<FinancialConnectionsMicrodepositUpdate>
+
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest>
+
     // MARK: - Networking
 
     func saveAccountsToNetworkAndLink(

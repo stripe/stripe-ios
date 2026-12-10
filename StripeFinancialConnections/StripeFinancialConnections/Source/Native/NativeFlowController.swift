@@ -388,7 +388,10 @@ extension NativeFlowController {
 
         let finishAuthSession: (HostControllerResult) -> Void = { [weak self] result in
             guard let self = self else { return }
-            let updatedResult = result.updateWith(self.dataManager.manifest)
+            let updatedResult = result.updateWith(
+                self.dataManager.manifest,
+                microdepositsVerified: self.dataManager.microdepositsVerified
+            )
             self.delegate?.nativeFlowController(self, didFinish: updatedResult)
         }
 
@@ -1739,6 +1742,13 @@ private func CreatePaneViewController(
         let manualEntryViewController = ManualEntryViewController(dataSource: dataSource)
         manualEntryViewController.delegate = nativeFlowController
         viewController = manualEntryViewController
+    case .manualEntrySendingMicrodepositPane,
+        .manualEntryAmountsVerificationPane,
+        .manualEntrySuccessPane,
+        .manualEntryFailedPane:
+        // The instant microdeposit panes aren't supported yet. Like any unknown pane,
+        // these lead to the "pane not found" error.
+        viewController = nil
     case .networkingLinkSignupPane:
         let networkingLinkSignupDataSource = NetworkingLinkSignupDataSourceImplementation(
             manifest: dataManager.manifest,

@@ -32,6 +32,8 @@ protocol NativeFlowDataManager: AnyObject {
     var errorPaneReferrerPane: FinancialConnectionsSessionManifest.NextPane? { get set }
     var paymentAccountResource: FinancialConnectionsPaymentAccountResource? { get set }
     var accountNumberLast4: String? { get set }
+    /// Whether the customer verified the manually entered bank account with instant microdeposits.
+    var microdepositsVerified: Bool { get set }
     var consumerSession: ConsumerSessionData? { get set }
     var consumerPublishableKey: String? { get set }
     var authenticatedLinkBrand: LinkBrand? { get set }
@@ -97,6 +99,7 @@ class NativeFlowAPIDataManager: NativeFlowDataManager {
     var errorPaneReferrerPane: FinancialConnectionsSessionManifest.NextPane?
     var paymentAccountResource: FinancialConnectionsPaymentAccountResource?
     var accountNumberLast4: String?
+    var microdepositsVerified: Bool = false
     var saveToLinkWithStripeSucceeded: Bool?
     var lastPaneLaunched: FinancialConnectionsSessionManifest.NextPane?
     var customSuccessPaneCaption: String?
@@ -189,6 +192,7 @@ class NativeFlowAPIDataManager: NativeFlowDataManager {
         institution = nil
         paymentAccountResource = nil
         accountNumberLast4 = nil
+        microdepositsVerified = false
         linkedAccounts = nil
         manifest = newManifest
     }
