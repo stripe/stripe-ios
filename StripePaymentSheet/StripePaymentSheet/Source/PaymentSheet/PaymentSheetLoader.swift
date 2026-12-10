@@ -152,6 +152,10 @@ final class PaymentSheetLoader {
                 stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
                 logAvailability: true
             )
+            // Fire off any icon requests, hopefully caching them in time for FlowController.
+            for case .serverDriven(let serverDrivenPaymentMethod) in paymentMethodTypes {
+                serverDrivenPaymentMethod.prefetchIcons(appearance: configuration.appearance)
+            }
 
             // Assert if using konbini or blik with confirmation tokens
             if case .deferredIntent(let intentConfiguration) = mode,

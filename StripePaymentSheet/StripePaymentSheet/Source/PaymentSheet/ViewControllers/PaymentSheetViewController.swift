@@ -673,7 +673,7 @@ extension PaymentSheetViewController: AddPaymentMethodViewControllerDelegate {
         error = nil  // clear error
         updateUI()
         if viewController.paymentOption != nil {
-            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.selectedPaymentMethodType.identifier)
+            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.selectedPaymentMethodType.identifier, isServerDriven: viewController.selectedPaymentMethodType.isServerDriven)
         }
     }
 
