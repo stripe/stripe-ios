@@ -26,6 +26,7 @@ protocol VerificationSheetFlowControllerProtocol: AnyObject {
     var delegate: VerificationSheetFlowControllerDelegate? { get set }
 
     var navigationController: UINavigationController { get }
+    var isUsingWebView: Bool { get }
 
     var documentUploader: DocumentUploaderProtocol? { get }
     var visitedIndividualWelcomePage: Bool { get }
@@ -455,7 +456,6 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
 
         // If client is unsupported, fallback to web
         if staticContent.unsupportedClient {
-            isUsingWebView = true
             return completion(
                 makeWebViewController(
                     staticContent: staticContent,
@@ -480,7 +480,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         // Show success screen if submitted and closed
         if updateDataResponse?.submittedAndClosed() == true {
             if staticContent.skipSuccessPage {
-                navigationController.dismiss(animated: true)
+                navigationController.finishIdentityFlow()
                 return
             }
             return completion(
@@ -553,7 +553,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
             )
         case .confirmationDestination:
             if staticContent.skipSuccessPage {
-                navigationController.dismiss(animated: true)
+                navigationController.finishIdentityFlow()
                 return
             }
             return completion(
@@ -795,6 +795,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                 )
             )
         }
+        isUsingWebView = true
         return VerificationFlowWebViewController(
             startUrl: url,
             delegate: self
