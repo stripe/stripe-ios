@@ -739,9 +739,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .US,
                                expectedHierarchy: ExpectedFormHierarchy.KoreanCards.settingUp) { _ in }
     }
-/* ir-astute-stamina
     func testSequraConfirmFlows() async throws {
-        try skipIfReachingTestBackends("Disabled: ES test key was deleted after the playground key leak (MOBILESDK-5241)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                amount: 60000,
@@ -749,7 +747,6 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .ES,
                                expectedHierarchy: ExpectedFormHierarchy.Sequra.paymentIntent) { _ in }
     }
-*/
     func testScalapayConfirmFlows() async throws {
         try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5240)")
         try await _testConfirm(intentKinds: [.paymentIntent],
