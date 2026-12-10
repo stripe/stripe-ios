@@ -8,6 +8,7 @@ import UIKit
 
 /// A sample home screen with the notification banner above the app's own content, which is placeholder data.
 /// The screen takes its colors, font, and corner radius from the selected appearance, so the banner blends in.
+/// Debug details under the banner tell testers what it should show for the account.
 class NotificationBannerExampleViewController: UIViewController {
 
     fileprivate struct Activity {
@@ -25,11 +26,18 @@ class NotificationBannerExampleViewController: UIViewController {
     ]
 
     private let notificationBanner: NotificationBannerViewController
+    private let merchantId: String
     private let stackView = UIStackView()
+    private let debugLabel = UILabel()
+    private let debugDivider = DashedLineView()
     private var style = Style(appearance: AppSettings.shared.appearanceInfo.appearance)
+    private var requirementsText = "Requirements: loading…"
+    private var expectedBannerText = "Expected banner: loading…"
+    private var bannerHeight: CGFloat = 0
 
-    init(embeddedComponentManager: EmbeddedComponentManager) {
+    init(embeddedComponentManager: EmbeddedComponentManager, merchantId: String) {
         notificationBanner = embeddedComponentManager.createNotificationBannerViewController()
+        self.merchantId = merchantId
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -70,6 +78,16 @@ class NotificationBannerExampleViewController: UIViewController {
         stackView.setCustomSpacing(0, after: notificationBanner.view)
         notificationBanner.didMove(toParent: self)
 
+        debugLabel.numberOfLines = 0
+        debugLabel.adjustsFontForContentSizeCategory = true
+        debugLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .monospacedSystemFont(ofSize: 12, weight: .regular))
+        debugDivider.heightAnchor.constraint(equalToConstant: 1).isActive = true
+        stackView.addArrangedSubview(debugLabel)
+        stackView.setCustomSpacing(8, after: debugLabel)
+        stackView.addArrangedSubview(debugDivider)
+        updateDebugText()
+        loadRequirements()
+
         reloadContent()
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(appearanceDidChange),
@@ -86,12 +104,42 @@ class NotificationBannerExampleViewController: UIViewController {
     private func reloadContent() {
         view.backgroundColor = style.background
         stackView.arrangedSubviews
-            .filter { $0 !== notificationBanner.view }
+            .filter { ![notificationBanner.view, debugLabel, debugDivider].contains($0) }
             .forEach { $0.removeFromSuperview() }
+        debugLabel.textColor = style.secondaryText
+        debugDivider.color = style.secondaryText
 
         let sectionHeader = makeLabel("Recent activity", textStyle: .headline, weight: .semibold)
         [makeBalanceCard(), sectionHeader, makeActivityCard()].forEach(stackView.addArrangedSubview)
         stackView.setCustomSpacing(8, after: sectionHeader)
+    }
+
+    private func loadRequirements() {
+        Task { @MainActor in
+            switch await API.accountRequirements(merchantId: merchantId) {
+            case .success(let requirements):
+                expectedBannerText = "Expected banner: \(requirements.expectedBanner ?? "unknown, this account isn't in the picker")"
+                var text = "Requirements: \(requirements.currentlyDue.count) currently due, \(requirements.pastDue.count) past due, "
+                    + "\(requirements.pendingVerification.count) pending verification"
+                if let disabledReason = requirements.disabledReason {
+                    text += "\nDisabled: \(disabledReason)"
+                }
+                requirementsText = text
+            case .failure(let error):
+                expectedBannerText = "Expected banner: unknown"
+                requirementsText = "Requirements: couldn't load (\(error))"
+            }
+            updateDebugText()
+        }
+    }
+
+    private func updateDebugText() {
+        debugLabel.text = [
+            expectedBannerText,
+            requirementsText,
+            "Banner height: \(Int(bannerHeight.rounded())) pt",
+            "Everything below the line is placeholder app content, not part of the component. The banner renders above the line.",
+        ].joined(separator: "\n")
     }
 }
 
@@ -101,6 +149,8 @@ extension NotificationBannerExampleViewController: NotificationBannerViewControl
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat) {
         stackView.setCustomSpacing(height > 0 ? stackView.spacing : 0, after: notificationBanner.view)
+        bannerHeight = height
+        updateDebugText()
         UIView.animate(withDuration: 0.25) { self.view.layoutIfNeeded() }
     }
 
@@ -215,5 +265,34 @@ private extension NotificationBannerExampleViewController {
         } ?? .systemFont(ofSize: size, weight: weight)
         label.font = UIFontMetrics(forTextStyle: textStyle).scaledFont(for: font)
         return label
+    }
+}
+
+/// A dashed line that marks where the placeholder content starts
+private class DashedLineView: UIView {
+    private let shapeLayer = CAShapeLayer()
+
+    var color: UIColor = .secondaryLabel {
+        didSet { shapeLayer.strokeColor = color.resolvedColor(with: traitCollection).cgColor }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        shapeLayer.lineWidth = 1
+        shapeLayer.lineDashPattern = [4, 4]
+        shapeLayer.strokeColor = color.cgColor
+        layer.addSublayer(shapeLayer)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let path = UIBezierPath()
+        path.move(to: CGPoint(x: 0, y: bounds.midY))
+        path.addLine(to: CGPoint(x: bounds.width, y: bounds.midY))
+        shapeLayer.path = path.cgPath
     }
 }

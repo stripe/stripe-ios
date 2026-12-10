@@ -27,6 +27,11 @@ struct API {
                                 baseURL: baseURL)
     }
 
+    static func accountRequirements(merchantId: String,
+                                    baseURL: String = AppSettings.shared.selectedServerBaseURL) async -> Result<AccountRequirements, APIError> {
+        await apiRequest(path: "account_requirements", method: "POST", body: ["accountId": merchantId], baseURL: baseURL)
+    }
+
     static func apiRequest<Response: Codable>(path: String,
                                               method: String = "GET",
                                               headers: [String: String] = [:],
