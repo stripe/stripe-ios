@@ -28,12 +28,9 @@ class NotificationBannerExampleViewController: UIViewController {
     private let notificationBanner: NotificationBannerViewController
     private let merchantId: String
     private let stackView = UIStackView()
-    private let debugLabel = UILabel()
-    private let debugDivider = DashedLineView()
+    private let debugPanel = BannerDebugPanel()
+    private let placeholderDivider = PlaceholderDivider()
     private var style = Style(appearance: AppSettings.shared.appearanceInfo.appearance)
-    private var requirementsText = "Requirements: loading…"
-    private var expectedBannerText = "Expected banner: loading…"
-    private var bannerHeight: CGFloat = 0
 
     init(embeddedComponentManager: EmbeddedComponentManager, merchantId: String) {
         notificationBanner = embeddedComponentManager.createNotificationBannerViewController()
@@ -78,14 +75,8 @@ class NotificationBannerExampleViewController: UIViewController {
         stackView.setCustomSpacing(0, after: notificationBanner.view)
         notificationBanner.didMove(toParent: self)
 
-        debugLabel.numberOfLines = 0
-        debugLabel.adjustsFontForContentSizeCategory = true
-        debugLabel.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .monospacedSystemFont(ofSize: 12, weight: .regular))
-        debugDivider.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        stackView.addArrangedSubview(debugLabel)
-        stackView.setCustomSpacing(8, after: debugLabel)
-        stackView.addArrangedSubview(debugDivider)
-        updateDebugText()
+        stackView.addArrangedSubview(debugPanel)
+        stackView.addArrangedSubview(placeholderDivider)
         loadRequirements()
 
         reloadContent()
@@ -104,10 +95,9 @@ class NotificationBannerExampleViewController: UIViewController {
     private func reloadContent() {
         view.backgroundColor = style.background
         stackView.arrangedSubviews
-            .filter { ![notificationBanner.view, debugLabel, debugDivider].contains($0) }
+            .filter { ![notificationBanner.view, debugPanel, placeholderDivider].contains($0) }
             .forEach { $0.removeFromSuperview() }
-        debugLabel.textColor = style.secondaryText
-        debugDivider.color = style.secondaryText
+        placeholderDivider.color = style.secondaryText
 
         let sectionHeader = makeLabel("Recent activity", textStyle: .headline, weight: .semibold)
         [makeBalanceCard(), sectionHeader, makeActivityCard()].forEach(stackView.addArrangedSubview)
@@ -118,28 +108,15 @@ class NotificationBannerExampleViewController: UIViewController {
         Task { @MainActor in
             switch await API.accountRequirements(merchantId: merchantId) {
             case .success(let requirements):
-                expectedBannerText = "Expected banner: \(requirements.expectedBanner ?? "unknown, this account isn't in the picker")"
-                var text = "Requirements: \(requirements.currentlyDue.count) currently due, \(requirements.pastDue.count) past due, "
-                    + "\(requirements.pendingVerification.count) pending verification"
-                if let disabledReason = requirements.disabledReason {
-                    text += "\nDisabled: \(disabledReason)"
-                }
-                requirementsText = text
+                debugPanel.expectedBanner = requirements.expectedBanner
+                debugPanel.requirements = "\(requirements.currentlyDue.count) due · \(requirements.pastDue.count) past due · "
+                    + "\(requirements.pendingVerification.count) pending"
+                debugPanel.disabledReason = requirements.disabledReason
             case .failure(let error):
-                expectedBannerText = "Expected banner: unknown"
-                requirementsText = "Requirements: couldn't load (\(error))"
+                debugPanel.expectedBanner = "Unknown"
+                debugPanel.requirements = "Couldn't load (\(error))"
             }
-            updateDebugText()
         }
-    }
-
-    private func updateDebugText() {
-        debugLabel.text = [
-            expectedBannerText,
-            requirementsText,
-            "Banner height: \(Int(bannerHeight.rounded())) pt",
-            "Everything below the line is placeholder app content, not part of the component. The banner renders above the line.",
-        ].joined(separator: "\n")
     }
 }
 
@@ -149,8 +126,7 @@ extension NotificationBannerExampleViewController: NotificationBannerViewControl
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat) {
         stackView.setCustomSpacing(height > 0 ? stackView.spacing : 0, after: notificationBanner.view)
-        bannerHeight = height
-        updateDebugText()
+        debugPanel.bannerHeight = height
         UIView.animate(withDuration: 0.25) { self.view.layoutIfNeeded() }
     }
 
@@ -268,7 +244,194 @@ private extension NotificationBannerExampleViewController {
     }
 }
 
-/// A dashed line that marks where the placeholder content starts
+// MARK: - Debug details
+
+/// Tells testers what the banner should show for the account, and how tall it is. Tap to expand.
+private class BannerDebugPanel: UIView {
+    private let summary = UILabel()
+    private let chevron = UIImageView(image: UIImage(systemName: "chevron.down"))
+    private let details = UIStackView()
+    private var isExpanded = false
+    private let expectedRow = Row(title: "Expected banner")
+    private let requirementsRow = Row(title: "Requirements")
+    private let disabledRow = Row(title: "Disabled")
+    private let heightRow = Row(title: "Banner height")
+
+    var expectedBanner = "Loading…" {
+        didSet {
+            expectedRow.value = expectedBanner
+            summary.text = expectedBanner
+        }
+    }
+    var requirements = "Loading…" { didSet { requirementsRow.value = requirements } }
+    var disabledReason: String? {
+        didSet {
+            disabledRow.value = disabledReason ?? ""
+            disabledRow.isHidden = disabledReason == nil
+        }
+    }
+    var bannerHeight: CGFloat = 0 { didSet { heightRow.value = "\(Int(bannerHeight.rounded())) pt" } }
+
+    init() {
+        super.init(frame: .zero)
+        backgroundColor = UIColor.systemYellow.withAlphaComponent(0.12)
+        layer.cornerRadius = 10
+        layer.borderWidth = 1
+        layer.borderColor = UIColor.systemYellow.withAlphaComponent(0.45).cgColor
+
+        let icon = UIImageView(image: UIImage(systemName: "ladybug.fill"))
+        icon.tintColor = .systemOrange
+        icon.preferredSymbolConfiguration = .init(textStyle: .footnote)
+        icon.contentMode = .scaleAspectFit
+        icon.setContentHuggingPriority(.required, for: .horizontal)
+        icon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let title = UILabel()
+        title.text = "Debug info"
+        title.font = .preferredFont(forTextStyle: .footnote).withWeight(.semibold)
+        title.textColor = .secondaryLabel
+        title.adjustsFontForContentSizeCategory = true
+        title.setContentHuggingPriority(.required, for: .horizontal)
+        title.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        summary.text = expectedBanner
+        summary.font = .preferredFont(forTextStyle: .footnote)
+        summary.textColor = .secondaryLabel
+        summary.textAlignment = .right
+        summary.adjustsFontForContentSizeCategory = true
+        summary.lineBreakMode = .byTruncatingTail
+
+        chevron.tintColor = .secondaryLabel
+        chevron.preferredSymbolConfiguration = .init(textStyle: .caption1, scale: .small)
+        chevron.setContentHuggingPriority(.required, for: .horizontal)
+        chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        let header = UIStackView(arrangedSubviews: [icon, title, summary, chevron])
+        header.spacing = 6
+        header.setCustomSpacing(12, after: title)
+        header.alignment = .center
+        header.isAccessibilityElement = true
+        header.accessibilityLabel = "Debug info"
+        header.accessibilityTraits = .button
+        header.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggle)))
+
+        disabledRow.isHidden = true
+        expectedRow.value = expectedBanner
+        requirementsRow.value = requirements
+        heightRow.value = "0 pt"
+
+        details.axis = .vertical
+        details.spacing = 8
+        details.isLayoutMarginsRelativeArrangement = true
+        details.directionalLayoutMargins = .init(top: 10, leading: 0, bottom: 0, trailing: 0)
+        [expectedRow, requirementsRow, disabledRow, heightRow].forEach(details.addArrangedSubview)
+        details.isHidden = true
+
+        let stack = UIStackView(arrangedSubviews: [header, details])
+        stack.axis = .vertical
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+        ])
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func toggle() {
+        isExpanded.toggle()
+        UIView.animate(withDuration: 0.25) {
+            self.details.isHidden = !self.isExpanded
+            self.summary.alpha = self.isExpanded ? 0 : 1
+            self.chevron.transform = self.isExpanded ? CGAffineTransform(rotationAngle: .pi) : .identity
+            self.superview?.layoutIfNeeded()
+        }
+    }
+
+    /// A title on the left and its value on the right
+    private class Row: UIStackView {
+        private let valueLabel = UILabel()
+
+        var value: String {
+            get { valueLabel.text ?? "" }
+            set { valueLabel.text = newValue }
+        }
+
+        init(title: String) {
+            super.init(frame: .zero)
+            let titleLabel = UILabel()
+            titleLabel.text = title
+            titleLabel.font = .preferredFont(forTextStyle: .footnote)
+            titleLabel.textColor = .secondaryLabel
+            titleLabel.adjustsFontForContentSizeCategory = true
+            titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+            titleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+            valueLabel.font = .preferredFont(forTextStyle: .footnote).withWeight(.medium)
+            valueLabel.textColor = .label
+            valueLabel.textAlignment = .right
+            valueLabel.numberOfLines = 0
+            valueLabel.adjustsFontForContentSizeCategory = true
+
+            addArrangedSubview(titleLabel)
+            addArrangedSubview(valueLabel)
+            spacing = 12
+            alignment = .firstBaseline
+        }
+
+        required init(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+    }
+}
+
+/// A dashed line with a caption, where the placeholder app content starts
+private class PlaceholderDivider: UIView {
+    private let caption = UILabel()
+    private let leadingLine = DashedLineView()
+    private let trailingLine = DashedLineView()
+
+    var color: UIColor = .secondaryLabel {
+        didSet {
+            caption.textColor = color
+            leadingLine.color = color
+            trailingLine.color = color
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        caption.text = "Placeholder app content below"
+        caption.font = .preferredFont(forTextStyle: .caption1)
+        caption.adjustsFontForContentSizeCategory = true
+        caption.setContentHuggingPriority(.required, for: .horizontal)
+        let stack = UIStackView(arrangedSubviews: [leadingLine, caption, trailingLine])
+        stack.spacing = 8
+        stack.alignment = .center
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            leadingLine.heightAnchor.constraint(equalToConstant: 1),
+            trailingLine.heightAnchor.constraint(equalToConstant: 1),
+            leadingLine.widthAnchor.constraint(equalTo: trailingLine.widthAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        color = .secondaryLabel
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// A dashed horizontal line
 private class DashedLineView: UIView {
     private let shapeLayer = CAShapeLayer()
 
@@ -294,5 +457,11 @@ private class DashedLineView: UIView {
         path.move(to: CGPoint(x: 0, y: bounds.midY))
         path.addLine(to: CGPoint(x: bounds.width, y: bounds.midY))
         shapeLayer.path = path.cgPath
+    }
+}
+
+private extension UIFont {
+    func withWeight(_ weight: UIFont.Weight) -> UIFont {
+        UIFont(descriptor: fontDescriptor.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: weight]]), size: 0)
     }
 }
