@@ -4,6 +4,7 @@
 //
 
 @_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripePayments
 import UIKit
 
 extension EmbeddedPaymentElement {
@@ -122,9 +123,29 @@ extension EmbeddedPaymentElement {
             && deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration)
     }
 
+    /// Whether the Bank row opens the Link wallet, showing only bank accounts, instead of the bank form.
+    /// The Link row must be displayed, since the bank account picked in the wallet is shown on the Link-only row.
+    static func bankRowOpensLinkWallet(elementsSession: STPElementsSession, configuration: Configuration) -> Bool {
+        return deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration)
+            && elementsSession.linkFundingSources?.contains(ParsedEnum(.bankAccount)) == true
+            && PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration)
+    }
+
+    /// Whether `rowButtonType` is the Bank row, and it opens the Link wallet instead of the bank form.
+    func isBankRowOpeningLinkWallet(_ rowButtonType: RowButtonType?) -> Bool {
+        guard case .new(let paymentMethodType) = rowButtonType, paymentMethodType.isLinkBankPayment else { return false }
+        return Self.bankRowOpensLinkWallet(elementsSession: elementsSession, configuration: configuration)
+    }
+
     /// Whether selecting the Link row opens the Link wallet, rather than only selecting Link.
     /// - Parameter linkWasSelected: Whether the Link row was already selected, i.e. the customer tapped it again or tapped "Change".
     func linkRowSelectionOpensWallet(linkWasSelected: Bool) -> Bool {
+        // The Link-only row always opens Link, which asks the customer to verify again first if their session expired.
+        if showsOnlyLink,
+           LinkAccountContext.shared.account?.isRegistered == true,
+           deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration) {
+            return linkWasSelected
+        }
         guard linkRowOpensWallet else { return false }
         // Selecting Link again keeps the payment details it showed. Tapping it while selected changes them.
         if linkPaymentDetails != nil {
@@ -179,8 +200,10 @@ extension EmbeddedPaymentElement {
     }
 
     /// Opens the Link wallet so the customer can pick a payment method, then selects the Link row with it.
-    /// - Parameter revertsSelectionOnClose: Whether closing the wallet without picking anything restores the previously selected row.
-    func presentLinkWallet(revertsSelectionOnClose: Bool) {
+    /// - Parameters:
+    ///   - revertsSelectionOnClose: Whether closing the wallet without picking anything restores the previously selected row.
+    ///   - opensFromBankRow: Whether the Bank row opened the wallet, which then only shows bank accounts.
+    func presentLinkWallet(revertsSelectionOnClose: Bool, opensFromBankRow: Bool = false) {
         guard let presenter = linkInlineAuthPresentingViewController() else {
             if revertsSelectionOnClose {
                 restoreSelectionBeforeLink()
@@ -195,31 +218,64 @@ extension EmbeddedPaymentElement {
             nativeSheetPresentation: nativeSheetPresentation,
             intent: intent,
             elementsSession: elementsSession,
-            analyticsHelper: analyticsHelper
-        ) { [weak self] confirmOption, _, _ in
+            analyticsHelper: analyticsHelper,
+            supportedPaymentMethodTypes: opensFromBankRow ? [.bankAccount] : nil
+        ) { [weak self] confirmOption, shouldReturnToPaymentSheet, _ in
             guard let self else { return }
-            if confirmOption != nil {
-                self.analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletSelected()
-            } else {
-                self.analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletClosed()
-            }
-            self.linkWalletDidFinish(with: confirmOption, revertsSelectionOnClose: revertsSelectionOnClose)
+            self.linkWalletDidFinish(
+                with: confirmOption,
+                shouldReturnToPaymentSheet: shouldReturnToPaymentSheet,
+                revertsSelectionOnClose: revertsSelectionOnClose,
+                opensFromBankRow: opensFromBankRow
+            )
         }
     }
 
-    func linkWalletDidFinish(with confirmOption: PaymentSheet.LinkConfirmOption?, revertsSelectionOnClose: Bool) {
+    /// - Parameters:
+    ///   - shouldReturnToPaymentSheet: Whether the customer chose to pay another way, rather than closing the wallet.
+    ///   - opensFromBankRow: Whether the Bank row opened the wallet, rather than the Link row.
+    func linkWalletDidFinish(
+        with confirmOption: PaymentSheet.LinkConfirmOption?,
+        shouldReturnToPaymentSheet: Bool = false,
+        revertsSelectionOnClose: Bool,
+        opensFromBankRow: Bool = false
+    ) {
+        // A customer who verified in the wallet sees the regular Link row from now on, rather than the inline verification card.
+        linkInlineAuth?.linkAccountMayHaveBeenVerifiedElsewhere()
         guard let confirmOption else {
-            if revertsSelectionOnClose, embeddedPaymentMethodsView.selectedRowButton?.type == .link {
+            if shouldReturnToPaymentSheet, showsOnlyLink {
+                analyticsHelper.linkAnalytics.logEmbeddedInlineAuthPaidAnotherWay()
+                payAnotherWay()
+                return
+            }
+            if !opensFromBankRow {
+                analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletClosed()
+            }
+            // Undo the tap that opened the wallet, if that row is still selected.
+            let selection = embeddedPaymentMethodsView.selectedRowButton?.type
+            if revertsSelectionOnClose, opensFromBankRow ? isBankRowOpeningLinkWallet(selection) : selection == .link {
                 restoreSelectionBeforeLink()
             }
             return
+        }
+        if !opensFromBankRow {
+            analyticsHelper.linkAnalytics.logEmbeddedInlineAuthWalletSelected()
         }
         // The wallet showed its mandate and records its bank data-sharing consent itself.
         preselectedLinkPaymentDetailsID = nil
         selectLink(with: confirmOption)
     }
 
-    /// Selects the Link row to pay with `confirmOption`.
+    /// Shows every payment method again, with none selected, so the customer can pick something other than Link.
+    private func payAnotherWay() {
+        linkConfirmOption = nil
+        preselectedLinkPaymentDetailsID = nil
+        didPayAnotherWay = true
+        remakeEmbeddedPaymentMethodsView(selection: nil, linkOnlyPaymentDetails: nil)
+        informDelegateIfPaymentOptionUpdated()
+    }
+
+    /// Selects the Link row to pay with `confirmOption`. With payment details, Link becomes the only row.
     private func selectLink(with confirmOption: PaymentSheet.LinkConfirmOption) {
         // `.wallet` means the wallet couldn't hand back payment details, so Link pays through the wallet at confirm time.
         if case .wallet = confirmOption {
@@ -230,6 +286,10 @@ extension EmbeddedPaymentElement {
         guard embeddedPaymentMethodsView.selectedRowButton?.type == .link || embeddedPaymentMethodsView.selectLinkRow() else {
             linkConfirmOption = nil
             return
+        }
+        if showsOnlyLink || linkPaymentDetails != nil {
+            // Shows the payment details on the Link-only row. Without any, e.g. for `.wallet`, the list shows every payment method instead.
+            remakeEmbeddedPaymentMethodsView(selection: .link, linkOnlyPaymentDetails: linkPaymentDetails)
         }
         updateChangeButtonAndSublabelState(for: .link)
         persistDefaultPaymentMethodSelection(.link)
@@ -335,6 +395,7 @@ extension EmbeddedPaymentElement {
               LinkAccountContext.shared.account === linkAccount,
               linkAccount.sessionState == .verified,
               embeddedPaymentMethodsView.selectedRowButton?.type == selectionBeforePreselecting else {
+            collapseLinkInlineVerification()
             return
         }
         switch result {
@@ -344,7 +405,10 @@ extension EmbeddedPaymentElement {
                 analyticsHelper.linkAnalytics.logEmbeddedInlineAuthPreselected(paymentDetailsType: paymentDetails.type.rawValue)
             }
             selectLink(with: confirmOption)
+            // Usually the Link-only row replaced the list, card and all, but not when Link pays through the wallet.
+            collapseLinkInlineVerification()
         case .failure(let reason):
+            collapseLinkInlineVerification()
             analyticsHelper.linkAnalytics.logEmbeddedInlineAuthPreselectionFellBack(reason: reason.rawValue)
             switch configuration.formSheetAction {
             case .continue:
@@ -369,18 +433,38 @@ extension EmbeddedPaymentElement {
         )
     }
 
-    /// With `formSheetAction = .confirm`, a customer who verifies inline pays in the Link wallet, the same way a form sheet pays.
-    private func payInLinkWallet(completion: @escaping (PaymentSheetResult) -> Void) {
-        guard let presenter = linkInlineAuthPresentingViewController() else { return }
+    /// With `formSheetAction = .confirm`, a customer who verifies inline, or taps the Bank row, pays in the Link wallet, the same way a form sheet pays.
+    /// - Parameter opensFromBankRow: Whether the Bank row opened the wallet, which then only shows bank accounts. If the customer doesn't pay, the tap is undone.
+    func payInLinkWallet(opensFromBankRow: Bool = false, completion: @escaping (PaymentSheetResult) -> Void) {
+        guard let presenter = linkInlineAuthPresentingViewController() else {
+            if opensFromBankRow {
+                restoreSelectionBeforeLink()
+            }
+            return
+        }
         delegate?.embeddedPaymentElementWillPresent(embeddedPaymentElement: self)
         Task { @MainActor [weak self] in
             guard let self else { return }
             _ = await self.latestUpdateTask?.value
             let authContext = PaymentSheetAuthenticationContextViewController(presentingViewController: presenter, appearance: self.configuration.appearance)
             let brand = self.configuration.resolvedLinkBrand(elementsSession: self.elementsSession, linkAccount: LinkAccountContext.shared.account)
-            let result = await self._confirm(paymentOption: .link(option: .wallet(brand: brand)), authContext: authContext).result
-            completion(result)
+            let paymentOption: PaymentOption = .link(option: .wallet(brand: brand, supportedPaymentMethodTypes: opensFromBankRow ? [.bankAccount] : nil))
+            let result = await self._confirm(paymentOption: paymentOption, authContext: authContext).result
+            self.linkWalletDidFinishPaying(with: result, opensFromBankRow: opensFromBankRow, completion: completion)
         }
+    }
+
+    func linkWalletDidFinishPaying(with result: PaymentSheetResult, opensFromBankRow: Bool, completion: (PaymentSheetResult) -> Void) {
+        switch result {
+        case .completed:
+            break
+        case .canceled, .failed:
+            if opensFromBankRow {
+                // Like canceling the bank form sheet, not paying restores the previously selected row.
+                restoreSelectionBeforeLink()
+            }
+        }
+        completion(result)
     }
 }
 
@@ -399,8 +483,7 @@ extension EmbeddedPaymentElement: EmbeddedLinkInlineAuthControllerHost {
     }
 
     func linkInlineAuthDidCollapse() {
-        embeddedPaymentMethodsView.collapseLinkInlineVerification(animated: true)
-        embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
+        collapseLinkInlineVerification()
         informDelegateIfPaymentOptionUpdated()
     }
 
@@ -409,6 +492,17 @@ extension EmbeddedPaymentElement: EmbeddedLinkInlineAuthControllerHost {
         embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: true)
         informDelegateIfPaymentOptionUpdated()
         guard fromCard else { return }
+        // The card stays, loading, until preselection replaces it with the Link-only row, rather than collapsing into the Link row first.
         preselectDefaultLinkPaymentMethod()
+        if linkPreselectionTask == nil {
+            collapseLinkInlineVerification()
+        }
+    }
+
+    /// Replaces the card with the Link row. Does nothing once the list no longer shows the card, e.g. after it became the Link-only row.
+    func collapseLinkInlineVerification() {
+        // Updated first so the collapse animates to the Link row's final height.
+        embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
+        embeddedPaymentMethodsView.collapseLinkInlineVerification(animated: true)
     }
 }

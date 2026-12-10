@@ -24,9 +24,11 @@ extension EmbeddedPaymentElement {
         loadResult: PaymentSheetLoader.LoadResult,
         analyticsHelper: PaymentSheetAnalyticsHelper,
         previousSelection: RowButtonType? = nil,
+        selectsCustomerDefault: Bool = true,
         previousSelectedRowChangeButtonState: (shouldShowChangeButton: Bool, sublabel: String?)? = nil,
         placesLinkFirst: Bool = false,
         linkInlineVerificationView: EmbeddedLinkInlineVerificationView? = nil,
+        linkOnlyPaymentDetails: ConsumerPaymentDetails? = nil,
         delegate: EmbeddedPaymentMethodsViewDelegate? = nil
     ) -> EmbeddedPaymentMethodsView {
         // Restore the customer's previous payment method.
@@ -50,6 +52,7 @@ extension EmbeddedPaymentElement {
             if let previousSelection {
                 return previousSelection
             }
+            guard selectsCustomerDefault else { return nil }
 
             if loadResult.preselectLink {
                 return .link
@@ -92,6 +95,7 @@ extension EmbeddedPaymentElement {
             },
             placesLinkFirst: placesLinkFirst,
             linkInlineVerificationView: linkInlineVerificationView,
+            linkOnlyPaymentDetails: linkOnlyPaymentDetails,
             savedPaymentMethodAccessoryType: savedPaymentMethodAccessoryType,
             mandateProvider: mandateProvider,
             shouldShowMandate: configuration.embeddedViewDisplaysMandateText,
@@ -133,6 +137,11 @@ extension EmbeddedPaymentElement {
         delegate: EmbeddedFormViewControllerDelegate
     ) -> EmbeddedFormViewController? {
         guard case let .new(paymentMethodType) = selection else {
+            return nil
+        }
+
+        // The Bank row opens the Link wallet instead.
+        if paymentMethodType.isLinkBankPayment && bankRowOpensLinkWallet(elementsSession: elementsSession, configuration: configuration) {
             return nil
         }
 
@@ -188,7 +197,7 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
 
     func embeddedPaymentMethodsViewDidUpdateSelection() {
         let selection = embeddedPaymentMethodsView.selectedRowButton?.type
-        if selection == .link && linkRowOpensWallet {
+        if (selection == .link && linkRowOpensWallet) || isBankRowOpeningLinkWallet(selection) {
             // Link has no form, so keep the previous form's accepted option in case the wallet is closed.
             paymentOptionToRestoreAfterLinkWallet = selectedFormViewController?.paymentOptionToRestoreOnCancellation
         }
@@ -213,9 +222,10 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         )
 
         // 2. Inform the delegate of the updated payment option if there is no form. If there is a form, we don't want to inform the delegate b/c the paymentOption is in an indeterminate state until the customer completes or cancels out of the form.
-        // The same goes for a Link row that opens the Link wallet.
+        // The same goes for a Link or Bank row that opens the Link wallet.
         if self.selectedFormViewController == nil,
-           !(selection == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link)) {
+           !(selection == .link && linkRowSelectionOpensWallet(linkWasSelected: embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link)),
+           !isBankRowOpeningLinkWallet(selection) {
             informDelegateIfPaymentOptionUpdated()
         }
     }
@@ -244,6 +254,17 @@ extension EmbeddedPaymentElement: EmbeddedPaymentMethodsViewDelegate {
         guard let pendingSelection = pendingBillingAddressSyncSelection,
               let checkout else {
             pendingBillingAddressSyncSelection = nil
+            if isBankRowOpeningLinkWallet(embeddedPaymentMethodsView.selectedRowButton?.type) {
+                switch configuration.formSheetAction {
+                case .continue:
+                    // The bank account picked in the wallet replaces the list with the Link-only row. Closing the wallet undoes the tap.
+                    presentLinkWallet(revertsSelectionOnClose: true, opensFromBankRow: true)
+                case .confirm(let completion):
+                    // The wallet pays with the bank account the customer picks, the same way the bank form sheet pays.
+                    payInLinkWallet(opensFromBankRow: true, completion: completion)
+                }
+                return
+            }
             if embeddedPaymentMethodsView.selectedRowButton?.type == .link {
                 let linkWasSelected = embeddedPaymentMethodsView.previousSelectedRowButton?.type == .link
                 if linkRowSelectionOpensWallet(linkWasSelected: linkWasSelected) {
@@ -754,6 +775,12 @@ extension EmbeddedPaymentElement: EmbeddedFormViewControllerDelegate {
     /// The selected Link row shows the payment details picked in the Link wallet, e.g. "Visa •••• 4242", and a "Change" button.
     private func updateLinkChangeButtonAndSublabelState() {
         guard let linkRowButton = embeddedPaymentMethodsView.selectedRowButton, linkRowButton.type == .link else { return }
+        // The Link-only row shows its payment details itself.
+        guard !embeddedPaymentMethodsView.showsOnlyLink else {
+            embeddedPaymentMethodsView.selectedRowChangeButtonState = nil
+            embeddedPaymentMethodsView.updateMandate()
+            return
+        }
         // The mandate depends on the payment details too.
         defer { embeddedPaymentMethodsView.updateMandate() }
         let linkBrand = configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: LinkAccountContext.shared.account)
