@@ -16,7 +16,7 @@ struct IdentityVerificationView: View {
     /// The coordinator to use to present identity verification UI.
     let coordinator: CryptoOnrampCoordinator
 
-    /// Closure called when identity verification succeed, allowing parent flows to advance.
+    /// Called when the customer has submitted identity verification.
     let onCompleted: () -> Void
 
     @Environment(\.isLoading) private var isLoading

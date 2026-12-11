@@ -1065,14 +1065,15 @@ struct PaymentView: View {
                 if case let .httpError(status, message, code) = error as? APIClient.APIError,
                    status == 400,
                    let code,
-                   shouldFetchCustomerInfoForRecovery(forErrorCode: code) {
+                   let level = requiredKYCLevel(forErrorCode: code) {
                     fallbackAlert = Alert(title: fallbackErrorTitle, message: message)
 
                     if let customerInfo = try? await APIClient.shared.fetchCustomerInfo(),
-                       let recoveryLevels = recoveryLevels(forErrorCode: code, customerInfo: customerInfo) {
+                       let session = APIClient.shared.backendSession,
+                       let firstLevel = customerInfo.nextKYCLevelToCollect(for: level, livemode: session.livemode) {
                         await MainActor.run {
                             isLoading.wrappedValue = false
-                            kycRecoveryLevels = recoveryLevels
+                            kycRecoveryLevels = .init(firstLevel: firstLevel, requiredLevel: level, customer: customerInfo)
                         }
 
                         return
@@ -1116,64 +1117,13 @@ struct PaymentView: View {
         createOnrampSession(withCryptoPaymentTokenId: cryptoPaymentTokenId)
     }
 
-    private func shouldFetchCustomerInfoForRecovery(forErrorCode code: String) -> Bool {
-        let code = code.lowercased()
-        return code == KYCStepUpErrorCodes.missingMinimumIdentityVerification
-        || code == KYCStepUpErrorCodes.missingIdentityVerification
-        || code == KYCStepUpErrorCodes.missingDocumentVerification
-    }
-
-    private func recoveryLevels(
-        forErrorCode code: String,
-        customerInfo: CustomerInformationResponse
-    ) -> KYCRecoveryFlowView.Levels? {
-        // Intentionally using only the collected fields for determining KYC level.
-        // Verifications (i.e. from `customerInfo.kycLevel`) can lag and take
-        // more time to change.
-        let currentLevel = customerInfo.kycLevelFromFieldsCollected
-
-        guard currentLevel.includesLevel0 else {
-            // The user attempted to create an onramp session having never completed Level 0 KYC.
-            // This is not a supported flow step-up flow, as they should have been prompted to
-            // enter L0 KYC information after authentication.
-            return nil
+    private func requiredKYCLevel(forErrorCode code: String) -> KYCLevel? {
+        switch code.lowercased() {
+        case KYCStepUpErrorCodes.missingMinimumIdentityVerification: return .level0
+        case KYCStepUpErrorCodes.missingIdentityVerification: return .level1
+        case KYCStepUpErrorCodes.missingDocumentVerification: return .level2
+        default: return nil
         }
-
-        let code = code.lowercased()
-        if code == KYCStepUpErrorCodes.missingMinimumIdentityVerification {
-            // In this case, the user has L0 fields, but session creation failed, likely due to
-            // a lag in verification status being updated. The user will need to try to check
-            // out again after some time.
-            return nil
-        }
-
-        if code == KYCStepUpErrorCodes.missingIdentityVerification {
-            guard !currentLevel.includesLevel1 else {
-                // We’re being told L1 fields are missing, but customer information
-                // includes L1 fields. This is an unexpected error scenario, and the user
-                // should try again.
-                return nil
-            }
-
-            // Redirect the user to step up to level 1.
-            return .init(currentLevel: currentLevel, requiredLevel: .level1)
-        }
-
-        if code == KYCStepUpErrorCodes.missingDocumentVerification {
-            guard !currentLevel.includesLevel2 else {
-                // We’re being told L2 is required, but identity document verification
-                // is already complete. This is an unexpected error scenario, and the
-                // user should try again.
-                return nil
-            }
-
-            // Redirect the user to step up to level 2.
-            return .init(currentLevel: currentLevel, requiredLevel: .level2)
-        }
-
-        // We didn't hit any expected error scenarios that would lead to a step-up
-        // redirect, so we return `nil` to report the error normally to the user.
-        return nil
     }
 }
 

@@ -54,8 +54,8 @@ struct KYCInfoView: View {
     /// The coordinator to use to submit KYC information.
     let coordinator: CryptoOnrampCoordinator
 
-    /// Closure called when KYC submission succeeds with the collected level and selected residence.
-    let onCompleted: (_ collectedKYCLevel: KYCLevel, _ residence: KYCResidence) -> Void
+    /// Called with the selected residence when KYC submission succeeds.
+    let onCompleted: (KYCResidence) -> Void
 
     /// Controls which variant of KYC data collection this form performs.
     let collectionMode: CollectionMode
@@ -90,7 +90,7 @@ struct KYCInfoView: View {
         coordinator: CryptoOnrampCoordinator,
         collectionMode: CollectionMode = .original,
         initialResidence: KYCResidence = .unitedStates,
-        onCompleted: @escaping (_ collectedKYCLevel: KYCLevel, _ residence: KYCResidence) -> Void
+        onCompleted: @escaping (KYCResidence) -> Void
     ) {
         self.coordinator = coordinator
         self.onCompleted = onCompleted
@@ -148,16 +148,6 @@ struct KYCInfoView: View {
                 dateOfBirth = shouldIncludeDateOfBirth ? (dateOfBirth ?? Self.today) : nil
             }
         )
-    }
-
-    private var collectedKYCLevel: KYCLevel {
-        switch collectionMode {
-        case .original, .kycLevel1StepUp:
-            return .level1
-        case .kycLevel0:
-            let hasRequiredIdNumber = residence.nationalIDConfiguration == nil || !idNumber.isEmpty
-            return (dateOfBirth != nil && hasRequiredIdNumber) ? .level1 : .level0
-        }
     }
 
     private var availableResidences: [KYCResidence] {
@@ -439,7 +429,7 @@ struct KYCInfoView: View {
                 try await coordinator.attachKYCInfo(info: kycInfo)
                 await MainActor.run {
                     isLoading.wrappedValue = false
-                    onCompleted(collectedKYCLevel, residence)
+                    onCompleted(residence)
                 }
             } catch {
                 await MainActor.run {
@@ -481,18 +471,18 @@ struct KYCInfoView: View {
 
 #Preview("Original") {
     PreviewWrapperView { coordinator in
-        KYCInfoView(coordinator: coordinator, collectionMode: .original) { _, _ in }
+        KYCInfoView(coordinator: coordinator, collectionMode: .original) { _ in }
     }
 }
 
 #Preview("Level 0") {
     PreviewWrapperView { coordinator in
-        KYCInfoView(coordinator: coordinator, collectionMode: .kycLevel0) { _, _ in }
+        KYCInfoView(coordinator: coordinator, collectionMode: .kycLevel0) { _ in }
     }
 }
 
 #Preview("Level 1 Step Up") {
     PreviewWrapperView { coordinator in
-        KYCInfoView(coordinator: coordinator, collectionMode: .kycLevel1StepUp) { _, _ in }
+        KYCInfoView(coordinator: coordinator, collectionMode: .kycLevel1StepUp) { _ in }
     }
 }
