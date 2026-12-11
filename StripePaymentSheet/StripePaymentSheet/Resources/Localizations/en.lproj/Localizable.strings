@@ -177,6 +177,9 @@
 /* TODO */
 "Choose a payment method" = "Choose a payment method";
 
+/* Title of a button at the top of the card form that opens the customer's Link account to pay with a card they saved there. */
+"Choose a saved card" = "Choose a saved card";
+
 /* Accessibility label for the button to close the card scanner. */
 "Close card scanner" = "Close card scanner";
 

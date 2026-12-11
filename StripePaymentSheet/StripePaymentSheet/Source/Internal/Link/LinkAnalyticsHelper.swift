@@ -186,6 +186,34 @@ struct LinkAnalyticsHelper {
         analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedInlineAuthIneligible, checkoutSessionID: checkoutSessionID, params: ["reason": reason])
     }
 
+    // MARK: - Embedded card form Link prompt
+
+    /// The customer tapped the Link prompt at the top of the card form.
+    /// - Parameter requiresVerification: Whether the customer still needed to verify, so the tap opened the verification dialog rather than the wallet.
+    func logEmbeddedCardFormStepUpTapped(requiresVerification: Bool) {
+        analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedCardFormStepUpTapped, checkoutSessionID: checkoutSessionID, params: ["requires_verification": requiresVerification])
+    }
+
+    /// The customer picked a card in the Link wallet opened from the card form.
+    func logEmbeddedCardFormStepUpWalletSelected() {
+        analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedCardFormStepUpWalletSelected, checkoutSessionID: checkoutSessionID)
+    }
+
+    /// The customer closed the Link wallet opened from the card form without picking anything.
+    func logEmbeddedCardFormStepUpWalletClosed() {
+        analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedCardFormStepUpWalletClosed, checkoutSessionID: checkoutSessionID)
+    }
+
+    /// After the customer tapped the card form's Link prompt, the card form closed with their default Link card selected, without opening the Link wallet.
+    func logEmbeddedCardFormStepUpPreselected(paymentDetailsType: String) {
+        analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedCardFormStepUpPreselected, checkoutSessionID: checkoutSessionID, params: ["payment_details_type": paymentDetailsType])
+    }
+
+    /// After the customer tapped the card form's Link prompt, their default Link card couldn't be selected, so the Link wallet opened instead.
+    func logEmbeddedCardFormStepUpPreselectionFellBack(reason: String) {
+        analyticsClient.logPaymentSheetEvent(event: .linkEmbeddedCardFormStepUpPreselectionFellBack, checkoutSessionID: checkoutSessionID, params: ["reason": reason])
+    }
+
     // MARK: - popup
     func logPopupShow(sessionType: LinkSettings.PopupWebviewOption) {
         AnalyticsHelper.shared.startTimeMeasurement(.linkPopup)
