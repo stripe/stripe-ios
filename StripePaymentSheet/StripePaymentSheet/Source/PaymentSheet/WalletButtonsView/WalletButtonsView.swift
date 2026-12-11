@@ -182,6 +182,8 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
     private struct ApplePayButton: View {
         private enum Constants {
             static let defaultButtonHeight: CGFloat = 44
+            /// Largest `PKPaymentButton.cornerRadius` that PassKit honors; larger values render as a capsule.
+            static let maxPassKitCornerRadius: CGFloat = 14
         }
 
         let height: CGFloat
@@ -195,10 +197,45 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
         }
 
         var body: some View {
-            PayWithApplePayButton(.plain, action: action)
+            PKApplePayButtonRepresentable(cornerRadius: min(cornerRadius, Constants.maxPassKitCornerRadius), action: action)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
-                .cornerRadius(cornerRadius)
+                // PassKit falls back to a capsule when `cornerRadius` is too large, so we cap it and clip to the requested radius.
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
+    }
+
+    /// Wraps `PKPaymentButton` so we can set its `cornerRadius`.
+    /// `PayWithApplePayButton` doesn't expose corner radius, and clipping it only masks its built-in pill-shaped artwork.
+    private struct PKApplePayButtonRepresentable: UIViewRepresentable {
+        let cornerRadius: CGFloat
+        let action: () -> Void
+
+        func makeCoordinator() -> Coordinator {
+            Coordinator(action: action)
+        }
+
+        func makeUIView(context: Context) -> PKPaymentButton {
+            let button = PKPaymentButton(paymentButtonType: .plain, paymentButtonStyle: .automatic)
+            button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
+            button.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            return button
+        }
+
+        func updateUIView(_ button: PKPaymentButton, context: Context) {
+            button.cornerRadius = cornerRadius
+            context.coordinator.action = action
+        }
+
+        final class Coordinator: NSObject {
+            var action: () -> Void
+            init(action: @escaping () -> Void) {
+                self.action = action
+            }
+            @objc func tapped() {
+                action()
+            }
         }
     }
 }
