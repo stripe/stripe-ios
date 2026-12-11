@@ -52,6 +52,9 @@ class EmbeddedPaymentElementContainerView: UIView {
     func updateEmbeddedPaymentMethodsView(_ embeddedPaymentMethodsView: EmbeddedPaymentMethodsView) {
         guard frame.size != .zero else {
             // A zero frame means we haven't been laid out yet. Simply replace the old view to avoid laying out before the view is ready and breaking constraints.
+            // Unlike the animated swap below, this doesn't tell the delegate about the new height, so the new view takes over the
+            // old view's initial height notification. Otherwise, an update before the first layout would drop that notification.
+            embeddedPaymentMethodsView.notifiesDelegateOnInitialHeight = contentView.notifiesDelegateOnInitialHeight
             contentView.removeFromSuperview()
             contentView = embeddedPaymentMethodsView
             setContentView(embeddedPaymentMethodsView)

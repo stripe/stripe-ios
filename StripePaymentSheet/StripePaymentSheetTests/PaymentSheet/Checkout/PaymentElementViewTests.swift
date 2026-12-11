@@ -5,6 +5,7 @@
 //  Created by Yuki Tokuhiro on 7/13/26.
 //
 
+import OHHTTPStubs
 @testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import SwiftUI
 import UIKit
@@ -12,6 +13,59 @@ import XCTest
 
 @MainActor
 final class PaymentElementViewTests: XCTestCase {
+
+    override func tearDown() {
+        HTTPStubs.removeAllStubs()
+        // Checkout's Link lookup can leave an account behind, which could leak into other tests
+        LinkAccountContext.shared.account = nil
+        super.tearDown()
+    }
+
+    func testUIKitViewReportsInitialHeightWhenSessionUpdatesBeforeFirstLayout() async throws {
+        // Given a loaded Checkout Session with Payment Element
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration())
+        let paymentElement = checkout.getPaymentElement()
+        let rowsViewBeforeUpdate = paymentElement.embeddedPaymentElement.embeddedPaymentMethodsView
+
+        // ...and a session update that rebuilds Payment Element's rows before uiView is first shown
+        try await checkout.updateEmail("jenny.rosen@example.com")
+        XCTAssertFalse(
+            paymentElement.embeddedPaymentElement.embeddedPaymentMethodsView === rowsViewBeforeUpdate,
+            "Precondition: the update rebuilt Payment Element's rows"
+        )
+        XCTAssertNil(paymentElement.uiView.window, "Precondition: uiView hasn't been shown yet")
+
+        // When the merchant shows uiView in a vertical stack view, with a delegate that resizes uiView on height updates
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 800))
+        let hostViewController = UIViewController()
+        window.rootViewController = hostViewController
+        window.makeKeyAndVisible()
+        addTeardownBlock { @MainActor in
+            window.isHidden = true
+        }
+        let hostView = try XCTUnwrap(hostViewController.view)
+        let heightDelegate = PaymentElementUIViewHeightDelegate(hostView: hostView)
+        paymentElement.uiView.delegate = heightDelegate
+        let stackView = UIStackView(arrangedSubviews: [paymentElement.uiView])
+        stackView.axis = .vertical
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        hostView.addSubview(stackView)
+        NSLayoutConstraint.activate([
+            stackView.topAnchor.constraint(equalTo: hostView.topAnchor),
+            stackView.leadingAnchor.constraint(equalTo: hostView.leadingAnchor),
+            stackView.trailingAnchor.constraint(equalTo: hostView.trailingAnchor),
+        ])
+        // Lay out twice so that any layout the delegate requested during the first pass has settled
+        window.layoutIfNeeded()
+        window.layoutIfNeeded()
+
+        // Then the delegate is told about the initial height
+        XCTAssertGreaterThan(heightDelegate.heightUpdateCount, 0)
+        // ...and uiView is as tall as its payment method rows
+        let rowsHeight = paymentElement.embeddedPaymentElement.view.frame.height
+        XCTAssertGreaterThan(rowsHeight, 0, "Precondition: Payment Element's rows were laid out")
+        XCTAssertEqual(paymentElement.uiView.frame.height, rowsHeight, accuracy: 1)
+    }
 
     func testSwiftUIViewUpdatesHeightWhenEmbeddedPaymentElementHeightChanges() async throws {
         // Given a PaymentElement SwiftUI view hosted in a window
@@ -75,3 +129,22 @@ final class PaymentElementViewTests: XCTestCase {
 }
 
 private struct PaymentElementViewTestTimeoutError: Error {}
+
+/// Responds to height updates the way the integration guide's UIKit sample does, and counts them.
+@MainActor
+private final class PaymentElementUIViewHeightDelegate: PaymentElementViewDelegate {
+
+    private weak var hostView: UIView?
+    private(set) var heightUpdateCount = 0
+
+    init(hostView: UIView) {
+        self.hostView = hostView
+    }
+
+    func paymentElementViewDidUpdateHeight(paymentElementView: PaymentElementUIView) {
+        heightUpdateCount += 1
+        // Re-read uiView's intrinsic height, then lay the screen out again
+        paymentElementView.invalidateIntrinsicContentSize()
+        hostView?.layoutIfNeeded()
+    }
+}
