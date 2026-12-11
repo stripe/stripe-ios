@@ -236,6 +236,31 @@ final class CheckoutUnitTests: XCTestCase {
         XCTAssertEqual(events.first?["checkout_session_id"] as? String, "cs_test_123")
     }
 
+    func testCurrencySelectorFlagImageLoadFailuresIncludeCheckoutSessionId() async throws {
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        let previousLogHistory = analyticsClient._testLogHistory
+        analyticsClient._testLogHistory = []
+        defer { analyticsClient._testLogHistory = previousLogHistory }
+
+        // Given an Adaptive Pricing session offering GBP alongside USD, where the stubbed
+        // flag image CDN returns 404s so both flag downloads fail
+        let session = CheckoutTestHelpers.makeAdaptivePricingSession()
+
+        // When Checkout initializes the Currency Selector Element, which prefetches both flags
+        _ = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: session)
+        )
+
+        // Then one failure event is logged per flag, each tied to the Checkout Session
+        let events = analyticsClient._testLogHistory.filter {
+            $0["event"] as? String == STPAnalyticEvent.adaptivePricingFlagImageLoadFailed.rawValue
+        }
+        XCTAssertEqual(events.compactMap { $0["country_code"] as? String }.sorted(), ["GB", "US"])
+        for event in events {
+            XCTAssertEqual(event["checkout_session_id"] as? String, "cs_test_123")
+        }
+    }
+
     func testSessionPaymentOptionUpdatesAndClears() async throws {
         // Given a Checkout with a PaymentElement and valid card payment option
         let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration())
