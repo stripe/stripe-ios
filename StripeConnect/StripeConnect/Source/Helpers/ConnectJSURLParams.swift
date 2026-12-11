@@ -16,7 +16,7 @@ struct ConnectJSURLParams: Encodable {
     /// The platform publishable key. Required for non-dashboard accounts
     private(set) var publicKey: String?
 
-    private(set) var mobileInline: Bool
+    private(set) var mobileInline: Bool?
 
     // MARK: Override params
 
@@ -40,7 +40,9 @@ struct ConnectJSURLParams: Encodable {
 extension ConnectJSURLParams {
     init(component: ComponentType, apiClient: STPAPIClient, publicKeyOverride: String?) {
         self.component = component
-        self.mobileInline = component.isInline
+        if component.isInline {
+            self.mobileInline = true
+        }
 
         // Validate that publishable key has been set
         STPAPIClient.validateKey(apiClient.publishableKey)

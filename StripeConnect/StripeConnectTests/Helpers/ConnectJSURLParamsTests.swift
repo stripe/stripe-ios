@@ -51,6 +51,6 @@ class ConnectJSURLParamsTests: XCTestCase {
         apiClient.publishableKey = "pk_1234"
 
         XCTAssertEqual(ConnectJSURLParams(component: .notificationBanner, apiClient: apiClient, publicKeyOverride: nil).mobileInline, true)
-        XCTAssertEqual(ConnectJSURLParams(component: .onboarding, apiClient: apiClient, publicKeyOverride: nil).mobileInline, false)
+        XCTAssertNil(ConnectJSURLParams(component: .onboarding, apiClient: apiClient, publicKeyOverride: nil).mobileInline)
     }
 }
