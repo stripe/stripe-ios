@@ -46,4 +46,11 @@ class ConnectJSURLParamsTests: XCTestCase {
         XCTAssertEqual(urlParams.platformIdOverride, "acct_123")
         XCTAssertEqual(urlParams.livemodeOverride, false)
     }
+
+    func testInitFromApiClient_inlineComponent() {
+        apiClient.publishableKey = "pk_1234"
+
+        XCTAssertEqual(ConnectJSURLParams(component: .notificationBanner, apiClient: apiClient, publicKeyOverride: nil).mobileInline, true)
+        XCTAssertNil(ConnectJSURLParams(component: .onboarding, apiClient: apiClient, publicKeyOverride: nil).mobileInline)
+    }
 }
