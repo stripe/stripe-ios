@@ -26,12 +26,7 @@ import UIKit
 @_spi(InternalOnlyAPI) public class STPAnalyticsClient: NSObject, STPAnalyticsClientProtocol {
     @objc public static let sharedClient = STPAnalyticsClient()
 
-    /// When `true`, sends analytics directly to r.stripe.com via POST.
-    /// When `false`, sends to q.stripe.com via GET (legacy path).
-    @_spi(InternalOnlyAPI) public static var sendAnalyticsToRStripe: Bool = false
-
     private static let rStripeUrl = URL(string: "https://r.stripe.com/0")!
-    private static let qStripeUrl = URL(string: "https://q.stripe.com")!
     private static let rStripeClientId = "stripe-mobile-payments-sdk"
     private static let rStripeOrigin = "stripe-mobile-payments-sdk-ios"
 
@@ -119,9 +114,7 @@ import UIKit
         var payload = commonPayload(apiClient)
 
         payload["event"] = analytic.event.rawValue
-        if STPAnalyticsClient.sendAnalyticsToRStripe {
-            payload["event_name"] = analytic.event.rawValue
-        }
+        payload["event_name"] = analytic.event.rawValue
 
         payload.mergeAssertingOnOverwrites(analytic.params)
         return payload
@@ -165,19 +158,11 @@ import UIKit
             return
         }
 
-        if STPAnalyticsClient.sendAnalyticsToRStripe {
-            var request = URLRequest(url: STPAnalyticsClient.rStripeUrl)
-            request.httpMethod = "POST"
-            request.stp_setFormPayload(payload)
-            request.setValue(STPAnalyticsClient.rStripeOrigin, forHTTPHeaderField: "Origin")
-            let task: URLSessionDataTask = urlSession.dataTask(with: request as URLRequest)
-            task.resume()
-        } else {
-            var request = URLRequest(url: STPAnalyticsClient.qStripeUrl)
-            request.stp_addParameters(toURL: payload)
-            let task: URLSessionDataTask = urlSession.dataTask(with: request as URLRequest)
-            task.resume()
-        }
+        var request = URLRequest(url: STPAnalyticsClient.rStripeUrl)
+        request.httpMethod = "POST"
+        request.stp_setFormPayload(payload)
+        request.setValue(STPAnalyticsClient.rStripeOrigin, forHTTPHeaderField: "Origin")
+        urlSession.dataTask(with: request).resume()
     }
 
     /// Whether to send the analytic  or not. If `false`, appends payload to `self._testLogHistory` instead.
@@ -229,11 +214,9 @@ extension STPAnalyticsClient {
         payload["session_id"] = AnalyticsHelper.shared.sessionID
         let timestamp = Date().timeIntervalSince1970
         payload["timestamp"] = timestamp
-        if STPAnalyticsClient.sendAnalyticsToRStripe {
-            payload["client_id"] = STPAnalyticsClient.rStripeClientId
-            payload["event_id"] = UUID().uuidString
-            payload["created"] = timestamp
-        }
+        payload["client_id"] = STPAnalyticsClient.rStripeClientId
+        payload["event_id"] = UUID().uuidString
+        payload["created"] = timestamp
         if STPAnalyticsClient.isSimulatorOrTest {
             payload["is_development"] = true
         }
