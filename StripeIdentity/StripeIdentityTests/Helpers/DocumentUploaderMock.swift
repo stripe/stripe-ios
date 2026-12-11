@@ -32,7 +32,10 @@ final class DocumentUploaderMock: DocumentUploaderProtocol {
 
     let backUploadPromise = Promise<StripeAPI.VerificationPageDataDocumentFileData>()
 
+    let highResImageMaxDimension = 1000
+
     private(set) var uploadImagesExp = XCTestExpectation(description: "Document Images uploaded")
+    private(set) var uploadedImage: CGImage?
     private(set) var uploadedSide: DocumentSide?
     private(set) var uploadedDocumentScannerOutput: DocumentScannerOutput?
     private(set) var uploadMethod: StripeAPI.VerificationPageDataDocumentFileData.FileUploadMethod?
@@ -45,6 +48,7 @@ final class DocumentUploaderMock: DocumentUploaderProtocol {
         exifMetadata: CameraExifMetadata?,
         method: StripeAPI.VerificationPageDataDocumentFileData.FileUploadMethod
     ) {
+        uploadedImage = originalImage
         uploadedSide = side
         uploadedDocumentScannerOutput = documentScannerOutput
         uploadMethod = method
