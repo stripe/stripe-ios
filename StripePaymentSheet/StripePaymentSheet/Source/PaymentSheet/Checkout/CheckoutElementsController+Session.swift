@@ -18,6 +18,8 @@ extension CheckoutElementsController {
     /// A read-only representation of a Stripe Checkout Session.
     public struct Session: Identifiable {
         // MARK: - Public Properties
+        // Session's `Hashable` conformance compares and hashes these properties, so add any new
+        // public property to `==` and `hash(into:)` below.
 
         /// The ID of the Checkout Session.
         public let id: String
@@ -125,6 +127,58 @@ extension CheckoutElementsController {
 
             static let empty = Self(email: nil, shippingAddress: nil, paymentOption: nil)
         }
+    }
+}
+
+// MARK: - Hashable
+
+// Session is Hashable so merchants can use it where SwiftUI needs Equatable or Hashable values,
+// e.g. `.onChange(of: checkout.session)` or `.task(id: checkout.session)`.
+//
+// Equality and hashing use only the public properties, which are everything a merchant can
+// observe. Internal state is left out: it holds reference types such as `STPElementsSession`
+// that compare by identity, so including it would make two snapshots with identical public
+// values compare unequal.
+extension CheckoutElementsController.Session: Hashable {
+
+    /// Returns `true` if both sessions have the same values for all of their public properties.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        return lhs.id == rhs.id
+            && lhs.businessName == rhs.businessName
+            && lhs.currency == rhs.currency
+            && lhs.presentmentDetails == rhs.presentmentDetails
+            && lhs.discountAmounts == rhs.discountAmounts
+            && lhs.email == rhs.email
+            && lhs.orderSummaryItems == rhs.orderSummaryItems
+            && lhs.livemode == rhs.livemode
+            && lhs.minorUnitsAmountDivisor == rhs.minorUnitsAmountDivisor
+            && lhs.paymentOption == rhs.paymentOption
+            && lhs.shippingAddress == rhs.shippingAddress
+            && lhs.status == rhs.status
+            && lhs.tax == rhs.tax
+            && lhs.taxAmounts == rhs.taxAmounts
+            && lhs.totals == rhs.totals
+            && lhs.availableExpressCheckoutPaymentMethods == rhs.availableExpressCheckoutPaymentMethods
+    }
+
+    /// Hashes the same public properties that `==` compares.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(businessName)
+        hasher.combine(currency)
+        hasher.combine(presentmentDetails)
+        hasher.combine(discountAmounts)
+        hasher.combine(email)
+        hasher.combine(orderSummaryItems)
+        hasher.combine(livemode)
+        hasher.combine(minorUnitsAmountDivisor)
+        hasher.combine(paymentOption)
+        hasher.combine(shippingAddress)
+        hasher.combine(status)
+        hasher.combine(tax)
+        hasher.combine(taxAmounts)
+        hasher.combine(totals)
+        hasher.combine(availableExpressCheckoutPaymentMethods)
     }
 }
 
@@ -356,7 +410,7 @@ extension CheckoutElementsController.Session {
     }
 
     /// Contains details about a payment method that can be displayed to the customer
-    public struct PaymentOptionDisplayData: Equatable {
+    public struct PaymentOptionDisplayData: Hashable {
         /// An image representing a payment method; e.g. the Apple Pay logo or a VISA logo
         public let image: UIImage
         /// The primary label describing the payment method, such as "Visa" or "Apple Pay".
@@ -375,7 +429,7 @@ extension CheckoutElementsController.Session {
         public let mandateText: NSAttributedString?
 
         /// The billing details collected for a payment method.
-        public struct BillingDetails: Equatable {
+        public struct BillingDetails: Hashable {
             /// The customer's billing address.
             public let address: Address?
 
@@ -389,7 +443,7 @@ extension CheckoutElementsController.Session {
             public let phone: String?
 
             /// A billing address.
-            public struct Address: Equatable {
+            public struct Address: Hashable {
                 /// City, district, suburb, town, or village.
                 public let city: String?
 
