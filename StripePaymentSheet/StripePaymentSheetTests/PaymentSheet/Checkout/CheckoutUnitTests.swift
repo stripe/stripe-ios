@@ -56,6 +56,39 @@ final class CheckoutUnitTests: XCTestCase {
         }
     }
 
+    func testInitAnalyticsReportCheckoutElementsProductUsage() async throws {
+        // Given an app that hasn't shown any other Stripe UI yet. Product usage and the analytics log
+        // are process-wide, so both are restored afterwards.
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        let previousProductUsage = analyticsClient.productUsage
+        let previousLogHistory = analyticsClient._testLogHistory
+        analyticsClient.productUsage = Set()
+        analyticsClient._testLogHistory = []
+        defer {
+            analyticsClient.productUsage = previousProductUsage
+            analyticsClient._testLogHistory = previousLogHistory
+        }
+
+        // When the merchant initializes CheckoutElementsController with only Payment Element configured
+        _ = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration(expressCheckoutElementConfiguration: nil)
+        )
+
+        let events = analyticsClient._testLogHistory
+        func productUsage(of eventName: String) throws -> [String] {
+            let payload = try XCTUnwrap(events.first { $0["event"] as? String == eventName }, "\(eventName) wasn't logged")
+            return try XCTUnwrap(payload["product_usage"] as? [String])
+        }
+        // Then init.started, which is logged before any element exists, reports the Checkout SDK
+        XCTAssertEqual(try productUsage(of: "checkout_elements.init.started"), ["checkout_elements"])
+        // ...and the init events from Payment Element's internal FlowController and EmbeddedPaymentElement report
+        // Payment Element and the Checkout SDK instead of the standalone FlowController and EmbeddedPaymentElement products
+        XCTAssertEqual(try productUsage(of: "mc_custom_init_default"), ["PaymentElement", "checkout_elements"])
+        XCTAssertEqual(try productUsage(of: "mc_embedded_init"), ["PaymentElement", "checkout_elements"])
+        // ...and init.succeeded reports the same products
+        XCTAssertEqual(try productUsage(of: "checkout_elements.init.succeeded"), ["PaymentElement", "checkout_elements"])
+    }
+
     func testPaymentElementConfigurationsUseCheckoutReturnURL() async throws {
         // Given a Checkout configuration with a return URL
         let returnURL = "stripe-ios-test://custom-checkout-return"

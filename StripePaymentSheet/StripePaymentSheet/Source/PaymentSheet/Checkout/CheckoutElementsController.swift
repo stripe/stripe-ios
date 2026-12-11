@@ -106,6 +106,8 @@ public final class CheckoutElementsController: ObservableObject {
         // TODO(MOBILESDK-5054): Own the analytics session in the surface's analytics helper and pass it to other consumers
         // instead of using a singleton.
         AnalyticsHelper.shared.generateSessionID()
+        // Register the Checkout SDK before logging init.started, so it and every later event report checkout_elements in product_usage.
+        STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: CheckoutElementsController.self)
         let clientSecret = configuration.clientSecret
         let analyticsHelper = CheckoutElementsControllerAnalyticsHelper(
             apiClient: configuration.apiClient,
@@ -255,6 +257,8 @@ public final class CheckoutElementsController: ObservableObject {
     /// This will ensure that any persisted authentication state in CheckoutElementsController
     /// is also cleared during logout.
     nonisolated public static func clearLocalCustomerData() {
+        // Merchants can call this before initializing CheckoutElementsController, so register the Checkout SDK here too.
+        STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: CheckoutElementsController.self)
         STPAnalyticsClient.sharedClient.log(
             analytic: PaymentSheetAnalytic(event: .checkoutElementsClearLocalCustomerData, additionalParams: [:])
         )
@@ -673,4 +677,12 @@ extension CheckoutElementsController {
         }
         return true
     }
+}
+
+// MARK: - STPAnalyticsProtocol
+/// :nodoc:
+@_spi(InternalOnlyAPI) extension CheckoutElementsController: STPAnalyticsProtocol {
+
+    /// The Checkout SDK's product_usage token, shared with Android.
+    @_spi(InternalOnlyAPI) public nonisolated static let stp_analyticsIdentifier: String = "checkout_elements"
 }
