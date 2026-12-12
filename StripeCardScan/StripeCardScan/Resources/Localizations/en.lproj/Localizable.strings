@@ -7,6 +7,12 @@
 /* Label for button to enter card details manually instead of scanning */
 "Enter card details manually" = "Enter card details manually";
 
+/* Instructions explaining how to scan a card with the camera */
+"Hold your card in front of your camera in a well-lit area and we'll take the photo automatically." = "Hold your card in front of your camera in a well-lit area and we'll take the photo automatically.";
+
+/* Title telling the customer to place their card inside the frame while scanning */
+"Move card into view" = "Move card into view";
+
 /* Label to explain that they need to update phone settings to scan */
 "To scan your card you'll need to update your phone settings" = "To scan your card you'll need to update your phone settings";
 
