@@ -62,6 +62,20 @@ extension EmbeddedPaymentElement {
             preselectDefaultLinkCard(from: formViewController)
             return
         }
+        // The inline verification may already have sent a code. Verifying with it keeps that code working, where a new verification would send another one.
+        if let linkInlineAuth, linkInlineAuth.linkAccount === linkAccount,
+           linkInlineAuth.verifyFromCardForm(
+            presentingViewController: formViewController,
+            onResult: { [weak self] result in
+                guard case .completed = result else { return }
+                self?.startLoadingDefaultLinkCard()
+            },
+            completion: { [weak self, weak formViewController] result in
+                self?.cardFormLinkVerificationDidFinish(result, formViewController: formViewController)
+            }
+           ) {
+            return
+        }
         let verificationController = LinkVerificationController(
             mode: .inlineLogin,
             linkAccount: linkAccount,
@@ -76,20 +90,24 @@ extension EmbeddedPaymentElement {
             // Starts loading the card while the dialog closes, so the prompt rarely needs to show a spinner.
             self.startLoadingDefaultLinkCard()
         }) { [weak self, weak formViewController] result in
-            guard let self else { return }
-            guard let formViewController else {
-                self.clearCardFormLinkPreselection()
-                return
-            }
-            switch result {
-            case .completed:
-                self.embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
-                self.preselectDefaultLinkCard(from: formViewController)
-            case .canceled, .failed, .switchAccount:
-                formViewController.isUserInteractionEnabled = true
-                // Hides the prompt if the customer is no longer eligible, e.g. after logging out.
-                self.updateCardFormLinkStepUp(for: formViewController)
-            }
+            self?.cardFormLinkVerificationDidFinish(result, formViewController: formViewController)
+        }
+    }
+
+    /// Continues once the Link dialog opened from the card form has dismissed.
+    private func cardFormLinkVerificationDidFinish(_ result: LinkVerificationResult, formViewController: EmbeddedFormViewController?) {
+        guard let formViewController else {
+            clearCardFormLinkPreselection()
+            return
+        }
+        switch result {
+        case .completed:
+            embeddedPaymentMethodsView.updateLinkRow(for: LinkAccountContext.shared.account, animated: false)
+            preselectDefaultLinkCard(from: formViewController)
+        case .canceled, .failed, .switchAccount:
+            formViewController.isUserInteractionEnabled = true
+            // Hides the prompt if the customer is no longer eligible, e.g. after logging out.
+            updateCardFormLinkStepUp(for: formViewController)
         }
     }
 
