@@ -141,9 +141,15 @@ extension PaymentSheet {
             // Shadow the local logic so we can find where it disagrees with the server before deleting it.
             // This runs once per load, so it also covers Link, whose `isLinkEnabled` is called too often to compare there.
             // It doesn't log availability; the server's `log_messages` explain its decision instead.
-            // Only the server can offer server-driven payment methods, so leave their types out of both lists.
+            // We'll leave out server-driven payment methods from the comparison, as they (obviously!) wouldn't be present in the local response
+            // A described type the local logic can also offer, like PayPal, stays in, so a disagreement about it is logged.
             let serverDrivenTypes = Set(availablePaymentMethodTypes.compactMap { paymentMethodType -> String? in
-                guard case .serverDriven(let serverDrivenPaymentMethod) = paymentMethodType else { return nil }
+                guard
+                    case .serverDriven(let serverDrivenPaymentMethod) = paymentMethodType,
+                    nativePaymentMethodType(type: serverDrivenPaymentMethod.type, elementsSession: elementsSession, configuration: configuration) == nil
+                else {
+                    return nil
+                }
                 return serverDrivenPaymentMethod.type
             })
             let serverIdentifiers = availablePaymentMethodTypes.map { $0.identifier }.filter { !serverDrivenTypes.contains($0) }
@@ -181,38 +187,7 @@ extension PaymentSheet {
                     }
                 }
                 // If the client can't render this type from the description, fall back to the native version (if available)
-                let paymentMethodType: PaymentMethodType? = {
-                    switch type {
-                    case "instant_debits":
-                        return .instantDebits
-                    case "link_card_brand":
-                        return .linkCardBrand
-                    case _ where type.hasPrefix("external_"):
-                        guard
-                            !configuration._externalPaymentMethods.isEmpty,
-                            let externalPaymentMethod = elementsSession.externalPaymentMethods.first(where: { $0.type == type }),
-                            let externalPaymentOption = ExternalPaymentOption.from(externalPaymentMethod, confirmHandler: configuration._externalPaymentMethodConfirmHandler)
-                        else {
-                            return nil
-                        }
-                        return .external(externalPaymentOption)
-                    case _ where type.hasPrefix("cpmt_"):
-                        guard
-                            configuration.customPaymentMethodConfiguration?.customPaymentMethods.contains(where: { $0.id == type }) == true,
-                            let customPaymentMethod = elementsSession.customPaymentMethods.first(where: { $0.type == type }),
-                            let externalPaymentOption = ExternalPaymentOption.from(customPaymentMethod, configuration: configuration.customPaymentMethodConfiguration)
-                        else {
-                            return nil
-                        }
-                        return .external(externalPaymentOption)
-                    default:
-                        let stripePaymentMethodType = STPPaymentMethod.type(from: type)
-                        guard PaymentSheet.supportedPaymentMethods.contains(stripePaymentMethodType) else {
-                            return nil
-                        }
-                        return .stripe(stripePaymentMethodType)
-                    }
-                }()
+                let paymentMethodType = nativePaymentMethodType(type: type, elementsSession: elementsSession, configuration: configuration)
                 if let unsupportedValue {
                     STPAnalyticsClient.sharedClient.logPaymentSheetEvent(
                         event: .paymentSheetMobileSessionPaymentMethodDropped,
@@ -230,6 +205,41 @@ extension PaymentSheet {
                     )
                 }
                 return paymentMethodType
+            }
+        }
+
+        /// Returns the PaymentSheet's own version of a server `payment_method_availability` type, or nil if it has none
+        /// for this configuration and session.
+        private static func nativePaymentMethodType(type: String, elementsSession: STPElementsSession, configuration: PaymentElementConfiguration) -> PaymentMethodType? {
+            switch type {
+            case "instant_debits":
+                return .instantDebits
+            case "link_card_brand":
+                return .linkCardBrand
+            case _ where type.hasPrefix("external_"):
+                guard
+                    !configuration._externalPaymentMethods.isEmpty,
+                    let externalPaymentMethod = elementsSession.externalPaymentMethods.first(where: { $0.type == type }),
+                    let externalPaymentOption = ExternalPaymentOption.from(externalPaymentMethod, confirmHandler: configuration._externalPaymentMethodConfirmHandler)
+                else {
+                    return nil
+                }
+                return .external(externalPaymentOption)
+            case _ where type.hasPrefix("cpmt_"):
+                guard
+                    configuration.customPaymentMethodConfiguration?.customPaymentMethods.contains(where: { $0.id == type }) == true,
+                    let customPaymentMethod = elementsSession.customPaymentMethods.first(where: { $0.type == type }),
+                    let externalPaymentOption = ExternalPaymentOption.from(customPaymentMethod, configuration: configuration.customPaymentMethodConfiguration)
+                else {
+                    return nil
+                }
+                return .external(externalPaymentOption)
+            default:
+                let stripePaymentMethodType = STPPaymentMethod.type(from: type)
+                guard PaymentSheet.supportedPaymentMethods.contains(stripePaymentMethodType) else {
+                    return nil
+                }
+                return .stripe(stripePaymentMethodType)
             }
         }
 
