@@ -84,11 +84,15 @@ final class STPBankAccountCollectorTests: APIStubbedTestCase {
         let paymentIntentID = "pi_123"
         let clientSecret = "\(paymentIntentID)_secret_abc"
 
+        let apiClient = stubbedAPIClient()
+        apiClient.publishableKey = "pk_test_bank_account_collector"
+        XCTAssertNotEqual(apiClient.publishableKey, STPAPIClient.shared.publishableKey)
+
         // Set up stubs for network interactions
         stubCreateLinkAccountSession(paymentIntentID: paymentIntentID)
-        stubAttachLinkAccountSession(paymentIntentID: paymentIntentID)
+        stubAttachLinkAccountSession(paymentIntentID: paymentIntentID, expectedPublishableKey: apiClient.publishableKey)
 
-        let collector = STPBankAccountCollector(apiClient: stubbedAPIClient())
+        let collector = STPBankAccountCollector(apiClient: apiClient)
         let expectation = expectation(description: "completion")
 
         collector.collectBankAccountForPayment(
@@ -201,10 +205,14 @@ final class STPBankAccountCollectorTests: APIStubbedTestCase {
     func testCollectBankAccountForSetupSucceeds() {
         let setupIntentID = "seti_456"
         let clientSecret = "\(setupIntentID)_secret_xyz"
-        stubCreateLinkAccountSessionForSetupIntent(setupIntentID: setupIntentID)
-        stubAttachLinkAccountSessionToSetupIntent(setupIntentID: setupIntentID)
+        let apiClient = stubbedAPIClient()
+        apiClient.publishableKey = "pk_test_bank_account_collector"
+        XCTAssertNotEqual(apiClient.publishableKey, STPAPIClient.shared.publishableKey)
 
-        let collector = STPBankAccountCollector(apiClient: stubbedAPIClient())
+        stubCreateLinkAccountSessionForSetupIntent(setupIntentID: setupIntentID)
+        stubAttachLinkAccountSessionToSetupIntent(setupIntentID: setupIntentID, expectedPublishableKey: apiClient.publishableKey)
+
+        let collector = STPBankAccountCollector(apiClient: apiClient)
         let exp = expectation(description: "completion")
 
         collector.collectBankAccountForSetup(
@@ -506,12 +514,15 @@ final class STPBankAccountCollectorTests: APIStubbedTestCase {
         }
     }
 
-    private func stubAttachLinkAccountSession(paymentIntentID: String, linkAccountSessionID: String = "las_123") {
+    private func stubAttachLinkAccountSession(paymentIntentID: String, linkAccountSessionID: String = "las_123", expectedPublishableKey: String? = nil) {
         stub(condition:
                 isHost("api.stripe.com") &&
                 isPath("/v1/payment_intents/\(paymentIntentID)/link_account_sessions/\(linkAccountSessionID)/attach") &&
                 isMethodPOST()
-        ) { _ in
+        ) { request in
+            if let expectedPublishableKey {
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer \(expectedPublishableKey)")
+            }
             let response: [String: Any] = [
                 "id": paymentIntentID,
                 "object": "payment_intent",
@@ -537,12 +548,15 @@ final class STPBankAccountCollectorTests: APIStubbedTestCase {
         }
     }
 
-    private func stubAttachLinkAccountSessionToSetupIntent(setupIntentID: String, linkAccountSessionID: String = "las_123") {
+    private func stubAttachLinkAccountSessionToSetupIntent(setupIntentID: String, linkAccountSessionID: String = "las_123", expectedPublishableKey: String? = nil) {
         stub(condition:
                 isHost("api.stripe.com") &&
                 isPath("/v1/setup_intents/\(setupIntentID)/link_account_sessions/\(linkAccountSessionID)/attach") &&
                 isMethodPOST()
-        ) { _ in
+        ) { request in
+            if let expectedPublishableKey {
+                XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer \(expectedPublishableKey)")
+            }
             let response: [String: Any] = [
                 "id": setupIntentID,
                 "object": "setup_intent",
