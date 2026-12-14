@@ -3,15 +3,16 @@ https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-bac
 200
 application/json
 Server: Vercel
+x-content-type-options: nosniff
 Content-Type: application/json
 Strict-Transport-Security: max-age=63072000
-Date: Tue, 01 Dec 2026 21:07:02 GMT
+Date: Mon, 14 Dec 2026 21:24:12 GMT
 Content-Length: 282
 Cache-Control: public, max-age=0, must-revalidate
 
 {
-  "secret" : "pi_3UhyGQKG6vc7r7YC1WIxIOuy_secret_bjIExkIVRULdVFOncapzQFp7q",
+  "secret" : "pi_3UmgjAKG6vc7r7YC0ZAljSfd_secret_IoBsNFZqueKT5NlFZxMUqw5E2",
   "status" : "requires_payment_method",
   "publishable_key" : "pk_test_51JtgfQKG6vc7r7YCU0qQNOkDaaHrEgeHgGKrJMNfuWwaKgXMLzPUA1f8ZlCNPonIROLOnzpUnJK1C1xFH3M3Mz8X00Q6O4GfUt",
-  "intent" : "pi_3UhyGQKG6vc7r7YC1WIxIOuy"
+  "intent" : "pi_3UmgjAKG6vc7r7YC0ZAljSfd"
 }
