@@ -11,8 +11,6 @@ final class InstantDebitsUITests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         continueAfterFailure = false
-        // TODO(link-mobile): Re-enable
-        throw XCTSkip("Temporarily disabled.")
     }
 
     func test_nux() {
