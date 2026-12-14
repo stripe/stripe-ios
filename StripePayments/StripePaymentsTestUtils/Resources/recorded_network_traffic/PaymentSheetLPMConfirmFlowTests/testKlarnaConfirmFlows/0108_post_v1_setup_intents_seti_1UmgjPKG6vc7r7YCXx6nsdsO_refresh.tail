@@ -1,0 +1,85 @@
+POST
+https:\/\/api\.stripe\.com\/v1\/setup_intents\/seti_1UmgjPKG6vc7r7YCXx6nsdsO\/refresh$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=WuhK6Munm7aUvSlw-hHO0IWmvottSbEcUWwp3AS2J--en1uK_l2rpPwiVLOmtlQutc60zAD3sNx6ozS1; report-to csp
+Server: nginx
+Cache-Control: no-cache, no-store
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=WuhK6Munm7aUvSlw-hHO0IWmvottSbEcUWwp3AS2J--en1uK_l2rpPwiVLOmtlQutc60zAD3sNx6ozS1&t=1"
+x-wc: 3c3
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+stripe-should-retry: false
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=WuhK6Munm7aUvSlw-hHO0IWmvottSbEcUWwp3AS2J--en1uK_l2rpPwiVLOmtlQutc60zAD3sNx6ozS1&t=1"}],"include_subdomains":true}
+request-id: req_H7zL1FD4TSdc3T
+x-stripe-routing-context-priority-tier: api-testmode
+Content-Length: 1484
+Vary: Origin
+Date: Mon, 14 Dec 2026 21:24:29 GMT
+original-request: req_H7zL1FD4TSdc3T
+stripe-version: 2026-09-30.endive
+idempotency-key: 8396c537-cedf-42b5-ba26-723c51691f0b
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+X-Stripe-Mock-Request: client_secret=seti_1UmgjPKG6vc7r7YCXx6nsdsO_secret_VoJMhHmApv50s6PPH5a7wIwLukV3QyT&expand\[0]=payment_method
+
+{
+  "id" : "seti_1UmgjPKG6vc7r7YCXx6nsdsO",
+  "description" : null,
+  "excluded_payment_method_types" : null,
+  "next_action" : {
+    "type" : "redirect_to_url",
+    "redirect_to_url" : {
+      "return_url" : "https:\/\/foo.com",
+      "url" : "https:\/\/pm-redirects.stripe.com\/authorize\/acct_1JtgfQKG6vc7r7YC\/sa_nonce_VoJM2I3OKDhnFNBorwidGIsKBWykxw5?useWebAuthSession=true&followRedirectsInSDK=true"
+    }
+  },
+  "livemode" : false,
+  "payment_method" : {
+    "object" : "payment_method",
+    "klarna" : {
+
+    },
+    "id" : "pm_1UmgjPKG6vc7r7YCMaZJUsoE",
+    "billing_details" : {
+      "email" : "foo@bar.com",
+      "phone" : null,
+      "tax_id" : null,
+      "name" : null,
+      "address" : {
+        "state" : null,
+        "country" : "FR",
+        "line2" : null,
+        "city" : null,
+        "line1" : null,
+        "postal_code" : null
+      }
+    },
+    "livemode" : false,
+    "created" : 1797283467,
+    "allow_redisplay" : "unspecified",
+    "shared_payment_granted_token" : null,
+    "customer" : null,
+    "type" : "klarna",
+    "customer_account" : null
+  },
+  "payment_method_configuration_details" : null,
+  "usage" : "off_session",
+  "allowed_payment_method_types" : [
+    "klarna"
+  ],
+  "payment_method_types" : [
+    "klarna"
+  ],
+  "object" : "setup_intent",
+  "last_setup_error" : null,
+  "created" : 1797283467,
+  "client_secret" : "seti_1UmgjPKG6vc7r7YCXx6nsdsO_secret_VoJMhHmApv50s6PPH5a7wIwLukV3QyT",
+  "automatic_payment_methods" : null,
+  "cancellation_reason" : null,
+  "status" : "requires_action"
+}
