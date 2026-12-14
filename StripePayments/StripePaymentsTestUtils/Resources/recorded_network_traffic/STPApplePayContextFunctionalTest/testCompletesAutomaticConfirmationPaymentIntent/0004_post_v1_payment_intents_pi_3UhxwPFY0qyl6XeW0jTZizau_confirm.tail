@@ -1,0 +1,98 @@
+POST
+https:\/\/api\.stripe\.com\/v1\/payment_intents\/pi_3UhxwPFY0qyl6XeW0jTZizau\/confirm$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=4VUdAOMjUfwklx2FZuuDcy6tvmrr3_flbNNudFasd68sCAQPyCIsPfQKYnkHRWdP5UAVAV_BDkcw46tE; report-to csp
+Server: nginx
+Cache-Control: no-cache, no-store
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=4VUdAOMjUfwklx2FZuuDcy6tvmrr3_flbNNudFasd68sCAQPyCIsPfQKYnkHRWdP5UAVAV_BDkcw46tE&t=1"
+x-wc: 3c3
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+stripe-should-retry: false
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=4VUdAOMjUfwklx2FZuuDcy6tvmrr3_flbNNudFasd68sCAQPyCIsPfQKYnkHRWdP5UAVAV_BDkcw46tE&t=1"}],"include_subdomains":true}
+request-id: req_5Lo5Aj5kbBsOHr
+x-stripe-routing-context-priority-tier: api-testmode
+Content-Length: 1570
+Vary: Origin
+Date: Tue, 01 Dec 2026 20:46:23 GMT
+original-request: req_5Lo5Aj5kbBsOHr
+stripe-version: 2026-09-30.endive
+idempotency-key: 30b74607-4a88-4e5d-ac00-434dbaf9873c
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+
+{
+  "payment_method_configuration_details" : {
+    "id" : "pmc_1JwXxwFY0qyl6XeWe0tY6hZ0",
+    "parent" : null
+  },
+  "canceled_at" : null,
+  "source" : null,
+  "amount" : 100,
+  "capture_method" : "automatic_async",
+  "livemode" : false,
+  "shipping" : {
+    "tracking_number" : null,
+    "phone" : null,
+    "carrier" : null,
+    "name" : "Jane Doe",
+    "address" : {
+      "state" : "",
+      "country" : "",
+      "line2" : null,
+      "city" : "",
+      "line1" : "510 Townsend St",
+      "postal_code" : ""
+    }
+  },
+  "payment_method_options" : {
+    "us_bank_account" : {
+      "verification_method" : "automatic"
+    }
+  },
+  "object" : "payment_intent",
+  "currency" : "usd",
+  "last_payment_error" : null,
+  "amount_subtotal" : 100,
+  "automatic_payment_methods" : {
+    "enabled" : true,
+    "allow_redirects" : "always"
+  },
+  "cancellation_reason" : null,
+  "next_action" : null,
+  "status" : "succeeded",
+  "payment_method" : "pm_1UhxwPFY0qyl6XeWpy9Da9rm",
+  "client_secret" : "pi_3UhxwPFY0qyl6XeW0jTZizau_secret_J6u8pb83jTtHQuC1ubX8bXe67",
+  "total_details" : {
+    "amount_discount" : 0,
+    "amount_tip" : null,
+    "amount_tax" : 0
+  },
+  "id" : "pi_3UhxwPFY0qyl6XeW0jTZizau",
+  "allowed_payment_method_types" : null,
+  "confirmation_method" : "automatic",
+  "amount_details" : {
+    "tip" : {
+
+    }
+  },
+  "excluded_payment_method_types" : null,
+  "processing" : null,
+  "receipt_email" : null,
+  "payment_method_types" : [
+    "card",
+    "alipay",
+    "us_bank_account",
+    "cashapp",
+    "amazon_pay",
+    "crypto"
+  ],
+  "setup_future_usage" : null,
+  "created" : 1796157981,
+  "description" : null
+}

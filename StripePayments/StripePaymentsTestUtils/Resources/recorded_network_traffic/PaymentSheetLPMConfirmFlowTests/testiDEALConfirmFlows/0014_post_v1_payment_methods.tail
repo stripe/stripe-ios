@@ -3,24 +3,24 @@ https:\/\/api\.stripe\.com\/v1\/payment_methods$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=t3kXJzOgJKsbsYRRO03OLP8oX7fQ8Wlog7U7Sakqv6IyifCgupgn8kv3STOkEGul-aXdHvwkX_Lb587Z; report-to csp
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=BsHGBaSL6nT9vKP__gcyja2BssDtYZkiCjlO6ZYPgYOfriGkV9Wvvpce7w_yVYBbHaJ8-3K05GmIsHBT; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=t3kXJzOgJKsbsYRRO03OLP8oX7fQ8Wlog7U7Sakqv6IyifCgupgn8kv3STOkEGul-aXdHvwkX_Lb587Z&t=1"
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=BsHGBaSL6nT9vKP__gcyja2BssDtYZkiCjlO6ZYPgYOfriGkV9Wvvpce7w_yVYBbHaJ8-3K05GmIsHBT&t=1"
 x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
-report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=t3kXJzOgJKsbsYRRO03OLP8oX7fQ8Wlog7U7Sakqv6IyifCgupgn8kv3STOkEGul-aXdHvwkX_Lb587Z&t=1"}],"include_subdomains":true}
-request-id: req_mFXWcjDELzMKep
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=BsHGBaSL6nT9vKP__gcyja2BssDtYZkiCjlO6ZYPgYOfriGkV9Wvvpce7w_yVYBbHaJ8-3K05GmIsHBT&t=1"}],"include_subdomains":true}
+request-id: req_eAX99ovdhLeQgB
 x-stripe-routing-context-priority-tier: api-testmode
 Content-Length: 572
 Vary: Origin
-Date: Wed, 25 Nov 2026 01:13:51 GMT
-original-request: req_mFXWcjDELzMKep
+Date: Tue, 01 Dec 2026 21:05:24 GMT
+original-request: req_eAX99ovdhLeQgB
 stripe-version: 2026-09-30.endive
-idempotency-key: bc5d4cdc-8d67-4244-a635-1ca03d888ca6
+idempotency-key: 04c13b71-c68d-48a9-b69a-0eebedc53cae
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -33,7 +33,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[name]=Foo&cl
     "bic" : null,
     "bank" : null
   },
-  "id" : "pm_1UfUmRFY0qyl6XeWylSf958W",
+  "id" : "pm_1UhyEqFY0qyl6XeWeDwALh7A",
   "billing_details" : {
     "email" : null,
     "phone" : null,
@@ -49,7 +49,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[name]=Foo&cl
     }
   },
   "livemode" : false,
-  "created" : 1795569231,
+  "created" : 1796159124,
   "allow_redisplay" : "unspecified",
   "shared_payment_granted_token" : null,
   "customer" : null,

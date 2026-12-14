@@ -1,25 +1,27 @@
 GET
-https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_SpCuGAU2M6mMCM&type=card$
+https:\/\/api\.stripe\.com\/v1\/payment_methods\?customer=cus_VjQujbjTU3aCNL&type=card$
 200
 application/json
-Content-Type: application/json
-Access-Control-Allow-Origin: *
-x-stripe-priority-routing-enabled: true
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=yuqgRPEvWaUqJ8tP-xuvWrgKc_OHsMuit8FE3md5AeU6QsnKFjzWsVhyzjk5KpeX0DomaacGz7WwzFGX
-x-wc: ABGHIJ
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=z8Q-SQcveJ6o7E8FSj8cV2xxJixcMKL6oonBoRgj0Ji4jaHxtj1S5zju4IsRQuOAKavy4eEI2aug0t9c; report-to csp
 Server: nginx
+x-wc: 3c3
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=z8Q-SQcveJ6o7E8FSj8cV2xxJixcMKL6oonBoRgj0Ji4jaHxtj1S5zju4IsRQuOAKavy4eEI2aug0t9c&t=1"
+Cache-Control: no-cache, no-store
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+x-stripe-routing-context-priority-tier: api-testmode
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=z8Q-SQcveJ6o7E8FSj8cV2xxJixcMKL6oonBoRgj0Ji4jaHxtj1S5zju4IsRQuOAKavy4eEI2aug0t9c&t=1"}],"include_subdomains":true}
+request-id: req_eeU2DxCXHiT19S
+Content-Length: 1413
+Vary: Origin
+Date: Tue, 01 Dec 2026 20:53:15 GMT
+stripe-version: 2026-09-30.endive
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
-Cache-Control: no-cache, no-store
-Date: Thu, 07 Aug 2025 18:24:41 GMT
-stripe-version: 2020-08-27
 access-control-allow-credentials: true
-Content-Length: 1337
-x-stripe-routing-context-priority-tier: api-testmode
-Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-Vary: Origin
-request-id: req_43EXmwb9Bg7CCe
+Content-Type: application/json
 
 {
   "has_more" : false,
@@ -27,7 +29,7 @@ request-id: req_43EXmwb9Bg7CCe
   "data" : [
     {
       "object" : "payment_method",
-      "id" : "pm_1RtYUUFY0qyl6XeWUxfXex8t",
+      "id" : "pm_1Uhy32FY0qyl6XeWgha2L4rm",
       "billing_details" : {
         "email" : null,
         "phone" : null,
@@ -70,10 +72,12 @@ request-id: req_43EXmwb9Bg7CCe
         "country" : "US"
       },
       "livemode" : false,
-      "created" : 1754591078,
+      "created" : 1796158392,
       "allow_redisplay" : "always",
+      "shared_payment_granted_token" : null,
+      "customer" : "cus_VjQujbjTU3aCNL",
       "type" : "card",
-      "customer" : "cus_SpCuGAU2M6mMCM"
+      "customer_account" : null
     }
   ],
   "url" : "\/v1\/payment_methods"

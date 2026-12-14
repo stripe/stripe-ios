@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Adres değişiklikleriniz kaydedilmeyecek.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Toplam tutarınız faturalama adresinize göre güncellendi. İnceleyin ve tekrar deneyin.";
+
 "You’re in sandbox mode" = "Korumalı moddasınız";

@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Jūsu adreses izmaiņas netiks saglabātas.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Jūsu kopsumma tika atjaunināta, pamatojoties uz jūsu norēķinu adresi. Pārskatiet to un mēģiniet vēlreiz.";
+
 "You’re in sandbox mode" = "Jūs esat izmēģināšanas vides režīmā";

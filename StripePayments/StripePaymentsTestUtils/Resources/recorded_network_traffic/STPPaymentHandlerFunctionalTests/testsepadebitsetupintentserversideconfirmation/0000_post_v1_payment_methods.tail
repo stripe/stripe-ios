@@ -3,22 +3,24 @@ https:\/\/api\.stripe\.com\/v1\/payment_methods$
 200
 application/json
 access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
-content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=K7-vy-tbZp3jcsAuM7vbQRM5b7hPiqLkcy-OlubeAeUfAnJpY4y0CYvHZsxb1KJ-D_kHtRwLENiVUtZP
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb; report-to csp
 Server: nginx
 Cache-Control: no-cache, no-store
-x-wc: ABGHIJ
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"
+x-wc: 3c3
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
 Access-Control-Allow-Origin: *
 stripe-should-retry: false
 x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=NF4MDVnkKYhYC6xRTGNIlQkAEhifjQ9CavsveIEBWb7MquacyilYz5U5mwqianUA9WN_tsnBCN41Xxtb&t=1"}],"include_subdomains":true}
+request-id: req_q9U4EdtD3xZNk2
 x-stripe-routing-context-priority-tier: api-testmode
-request-id: req_cQNZ84k81P20Gg
-Content-Length: 722
+Content-Length: 790
 Vary: Origin
-Date: Tue, 19 Aug 2025 17:48:57 GMT
-original-request: req_cQNZ84k81P20Gg
-stripe-version: 2020-08-27
-idempotency-key: e9d3228f-1fa6-4031-ab7f-491c4fd66616
+Date: Tue, 01 Dec 2026 20:46:42 GMT
+original-request: req_q9U4EdtD3xZNk2
+stripe-version: 2026-09-30.endive
+idempotency-key: 48888c93-7e36-41a5-9256-3231811dabd1
 access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
 access-control-max-age: 300
 access-control-allow-credentials: true
@@ -28,7 +30,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[email]=test%
 {
   "object" : "payment_method",
   "sepa_debit" : {
-    "fingerprint" : "vifs0Ho7vwRn1Miu",
+    "fingerprint" : "SczPT00BbbA6w1ST",
     "country" : "DE",
     "last4" : "3000",
     "bank_code" : "37040044",
@@ -38,7 +40,7 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[email]=test%
     },
     "branch_code" : ""
   },
-  "id" : "pm_1RxteXFY0qyl6XeWwAye74SI",
+  "id" : "pm_1UhxwkFY0qyl6XeWHW5pGD67",
   "billing_details" : {
     "email" : "test@example.com",
     "phone" : null,
@@ -54,8 +56,10 @@ X-Stripe-Mock-Request: allow_redisplay=unspecified&billing_details\[email]=test%
     }
   },
   "livemode" : false,
-  "created" : 1755625737,
+  "created" : 1796158002,
   "allow_redisplay" : "unspecified",
+  "shared_payment_granted_token" : null,
+  "customer" : null,
   "type" : "sepa_debit",
-  "customer" : null
+  "customer_account" : null
 }

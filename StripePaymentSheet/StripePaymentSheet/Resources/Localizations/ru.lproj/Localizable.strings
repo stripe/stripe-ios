@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Изменения адреса не будут сохранены.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Итоговая сумма обновлена на основе вашего адреса для выставления счетов. Пересмотрите ее и повторите попытку.";
+
 "You’re in sandbox mode" = "Вы в режиме тестовой среды";

@@ -121,7 +121,8 @@ class IntegrationTesterUIPMTests: IntegrationTesterUITests {
         //    XCTAssertNotNil(statusView.label.range(of: "Payment complete"))
     }
 
-    func testOxxo() {
+    func testOxxo() throws {
+        try XCTSkipIf(true, "Disabled: MX test key was deleted after the playground key leak (MOBILESDK-5227)")
         self.popToMainMenu()
 
         let tablesQuery = app.collectionViews

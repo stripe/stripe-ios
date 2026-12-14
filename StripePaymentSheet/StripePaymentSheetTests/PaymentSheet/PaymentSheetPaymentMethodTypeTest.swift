@@ -1140,6 +1140,10 @@ class PaymentSheetPaymentMethodTypeTest: XCTestCase {
 
     func testDisplayName() {
         XCTAssertEqual(PaymentSheet.PaymentMethodType.stripe(.card).displayName, "Card")
+
+        // The brand name is shared by StripePayments and PaymentSheet.
+        XCTAssertEqual(STPPaymentMethodType.shopeePay.displayName, "ShopeePay / SPayLater")
+        XCTAssertEqual(PaymentSheet.PaymentMethodType.stripe(.shopeePay).displayName, "ShopeePay / SPayLater")
     }
 
     func testPaymentIntentRecommendedPaymentMethodTypes() {

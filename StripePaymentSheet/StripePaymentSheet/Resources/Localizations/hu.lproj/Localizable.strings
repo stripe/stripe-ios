@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "A cím módosításai nem lesznek mentve.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Az Ön végösszege a számlázási címe alapján frissült. Ellenőrizze, majd próbálja újra.";
+
 "You’re in sandbox mode" = "Ön tesztkörnyezet módban van";

@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Dine adresseændringer bliver ikke gemt.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Dit totalbeløb blev opdateret baseret på din faktureringsadresse. Kontrollér det, og prøv igen.";
+
 "You’re in sandbox mode" = "Du er i sandkassetilstand";

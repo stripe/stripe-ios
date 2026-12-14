@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "No se guardarán los cambios en la dirección.";
 
+"Your total was updated based on your billing address. Review it and try again." = "El total se ha actualizado según tu dirección de facturación. Revísalo y vuelve a intentarlo.";
+
 "You’re in sandbox mode" = "Estás en modo de entorno de prueba";

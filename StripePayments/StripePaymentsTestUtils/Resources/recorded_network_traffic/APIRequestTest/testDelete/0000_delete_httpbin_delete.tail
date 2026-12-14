@@ -1,0 +1,37 @@
+DELETE
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/httpbin\/delete\?$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 20:46:02 GMT
+Content-Length: 715
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "origin" : "136.24.137.206",
+  "form" : {
+
+  },
+  "json" : null,
+  "data" : "",
+  "headers" : {
+    "Accept-Encoding" : "gzip, deflate, br",
+    "Accept" : "*\/*",
+    "Content-Type" : "",
+    "Host" : "stripe-mobile-example-ci-backends.vercelapp.stripe.dev",
+    "Content-Length" : "0",
+    "X-Stripe-User-Agent" : "{\"lang\":\"objective-c\",\"model\":\"iPhone\",\"bindings_version\":\"27.0.0\",\"vendor_identifier\":\"BB5FE1B2-BD15-409B-9695-2748C6A80B6F\",\"os_version\":\"26.4.1\",\"type\":\"arm64\"}",
+    "Accept-Language" : "en-US,en;q=0.9",
+    "User-Agent" : "xctest\/25435 CFNetwork\/3860.500.112 Darwin\/27.2.0",
+    "Stripe-Version" : "2026-09-30.endive"
+  },
+  "args" : {
+
+  },
+  "files" : {
+
+  },
+  "url" : "https:\/\/stripe-mobile-example-ci-backends.vercelapp.stripe.dev\/httpbin\/delete"
+}
