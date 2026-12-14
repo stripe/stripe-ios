@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "การเปลี่ยนแปลงที่อยู่ของคุณจะไม่ได้รับการบันทึก";
 
+"Your total was updated based on your billing address. Review it and try again." = "มีการอัปเดตยอดรวมของคุณตามที่อยู่ในการเรียกเก็บเงินแล้ว โปรดตรวจสอบข้อมูลและลองอีกครั้ง";
+
 "You’re in sandbox mode" = "คุณอยู่ในโหมดแซนด์บ็อกซ์";

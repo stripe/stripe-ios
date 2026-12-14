@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Zmeny vašej adresy sa neuložia.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Vaša celková suma bola aktualizovaná na základe vašej fakturačnej adresy. Skontrolujte ju a skúste to znova.";
+
 "You’re in sandbox mode" = "Ste v režime sandbox";

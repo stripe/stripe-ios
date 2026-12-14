@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Promjene vaše adrese neće biti spremljene.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Vaš je ukupni iznos ažuriran na temelju vaše adrese za naplatu. Pregledajte ga i pokušajte ponovno.";
+
 "You’re in sandbox mode" = "Nalazite se u načinu rada sigurnosnog okruženja";
