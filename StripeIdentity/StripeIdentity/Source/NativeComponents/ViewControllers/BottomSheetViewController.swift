@@ -27,12 +27,12 @@ final class BottomSheetViewController: UIViewController {
     static func makeForPresentation(
         content: BottomSheetContent,
         primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
-        didTapLine: ((Int) -> Void)? = nil
+        didTapRow: ((Int) -> Void)? = nil
     ) throws -> BottomSheetViewController {
         let viewController = try BottomSheetViewController(
             content: content,
             primaryButtonStyle: primaryButtonStyle,
-            didTapLine: didTapLine
+            didTapRow: didTapRow
         )
         viewController.modalTransitionStyle = .coverVertical
         viewController.modalPresentationStyle = .pageSheet
@@ -56,7 +56,7 @@ final class BottomSheetViewController: UIViewController {
     init(
         content: BottomSheetContent,
         primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
-        didTapLine: ((Int) -> Void)? = nil
+        didTapRow: ((Int) -> Void)? = nil
     ) throws {
         super.init(nibName: nil, bundle: nil)
 
@@ -69,9 +69,9 @@ final class BottomSheetViewController: UIViewController {
             didTapClose: { [weak self] in
                 self?.dismiss(animated: true)
             },
-            didTapLine: didTapLine.map { didTapLine in
+            didTapRow: didTapRow.map { didTapRow in
                 { [weak self] index in
-                    self?.dismiss(animated: true) { didTapLine(index) }
+                    self?.dismiss(animated: true) { didTapRow(index) }
                 }
             }
         ) { [weak self] url in

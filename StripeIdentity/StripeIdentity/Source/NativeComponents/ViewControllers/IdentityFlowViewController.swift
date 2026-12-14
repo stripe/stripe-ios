@@ -227,12 +227,12 @@ extension IdentityFlowViewController {
 
     func presentBottomsheet(
         withContent content: BottomSheetViewController.BottomSheetContent,
-        didTapLine: ((Int) -> Void)? = nil
+        didTapRow: ((Int) -> Void)? = nil
     ) throws {
         let bottomSheetViewController = try BottomSheetViewController.makeForPresentation(
             content: content,
             primaryButtonStyle: sheetController?.flowController.primaryButtonStyle ?? .default,
-            didTapLine: didTapLine
+            didTapRow: didTapRow
         )
         self.present(bottomSheetViewController, animated: true, completion: nil)
     }

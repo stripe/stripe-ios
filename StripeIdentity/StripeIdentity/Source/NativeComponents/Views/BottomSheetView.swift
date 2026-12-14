@@ -49,7 +49,7 @@ final class BottomSheetView: UIView {
 
     private let didTapClose: () -> Void
 
-    private let didTapLine: ((Int) -> Void)?
+    private let didTapRow: ((Int) -> Void)?
 
     private let content: BottomSheetViewController.BottomSheetContent
 
@@ -57,13 +57,13 @@ final class BottomSheetView: UIView {
         content: BottomSheetViewController.BottomSheetContent,
         primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
         didTapClose: @escaping () -> Void,
-        didTapLine: ((Int) -> Void)? = nil,
+        didTapRow: ((Int) -> Void)? = nil,
         didOpenURL: @escaping (URL) -> Void
     ) throws {
         self.content = content
         self.closeButton = Button(configuration: .identityPrimary(style: primaryButtonStyle), title: String.Localized.close)
         self.didTapClose = didTapClose
-        self.didTapLine = didTapLine
+        self.didTapRow = didTapRow
         super.init(frame: .zero)
         backgroundColor = IdentityUI.identityElementsUITheme.colors.componentBackground
 
@@ -139,7 +139,7 @@ final class BottomSheetView: UIView {
         }
 
         // Tappable lines show as rows with a chevron.
-        if let didTapLine {
+        if let didTapRow {
             let listView = ListView()
             listView.configure(
                 with: .init(
@@ -150,7 +150,7 @@ final class BottomSheetView: UIView {
                             accessory: UIImage(systemName: "chevron.right").map {
                                 .icon($0.withTintColor(.tertiaryLabel, renderingMode: .alwaysOriginal))
                             },
-                            onTap: { didTapLine(index) },
+                            onTap: { didTapRow(index) },
                             leadingIcon: line.icon?.makeImage()
                         )
                     },

@@ -21,6 +21,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         DocumentScannerOutput?
     >
     typealias State = DocumentImageScanningSession.State
+    typealias HavingTroubleOption = (line: StripeAPI.VerificationPageStaticContentBottomSheetLineContent, action: () -> Void)
 
     private enum CaptureMode: Int {
         case live = 0
@@ -104,6 +105,29 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         case .scanned, .saving, .noCameraAccess, .cameraError, .timeout:
             return false
         }
+    }
+
+    var havingTroubleOptions: [HavingTroubleOption] {
+        let otherCaptureMode: CaptureMode = isManualCaptureMode ? .live : .manual
+        var options: [HavingTroubleOption] = [
+            (
+                line: .init(
+                    icon: .camera,
+                    title: isManualCaptureMode ? .Localized.captureIDAutomatically : .Localized.captureIDManually,
+                    content: ""
+                ),
+                action: { [weak self] in self?.setCaptureMode(otherCaptureMode) }
+            ),
+        ]
+        if !apiConfig.requireLiveCapture {
+            options.append(
+                (
+                    line: .init(icon: .document, title: .Localized.upload_a_photo, content: ""),
+                    action: { [weak self] in self?.transitionToFileUpload() }
+                )
+            )
+        }
+        return options
     }
 
     private var captureModeControlIsEnabled: Bool {
@@ -477,7 +501,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
 
     func updateUI() {
         updateCaptureModeControl()
-        // The scan keeps running behind the "Having trouble?" sheet; its options only make sense while scanning.
+        // Close the "Having trouble?" sheet if a capture finishes behind it
         if !shouldShowHavingTroubleButton,
             let sheet = presentedViewController as? BottomSheetViewController,
             !sheet.isBeingDismissed
@@ -556,36 +580,11 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                     title: .Localized.havingTrouble,
                     lines: options.map(\.line)
                 ),
-                didTapLine: { options[$0].action() }
+                didTapRow: { options[$0].action() }
             )
         } catch {
             logBottomsheetError("error presenting bottomsheet, fail to present bottomsheet with having_trouble")
         }
-    }
-
-    typealias HavingTroubleOption = (line: StripeAPI.VerificationPageStaticContentBottomSheetLineContent, action: () -> Void)
-
-    var havingTroubleOptions: [HavingTroubleOption] {
-        let otherCaptureMode: CaptureMode = isManualCaptureMode ? .live : .manual
-        var options: [HavingTroubleOption] = [
-            (
-                line: .init(
-                    icon: .camera,
-                    title: isManualCaptureMode ? .Localized.captureIDAutomatically : .Localized.captureIDManually,
-                    content: ""
-                ),
-                action: { [weak self] in self?.setCaptureMode(otherCaptureMode) }
-            ),
-        ]
-        if !apiConfig.requireLiveCapture {
-            options.append(
-                (
-                    line: .init(icon: .document, title: .Localized.upload_a_photo, content: ""),
-                    action: { [weak self] in self?.transitionToFileUpload() }
-                )
-            )
-        }
-        return options
     }
 
     func transitionToFileUpload() {

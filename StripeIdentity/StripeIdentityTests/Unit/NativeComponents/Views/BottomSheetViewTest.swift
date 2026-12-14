@@ -21,7 +21,7 @@ final class BottomSheetViewTest: XCTestCase {
                 ]
             ),
             didTapClose: {},
-            didTapLine: { tappedIndex = $0 },
+            didTapRow: { tappedIndex = $0 },
             didOpenURL: { _ in }
         )
         let rows = listItemViews(in: view)
