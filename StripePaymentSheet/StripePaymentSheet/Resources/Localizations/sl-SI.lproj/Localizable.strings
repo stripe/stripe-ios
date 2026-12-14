@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Vaše spremembe naslova ne bodo shranjene.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Skupni znesek smo posodobili glede na vaš naslov za izstavljanje računov. Preverite novi znesek in poskusite znova.";
+
 "You’re in sandbox mode" = "Ste se v načinu peskovnika";

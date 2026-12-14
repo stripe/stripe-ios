@@ -643,7 +643,13 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .FR,
                                expectedHierarchy: ExpectedFormHierarchy.Klarna.settingUp) { form in
             form.getTextFieldElement("Email").setText("foo@bar.com")
-            XCTAssertNotNil(form.getDropdownFieldElement("Country or region"))
+            // Klarna SetupIntents take their currency from the billing country, so pick a country whose currency Klarna accepts.
+            let country: DropdownFieldElement = form.getDropdownFieldElement("Country or region")
+            if let franceIndex = country.items.firstIndex(where: { $0.rawData == "FR" }) {
+                country.select(index: franceIndex)
+            } else {
+                XCTFail("France isn't in the Klarna country dropdown")
+            }
         }
     }
 
