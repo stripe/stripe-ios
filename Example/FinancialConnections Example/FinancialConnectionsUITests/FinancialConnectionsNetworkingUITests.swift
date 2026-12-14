@@ -12,8 +12,8 @@ final class FinancialConnectionsNetworkingUITests: XCTestCase {
 
     override func setUpWithError() throws {
         try super.setUpWithError()
-        // TODO(er-hill-net): Re-enable
-        throw XCTSkip("Temporarily disabled for er-hill-net.")
+        // TODO(link-mobile): Re-enable
+        throw XCTSkip("Temporarily disabled.")
     }
 
     func testNativeNetworkingTestMode() throws {
