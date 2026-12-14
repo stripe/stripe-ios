@@ -1,8 +1,9 @@
 The next release's version bump will so far be:
-MINOR
+PATCH
 
 ## X.Y.Z - changes pending release
 
+## 27.1.0 2026-12-14
 ### StripeConnect
 * [Changed] `NotificationBannerViewController`, `NotificationBannerViewControllerDelegate`, and `EmbeddedComponentManager.createNotificationBannerViewController(collectionOptions:)` are now part of the public API and no longer require `@_spi(PrivatePreviewConnect)` to access.
 
