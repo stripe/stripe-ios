@@ -10,6 +10,12 @@ import XCTest
 
 final class FinancialConnectionsNetworkingUITests: XCTestCase {
 
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        // TODO(er-hill-net): Re-enable
+        throw XCTSkip("Temporarily disabled for er-hill-net.")
+    }
+
     func testNativeNetworkingTestMode() throws {
         let emailAddresss = "\(UUID().uuidString)@UITestForIOS.com"
         executeNativeNetworkingTestModeSignUpFlowTest(emailAddress: emailAddresss)

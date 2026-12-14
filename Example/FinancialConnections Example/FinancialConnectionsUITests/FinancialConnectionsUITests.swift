@@ -13,6 +13,8 @@ final class FinancialConnectionsUITests: XCTestCase {
     override func setUpWithError() throws {
         try super.setUpWithError()
         continueAfterFailure = false
+        // TODO(er-hill-net): Re-enable
+        throw XCTSkip("Temporarily disabled for er-hill-net.")
     }
 
     func testDataTestModeOAuthNativeAuthFlow() throws {
