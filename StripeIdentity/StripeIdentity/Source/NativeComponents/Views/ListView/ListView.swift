@@ -32,6 +32,7 @@ final class ListView: UIView {
 
     struct ViewModel {
         let items: [ListItemView.ViewModel]
+        var showsOuterSeparators = true
     }
 
     // MARK: Properties
@@ -68,6 +69,8 @@ final class ListView: UIView {
         if viewModel.items.count != itemViews.count {
             rebuildViews(from: viewModel)
         }
+        separatorViews.first?.isHidden = !viewModel.showsOuterSeparators
+        separatorViews.last?.isHidden = !viewModel.showsOuterSeparators
 
         // Configure each item view
         zip(viewModel.items, itemViews).forEach { itemViewModel, itemView in

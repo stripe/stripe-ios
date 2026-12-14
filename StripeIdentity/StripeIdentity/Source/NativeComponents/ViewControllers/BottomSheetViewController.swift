@@ -26,9 +26,14 @@ final class BottomSheetViewController: UIViewController {
 
     static func makeForPresentation(
         content: BottomSheetContent,
-        primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default
+        primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
+        didTapLine: ((Int) -> Void)? = nil
     ) throws -> BottomSheetViewController {
-        let viewController = try BottomSheetViewController(content: content, primaryButtonStyle: primaryButtonStyle)
+        let viewController = try BottomSheetViewController(
+            content: content,
+            primaryButtonStyle: primaryButtonStyle,
+            didTapLine: didTapLine
+        )
         viewController.modalTransitionStyle = .coverVertical
         viewController.modalPresentationStyle = .pageSheet
 
@@ -50,7 +55,8 @@ final class BottomSheetViewController: UIViewController {
 
     init(
         content: BottomSheetContent,
-        primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default
+        primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
+        didTapLine: ((Int) -> Void)? = nil
     ) throws {
         super.init(nibName: nil, bundle: nil)
 
@@ -59,10 +65,16 @@ final class BottomSheetViewController: UIViewController {
         let bottomSheetView: BottomSheetView
         bottomSheetView = try BottomSheetView(
             content: content,
-            primaryButtonStyle: primaryButtonStyle
-        ) { [weak self] in
-            self?.dismiss(animated: true)
-        } didOpenURL: { [weak self] url in
+            primaryButtonStyle: primaryButtonStyle,
+            didTapClose: { [weak self] in
+                self?.dismiss(animated: true)
+            },
+            didTapLine: didTapLine.map { didTapLine in
+                { [weak self] index in
+                    self?.dismiss(animated: true) { didTapLine(index) }
+                }
+            }
+        ) { [weak self] url in
             self?.openInSafariViewController(url: url)
         }
 

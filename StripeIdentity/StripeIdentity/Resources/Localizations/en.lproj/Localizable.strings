@@ -38,6 +38,12 @@
 /* Error title displayed to the user when the device's camera is not available */
 "Camera unavailable" = "Camera unavailable";
 
+/* Bottom sheet option that switches the identity document scanner to automatic capture */
+"Capture ID automatically" = "Capture ID automatically";
+
+/* Bottom sheet option that switches the identity document scanner to manual capture */
+"Capture ID manually" = "Capture ID manually";
+
 /* Status text displayed over the selfie viewfinder after capturing the front of a face */
 "Captured front" = "Captured front";
 
@@ -129,6 +135,9 @@
 
 /* Status text displayed over the blurred selfie while checking uploaded selfie images */
 "Great! Checking your images...." = "Great! Checking your images....";
+
+/* Link below the identity document scanner that opens other ways to provide the document */
+"Having trouble?" = "Having trouble?";
 
 /* Title for the optional training consent section on the selfie warmup page */
 "Help us improve verifications" = "Help us improve verifications";

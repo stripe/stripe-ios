@@ -18,6 +18,9 @@ PATCH
 ### Payments
 * [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.
 
+### Identity
+* [Added] Document capture in StripeIdentity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
+
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
 
