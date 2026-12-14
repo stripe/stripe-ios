@@ -27,6 +27,13 @@ import XCTest
     /// Disable this when testing the STPPaymentHandler "UnredirectableSessionDelegate" behavior.
     open var followRedirects = true
 
+    /// Skips the test when it would reach the test backends, i.e. when network mocking is disabled or
+    /// traffic is being recorded. Playback runs still exercise the test against its recorded traffic.
+    public func skipIfReachingTestBackends(_ message: String) throws {
+        let environment = ProcessInfo.processInfo.environment
+        try XCTSkipIf(environment["STP_NO_NETWORK_MOCKS"] != nil || environment["STP_RECORD_NETWORK"] != nil, message)
+    }
+
     /// Tracks the current request number for better error reporting
     private var requestCount = 0
 

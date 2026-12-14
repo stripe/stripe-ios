@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Els canvis de la vostra adreça no es desaran.";
 
+"Your total was updated based on your billing address. Review it and try again." = "El vostre total s'ha actualitzat segons la vostra adreça de facturació. Reviseu-lo i torneu-ho a provar.";
+
 "You’re in sandbox mode" = "Esteu a l'entorn de proves";

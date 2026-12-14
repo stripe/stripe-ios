@@ -38,6 +38,7 @@ import UIKit
             subLabel: subLabel,
             warningLabel: warningLabel,
             selectionBehavior: selectionBehavior,
+            animatesFieldChanges: animatesFieldChanges,
             theme: theme
         )
     }
@@ -64,6 +65,9 @@ import UIKit
 
     let theme: ElementsAppearance
 
+    /// Whether a change to the fields animates while a view controller is presented.
+    public var animatesFieldChanges = true
+
     // MARK: - ViewModel
 
     struct ViewModel {
@@ -73,6 +77,7 @@ import UIKit
         var subLabel: String?
         var warningLabel: String?
         let selectionBehavior: SelectionBehavior
+        let animatesFieldChanges: Bool
         let theme: ElementsAppearance
     }
 

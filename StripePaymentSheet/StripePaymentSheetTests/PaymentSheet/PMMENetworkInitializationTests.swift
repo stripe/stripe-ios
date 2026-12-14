@@ -630,7 +630,7 @@ class PMMENetworkInitializationTests: STPNetworkStubbingTestCase {
             )),
             infoUrl: URL(string: "https://b.stripecdn.com/payment-method-messaging-statics-srv/assets/learn-more/index.html?amount=5000&country=FR&currency=EUR&key=\(Self.frenchPublishableKey)&locale=en&payment_methods%5B0%5D=klarna&title=See%20plans")!,
             learnMoreText: "See plans",
-            legalDisclosure: nil,
+            legalDisclosure: "Credit can lead to costs if you pay late.",
             promotion: "3 interest-free payments of €16.67 with {partner}",
             appearance: appearance,
             analyticsHelper: actualViewData.analyticsHelper

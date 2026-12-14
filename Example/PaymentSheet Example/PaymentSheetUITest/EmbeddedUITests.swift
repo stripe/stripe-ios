@@ -1078,6 +1078,7 @@ class EmbeddedUITests: PaymentSheetUITestCase {
     }
 
     func testPayNow() throws {
+        try XCTSkipIf(true, "Disabled: SG test key was deleted after the playground key leak (MOBILESDK-5226)")
         var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
         settings.customerMode = .new
         settings.mode = .payment
@@ -1201,4 +1202,161 @@ class EmbeddedUITests: PaymentSheetUITestCase {
 extension EmbeddedUITests {
     var webviewAuthorizePaymentButton: XCUIElement { app.firstDescendant(withLabel: "AUTHORIZE TEST PAYMENT") }
     var webviewAuthorizeSetupButton: XCUIElement { app.firstDescendant(withLabel: "AUTHORIZE TEST SETUP") }
+}
+
+// MARK: - Inline Link verification
+
+extension EmbeddedUITests {
+    func testLinkInlineVerification_typesTheCodeInTheCard_thenPaysWithTheDefaultPaymentMethod() {
+        // Given a returning Link customer
+        loadPlayground(app, linkInlineVerificationSettings(.on))
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+
+        // When they tap the code once it's sent and type it in the card
+        let codeButton = linkInlineVerificationCodeButton()
+        codeButton.tap()
+        app.typeText("000000")
+
+        // Then Link is selected with their default payment method, without opening the Link wallet
+        XCTAssertTrue(app.staticTexts["Payment method"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["Payment method"].label, "Link")
+        XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.otherElements["Stripe.Link.PayWithLinkViewController"].exists)
+        XCTAssertFalse(app.otherElements["embedded_link_inline_verification"].exists)
+
+        // ...and it's the only row
+        XCTAssertFalse(app.buttons["Card"].exists)
+
+        // ...and the merchant's button pays without more UI
+        app.swipeUp()
+        app.buttons["Checkout"].waitForExistenceAndTap()
+        XCTAssertTrue(app.staticTexts["Success!"].waitForExistence(timeout: 10))
+    }
+
+    func testLinkInlineVerification_payingAnotherWayShowsEveryPaymentMethod() {
+        // Given a returning Link customer who verified in the card, so Link is the only row
+        loadPlayground(app, linkInlineVerificationSettings(.on))
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+        linkInlineVerificationCodeButton().tap()
+        app.typeText("000000")
+        XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Card"].exists)
+
+        // When they open the Link wallet from the row and tap "Continue another way"
+        app.buttons["Change"].tap()
+        // The wallet expands its payment method list to change the selection, which can push the button below the fold.
+        let continueAnotherWay = app.otherElements["Stripe.Link.PayWithLinkViewController"].buttons["Continue another way"]
+        XCTAssertTrue(continueAnotherWay.waitForExistence(timeout: 10))
+        continueAnotherWay.scrollToAndTap(in: app)
+
+        // Then every payment method shows again, with none selected
+        XCTAssertTrue(app.buttons["Card"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Link"].exists)
+        XCTAssertFalse(app.buttons["Link"].isSelected)
+        XCTAssertFalse(app.staticTexts["Payment method"].exists)
+
+        // When they pick Link again, and something to pay with in the wallet
+        app.buttons["Link"].tap()
+        app.otherElements["Stripe.Link.PayWithLinkViewController"].buttons["Continue"].waitForExistenceAndTap(timeout: 10)
+
+        // Then Link is the only row again
+        XCTAssertTrue(app.buttons["Change"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["Payment method"].label, "Link")
+        XCTAssertFalse(app.buttons["Card"].exists)
+    }
+
+    func testLinkInlineVerification_forcedDialog() {
+        // Given the server sends every code entry to the dialog
+        loadPlayground(app, linkInlineVerificationSettings(.forceDialog))
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+
+        // When the customer taps the code in the card
+        linkInlineVerificationCodeButton().tap()
+
+        // Then they enter it in the Link dialog, which reuses the code already sent. The card's field stays behind it.
+        let dialogCodeField = app.textViews.matching(NSPredicate(format: "label == %@ AND hasKeyboardFocus == true", "Code field")).firstMatch
+        XCTAssertTrue(dialogCodeField.waitForExistence(timeout: 10))
+        dialogCodeField.typeText("000000")
+
+        // ...and Link is selected with their default payment method, without opening the Link wallet
+        XCTAssertTrue(app.staticTexts["Payment method"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.staticTexts["Payment method"].label, "Link")
+        XCTAssertFalse(app.otherElements["Stripe.Link.PayWithLinkViewController"].exists)
+    }
+
+    func testLinkInlineVerification_closingTheCard_thenPayingWithLinkVerifiesInTheDialog() {
+        // Given a returning Link customer who closes the card
+        loadPlayground(app, linkInlineVerificationSettings(.on))
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+        _ = linkInlineVerificationCodeButton()
+        app.otherElements["embedded_link_inline_verification"].buttons["Close"].waitForExistenceAndTap()
+
+        // When they select the Link row, which stays on top, and check out
+        app.buttons["Link"].waitForExistenceAndTap()
+        XCTAssertEqual(app.staticTexts["Payment method"].label, "Link")
+        app.swipeUp()
+        app.buttons["Checkout"].waitForExistenceAndTap()
+
+        // Then they verify in the Link dialog with the code already sent, and pay in the Link wallet
+        let codeField = app.textViews["Code field"]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        codeField.typeText("000000")
+        app.otherElements["Stripe.Link.PayWithLinkViewController"].buttons["Pay $50.99"].waitForExistenceAndTap(timeout: 10)
+        XCTAssertTrue(app.staticTexts["Success!"].waitForExistence(timeout: 10))
+    }
+
+    func testLinkBankRow_whenFormSheetsConfirm_paysInTheLinkWallet() {
+        // Given a returning Link customer, and a merchant whose form sheets confirm
+        var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
+        settings.uiStyle = .embedded
+        settings.mode = .payment
+        settings.integrationType = .deferred_csc
+        settings.customerMode = .new
+        settings.apmsEnabled = .off
+        settings.applePayEnabled = .off
+        settings.supportedPaymentMethods = "card,link"
+        settings.defaultBillingAddress = .on // the email on the default billing details is signed up for Link
+        settings.formSheetAction = .confirm
+        settings.embeddedLinkInlineVerification = .off
+        loadPlayground(app, settings)
+        app.buttons["Present embedded payment element"].waitForExistenceAndTap()
+
+        // When they tap the Bank row and verify in Link
+        app.buttons["Bank"].waitForExistenceAndTap(timeout: 10)
+        let codeField = app.textViews["Code field"]
+        XCTAssertTrue(codeField.waitForExistence(timeout: 10))
+        codeField.typeText("000000")
+
+        // Then they pay in the Link wallet, and the merchant hears about it
+        let wallet = app.otherElements["Stripe.Link.PayWithLinkViewController"]
+        XCTAssertTrue(wallet.waitForExistence(timeout: 10))
+        let payButton = wallet.buttons["Pay $50.99"]
+        XCTAssertTrue(payButton.waitForExistence(timeout: 15))
+        payButton.tap()
+        XCTAssertTrue(app.staticTexts["Success!"].waitForExistence(timeout: 20))
+    }
+
+    private func linkInlineVerificationSettings(_ inlineVerification: PaymentSheetTestPlaygroundSettings.EmbeddedLinkInlineVerification) -> PaymentSheetTestPlaygroundSettings {
+        var settings = PaymentSheetTestPlaygroundSettings.defaultValues()
+        settings.uiStyle = .embedded
+        settings.mode = .payment
+        settings.integrationType = .deferred_csc
+        settings.customerMode = .new
+        settings.linkPassthroughMode = .pm
+        settings.defaultBillingAddress = .on // the email on the default billing details is signed up for Link
+        settings.formSheetAction = .continue
+        settings.embeddedLinkInlineVerification = inlineVerification
+        return settings
+    }
+
+    /// The card's code area, once the code is sent and it can be tapped.
+    private func linkInlineVerificationCodeButton() -> XCUIElement {
+        let card = app.otherElements["embedded_link_inline_verification"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        XCTAssertTrue(card.staticTexts["Use your saved information"].exists)
+        let codeButton = card.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Enter the code sent to")).firstMatch
+        let isEnabled = expectation(for: NSPredicate(format: "exists == true AND isEnabled == true"), evaluatedWith: codeButton)
+        wait(for: [isEnabled], timeout: 15)
+        return codeButton
+    }
 }

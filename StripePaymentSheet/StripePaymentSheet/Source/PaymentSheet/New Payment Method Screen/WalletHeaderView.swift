@@ -86,6 +86,11 @@ extension PaymentSheetViewController {
         }()
 
         private var isApplePayLastButton: Bool = false
+        private var currentApplePayButtonStyle: PKPaymentButtonStyle?
+
+        private var applePayButtonStyle: PKPaymentButtonStyle {
+            appearance.colors.background.contrastingColor == .black ? .black : .white
+        }
 
         private lazy var separatorLabel = SeparatorLabel()
 
@@ -207,8 +212,9 @@ extension PaymentSheetViewController {
         }
 
         private func createApplePayButton() -> UIView {
-            let isBlackApplePayButton = appearance.colors.background.contrastingColor == .black
-            let button = PKPaymentButton(paymentButtonType: applePayButtonType, paymentButtonStyle: isBlackApplePayButton ? .black : .white)
+            let style = applePayButtonStyle
+            let button = PKPaymentButton(paymentButtonType: applePayButtonType, paymentButtonStyle: style)
+            currentApplePayButtonStyle = style
             // The corner configuration API that powers ios26_applyDefaultCornerConfiguration doesn't work on PKPaymentButton
             // Instead, we set the cornerRadius directly to half the button height to emulate the behavior
             // TODO(gbirch): align Apple Pay button liquid glass styling with other elements
@@ -242,7 +248,11 @@ extension PaymentSheetViewController {
         }
 
         override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-            regenerateApplePayButton()
+            super.traitCollectionDidChange(previousTraitCollection)
+            // Replacing an unchanged PKPaymentButton makes it flash during presentation.
+            if currentApplePayButtonStyle != applePayButtonStyle {
+                regenerateApplePayButton()
+            }
             updateSeparatorLabel()
         }
     }

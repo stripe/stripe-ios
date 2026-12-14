@@ -67,25 +67,6 @@ class NotificationBannerViewControllerTests: XCTestCase {
             """)
     }
 
-    // MARK: - Legacy notifications callback
-
-    @MainActor
-    func testLegacyDelegateMethodReceivesNotificationsChange() async throws {
-        let vc = componentManager.createNotificationBannerViewController()
-        let expectationDidChange = XCTestExpectation(description: "legacy didChange called")
-        let delegate = LegacyNotificationBannerDelegate { total, actionRequired in
-            XCTAssertEqual(total, 3)
-            XCTAssertEqual(actionRequired, 1)
-            expectationDidChange.fulfill()
-        }
-        vc.delegate = delegate
-
-        try await vc.webVC.webView.loadTrustedDocumentPreservingDelegate()
-        try await vc.webVC.webView.evaluateNotificationsChange(total: 3, actionRequired: 1)
-
-        await fulfillment(of: [expectationDidChange], timeout: TestHelpers.defaultTimeout)
-    }
-
     // MARK: - Content height
 
     @MainActor
@@ -143,20 +124,6 @@ private class NotificationBannerViewControllerDelegatePassThrough: NotificationB
                             didChangeNotificationsWithTotal total: Int,
                             actionRequired: Int) {
         didChangeNotifications?(notificationBanner, total, actionRequired)
-    }
-}
-
-private class LegacyNotificationBannerDelegate: NotificationBannerViewControllerDelegate {
-    let didChange: (_ total: Int, _ actionRequired: Int) -> Void
-
-    init(didChange: @escaping (_ total: Int, _ actionRequired: Int) -> Void) {
-        self.didChange = didChange
-    }
-
-    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
-                            didChangeWithTotal total: Int,
-                            andActionRequired actionRequired: Int) {
-        didChange(total, actionRequired)
     }
 }
 

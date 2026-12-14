@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "住所の変更内容は保存されません。";
 
+"Your total was updated based on your billing address. Review it and try again." = "請求先住所に基づいて合計が更新されました。内容を確認して、もう一度お試しください。";
+
 "You’re in sandbox mode" = "サンドボックスモードです";

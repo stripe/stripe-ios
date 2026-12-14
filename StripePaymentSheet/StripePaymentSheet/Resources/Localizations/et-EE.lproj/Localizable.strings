@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Teie aadressi muudatusi ei salvestata.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Teie kogusummat värskendati teie arveldusaadressi põhjal. Vaadake see üle ja proovige uuesti.";
+
 "You’re in sandbox mode" = "Olete liivakastirežiimis";

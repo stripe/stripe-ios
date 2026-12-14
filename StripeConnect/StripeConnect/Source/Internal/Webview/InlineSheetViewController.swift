@@ -88,7 +88,8 @@ final class InlineSheetViewController: UIViewController {
             webView.topAnchor.constraint(equalTo: containerView.topAnchor, constant: Self.grabberAreaHeight),
             webView.leadingAnchor.constraint(equalTo: containerView.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: containerView.trailingAnchor),
-            webView.bottomAnchor.constraint(equalTo: containerView.safeAreaLayoutGuide.bottomAnchor),
+            // Connect.js pads its content by the safe area, so the page can scroll under the home indicator.
+            webView.bottomAnchor.constraint(equalTo: containerView.bottomAnchor),
         ])
         view = containerView
     }
@@ -119,7 +120,10 @@ final class InlineSheetViewController: UIViewController {
         if #available(iOS 16.0, *) {
             sheet.detents = [
                 .custom(identifier: Self.detentIdentifier) { [weak self] context in
-                    min(max(self?.contentHeight ?? 0, Self.minimumHeight) + Self.grabberAreaHeight, context.maximumDetentValue)
+                    // Detent heights leave out the bottom safe area, which the page's height already includes.
+                    let bottomInset = self?.presentingViewController?.view.window?.safeAreaInsets.bottom ?? 0
+                    let contentHeight = (self?.contentHeight ?? 0) - bottomInset
+                    return min(max(contentHeight, Self.minimumHeight) + Self.grabberAreaHeight, context.maximumDetentValue)
                 },
             ]
             sheet.selectedDetentIdentifier = Self.detentIdentifier
@@ -162,8 +166,12 @@ extension InlineSheetViewController: UIAdaptivePresentationControllerDelegate {
 extension InlineSheetViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView,
                  decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        // WebKit asks here before `createWebViewWith` for new windows, like `target="_blank"` links.
+        guard let targetFrame = navigationAction.targetFrame else {
+            return .allow
+        }
         // Frames inside the dialog, like embedded Stripe forms, load as usual.
-        if let targetFrame = navigationAction.targetFrame, !targetFrame.isMainFrame {
+        if !targetFrame.isMainFrame {
             return .allow
         }
         if let url = navigationAction.request.url, isSameDocument(url) {

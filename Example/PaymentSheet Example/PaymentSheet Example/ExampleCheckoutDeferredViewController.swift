@@ -9,9 +9,6 @@
 import StripePaymentSheet
 import UIKit
 
-// View and fork the backend code  here: https://codesandbox.io/p/devbox/dr4lkg
-private let baseUrl = "https://stripe-mobile-payment-sheet-custom-deferred.stripedemos.com"
-
 class ExampleDeferredCheckoutViewController: UIViewController {
     @IBOutlet weak var buyButton: UIButton!
 
@@ -24,17 +21,7 @@ class ExampleDeferredCheckoutViewController: UIViewController {
     @IBOutlet weak var totalLabel: UILabel!
     @IBOutlet weak var subscribeSwitch: UISwitch!
 
-    private let backendCheckoutUrl = URL(string: baseUrl + "/checkout")!
-    private let confirmIntentUrl = URL(string: baseUrl + "/confirm_intent")!
-    private let computeTotalsUrl = URL(string: baseUrl + "/compute_totals")!
-
-    private struct ComputedTotals: Decodable {
-        let subtotal: Double
-        let tax: Double
-        let total: Double
-    }
-
-    private var computedTotals: ComputedTotals!
+    private var computedTotals: ExampleDeferredCheckoutBackend.Totals!
 
     private var currencyFormatter: NumberFormatter {
         let formatter = NumberFormatter()
@@ -171,125 +158,62 @@ class ExampleDeferredCheckoutViewController: UIViewController {
 
     private func fetchTotals(completion: @escaping () -> Void) {
         // MARK: Fetch the current amounts from the server
-        var request = URLRequest(url: computeTotalsUrl)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
-
-        let body: [String: Any?] = [
-            "hot_dog_count": hotDogStepper.value,
-            "salad_count": saladStepper.value,
-            "is_subscribing": subscribeSwitch.isOn,
-        ]
-
-        request.httpBody = try! JSONSerialization.data(withJSONObject: body, options: [])
-
-        let task = URLSession.shared.dataTask(
-            with: request,
-            completionHandler: { [weak self] (data, _, _) in
-                guard let data = data,
-                      let totals = try? JSONDecoder().decode(ComputedTotals.self, from: data) else {
-                          fatalError("Failed to decode compute_totals response")
-                        }
-
-                self?.computedTotals = totals
-                DispatchQueue.main.async {
-                    completion()
-                }
-            })
-
-        task.resume()
+        Task { @MainActor in
+            do {
+                self.computedTotals = try await ExampleDeferredCheckoutBackend.computeTotals(
+                    hotDogCount: hotDogStepper.value,
+                    saladCount: saladStepper.value,
+                    isSubscribing: subscribeSwitch.isOn
+                )
+            } catch {
+                fatalError("Failed to fetch totals: \(error)")
+            }
+            completion()
+        }
     }
 
     private func loadCheckout() {
-        // MARK: Fetch the publishable key, order information, and Customer information from the backend
-        var request = URLRequest(url: backendCheckoutUrl)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
+        // MARK: Fetch the publishable key, Customer information, and order information from the backend
+        Task { @MainActor in
+            let keys: ExampleDeferredCheckoutBackend.CheckoutKeys
+            do {
+                keys = try await ExampleDeferredCheckoutBackend.loadCheckoutKeys()
+                self.computedTotals = try await ExampleDeferredCheckoutBackend.computeTotals(
+                    hotDogCount: hotDogStepper.value,
+                    saladCount: saladStepper.value,
+                    isSubscribing: subscribeSwitch.isOn
+                )
+            } catch {
+                // Handle error
+                return
+            }
+            // MARK: Set your Stripe publishable key - this allows the SDK to make requests to Stripe for your account
+            STPAPIClient.shared.publishableKey = keys.publishableKey
 
-        let body: [String: Any?] = [
-            "hot_dog_count": hotDogStepper.value,
-            "salad_count": saladStepper.value,
-            "is_subscribing": subscribeSwitch.isOn,
-            // Create the ephemeral key with the SDK's API version
-            "stripe_version": STPAPIClient.apiVersion,
-        ]
-
-        request.httpBody = try! JSONSerialization.data(withJSONObject: body, options: [])
-
-        let task = URLSession.shared.dataTask(
-            with: request,
-            completionHandler: { [weak self] (data, _, _) in
-                guard let data = data,
-                    let json = try? JSONSerialization.jsonObject(with: data, options: [])
-                        as? [String: Any],
-                    let customerId = json["customer"] as? String,
-                    let customerEphemeralKeySecret = json["ephemeralKey"] as? String,
-                    let publishableKey = json["publishableKey"] as? String,
-                    let subtotal = json["subtotal"] as? Double,
-                    let tax = json["tax"] as? Double,
-                    let total = json["total"] as? Double,
-                    let self = self
-                else {
-                    // Handle error
-                    return
-                }
-
-                DispatchQueue.main.async {
-                    self.computedTotals = ComputedTotals(subtotal: subtotal, tax: tax, total: total)
-                    // MARK: Set your Stripe publishable key - this allows the SDK to make requests to Stripe for your account
-                    STPAPIClient.shared.publishableKey = publishableKey
-
-                    // MARK: Update the configuration.customer details
-                    self.paymentSheetConfiguration.customer = .init(id: customerId, ephemeralKeySecret: customerEphemeralKeySecret)
-                    [self.hotDogStepper, self.saladStepper, self.subscribeSwitch, self.buyButton].forEach { $0?.isEnabled = true }
-                    self.updateLabels()
-                }
-            })
-
-        task.resume()
+            // MARK: Update the configuration.customer details
+            self.paymentSheetConfiguration.customer = .init(id: keys.customerID, ephemeralKeySecret: keys.customerEphemeralKeySecret)
+            [self.hotDogStepper, self.saladStepper, self.subscribeSwitch, self.buyButton].forEach { $0?.isEnabled = true }
+            self.updateLabels()
+        }
     }
 
     func confirmIntent(paymentMethodID: String,
                        shouldSavePaymentMethod: Bool,
                        completion: @escaping (Result<String, Error>) -> Void) {
-        var request = URLRequest(url: confirmIntentUrl)
-        request.httpMethod = "POST"
-
-        let body: [String: Any?] = [
-            "payment_method_id": paymentMethodID,
-            "currency": "USD",
-            "hot_dog_count": hotDogStepper.value,
-            "salad_count": saladStepper.value,
-            "is_subscribing": subscribeSwitch.isOn,
-            "should_save_payment_method": shouldSavePaymentMethod,
-            "return_url": "payments-example://stripe-redirect",
-            "customer_id": paymentSheetConfiguration.customer?.id,
-            // Create the PaymentIntent with the SDK's API version
-            "stripe_version": STPAPIClient.apiVersion,
-        ]
-
-        request.httpBody = try! JSONSerialization.data(withJSONObject: body, options: [])
-        request.setValue("application/json", forHTTPHeaderField: "Content-type")
-
-        let task = URLSession.shared.dataTask(
-            with: request,
-            completionHandler: { (data, _, error) in
-                guard
-                    error == nil,
-                    let data = data,
-                    let json = try? JSONDecoder().decode([String: String].self, from: data)
-                else {
-                    completion(.failure(error ?? ExampleError(errorDescription: "An unknown error occurred.")))
-                    return
-                }
-                if let clientSecret = json["intentClientSecret"] {
-                    completion(.success(clientSecret))
-                } else {
-                    completion(.failure(error ?? ExampleError(errorDescription: json["error"] ?? "An unknown error occurred.")))
-                }
-        })
-
-        task.resume()
+        Task { @MainActor in
+            do {
+                let clientSecret = try await ExampleDeferredCheckoutBackend.createAndConfirmPaymentIntent(
+                    paymentMethodID: paymentMethodID,
+                    amount: Int(computedTotals.total),
+                    customerID: paymentSheetConfiguration.customer?.id,
+                    isSubscribing: subscribeSwitch.isOn,
+                    shouldSavePaymentMethod: shouldSavePaymentMethod
+                )
+                completion(.success(clientSecret))
+            } catch {
+                completion(.failure(error))
+            }
+        }
     }
 
     struct ExampleError: LocalizedError {

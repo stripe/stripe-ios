@@ -23,6 +23,7 @@ The following Connect embedded component is supported in the iOS SDK:
 - [**Account onboarding**](https://docs.stripe.com/connect/supported-embedded-components/account-onboarding?platform=ios): Show a localized onboarding form that validates data.
 - [**Payments**](https://docs.stripe.com/connect/supported-embedded-components/payments?platform=ios): Shows payments and allows users to view payment details and manage disputes.
 - [**Payouts**](https://docs.stripe.com/connect/supported-embedded-components/payouts?platform=ios): Shows payouts and allows your users to perform payouts.
+- [**Notification banner**](https://docs.stripe.com/connect/supported-embedded-components/notification-banner?platform=ios): Shows open tasks, like onboarding requirements and risk interventions, inline in your own screen.
 
 ## Requirements
 

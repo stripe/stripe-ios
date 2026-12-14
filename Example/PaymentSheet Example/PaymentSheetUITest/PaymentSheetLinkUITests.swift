@@ -260,6 +260,9 @@ class PaymentSheetLinkUITests: PaymentSheetUITestCase {
         loadPlayground(app, settings)
         app.buttons["Payment method"].waitForExistenceAndTap()
 
+        // Close the Link verification dialog
+        app.closeLinkVerificationDialog()
+
         // Ensure Link wallet button is shown
         XCTAssertTrue(app.buttons["pay_with_link_button"].waitForExistence(timeout: 5.0))
         assertLinkInlineSignupNotShown()
@@ -299,6 +302,9 @@ class PaymentSheetLinkUITests: PaymentSheetUITestCase {
 
         loadPlayground(app, settings)
         app.buttons["Payment method"].waitForExistenceAndTap()
+
+        // Close the Link verification dialog
+        app.closeLinkVerificationDialog()
 
         // Ensure Link wallet button is shown
         XCTAssertTrue(app.buttons["pay_with_link_button"].waitForExistence(timeout: 5.0))
@@ -394,6 +400,9 @@ class PaymentSheetLinkUITests: PaymentSheetUITestCase {
 
         loadPlayground(app, settings)
         app.buttons["Payment method"].waitForExistenceAndTap()
+
+        // Close the Link verification dialog
+        app.closeLinkVerificationDialog()
 
         // Setup a saved card to simulate having saved payment methods
         try! fillCardData(app, postalEnabled: false) // postal pre-filled by default billing address

@@ -21,6 +21,12 @@ extension NSDecimalNumber {
         "ISK": 2,
         "HUF": 2,
         "LBP": 2,
+        // Foundation reports zero fraction digits for these, but Stripe's API uses
+        // two-decimal minor units for them (e.g. 500000 means 5,000.00).
+        "UGX": 2,
+        "AFN": 2,
+        "ALL": 2,
+        "MMK": 2,
     ]
 
     /// Converts an amount from a currency's minor units to its major units.

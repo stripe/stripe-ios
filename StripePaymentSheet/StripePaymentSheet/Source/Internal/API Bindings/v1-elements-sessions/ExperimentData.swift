@@ -12,6 +12,8 @@ enum ExperimentGroup: String {
     case treatment
     case holdback
     case controlTest = "control_test"
+    case treatmentNoPadlock = "treatment_no_padlock"
+    case treatmentReplacePadlock = "treatment_replace_padlock"
 }
 
 class ExperimentsData: NSObject, STPAPIResponseDecodable {

@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "閣下的地址變更將不會被儲存。";
 
+"Your total was updated based on your billing address. Review it and try again." = "閣下的總金額已根據閣下的賬單地址更新。請審查並再試一次。";
+
 "You’re in sandbox mode" = "您處於沙箱模式";

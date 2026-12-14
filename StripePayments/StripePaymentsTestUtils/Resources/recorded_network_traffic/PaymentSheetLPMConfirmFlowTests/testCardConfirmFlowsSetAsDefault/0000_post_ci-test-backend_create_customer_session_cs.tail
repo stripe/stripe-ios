@@ -1,0 +1,15 @@
+POST
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_customer_session_cs$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 21:02:48 GMT
+Content-Length: 131
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "customer_session_client_secret" : "cuss_secret_VjR47G9J7QB7yl196sckrTU4fhKd1fyv4Hw9dP8xkxxO2qM",
+  "customer" : "cus_VjR4ZtnsboLBlI"
+}

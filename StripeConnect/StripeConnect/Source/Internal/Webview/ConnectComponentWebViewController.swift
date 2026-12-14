@@ -655,8 +655,14 @@ private extension ConnectComponentWebViewController {
         // Same-origin child requests belong to the containing component document.
         try { documentID = global.top.__stripeConnectDocumentID; } catch (_) {}
       }
+      // WebKit drops a handler's script object when nothing references it, and its replacement has no wrapper.
+      const wrappedHandlers = [];
+      defineProperty(global, "__stripeConnectWrappedHandlers", {
+        configurable: false, enumerable: false, writable: false, value: wrappedHandlers
+      });
       for (const name of ["openAuthenticatedWebView", "openFinancialConnections", "callSupplementalFunction"]) {
         const handler = global.webkit.messageHandlers[name];
+        wrappedHandlers.push(handler);
         const postMessage = handler.postMessage;
         defineProperty(handler, "postMessage", {
           configurable: false, enumerable: false, writable: false,
@@ -674,6 +680,7 @@ private extension ConnectComponentWebViewController {
           }
         });
       }
+      Object.freeze(wrappedHandlers);
       if (global !== global.top) { return; }
       let authority = null;
       let authoritySettled = false;

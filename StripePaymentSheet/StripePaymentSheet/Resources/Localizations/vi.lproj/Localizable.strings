@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Các thay đổi địa chỉ của bạn sẽ không được lưu.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Tổng số tiền của bạn đã được cập nhật dựa trên địa chỉ xuất hóa đơn của bạn. Xem lại số tiền và thử lại.";
+
 "You’re in sandbox mode" = "Bạn đang ở chế độ hộp cát";
