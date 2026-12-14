@@ -16,6 +16,8 @@ struct ConnectJSURLParams: Encodable {
     /// The platform publishable key. Required for non-dashboard accounts
     private(set) var publicKey: String?
 
+    private(set) var mobileInline: Bool?
+
     // MARK: Override params
 
     // Override params are only applicable when using embedded components from the Stripe Dashboard app.
@@ -38,6 +40,9 @@ struct ConnectJSURLParams: Encodable {
 extension ConnectJSURLParams {
     init(component: ComponentType, apiClient: STPAPIClient, publicKeyOverride: String?) {
         self.component = component
+        if component.isInline {
+            self.mobileInline = true
+        }
 
         // Validate that publishable key has been set
         STPAPIClient.validateKey(apiClient.publishableKey)

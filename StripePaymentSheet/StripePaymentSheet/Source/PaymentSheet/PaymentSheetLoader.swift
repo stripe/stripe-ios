@@ -142,9 +142,6 @@ final class PaymentSheetLoader {
 
             applyFinancialConnectionsSettings(elementsSession: elementsSession)
 
-            // Send legacy analytics to r.stripe.com instead of q.stripe.com if enabled
-            STPAnalyticsClient.sendAnalyticsToRStripe = elementsSession.isAnalyticsToRStripeEnabled
-
             let paymentMethodTypes = PaymentSheet.PaymentMethodType.filteredPaymentMethodTypes(
                 from: intent,
                 elementsSession: elementsSession,

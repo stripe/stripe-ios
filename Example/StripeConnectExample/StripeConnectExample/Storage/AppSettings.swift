@@ -10,8 +10,7 @@ import Foundation
 
 class AppSettings {
     enum  Constants {
-        // View and fork the backend code here: https://codesandbox.io/p/devbox/dvmfpc
-        static let defaultServerBaseURL = "https://stripe-connect-mobile-example-v1.stripedemos.com/"
+        static let defaultServerBaseURL = "https://stripe-mobile-example-ci-backends.vercelapp.stripe.dev/connect/"
         static let serverBaseURLKey = "ServerBaseURL"
         static let appearanceIdKey = "AppearanceId"
 
@@ -20,6 +19,8 @@ class AppSettings {
         static let presentationIsModal = "PresentationIsModal"
         static let disableEmbedInNavbar = "DisableEmbedInNavbar"
         static let embedInTabbar = "EmbedInTabbar"
+
+        static let requireStripeUserAuthentication = "RequireStripeUserAuthentication"
 
         // MARK: Onboarding
         static let onboardingTermsOfServiceURL = "OnboardingTermsOfServiceURL"
@@ -91,6 +92,15 @@ class AppSettings {
         }
         set {
             defaults.setValue(newValue, forKey: Constants.appearanceIdKey)
+        }
+    }
+
+    var requireStripeUserAuthentication: Bool {
+        get {
+            defaults.bool(forKey: Constants.requireStripeUserAuthentication)
+        }
+        set {
+            defaults.set(newValue, forKey: Constants.requireStripeUserAuthentication)
         }
     }
 

@@ -133,9 +133,22 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
         DynamicHeightContainerView()
     }()
 
+    /// Resolved once so the experiment exposure is logged a single time per sheet.
+    /// FlowController shows "Continue" rather than a lock, so it is not part of the experiment.
+    private lazy var lockIconStyle: ConfirmButton.LockIconStyle = {
+        guard !isFlowController else { return .lock }
+        return PrimaryButtonPadlockExperiment.lockIconStyle(
+            elementsSession: elementsSession,
+            paymentMethodTypes: loadResult.paymentMethodTypes,
+            displayedWallets: analyticsHelper.displayedWallets,
+            analyticsHelper: analyticsHelper.experimentAnalyticsHelper
+        )
+    }()
+
     lazy var primaryButton: ConfirmButton = {
         ConfirmButton(
             callToAction: .setup, // Dummy value; real value is set after init
+            lockIconStyle: lockIconStyle,
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapPrimaryButton()
@@ -591,8 +604,9 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
                 self.linkConfirmOption = confirmOption
 
                 // A Link payment method was selected — report it and close the FlowController sheet.
+                // For Checkout, sync its billing address first so tax reflects it.
                 guard confirmOption == nil else {
-                    self.flowControllerDelegate?.flowControllerViewControllerShouldClose(self, didCancel: false)
+                    self.syncCheckoutBillingThenClose()
                     return
                 }
 
@@ -748,6 +762,10 @@ class PaymentSheetVerticalViewController: UIViewController, FlowControllerViewCo
     func clearErrorForReuseAfterCancellation() {
         error = nil
         updateUI()
+    }
+
+    func presentLinkForPaymentMethodSelection() {
+        presentLinkInFlowController()
     }
 
     @objc func didTapPrimaryButton() {

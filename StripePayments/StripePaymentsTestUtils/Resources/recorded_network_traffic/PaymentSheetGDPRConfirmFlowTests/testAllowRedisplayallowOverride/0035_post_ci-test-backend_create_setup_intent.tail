@@ -1,0 +1,17 @@
+POST
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_setup_intent$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 20:51:30 GMT
+Content-Length: 213
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "secret" : "seti_1Uhy1NFY0qyl6XeW2nSbM98j_secret_VjQtdmM7qTooB2Re1Bxvx3PpJKZz9pe",
+  "status" : "succeeded",
+  "publishable_key" : "pk_test_ErsyMEOTudSjQR8hh0VrQr5X008sBXGOu6",
+  "intent" : "seti_1Uhy1NFY0qyl6XeW2nSbM98j"
+}

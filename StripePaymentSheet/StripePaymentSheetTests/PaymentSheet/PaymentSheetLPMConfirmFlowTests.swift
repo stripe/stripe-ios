@@ -213,6 +213,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testGrabPayConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: SG test key was deleted after the playground key leak (MOBILESDK-5230)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "SGD",
                                paymentMethodType: .grabPay,
@@ -221,6 +222,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testFPXConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: MY test key was deleted after the playground key leak (MOBILESDK-5229)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "MYR",
                                paymentMethodType: .FPX,
@@ -297,6 +299,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testBillieConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (MOBILESDK-5228)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                paymentMethodType: .billie,
@@ -305,6 +308,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testSatispayConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5239)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                paymentMethodType: .satispay,
@@ -318,6 +322,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testWeroConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: DE test key was deleted after the playground key leak (MOBILESDK-5242)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                paymentMethodType: .wero,
@@ -360,6 +365,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testOXXOConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: MX test key was deleted after the playground key leak (MOBILESDK-5236)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "MXN",
                                paymentMethodType: .OXXO,
@@ -382,6 +388,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testPayNowConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: SG test key was deleted after the playground key leak (MOBILESDK-5237)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "SGD",
                                paymentMethodType: .paynow,
@@ -425,6 +432,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 
     func testPromptPayConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: TH test key was deleted after the playground key leak (MOBILESDK-5238)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "THB",
                                paymentMethodType: .promptPay,
@@ -635,7 +643,13 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                merchantCountry: .FR,
                                expectedHierarchy: ExpectedFormHierarchy.Klarna.settingUp) { form in
             form.getTextFieldElement("Email").setText("foo@bar.com")
-            XCTAssertNotNil(form.getDropdownFieldElement("Country or region"))
+            // Klarna SetupIntents take their currency from the billing country, so pick a country whose currency Klarna accepts.
+            let country: DropdownFieldElement = form.getDropdownFieldElement("Country or region")
+            if let franceIndex = country.items.firstIndex(where: { $0.rawData == "FR" }) {
+                country.select(index: franceIndex)
+            } else {
+                XCTFail("France isn't in the Klarna country dropdown")
+            }
         }
     }
 
@@ -733,6 +747,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 /* ir-astute-stamina
     func testSequraConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: ES test key was deleted after the playground key leak (MOBILESDK-5241)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                amount: 60000,
@@ -742,6 +757,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
     }
 */
     func testScalapayConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: IT test key was deleted after the playground key leak (MOBILESDK-5240)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                amount: 10000,
@@ -759,6 +775,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.GoPay.paymentIntent) { _ in }
     }
     func testNairaCardConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: NG test key was deleted after the playground key leak (MOBILESDK-5233)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "NGN",
                                amount: 100000,
@@ -767,6 +784,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.NairaCard.paymentIntent) { _ in }
     }
     func testNairaBankTransferConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: NG test key was deleted after the playground key leak (MOBILESDK-5232)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "NGN",
                                amount: 100000,
@@ -849,6 +867,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.TrueMoney.settingUp) { _ in }
     }
     func testNgUSSDConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: NG test key was deleted after the playground key leak (MOBILESDK-5234)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "NGN",
                                amount: 100000,
@@ -857,6 +876,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.NgUSSD.paymentIntent) { _ in }
     }
     func testNgWalletConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: NG_WALLET test key was deleted after the playground key leak (MOBILESDK-5235)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "NGN",
                                amount: 100000,
@@ -865,6 +885,7 @@ final class PaymentSheetLPMConfirmFlowTests: STPNetworkStubbingTestCase {
                                expectedHierarchy: ExpectedFormHierarchy.NgWallet.paymentIntent) { _ in }
     }
     func testMonduConfirmFlows() async throws {
+        try skipIfReachingTestBackends("Disabled: MONDU test key was deleted after the playground key leak (MOBILESDK-5231)")
         try await _testConfirm(intentKinds: [.paymentIntent],
                                currency: "EUR",
                                amount: 3500,

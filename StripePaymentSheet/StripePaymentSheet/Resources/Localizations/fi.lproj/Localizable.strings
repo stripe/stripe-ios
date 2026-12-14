@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "Osoitteesi muutoksia ei tallenneta.";
 
+"Your total was updated based on your billing address. Review it and try again." = "Loppusummasi päivitettiin laskutusosoitteesi perusteella. Tarkastele sitä ja yritä uudelleen.";
+
 "You’re in sandbox mode" = "Olet sandbox-tilassa";

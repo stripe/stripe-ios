@@ -1,0 +1,12 @@
+POST
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/ci-test-backend\/create_payment_intent$
+402
+text/html
+Server: Vercel
+Content-Type: text/html;charset=utf-8
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 21:40:55 GMT
+Content-Length: 154
+Cache-Control: public, max-age=0, must-revalidate
+
+Error creating PaymentIntent: Your card has insufficient funds. Use a different payment method to complete this purchase. (request_id: req_fv1JITRabxbg7a)

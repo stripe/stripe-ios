@@ -1,0 +1,61 @@
+POST
+https:\/\/api\.stripe\.com\/v1\/setup_intents\/seti_1UhxzXFY0qyl6XeWwtP1ZrtL\/link_account_sessions$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=9pk3wghDerjq0C_ti05LSBhHMKEqcvoenTTbm8L8SiEpzgJKs1ZEQHhpX8oSZJRG406-LB7ICeaIrZE7; report-to csp
+Server: nginx
+Cache-Control: no-cache, no-store
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=9pk3wghDerjq0C_ti05LSBhHMKEqcvoenTTbm8L8SiEpzgJKs1ZEQHhpX8oSZJRG406-LB7ICeaIrZE7&t=1"
+x-wc: 3c3
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+stripe-should-retry: false
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=9pk3wghDerjq0C_ti05LSBhHMKEqcvoenTTbm8L8SiEpzgJKs1ZEQHhpX8oSZJRG406-LB7ICeaIrZE7&t=1"}],"include_subdomains":true}
+request-id: req_GTkso2gyvkdpBS
+x-stripe-routing-context-priority-tier: api-testmode
+Content-Length: 611
+Vary: Origin
+Date: Tue, 01 Dec 2026 20:49:36 GMT
+original-request: req_GTkso2gyvkdpBS
+stripe-version: 2026-09-30.endive
+idempotency-key: 6cb4d443-2e7f-44dc-9198-86864520190b
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+X-Stripe-Mock-Request: client_secret=seti_1UhxzXFY0qyl6XeWwtP1ZrtL_secret_VjQrf4NrHd9ffftkaibTOeeulXeyDMJ&hosted_surface=payment_element&link_mode=LINK_DISABLED&payment_method_data%5Bbilling_details%5D%5Bemail%5D=test%40example\.com&payment_method_data%5Bbilling_details%5D%5Bname%5D=John%20Doe&payment_method_data%5Btype%5D=us_bank_account
+
+{
+  "object" : "link_account_session",
+  "limits" : {
+    "accounts" : 1
+  },
+  "filters" : {
+    "country" : "US",
+    "require_payment_method_support" : "all",
+    "account_subcategories" : [
+      "checking",
+      "savings"
+    ]
+  },
+  "id" : "fcsess_1UhxzYFY0qyl6XeWFQaUOmOO",
+  "livemode" : false,
+  "prefetch" : [
+
+  ],
+  "linked_accounts" : {
+    "has_more" : false,
+    "object" : "list",
+    "data" : [
+
+    ],
+    "total_count" : 0,
+    "url" : "\/v1\/linked_accounts?session=fcsess_1UhxzYFY0qyl6XeWFQaUOmOO"
+  },
+  "client_secret" : "fcsess_client_secret_l0OS503wXgsgrbQaorw7nzIN",
+  "permissions" : [
+    "payment_method"
+  ]
+}

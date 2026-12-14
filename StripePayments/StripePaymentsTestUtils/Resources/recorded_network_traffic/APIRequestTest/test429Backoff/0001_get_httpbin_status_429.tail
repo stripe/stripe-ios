@@ -1,0 +1,11 @@
+GET
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/httpbin\/status\/429\?$
+429
+text/html
+Server: Vercel
+Content-Type: text/html;charset=utf-8
+Strict-Transport-Security: max-age=63072000
+Date: Tue, 01 Dec 2026 20:45:57 GMT
+Content-Length: 0
+Cache-Control: public, max-age=0, must-revalidate
+

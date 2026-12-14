@@ -42,10 +42,16 @@ class STPAnalyticsClientPaymentsTest: XCTestCase {
         let mockAnalytic = MockAnalytic()
         let payload = client.payload(from: mockAnalytic)
 
-        XCTAssertEqual(payload.count, 19)
-
-        // Verify event name is included
+        XCTAssertEqual(payload.count, 23)
         XCTAssertEqual(payload["event"] as? String, mockAnalytic.event.rawValue)
+        XCTAssertEqual(payload["event_name"] as? String, mockAnalytic.event.rawValue)
+        XCTAssertEqual(payload["client_id"] as? String, "stripe-mobile-payments-sdk")
+
+        let eventID = try XCTUnwrap(payload["event_id"] as? String)
+        XCTAssertNotNil(UUID(uuidString: eventID))
+
+        let timestamp = try XCTUnwrap(payload["timestamp"] as? TimeInterval)
+        XCTAssertEqual(payload["created"] as? TimeInterval, timestamp)
 
         // Verify additionalInfo is included
         XCTAssertEqual(payload["additional_info"] as? [String], ["test_additional_info"])

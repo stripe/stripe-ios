@@ -1,0 +1,110 @@
+POST
+https:\/\/api\.stripe\.com\/v1\/payment_intents\/pi_3UhyCvFY0qyl6XeW0Hw0mCQq\/refresh$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=JsBZ9aZ7c1NaMAQAtQsmCV1j_9qEy9ZxRzcwVRhpQdsLnVOfmH19xAIXyGWAFQRIahW7XnMAY2oyjQnl; report-to csp
+Server: nginx
+Cache-Control: no-cache, no-store
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=JsBZ9aZ7c1NaMAQAtQsmCV1j_9qEy9ZxRzcwVRhpQdsLnVOfmH19xAIXyGWAFQRIahW7XnMAY2oyjQnl&t=1"
+x-wc: 3c3
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+stripe-should-retry: false
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=JsBZ9aZ7c1NaMAQAtQsmCV1j_9qEy9ZxRzcwVRhpQdsLnVOfmH19xAIXyGWAFQRIahW7XnMAY2oyjQnl&t=1"}],"include_subdomains":true}
+request-id: req_ixJAg3nwW8y4yN
+x-stripe-routing-context-priority-tier: api-testmode
+Content-Length: 2429
+Vary: Origin
+Date: Tue, 01 Dec 2026 21:03:27 GMT
+original-request: req_ixJAg3nwW8y4yN
+stripe-version: 2026-09-30.endive
+idempotency-key: 0a8a0384-9d45-4439-abdc-2c445f24a3c5
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+X-Stripe-Mock-Request: client_secret=pi_3UhyCvFY0qyl6XeW0Hw0mCQq_secret_P0Nbvxawfw6lfrQFS4FLmLQLo&expand\[0]=payment_method
+
+{
+  "payment_method_configuration_details" : null,
+  "canceled_at" : null,
+  "source" : null,
+  "amount" : 5050,
+  "capture_method" : "automatic",
+  "livemode" : false,
+  "shipping" : null,
+  "status" : "requires_action",
+  "object" : "payment_intent",
+  "currency" : "usd",
+  "last_payment_error" : null,
+  "amount_subtotal" : 5050,
+  "automatic_payment_methods" : null,
+  "cancellation_reason" : null,
+  "next_action" : {
+    "type" : "cashapp_handle_redirect_or_display_qr_code",
+    "cashapp_handle_redirect_or_display_qr_code" : {
+      "qr_code" : {
+        "image_url_png" : "https:\/\/qr.stripe.com\/test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLF9WalI1SFJYS1RWSTQ1WGlENENHUXJ6cE5RWUhiUzdy0100g7ianqFA.png",
+        "image_url_svg" : "https:\/\/qr.stripe.com\/test_YWNjdF8xRzZtMXBGWTBxeWw2WGVXLF9WalI1SFJYS1RWSTQ1WGlENENHUXJ6cE5RWUhiUzdy0100g7ianqFA.svg",
+        "expires_at" : 1796159027
+      },
+      "hosted_instructions_url" : "https:\/\/payments.stripe.com\/qr\/instructions\/CDQaFwoVYWNjdF8xRzZtMXBGWTBxeWw2WGVXKJ7svNgGMgb0XUnCI8c6MJXbnk3-RJi7yJjhe7-c0IdGIDBJRP2YYI9riTNdIgsaLEjky6fwwAs4Vw9mhcp7GA",
+      "mobile_auth_url" : "https:\/\/pm-redirects.stripe.com\/authorize\/acct_1G6m1pFY0qyl6XeW\/pa_nonce_VjR56pwjfYvlqGg4Bh0cTbAdowR7Dot"
+    }
+  },
+  "total_details" : {
+    "amount_discount" : 0,
+    "amount_tip" : null,
+    "amount_tax" : 0
+  },
+  "payment_method" : {
+    "object" : "payment_method",
+    "id" : "pm_1UhyCuFY0qyl6XeWMEIMl3mw",
+    "billing_details" : {
+      "email" : null,
+      "phone" : null,
+      "tax_id" : null,
+      "name" : null,
+      "address" : {
+        "state" : null,
+        "country" : null,
+        "line2" : null,
+        "city" : null,
+        "line1" : null,
+        "postal_code" : null
+      }
+    },
+    "livemode" : false,
+    "created" : 1796159004,
+    "allow_redisplay" : "unspecified",
+    "type" : "cashapp",
+    "customer" : null,
+    "cashapp" : {
+      "cashtag" : "$test_cashtag",
+      "buyer_id" : "test_buyer_id"
+    },
+    "customer_account" : null
+  },
+  "client_secret" : "pi_3UhyCvFY0qyl6XeW0Hw0mCQq_secret_P0Nbvxawfw6lfrQFS4FLmLQLo",
+  "id" : "pi_3UhyCvFY0qyl6XeW0Hw0mCQq",
+  "allowed_payment_method_types" : [
+    "cashapp"
+  ],
+  "confirmation_method" : "automatic",
+  "amount_details" : {
+    "tip" : {
+
+    }
+  },
+  "excluded_payment_method_types" : null,
+  "processing" : null,
+  "receipt_email" : null,
+  "payment_method_types" : [
+    "cashapp"
+  ],
+  "setup_future_usage" : "off_session",
+  "created" : 1796159005,
+  "description" : null
+}

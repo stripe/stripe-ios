@@ -9,7 +9,6 @@ import UIKit
 
 /// Shows the connected account's open tasks, like onboarding requirements and risk interventions,
 /// that can affect capabilities such as accepting payments and receiving payouts.
-@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public class NotificationBannerViewController: UIViewController {
 
     struct Props: Encodable {
@@ -69,7 +68,6 @@ public class NotificationBannerViewController: UIViewController {
     }
 }
 
-@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public protocol NotificationBannerViewControllerDelegate: AnyObject {
 
     /**
@@ -101,61 +99,16 @@ public protocol NotificationBannerViewControllerDelegate: AnyObject {
      */
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat)
-
-    /**
-     Triggered when the total number of notifications or notifications with required actions updates
-     - Parameters:
-       - notificationBanner: The notification banner component that changed
-       - total: The total number of notifications in the banner
-       - actionRequired: The number of notifications that require user action
-     */
-    @available(*, deprecated, renamed: "notificationBanner(_:didChangeNotificationsWithTotal:actionRequired:)")
-    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
-                            didChangeWithTotal total: Int,
-                            andActionRequired actionRequired: Int)
 }
 
-@_spi(PrivatePreviewConnect) @_spi(DashboardOnly)
 public extension NotificationBannerViewControllerDelegate {
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didFailLoadWithError error: Error) { }
 
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeNotificationsWithTotal total: Int,
-                            actionRequired: Int) {
-        LegacyNotificationsForwarder.shared.forward(
-            total: total,
-            actionRequired: actionRequired,
-            from: notificationBanner,
-            to: self
-        )
-    }
+                            actionRequired: Int) { }
 
     func notificationBanner(_ notificationBanner: NotificationBannerViewController,
                             didChangeContentHeight height: CGFloat) { }
-
-    @available(*, deprecated, renamed: "notificationBanner(_:didChangeNotificationsWithTotal:actionRequired:)")
-    func notificationBanner(_ notificationBanner: NotificationBannerViewController,
-                            didChangeWithTotal total: Int,
-                            andActionRequired actionRequired: Int) { }
-}
-
-// Calls the deprecated requirement from a deprecated witness, because this module treats warnings as errors.
-private protocol LegacyNotificationsForwarding {
-    func forward(total: Int,
-                 actionRequired: Int,
-                 from notificationBanner: NotificationBannerViewController,
-                 to delegate: NotificationBannerViewControllerDelegate)
-}
-
-private struct LegacyNotificationsForwarder: LegacyNotificationsForwarding {
-    static let shared: LegacyNotificationsForwarding = LegacyNotificationsForwarder()
-
-    @available(*, deprecated)
-    func forward(total: Int,
-                 actionRequired: Int,
-                 from notificationBanner: NotificationBannerViewController,
-                 to delegate: NotificationBannerViewControllerDelegate) {
-        delegate.notificationBanner(notificationBanner, didChangeWithTotal: total, andActionRequired: actionRequired)
-    }
 }

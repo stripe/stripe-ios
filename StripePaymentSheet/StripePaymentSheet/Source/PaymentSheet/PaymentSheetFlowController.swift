@@ -292,10 +292,16 @@ extension PaymentSheet {
         // If a WalletButtonsView is currently visible
         var walletButtonsViewState: WalletButtonsViewState = .hidden {
             didSet {
+                if walletButtonsViewState.isVisible {
+                    hasShownWalletButtonsView = true
+                }
                 // Update payment method options
                 self.updateForWalletButtonsView()
             }
         }
+
+        // Whether a WalletButtonsView has ever been shown for this FlowController
+        private var hasShownWalletButtonsView: Bool = false
 
         /// The desired, valid (ie passed client-side checks) payment option from the underlying payment options VC.
         var internalPaymentOption: PaymentOption? {
@@ -574,7 +580,11 @@ extension PaymentSheet {
                 )
 
                 self.isPresented = true
-                presentingViewController.presentAsSheet(bottomSheetVC)
+                presentingViewController.presentAsSheet(bottomSheetVC) { [weak self] in
+                    MainActor.assumeIsolated {
+                        self?.presentLinkVerificationIfNeeded(from: bottomSheetVC)
+                    }
+                }
             }
 
             if canPresentLinkInPlaceOfFlowController {
@@ -588,6 +598,57 @@ extension PaymentSheet {
             }
 
             showPaymentOptions()
+        }
+
+        var shouldPresentLinkVerification: Bool {
+            guard !didDismissLinkVerificationDialog,
+                  // Leave WalletButtonsView integrations unchanged.
+                  !hasShownWalletButtonsView,
+                  elementsSession.enableFlowControllerRUX(for: configuration),
+                  PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration),
+                  let linkAccount = LinkAccountContext.shared.account,
+                  elementsSession.shouldShowLink2FABeforePaymentSheet(
+                      for: linkAccount,
+                      savedPaymentMethods: viewController.savedPaymentMethods
+                  )
+            else {
+                return false
+            }
+
+            // Don't interrupt a customer who already chose something other than Link.
+            switch internalPaymentOption {
+            case nil, .link(.wallet):
+                return true
+            default:
+                return false
+            }
+        }
+
+        /// Prompts an existing Link user to verify over the FlowController sheet, like PaymentSheet does on present.
+        @MainActor
+        private func presentLinkVerificationIfNeeded(from presentingViewController: UIViewController) {
+            guard shouldPresentLinkVerification, let linkAccount = LinkAccountContext.shared.account else {
+                return
+            }
+
+            let verificationController = LinkVerificationController(
+                mode: .inlineLogin,
+                linkAccount: linkAccount,
+                brand: configuration.resolvedLinkBrand(elementsSession: elementsSession, linkAccount: linkAccount),
+                configuration: configuration,
+                analyticsHelper: analyticsHelper.linkAnalytics
+            )
+            verificationController.present(from: presentingViewController) { [weak self] result in
+                guard let self else { return }
+                switch result {
+                case .completed:
+                    self.viewController.presentLinkForPaymentMethodSelection()
+                case .canceled, .switchAccount, .failed:
+                    // Errors are logged within LinkVerificationViewController.
+                    // Don't prompt again after the customer declines.
+                    self.didDismissLinkVerificationDialog = true
+                }
+            }
         }
 
         /// Presents a loading sheet while awaiting in-flight Checkout mutations,
@@ -637,27 +698,11 @@ extension PaymentSheet {
             returnToPaymentSheet: @escaping () -> Void
         ) {
             let completionCallback: (PaymentSheet.LinkConfirmOption?, Bool, Error?) -> Void = { [weak self] confirmOption, shouldReturnToPaymentSheet, _ in
-                guard let self else { return }
-
-                if let confirmOption {
-                    self.viewController.linkConfirmOption = confirmOption
-                    self.updatePaymentOption()
-                }
-
-                if shouldReturnToPaymentSheet {
-                    self.viewController.linkConfirmOption = nil
-                    if case .link(let option) = self.internalPaymentOption, case .wallet = option {
-                        // The Link row was selected before we launched the Link flow, but the user decided to drop out
-                        // of the Link flow. We clear the selection to avoid having Link stay selected.
-                        self.viewController.clearSelection()
-                    }
-                    self.updatePaymentOption()
-                    returnToPaymentSheet()
-                    return
-                }
-
-                self.presentPaymentOptionsCompletionWithResult?(false)
-                self.isPresented = false
+                self?.handleNativeLinkSelection(
+                    confirmOption: confirmOption,
+                    shouldReturnToPaymentSheet: shouldReturnToPaymentSheet,
+                    returnToPaymentSheet: returnToPaymentSheet
+                )
             }
 
             presentingViewController.presentNativeLink(
@@ -670,6 +715,48 @@ extension PaymentSheet {
                 analyticsHelper: analyticsHelper,
                 callback: completionCallback
             )
+        }
+
+        /// Handles the result of native Link presented in place of FlowController.
+        func handleNativeLinkSelection(
+            confirmOption: PaymentSheet.LinkConfirmOption?,
+            shouldReturnToPaymentSheet: Bool,
+            returnToPaymentSheet: @escaping () -> Void
+        ) {
+            if let confirmOption {
+                viewController.linkConfirmOption = confirmOption
+                updatePaymentOption()
+            }
+
+            if shouldReturnToPaymentSheet {
+                viewController.linkConfirmOption = nil
+                if case .link(let option) = internalPaymentOption, case .wallet = option {
+                    // The Link row was selected before we launched the Link flow, but the user decided to drop out
+                    // of the Link flow. We clear the selection to avoid having Link stay selected.
+                    viewController.clearSelection()
+                }
+                updatePaymentOption()
+                returnToPaymentSheet()
+                return
+            }
+
+            guard let confirmOption, let checkout = viewController.checkout else {
+                presentPaymentOptionsCompletionWithResult?(false)
+                isPresented = false
+                return
+            }
+            // For Checkout, sync the selected payment details' billing address first so tax reflects it.
+            Task { @MainActor [weak self] in
+                do {
+                    try await checkout.syncBillingAddress(from: confirmOption.billingDetails)
+                } catch {
+                    // Keep the selection and show the payment options so the customer can try again.
+                    returnToPaymentSheet()
+                    return
+                }
+                self?.presentPaymentOptionsCompletionWithResult?(false)
+                self?.isPresented = false
+            }
         }
 
         /// Completes the payment or setup.
@@ -1113,6 +1200,8 @@ internal protocol FlowControllerViewControllerProtocol: BottomSheetContentViewCo
     var checkout: CheckoutSessionUpdater? { get set }
     func clearSelection()
     func clearErrorForReuseAfterCancellation()
+    /// Presents native Link to select a payment method, then closes FlowController if one is selected.
+    func presentLinkForPaymentMethodSelection()
 }
 
 extension PaymentOption {

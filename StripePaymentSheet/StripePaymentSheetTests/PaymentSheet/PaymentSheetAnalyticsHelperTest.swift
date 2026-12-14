@@ -60,29 +60,20 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
         var payload = client.payload(from: analytic, apiClient: apiClient)
 
         // verify
-        var expectedPayload: [String: Any] = ([
+        var expectedPayload: [String: Any] = [
             "event": STPAnalyticEvent.mcInitCompleteApplePay.rawValue,
+            "event_name": STPAnalyticEvent.mcInitCompleteApplePay.rawValue,
             "pay_var": "paymentsheet",
             "ocr_type": "none",
             "apple_pay_enabled": 1,
             "testKey": "testVal",
-        ] as [String: Any])
+        ]
         // Add common payload
         expectedPayload.merge(client.commonPayload(apiClient)) { a, _ in a }
-        // Extract and separately validate timestamp, since that will always be different
-        XCTAssertNotNil(payload.removeValue(forKey: "timestamp"))
-        XCTAssertNotNil(expectedPayload.removeValue(forKey: "timestamp"))
-
-        // If analytics are being sent to R:
-        if STPAnalyticsClient.sendAnalyticsToRStripe {
-            // Add in the additional parameter
-            expectedPayload["event_name"] = analytic.event.rawValue
-
-            // Remove parameters that will be different.
-            XCTAssertNotNil(payload.removeValue(forKey: "event_id"))
-            XCTAssertNotNil(expectedPayload.removeValue(forKey: "event_id"))
-            XCTAssertNotNil(payload.removeValue(forKey: "created"))
-            XCTAssertNotNil(expectedPayload.removeValue(forKey: "created"))
+        // Each payload gets its own timestamps and event ID.
+        for key in ["timestamp", "created", "event_id"] {
+            XCTAssertNotNil(payload.removeValue(forKey: key), key)
+            XCTAssertNotNil(expectedPayload.removeValue(forKey: key), key)
         }
         XCTAssertTrue((payload as NSDictionary).isEqual(to: expectedPayload))
     }
@@ -581,7 +572,7 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
                 analyticsClient: analyticsClient
             )
             sut.intent = ._testValue()
-            sut.elementsSession = ._testValue(paymentMethodTypes: ["card"], externalPaymentMethodTypes: [], linkMode: .linkCardBrand, linkFundingSources: [ParsedEnum(.card)], linkUseAttestation: true, linkSuppress2FA: true)
+            sut.elementsSession = ._testValue(paymentMethodTypes: ["card"], externalPaymentMethodTypes: [], linkMode: .linkCardBrand, linkFundingSources: [ParsedEnum(.card)], linkUseAttestation: true)
             sut.logPayment(
                 paymentOption: paymentOption,
                 result: result,
@@ -597,7 +588,6 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
             XCTAssertEqual(analyticsClient._testLogHistory.last!["link_context"] as? String, paymentOption.linkContextAnalyticsValue)
             XCTAssertEqual(analyticsClient._testLogHistory.last!["link_ui"] as? String, paymentOption.linkUIAnalyticsValue)
             XCTAssertEqual(analyticsClient._testLogHistory.last!["link_use_attestation"] as? Bool, false)
-            XCTAssertEqual(analyticsClient._testLogHistory.last!["link_mobile_suppress_2fa_modal"] as? Bool, true)
             if case .saved(let paymentMethod, _) = paymentOption {
                 XCTAssertEqual(analyticsClient._testLogHistory.last!["is_saved_payment_method"] as? Bool, true)
 

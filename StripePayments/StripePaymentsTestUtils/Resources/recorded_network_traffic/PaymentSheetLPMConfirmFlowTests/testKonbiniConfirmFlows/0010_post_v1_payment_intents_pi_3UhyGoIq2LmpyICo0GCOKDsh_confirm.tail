@@ -1,0 +1,116 @@
+POST
+https:\/\/api\.stripe\.com\/v1\/payment_intents\/pi_3UhyGoIq2LmpyICo0GCOKDsh\/confirm$
+200
+application/json
+access-control-allow-methods: GET, HEAD, PUT, PATCH, POST, DELETE
+content-security-policy: base-uri 'none'; default-src 'none'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; script-src 'self' 'report-sample'; style-src 'self'; worker-src 'none'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=Jhg708ijQka5Rxxm2Qi9YAwWJ0flBMYpQlvuDevqB-3Lyqox8GvBZc_17ZP0szP7ybalBuCV3kdWP7bs; report-to csp
+Server: nginx
+Cache-Control: no-cache, no-store
+reporting-endpoints: csp="https://q.stripe.com/csp-report-v2?q=Jhg708ijQka5Rxxm2Qi9YAwWJ0flBMYpQlvuDevqB-3Lyqox8GvBZc_17ZP0szP7ybalBuCV3kdWP7bs&t=1"
+x-wc: 3c3
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Access-Control-Allow-Origin: *
+stripe-should-retry: false
+x-stripe-priority-routing-enabled: true
+report-to: {"group":"csp","max_age":8640,"endpoints":[{"url":"https://q.stripe.com/csp-report-v2?q=Jhg708ijQka5Rxxm2Qi9YAwWJ0flBMYpQlvuDevqB-3Lyqox8GvBZc_17ZP0szP7ybalBuCV3kdWP7bs&t=1"}],"include_subdomains":true}
+request-id: req_xD52blQxXLXvQJ
+x-stripe-routing-context-priority-tier: api-testmode
+Content-Length: 2209
+Vary: Origin
+Date: Tue, 01 Dec 2026 21:07:27 GMT
+original-request: req_xD52blQxXLXvQJ
+stripe-version: 2026-09-30.endive
+idempotency-key: 28d67e04-dad4-46a1-8a60-4d920a87d2a8
+access-control-expose-headers: Request-Id, Stripe-Manage-Version, Stripe-Should-Retry, X-Stripe-External-Auth-Required, X-Stripe-Privileged-Session-Required
+access-control-max-age: 300
+access-control-allow-credentials: true
+Content-Type: application/json
+X-Stripe-Mock-Request: client_attribution_metadata\[client_session_id]=.*&client_attribution_metadata\[elements_session_config_id]=.*&client_attribution_metadata\[merchant_integration_source]=elements&client_attribution_metadata\[merchant_integration_subtype]=mobile&client_attribution_metadata\[merchant_integration_version]=.*&client_attribution_metadata\[payment_intent_creation_flow]=deferred&client_attribution_metadata\[payment_method_selection_flow]=automatic&client_secret=pi_3UhyGoIq2LmpyICo0GCOKDsh_secret_ZcSxvrCP1untPBEGV89xJRO00&expand\[0]=payment_method&payment_method=pm_1UhyGnIq2LmpyICoJu6qfTol&return_url=https%3A\/\/foo\.com&use_stripe_sdk=true
+
+{
+  "payment_method_configuration_details" : null,
+  "canceled_at" : null,
+  "source" : null,
+  "amount" : 5050,
+  "capture_method" : "automatic",
+  "livemode" : false,
+  "shipping" : null,
+  "status" : "requires_action",
+  "object" : "payment_intent",
+  "currency" : "jpy",
+  "last_payment_error" : null,
+  "automatic_payment_methods" : null,
+  "cancellation_reason" : null,
+  "next_action" : {
+    "type" : "konbini_display_details",
+    "konbini_display_details" : {
+      "stores" : {
+        "ministop" : {
+          "confirmation_number" : "13319987638",
+          "payment_code" : "123456"
+        },
+        "seicomart" : {
+          "confirmation_number" : "13319987638",
+          "payment_code" : "123456"
+        },
+        "familymart" : {
+          "confirmation_number" : "13319987638",
+          "payment_code" : "123456"
+        },
+        "lawson" : {
+          "confirmation_number" : "13319987638",
+          "payment_code" : "123456"
+        }
+      },
+      "hosted_voucher_url" : "https:\/\/payments.stripe.com\/konbini\/voucher?slug=test_YWNjdF8xTnBJWVJJcTJMbXB5SUNvLF9WalI5NDlTY0ZzdlZkY3hxWDBSUlZkZEJIVlRudElU0100dJFuBvme",
+      "expires_at" : 1796482799
+    }
+  },
+  "payment_method" : {
+    "object" : "payment_method",
+    "konbini" : {
+
+    },
+    "id" : "pm_1UhyGnIq2LmpyICoJu6qfTol",
+    "billing_details" : {
+      "email" : "foo@bar.com",
+      "phone" : null,
+      "tax_id" : null,
+      "name" : "Jane Doe",
+      "address" : {
+        "state" : null,
+        "country" : null,
+        "line2" : null,
+        "city" : null,
+        "line1" : null,
+        "postal_code" : null
+      }
+    },
+    "livemode" : false,
+    "created" : 1796159245,
+    "allow_redisplay" : "unspecified",
+    "type" : "konbini",
+    "customer" : null,
+    "customer_account" : null
+  },
+  "client_secret" : "pi_3UhyGoIq2LmpyICo0GCOKDsh_secret_ZcSxvrCP1untPBEGV89xJRO00",
+  "id" : "pi_3UhyGoIq2LmpyICo0GCOKDsh",
+  "allowed_payment_method_types" : [
+    "konbini"
+  ],
+  "confirmation_method" : "automatic",
+  "amount_details" : {
+    "tip" : {
+
+    }
+  },
+  "excluded_payment_method_types" : null,
+  "processing" : null,
+  "receipt_email" : null,
+  "payment_method_types" : [
+    "konbini"
+  ],
+  "setup_future_usage" : null,
+  "created" : 1796159246,
+  "description" : null
+}

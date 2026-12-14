@@ -111,9 +111,27 @@ class EmbeddedFormViewController: UIViewController {
         DynamicHeightContainerView()
     }()
 
+    /// Resolved once so the experiment exposure is logged a single time per form.
+    /// Forms that only "Continue" don't show a lock, so they are not part of the experiment.
+    private lazy var lockIconStyle: ConfirmButton.LockIconStyle = {
+        guard !shouldDeferConfirmation else { return .lock }
+        return PrimaryButtonPadlockExperiment.lockIconStyle(
+            elementsSession: elementsSession,
+            paymentMethodTypes: PaymentSheet.PaymentMethodType.filteredPaymentMethodTypes(
+                from: intent,
+                elementsSession: elementsSession,
+                configuration: configuration,
+                stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts
+            ),
+            displayedWallets: analyticsHelper.displayedWallets,
+            analyticsHelper: analyticsHelper.experimentAnalyticsHelper
+        )
+    }()
+
     private lazy var primaryButton: ConfirmButton = {
         ConfirmButton(
             callToAction: .setup, // Dummy value; real value is set after init
+            lockIconStyle: lockIconStyle,
             appearance: configuration.appearance,
             didTap: { [weak self] in
                 self?.didTapPrimaryButton()

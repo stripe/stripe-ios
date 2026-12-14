@@ -414,4 +414,6 @@
 
 "Your address changes won't be saved." = "주소 변경 사항이 저장되지 않습니다.";
 
+"Your total was updated based on your billing address. Review it and try again." = "청구지 주소에 따라 총액이 업데이트되었습니다. 검토한 뒤 다시 시도하십시오.";
+
 "You’re in sandbox mode" = "현재 샌드박스 모드에 있습니다";

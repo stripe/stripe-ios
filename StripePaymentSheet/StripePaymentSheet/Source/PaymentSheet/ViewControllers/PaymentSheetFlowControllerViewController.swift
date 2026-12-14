@@ -366,8 +366,9 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
             self.linkConfirmOption = confirmOption
 
             // A Link payment method was selected — report it and close the FlowController sheet.
+            // For Checkout, sync its billing address first so tax reflects it.
             guard confirmOption == nil else {
-                self.flowControllerDelegate?.flowControllerViewControllerShouldClose(self, didCancel: false)
+                self.syncCheckoutBillingThenClose()
                 return
             }
 
@@ -542,6 +543,10 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
     func clearErrorForReuseAfterCancellation() {
         error = nil
         updateUI()
+    }
+
+    func presentLinkForPaymentMethodSelection() {
+        presentLink()
     }
 
     @objc

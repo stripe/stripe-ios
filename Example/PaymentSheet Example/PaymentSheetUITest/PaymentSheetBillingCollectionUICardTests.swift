@@ -31,6 +31,9 @@ class PaymentSheetBillingCollectionUICardTests: PaymentSheetBillingCollectionUIT
         )
         paymentMethodSelectorNoneButton.tap()
 
+        // foo@bar.com is a Link user, so the Link verification dialog appears over the sheet
+        app.closeLinkVerificationDialog()
+
         let card = try XCTUnwrap(scroll(collectionView: app.collectionViews.firstMatch, toFindCellWithId: "card"))
         card.tap()
 
