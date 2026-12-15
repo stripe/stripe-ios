@@ -85,7 +85,10 @@ end
 
 def run_download_localized_strings
   return if @is_dry_run
-  `sh ci_scripts/download_localized_strings_from_lokalise.sh`
+
+  # Raises if the download or the lint that follows it fails, so that a
+  # malformed or unlinted export is never committed to the release branch.
+  run_command('sh ci_scripts/download_localized_strings_from_lokalise.sh')
 end
 
 def create_pr

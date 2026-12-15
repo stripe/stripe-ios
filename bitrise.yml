@@ -690,7 +690,10 @@ workflows:
         title: Check png image format is 8-bit
     - script@1:
         inputs:
-        - content: ruby ci_scripts/tests/framework_architecture_validator_test.rb
+        - content: |-
+            set -e
+            ruby ci_scripts/tests/framework_architecture_validator_test.rb
+            bundle exec ruby ci_scripts/tests/l10n_linter_test.rb
         title: Test release build scripts
     - fastlane@3:
         inputs:
