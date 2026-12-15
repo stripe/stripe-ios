@@ -667,6 +667,50 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
         XCTAssertEqual(callCount, 3)
     }
 
+    func testPendingFetchRetryDoesNotTouchAReplacementAction() {
+        // Given a PaymentIntent fetch that fails, so a retry is scheduled
+        let mockAPIClient = STPAPIClientPollingMock()
+        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
+        var callCount = 0
+        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
+            callCount += 1
+            completion(nil, NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
+        }
+        let paymentIntent = STPFixtures.paymentIntent(
+            paymentMethodTypes: ["card"],
+            status: .requiresAction,
+            paymentMethod: ["id": "pm_test", "type": "card"]
+        )
+        let makeAction: (@escaping STPPaymentHandlerActionPaymentIntentCompletionBlock) -> STPPaymentHandlerPaymentIntentActionParams = { completion in
+            STPPaymentHandlerPaymentIntentActionParams(
+                apiClient: mockAPIClient,
+                authenticationContext: self,
+                threeDSCustomizationSettings: STPThreeDSCustomizationSettings(),
+                paymentIntent: paymentIntent,
+                returnURL: nil,
+                completion: completion
+            )
+        }
+        let firstAction = makeAction { _, _, _ in }
+        paymentHandler.currentAction = firstAction
+        paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: firstAction)
+        XCTAssertEqual(callCount, 1)
+
+        // When the first action is completed elsewhere and a new action starts before the retry fires
+        firstAction.complete(with: .canceled, error: nil)
+        let secondAction = makeAction { _, _, _ in
+            XCTFail("The pending retry for the first action shouldn't complete the second action")
+        }
+        paymentHandler.currentAction = secondAction
+
+        // Then the pending retry doesn't fetch or complete anything for the new action
+        let retryWindowPassed = expectation(description: "Retry window passed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { retryWindowPassed.fulfill() }
+        wait(for: [retryWindowPassed], timeout: 4.0)
+        XCTAssertEqual(callCount, 1)
+        XCTAssertTrue(paymentHandler.currentAction === secondAction)
+    }
+
     // Regression test for https://github.com/stripe/stripe-ios/issues/6335
     func testSetupIntentFetchFailureRetriesUntilBudgetExpiresThenFails() {
         // Given a SetupIntent fetch that always fails with a network error

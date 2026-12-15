@@ -1680,7 +1680,10 @@ public class STPPaymentHandler: NSObject {
                             let effectivePollingBudget = pollingBudget ?? fetchErrorRetryBudget ?? PollingBudget(startDate: Date(), duration: Self.fetchErrorRetryDuration)
                             if effectivePollingBudget.canPoll {
                                 effectivePollingBudget.pollAfter {
+                                    // Stop if the action completed or was replaced while waiting to retry
+                                    guard self.currentAction === currentAction else { return }
                                     self._retrieveAndCheckIntentForCurrentAction(
+                                        currentAction: currentAction,
                                         pollingBudget: pollingBudget,
                                         fetchErrorRetryBudget: effectivePollingBudget
                                     )
@@ -1783,7 +1786,10 @@ public class STPPaymentHandler: NSObject {
                     let effectivePollingBudget = pollingBudget ?? fetchErrorRetryBudget ?? PollingBudget(startDate: Date(), duration: Self.fetchErrorRetryDuration)
                     if effectivePollingBudget.canPoll {
                         effectivePollingBudget.pollAfter {
+                            // Stop if the action completed or was replaced while waiting to retry
+                            guard self.currentAction === currentAction else { return }
                             self._retrieveAndCheckIntentForCurrentAction(
+                                currentAction: currentAction,
                                 pollingBudget: pollingBudget,
                                 fetchErrorRetryBudget: effectivePollingBudget
                             )

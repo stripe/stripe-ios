@@ -3,7 +3,7 @@ PATCH
 
 ## X.Y.Z - changes pending release
 ### Payments
-* [Fixed] Fixed an issue where `STPPaymentHandler` could stop completing, and then fail every later call with `noConcurrentActionsErrorCode`, if the network failed while it was fetching the PaymentIntent or SetupIntent after authentication.
+* [Fixed] Fixed an issue where `STPPaymentHandler` could retry indefinitely without calling its completion if fetching the PaymentIntent or SetupIntent failed after a next action, causing later calls to fail with `noConcurrentActionsErrorCode`.
 
 ## 27.1.0 2026-12-14
 ### StripeConnect
