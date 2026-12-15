@@ -1,9 +1,10 @@
 The next release's version bump will so far be:
-PATCH
+MINOR
 
 ## X.Y.Z - changes pending release
 
 ### Identity
+* [Added] Document capture in StripeIdentity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
 * [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
 * [Fixed] Fixed an issue where the selfie capture confirmation sound could cause the app to hang. ([#7737](https://github.com/stripe/stripe-ios/issues/7737))
 
@@ -17,9 +18,6 @@ PATCH
 
 ### Payments
 * [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.
-
-### Identity
-* [Added] Document capture in StripeIdentity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
 
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
