@@ -2,6 +2,8 @@ The next release's version bump will so far be:
 PATCH
 
 ## X.Y.Z - changes pending release
+### Payments
+* [Fixed] Fixed an issue where `STPPaymentHandler` could stop completing, and then fail every later call with `noConcurrentActionsErrorCode`, if the network failed while it was fetching the PaymentIntent or SetupIntent after authentication.
 
 ## 27.1.0 2026-12-14
 ### StripeConnect
