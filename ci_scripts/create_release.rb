@@ -2,6 +2,8 @@
 
 require_relative 'release_common'
 require_relative 'validate_version_number'
+require_relative 'l10n/config'
+require_relative 'l10n/release_files'
 
 # Get argument of new version number
 @version = @specified_version
@@ -55,8 +57,10 @@ def commit_changes
   return if @is_dry_run
 
   # Commit and push the changes
-  run_command("git add -u &&
-    git commit -m \"Update version to #{@version}\"")
+  run_command('git add -u')
+  # `git add -u` skips untracked files, so stage newly downloaded locales too.
+  L10nReleaseFiles.stage(localization_dirs: LOCALIZATION_DIRECTORIES, languages: LANGUAGES)
+  run_command("git commit -m \"Update version to #{@version}\"")
 end
 
 def push_changes

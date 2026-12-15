@@ -694,6 +694,7 @@ workflows:
             set -e
             ruby ci_scripts/tests/framework_architecture_validator_test.rb
             bundle exec ruby ci_scripts/tests/l10n_linter_test.rb
+            bundle exec ruby ci_scripts/tests/l10n_release_files_test.rb
         title: Test release build scripts
     - fastlane@3:
         inputs:
