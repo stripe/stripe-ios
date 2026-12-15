@@ -132,7 +132,9 @@ final class ListView: UIView {
         separatorViews.forEach { $0.backgroundColor = IdentityUI.separatorColor }
         NSLayoutConstraint.activate(
             separatorViews.map {
-                $0.heightAnchor.constraint(equalToConstant: IdentityUI.separatorHeight)
+                let constraint = $0.heightAnchor.constraint(equalToConstant: IdentityUI.separatorHeight)
+                constraint.priority = UILayoutPriority(999)
+                return constraint
             }
         )
     }

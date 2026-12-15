@@ -580,7 +580,9 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                     title: .Localized.havingTrouble,
                     lines: options.map(\.line)
                 ),
-                didTapRow: { options[$0].action() }
+                didTapRow: { [weak self] index in
+                    if self?.shouldShowHavingTroubleButton == true { options[index].action() }
+                }
             )
         } catch {
             logBottomsheetError("error presenting bottomsheet, fail to present bottomsheet with having_trouble")
