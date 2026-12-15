@@ -29,7 +29,7 @@ class MobileSessionTests: XCTestCase {
 
     override func tearDown() {
         PaymentSheetLoader.availabilityLogger = { print($0) }
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride = nil
         STPLocalizationUtils.overrideLanguage(to: nil)
         super.tearDown()
@@ -169,14 +169,14 @@ class MobileSessionTests: XCTestCase {
     func testConfigHeaders_flag() {
         let configuration = PaymentSheet.Configuration()
 
-        // With the flag off, no header is sent
-        XCTAssertEqual(MobileSession.configHeaders(for: configuration), [:])
-
-        // With the flag on, the header is sent
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // By default the flag is on, so the header is sent
         let headers = MobileSession.configHeaders(for: configuration)
         XCTAssertEqual(Array(headers.keys), ["X-Stripe-Mobile-Config"])
         XCTAssertEqual(headers["X-Stripe-Mobile-Config"], try? MobileSession.encodeHeaderValue(MobileSession.Config(configuration: configuration)))
+
+        // With the flag off, no header is sent
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+        XCTAssertEqual(MobileSession.configHeaders(for: configuration), [:])
     }
 
     // MARK: - Sidecar decoding
@@ -235,6 +235,7 @@ class MobileSessionTests: XCTestCase {
 
     func testSidecar_flagOff() {
         // Given the flag is off and the response has a sidecar
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
         let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)])
 
         // Then it isn't decoded
@@ -829,7 +830,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         super.setUp()
         STPAnalyticsClient.sharedClient._testLogHistory = []
         addTeardownBlock {
-            PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+            PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         }
     }
 
@@ -899,6 +900,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
 
     func testLoad_flagOffIgnoresSidecar() async throws {
         // Given the flag is off and the server returns a sidecar anyway
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
         let sentHeaders = stubElementsSessions(mobileSession: [
             "payment_method_availability": ["payment_methods": Self.serverPaymentMethodTypes.map { ["type": $0] }, "link_enabled": false] as [String: Any],
         ])

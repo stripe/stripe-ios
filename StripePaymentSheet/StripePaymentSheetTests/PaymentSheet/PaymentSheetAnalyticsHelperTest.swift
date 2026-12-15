@@ -479,7 +479,7 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
 
         // When the flag is on
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        defer { PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false }
+        defer { PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true }
 
         // Then the selection, form, and confirm events say whether the payment method is server-driven
         XCTAssertEqual(logEvents(serverDriven).map { $0["is_server_driven"] as? Bool }, [true, true, true, true, true, true])

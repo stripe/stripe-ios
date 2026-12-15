@@ -13,9 +13,12 @@ extension PaymentSheet {
 
     @_spi(InternalOnlyAPI) public enum MobileSessionFeatureFlags {
 
-        /// Sends the `X-Stripe-Mobile-Config` header on `elements/sessions` and uses the server's
-        /// `mobile_session.payment_method_availability` when it's present. Defaults to off.
-        @_spi(InternalOnlyAPI) public static var serverPaymentMethodAvailabilityEnabled: Bool = false
+        /// Sends the `X-Stripe-Mobile-Config` header on the PaymentSheet, FlowController and Embedded
+        /// `elements/sessions` request, and uses the server's `mobile_session.payment_method_availability`
+        /// (including the payment methods it describes) when it's present. When the server doesn't send
+        /// `mobile_session`, PaymentSheet uses its local availability logic. Defaults to on; set it to false
+        /// to use only the local availability logic and stop sending the header.
+        @_spi(InternalOnlyAPI) public static var serverPaymentMethodAvailabilityEnabled: Bool = true
     }
 }
 
