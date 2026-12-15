@@ -720,11 +720,11 @@ class STPPaymentHandlerStubbedMockedFilesTests: APIStubbedTestCase, STPAuthentic
         let (paymentHandler, completed, result) = confirmAfterpayThenForeground { _ in
             HTTPStubsResponse(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
         }
-        // Then the merchant's completion fires once with .failed
-        wait(for: [completed], timeout: 5.0)
+        // Then the merchant's completion fires once with .failed after the retry budget runs out
+        wait(for: [completed], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
         let (status, error, retrieveCount) = result()
         XCTAssertEqual(status, .failed)
-        XCTAssertEqual(retrieveCount, 2)
+        XCTAssertGreaterThan(retrieveCount, 2)
         // ...with the raw network error, so the merchant can tell "outcome unknown" apart from a decline
         XCTAssertEqual(error?.domain, NSURLErrorDomain, "\(String(describing: error))")
         XCTAssertEqual(error?.code, NSURLErrorNotConnectedToInternet)
@@ -753,9 +753,10 @@ class STPPaymentHandlerStubbedMockedFilesTests: APIStubbedTestCase, STPAuthentic
         XCTAssertFalse(paymentHandler.isInProgress)
     }
 
-    /// A network blip lasting longer than the single 1-second retry window (e.g. the radio reconnecting as the app
-    /// foregrounds) makes a payment that actually succeeded report `.failed` to the merchant.
+    /// A network outage of a few seconds (e.g. the radio reconnecting as the app foregrounds) shouldn't make a payment
+    /// that actually succeeded report `.failed` to the merchant.
     func testRedirectReturnWithThreeSecondOutageThenSucceeded() {
+        // Given intent fetches fail for the first 3 seconds after the redirect, then return a succeeded intent
         let start = Date()
         let (_, completed, result) = confirmAfterpayThenForeground { _ in
             if Date().timeIntervalSince(start) < 3 {
@@ -768,6 +769,7 @@ class STPPaymentHandlerStubbedMockedFilesTests: APIStubbedTestCase, STPAuthentic
             ])
             return HTTPStubsResponse(data: data, statusCode: 200, headers: nil)
         }
+        // Then the action succeeds once the network is back
         wait(for: [completed], timeout: 10.0)
         let (status, _, retrieveCount) = result()
         XCTAssertGreaterThan(retrieveCount, 2)

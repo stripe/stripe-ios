@@ -573,7 +573,7 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
     }
 
     // Regression test for https://github.com/stripe/stripe-ios/issues/6335
-    func testPaymentIntentFetchFailureRetriesOnceThenFails() {
+    func testPaymentIntentFetchFailureRetriesUntilBudgetExpiresThenFails() {
         // Given a PaymentIntent fetch that always fails with a network error
         let mockAPIClient = STPAPIClientPollingMock()
         let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
@@ -607,16 +607,19 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
         // When the intent is checked for the first time (no polling budget yet)
         paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: currentAction)
 
-        // Then the action fails with the network error after a single retry
-        wait(for: [completionExpectation], timeout: 5.0)
+        // Then the action fails with the network error once the retry budget runs out
+        wait(for: [completionExpectation], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
         XCTAssertEqual(completionStatus, .failed)
         XCTAssertEqual(completionError, networkError)
-        XCTAssertEqual(callCount, 2, "Expected the initial fetch plus one retry")
+        // ...after retrying about once a second
+        let callsAtCompletion = callCount
+        XCTAssertGreaterThan(callsAtCompletion, 2)
+        XCTAssertLessThanOrEqual(callsAtCompletion, Int(STPPaymentHandler.fetchErrorRetryDuration) + 2)
         // ...and no further fetches happen afterwards
         let noMoreCalls = expectation(description: "No further fetches")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { noMoreCalls.fulfill() }
         wait(for: [noMoreCalls], timeout: 3.0)
-        XCTAssertEqual(callCount, 2)
+        XCTAssertEqual(callCount, callsAtCompletion)
     }
 
     func testPaymentIntentFetchFailureRetrySuccessStillPollsProcessingIntent() {
@@ -665,7 +668,7 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
     }
 
     // Regression test for https://github.com/stripe/stripe-ios/issues/6335
-    func testSetupIntentFetchFailureRetriesOnceThenFails() {
+    func testSetupIntentFetchFailureRetriesUntilBudgetExpiresThenFails() {
         // Given a SetupIntent fetch that always fails with a network error
         let mockAPIClient = STPAPIClientPollingMock()
         let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
@@ -699,16 +702,19 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
         // When the intent is checked for the first time (no polling budget yet)
         paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: currentAction)
 
-        // Then the action fails with the network error after a single retry
-        wait(for: [completionExpectation], timeout: 5.0)
+        // Then the action fails with the network error once the retry budget runs out
+        wait(for: [completionExpectation], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
         XCTAssertEqual(completionStatus, .failed)
         XCTAssertEqual(completionError, networkError)
-        XCTAssertEqual(callCount, 2, "Expected the initial fetch plus one retry")
+        // ...after retrying about once a second
+        let callsAtCompletion = callCount
+        XCTAssertGreaterThan(callsAtCompletion, 2)
+        XCTAssertLessThanOrEqual(callsAtCompletion, Int(STPPaymentHandler.fetchErrorRetryDuration) + 2)
         // ...and no further fetches happen afterwards
         let noMoreCalls = expectation(description: "No further fetches")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { noMoreCalls.fulfill() }
         wait(for: [noMoreCalls], timeout: 3.0)
-        XCTAssertEqual(callCount, 2)
+        XCTAssertEqual(callCount, callsAtCompletion)
     }
 }
 
