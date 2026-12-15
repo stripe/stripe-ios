@@ -44,6 +44,5 @@ lokalise2 --token "$API_TOKEN" \
           --original-filenames=true \
           --include-description=false
 
-# Lint downloaded files. This is the last command, so its exit status is the
-# script's exit status.
+# Lint downloaded files.
 ./ci_scripts/l10n/lint.rb

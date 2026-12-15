@@ -58,7 +58,7 @@ def commit_changes
 
   # Commit and push the changes
   run_command('git add -u')
-  # `git add -u` skips untracked files, so stage newly downloaded locales too.
+  # Stage any newly downloaded locales, which would have been skipped by git add -u
   L10nReleaseFiles.stage(localization_dirs: LOCALIZATION_DIRECTORIES, languages: LANGUAGES)
   run_command("git commit -m \"Update version to #{@version}\"")
 end
@@ -90,8 +90,6 @@ end
 def run_download_localized_strings
   return if @is_dry_run
 
-  # Raises if the download or the lint that follows it fails, so that a
-  # malformed or unlinted export is never committed to the release branch.
   run_command('sh ci_scripts/download_localized_strings_from_lokalise.sh')
 end
 
