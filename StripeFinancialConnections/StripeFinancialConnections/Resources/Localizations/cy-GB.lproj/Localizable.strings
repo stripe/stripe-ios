@@ -1,0 +1,177 @@
+"%@ is currently unavailable" = "Dydy %@ ddim ar gael ar hyn o bryd";
+
+"%@ is undergoing maintenance" = "Mae %@ yn gwneud gwaith cynnal a chadw";
+
+"Account number is required." = "Mae angen rhif y cyfrif.";
+
+"Almost there" = "Bron yno";
+
+"Can't find your bank?" = "Methu dod o hyd i'ch banc?";
+
+"Checking and savings accounts are supported." = "Mae modd delio â chyfrifon cyfredol a chynilo.";
+
+"Choose a different bank" = "Dewis banc gwahanol";
+
+"Click “Resend code” and try again, or %@." = "Cliciwch “Ailanfon y cod” a rhoi cynnig arall arni, neu %@.";
+
+"Confirm account number" = "Cadarnhewch rif y cyfrif";
+
+"Confirm the account number." = "Cadarnhau rhif y cyfrif.";
+
+"Connect account" = "Cysylltu cyfrif";
+
+"Connect accounts" = "Cysylltu cyfrifon";
+
+"Connect another account" = "Cysylltu cyfrif arall";
+
+"Continue linking your account" = "Parhau i gysylltu eich cyfrif";
+
+"Continue with %@" = "Parhau gyda %@";
+
+"Email address" = "Cyfeiriad e-bost";
+
+"Enter bank details" = "Rhoi'r manylion banc";
+
+"Enter bank details manually" = "Rhoi'r manylion banc â llaw";
+
+"Enter the code sent to %@" = "Rhowch y cod a anfonwyd i %@";
+
+"Exit" = "Gadael";
+
+"Exit without connecting?" = "Gadael heb gysylltu?";
+
+"Hmm, that code didn’t work. Double check it and try again." = "Yn anffodus, wnaeth y cod ddim gweithio. Gwnewch yn siŵr ei fod yn gywir a rhoi cynnig arall arni.";
+
+"Invalid bank account number: must be at most %d digits long, containing only numbers." = "Rhif cyfrif banc annilys: rhaid iddo gynnwys dim mwy na %li digid, a chynnwys rhifau yn unig.";
+
+"Invalid routing number." = "Rhif llwybro annilys.";
+
+"It looks like the verification code you provided is not valid anymore." = "Mae'n ymddangos nad yw'r cod dilysu a roddwyd yn ddilys dim mwy.";
+
+"Learn more" = "Dysgu mwy";
+
+"Maintenance is scheduled to end at %@." = "Disgwylir i'r gwaith cynnal a chadw ddod i ben am %@.";
+
+"Maintenance is scheduled to end on %@ at %@." = "Disgwylir i'r gwaith cynnal a chadw ddod i ben ar %1$@ am %2$@.";
+
+"Manually enter details" = "Rhoi'r manylion eich hun";
+
+"No payment accounts available" = "Dim cyfrifon talu ar gael";
+
+"No results" = "Dim canlyniadau";
+
+"Not now" = "Dim nawr";
+
+"Only checking accounts are supported." = "Dim ond cyfrifon cyfredol y mae modd delio â nhw.";
+
+"Please enter %d digits for your routing number." = "Rhowch %li digid ar gyfer eich rhif llwybro.";
+
+"Please enter your bank details manually or select another bank." = "Rhowch eich manylion banc â llaw neu ddewis banc arall.";
+
+"Please select another bank or try again later." = "Dewiswch fanc arall neu roi cynnig arall arni yn nes ymlaen.";
+
+"Please select another bank or try again." = "Dewiswch fanc arall neu roi cynnig arall arni.";
+
+"Please select another bank." = "Dewiswch fanc arall.";
+
+"Please try selecting another bank account." = "Ceisiwch ddewis cyfrif banc arall.";
+
+"Please try selecting another bank." = "Ceisiwch ddewis banc arall.";
+
+"Retrieving accounts..." = "Wrthi'n nôl cyfrifon...";
+
+"Routing number" = "Rhif llwybro";
+
+"Routing number is required." = "Mae angen rhif llwybro.";
+
+"Search for more banks" = "Chwilio am ragor o fanciau";
+
+"Select account" = "Dewis cyfrif";
+
+"Select accounts" = "Dewis cyfrifon";
+
+"Select another bank" = "Dewis banc arall";
+
+"Select bank" = "Dewis cyfrif banc";
+
+"Success" = "Llwyddiant";
+
+"The account you selected isn't available for payments" = "Dydy'r cyfrif rydych chi wedi'i ddewis ddim ar gael ar gyfer taliadau";
+
+"The accounts you selected aren't available for payments" = "Dydy'r cyfrifon rydych chi wedi'u dewis ddim ar gael ar gyfer taliadau";
+
+"There was a problem accessing your %@ account" = "Aeth rhywbeth o'i le wrth gael gafael ar eich cyfrif %@";
+
+"Try again, or %@." = "Rhowch gynnig arall arni, neu %@.";
+
+"Try searching another bank" = "Ceisiwch chwilio am fanc arall";
+
+"Try searching another bank or %@" = "Ceisiwch chwilio am fanc neu %@ arall.";
+
+"Use information you previously saved with your %@ account." = "Defnyddio’r wybodaeth rydych chi wedi’i chadw’n barod gyda’ch cyfrif %@.";
+
+"Use test account" = "Defnyddio cyfrif prawf";
+
+"Use test code" = "Defnyddio cod prawf";
+
+"We found %d %@ accounts but you can only link US checking accounts to %@." = "Fe wnaethon ni ddod o hyd i gyfrifon %1$li %2$@ ond gallwch chi gysylltu cyfrifon gwirio yr Unol Daleithiau â %3$@.";
+
+"We found %d %@ accounts but you can only link US checking accounts." = "Fe wnaethon ni ddod o hyd i gyfrifon %1$li %2$@ ond gallwch chi gysylltu cyfrifon gwirio’r Unol Daleithiau.";
+
+"We found %d %@ accounts but you can only link checking or savings accounts to %@." = "Cafwyd hyd i gyfrifon %1$li %2$@ ond dim ond â %3$@ y gallwch gysylltu cyfrifon gwirio neu gynilo.";
+
+"We found %d %@ accounts but you can only link checking or savings accounts." = "Fe wnaethom ddod o hyd i gyfrifon %1$li %2$@ ond gallwch gysylltu cyfrifon gwirio neu gynilo yn unig.";
+
+"We found 1 %@ account but you can only link US checking accounts to %@." = "Fe wnaethom ddod o hyd i 1 cyfrif %1$@ ond dim ond â %2$@ y gallwch gysylltu cyfrifon gwirio'r Unol Daleithiau.";
+
+"We found 1 %@ account but you can only link US checking accounts." = "Fe wnaethom ddod o hyd i 1 cyfrif %@, ond dim ond cyfrifon gwirio yr Unol Daleithiau y gallwch gysylltu.";
+
+"We found 1 %@ account but you can only link checking or savings accounts to %@." = "Fe wnaethom ddod o hyd i 1 cyfrif %1$@ ond dim ond â %2$@ y gallwch gysylltu cyfrifon gwirio neu gynilo.";
+
+"We found 1 %@ account but you can only link checking or savings accounts." = "Fe wnaethom ddod o hyd i 1 cyfrif %@ ond dim ond cyfrifon gwirio neu gynilo y gallwch gysylltu.";
+
+"Yes, exit" = "Iawn, gadael";
+
+"You can expect micro-deposits to account ••••%@ in 1-2 days and an email with further instructions." = "Gallwch ddisgwyl derbyn micro-adneuon i'r cyfrif sy'n gorffen gyda ••••%@ yn yr 1-2 ddiwrnod nesaf, ac e-bost gyda chyfarwyddiadau pellach.";
+
+"You haven't finished linking your account. Press continue to finish the process." = "Dydych chi ddim wedi gorffen cysylltu eich cyfrif. Pwyswch parhau i orffen y broses.";
+
+"You haven't finished linking your bank account and all progress will be lost." = "Dydych chi ddim wedi gorffen cysylltu eich cyfrif banc a bydd yr holl gynnydd yn cael ei golli.";
+
+"You're in test mode." = "Rydych chi yn y modd prawf.";
+
+"Your account can’t be connected at this time. Please enter your bank details manually or try again later." = "Does dim modd cysylltu eich cyfrif ar hyn o bryd. Ceisiwch roi eich manylion banc â llaw neu roi cynnig arall arni yn nes ymlaen.";
+
+"Your account can’t be connected at this time. Please try again later." = "Does dim modd cysylltu eich cyfrif ar hyn o bryd. Rhowch gynnig arall arni yn nes ymlaen.";
+
+"Your account number couldn’t be accessed at this time" = "Doedd dim modd cael mynediad at rif eich cyfrif ar hyn o bryd";
+
+"Your account numbers don't match." = "Dydy eich rhifau cyfrif ddim yn cyfateb.";
+
+"Your account was connected, but couldn't be saved to %@." = "Roedd eich cyfrif wedi’i gysylltu, ond doedd dim modd ei gadw gyda %@.";
+
+"Your account was connected, but couldn't be saved to Link." = "Cafodd eich cyfrif ei gysylltu, ond doedd dim modd ei gadw gyda Link.";
+
+"Your account was connected." = "Cafodd eich cyfrif ei gysylltu.";
+
+"Your accounts were connected, but couldn't be saved to %@." = "Roedd eich cyfrifon wedi’u cysylltu, ond doedd dim modd eu cadw gyda %@.";
+
+"Your accounts were connected, but couldn't be saved to Link." = "Cafodd eich cyfrifon eu cysylltu, ond doedd dim modd eu cadw gyda Link.";
+
+"Your accounts were connected." = "Cafodd eich cyfrifon eu cysylltu.";
+
+"Your bank account won’t be connected and all progress will be lost." = "Fydd eich cyfrif banc ddim yn cael ei gysylltu a bydd yr holl gynnydd yn cael ei golli.";
+
+"Your bank account won’t be connected to %@ and all progress will be lost." = "Fydd eich cyfrif banc ddim yn cael ei gysylltu â %@ a bydd yr holl gynnydd yn cael ei golli.";
+
+"Your bank information will be verified via micro-deposits to your account, typically within 1-2 business days. Only checking accounts are supported." = "Bydd eich manylion banc yn cael eu dilysu drwy dalu micro-adneuon i mewn i'ch cyfrif, fel arfer o fewn 1-2 ddiwrnod busnes. Dim ond cyfrifon cyfredol y mae modd delio â nhw.";
+
+"Your bank information will be verified with micro-deposits to your account. This typically takes 1-2 business days." = "Bydd eich manylion banc yn cael eu dilysu drwy dalu micro-adneuon i mewn i'ch cyfrif. Mae hyn fel arfer yn cymryd 1-2 ddiwrnod busnes.";
+
+"Your email address is invalid." = "Mae eich cyfeiriad e-bost yn annilys.";
+
+"Your mobile phone number is incomplete." = "Mae eich rhif ffôn symudol yn anghyflawn.";
+
+"contact us" = "cysylltu â ni";
+
+"manually enter details" = "rhoi'r manylion eich hun";
