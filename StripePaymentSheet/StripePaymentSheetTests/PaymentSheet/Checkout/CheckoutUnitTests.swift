@@ -1110,6 +1110,29 @@ final class CheckoutUnitTests: XCTestCase {
         XCTAssertTrue(session.debugDescription.contains("taxAmountCount: 0"))
     }
 
+    // MARK: - Session Hashable Tests
+
+    func testSessionEqualityAndHashing_usePublicPropertiesOnly() {
+        // Given two sessions decoded separately from the same response, so they have the same public
+        // values but different internal state: different client secrets and elements session instances
+        let session = CheckoutTestHelpers.makeOpenSession().makePublicSession(clientSecret: "cs_test_123_secret_a")
+        let sameSession = CheckoutTestHelpers.makeOpenSession().makePublicSession(clientSecret: "cs_test_123_secret_b")
+        XCTAssertFalse(session.elementsSession === sameSession.elementsSession)
+
+        // Then they're equal and hash the same
+        XCTAssertEqual(session, sameSession)
+        XCTAssertEqual(session.hashValue, sameSession.hashValue)
+
+        // When a public property backed by local state changes
+        var changedSession = sameSession
+        changedSession.localState.paymentOption = .init(EmbeddedPaymentElement.PaymentOptionDisplayData(
+            paymentOption: .applePay, mandateText: nil, currency: "usd", iconStyle: .filled
+        ))
+
+        // Then the sessions are no longer equal
+        XCTAssertNotEqual(session, changedSession)
+    }
+
     // MARK: - Requires Shipping Address Tests
 
     func testRequiresShippingAddress_whenCountriesPresent() {

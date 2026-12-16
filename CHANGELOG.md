@@ -19,6 +19,7 @@ MINOR
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
 * [Changed] Updated the GoPay icon to the latest branding.
 * [Fixed] Fixed an issue that could leave the screen dimmed when a customer tried to add a bank account with no available funding sources.
+* [Added] In Mobile Checkout Elements (private preview), `CheckoutElementsController.Session` and `CheckoutElementsController.Session.PaymentOptionDisplayData` now conform to `Hashable`, so you can use them with SwiftUI APIs such as `.onChange(of:)` and `.task(id:)`.
 
 ### Payments
 * [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.
