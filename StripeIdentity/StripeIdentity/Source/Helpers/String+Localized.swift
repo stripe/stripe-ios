@@ -249,6 +249,27 @@ extension String.Localized {
         )
     }
 
+    static var havingTrouble: String {
+        STPLocalizedString(
+            "Having trouble?",
+            "Link below the identity document scanner that opens other ways to provide the document"
+        )
+    }
+
+    static var captureIDManually: String {
+        STPLocalizedString(
+            "Capture ID manually",
+            "Bottom sheet option that switches the identity document scanner to manual capture"
+        )
+    }
+
+    static var captureIDAutomatically: String {
+        STPLocalizedString(
+            "Capture ID automatically",
+            "Bottom sheet option that switches the identity document scanner to automatic capture"
+        )
+    }
+
     static var try_again_button: String {
         STPLocalizedString(
             "Try Again",

@@ -182,7 +182,7 @@ extension URL {
 
 // MARK: - Bottomsheet helpers
 extension IdentityFlowViewController {
-    fileprivate func logBottomsheetError(_ errorContent: String) {
+    func logBottomsheetError(_ errorContent: String) {
         if let sheetController = self.sheetController {
             sheetController.analyticsClient.logGenericError(
                 error: BottomSheetError(loggableType: errorContent),
@@ -226,11 +226,13 @@ extension IdentityFlowViewController {
     }
 
     func presentBottomsheet(
-        withContent content: BottomSheetViewController.BottomSheetContent
+        withContent content: BottomSheetViewController.BottomSheetContent,
+        didTapRow: ((Int) -> Void)? = nil
     ) throws {
         let bottomSheetViewController = try BottomSheetViewController.makeForPresentation(
             content: content,
-            primaryButtonStyle: sheetController?.flowController.primaryButtonStyle ?? .default
+            primaryButtonStyle: sheetController?.flowController.primaryButtonStyle ?? .default,
+            didTapRow: didTapRow
         )
         self.present(bottomSheetViewController, animated: true, completion: nil)
     }

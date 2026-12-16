@@ -25,6 +25,7 @@ final class ListItemView: UIView {
         let accessibilityLabel: String?
         let accessory: Accessory?
         let onTap: (() -> Void)?
+        var leadingIcon: UIImage?
     }
 
     // MARK: - Properties
@@ -53,6 +54,13 @@ final class ListItemView: UIView {
     }()
 
     private let iconView: UIImageView = {
+        let imageView = UIImageView()
+        imageView.contentMode = .scaleToFill
+        imageView.adjustsImageSizeForAccessibilityContentSizeCategory = true
+        return imageView
+    }()
+
+    private let leadingIconView: UIImageView = {
         let imageView = UIImageView()
         imageView.contentMode = .scaleToFill
         imageView.adjustsImageSizeForAccessibilityContentSizeCategory = true
@@ -118,6 +126,8 @@ final class ListItemView: UIView {
     func configure(with viewModel: ViewModel) {
         // Label
         label.text = viewModel.text
+        leadingIconView.image = viewModel.leadingIcon
+        leadingIconView.isHidden = viewModel.leadingIcon == nil
 
         // Tap Handler
         self.itemTapHandler = viewModel.onTap
@@ -198,6 +208,7 @@ final class ListItemView: UIView {
     private func setupViews() {
         addAndPinSubview(stackView, insets: Styling.itemInsets)
         addSubview(button)
+        stackView.addArrangedSubview(leadingIconView)
         stackView.addArrangedSubview(label)
         stackView.addArrangedSubview(buttonSpacer)
         stackView.addArrangedSubview(activityIndicator)
@@ -208,6 +219,7 @@ final class ListItemView: UIView {
         button.setContentHuggingPriority(.required, for: .horizontal)
         activityIndicator.setContentHuggingPriority(.required, for: .horizontal)
         iconView.setContentHuggingPriority(.required, for: .horizontal)
+        leadingIconView.setContentHuggingPriority(.required, for: .horizontal)
         button.translatesAutoresizingMaskIntoConstraints = false
 
         // Constrain button and buttonSpacer to be centered with same width
