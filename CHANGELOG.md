@@ -17,6 +17,7 @@ MINOR
 
 ### PaymentSheet
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
+* [Changed] Updated the GoPay icon to the latest branding.
 * [Fixed] Fixed an issue that could leave the screen dimmed when a customer tried to add a bank account with no available funding sources.
 
 ### Payments
