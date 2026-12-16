@@ -323,7 +323,161 @@ class DownloadManagerTest: APIStubbedTestCase {
         XCTAssertEqual(image.size, placeholderImageSize)
     }
 
+    // MARK: - Request deduplication tests
+
+    func testDownloadImageWithUpdateHandler_downloadedImageIsReturnedWithoutRefetching() {
+        // Given an image that has been downloaded once
+        let requestCount = stubValidImage(responseTime: 0)
+        let firstDownload = expectation(description: "First download completed")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in firstDownload.fulfill() }
+        wait(for: [firstDownload], timeout: 1)
+
+        // When it's requested again with an updateHandler, as a re-rendered row does
+        let secondUpdate = expectation(description: "updateHandler isn't called for a cached image")
+        secondUpdate.isInverted = true
+        let image = rm.downloadImage(url: validURL, placeholder: nil) { _ in secondUpdate.fulfill() }
+
+        // Then the cached image is returned immediately, without another request or update
+        XCTAssertEqual(image.size, validImageSize)
+        wait(for: [secondUpdate], timeout: 0.2)
+        XCTAssertEqual(requestCount.value, 1)
+    }
+
+    func testDownloadImageWithUpdateHandler_concurrentCallsShareOneRequest() {
+        // Given a slow CDN
+        let requestCount = stubValidImage(responseTime: 0.2)
+        let updates = expectation(description: "Every caller gets the image")
+        updates.expectedFulfillmentCount = 5
+
+        // When the same URL is requested five times while the first download is in flight
+        for _ in 0..<5 {
+            let image = rm.downloadImage(url: validURL, placeholder: nil) { image in
+                XCTAssertEqual(image.size, self.validImageSize)
+                updates.fulfill()
+            }
+            XCTAssertEqual(image.size, placeholderImageSize)
+        }
+
+        // Then one request serves every caller
+        wait(for: [updates], timeout: 2)
+        XCTAssertEqual(requestCount.value, 1)
+    }
+
+    func testAsyncAndUpdateHandlerCallsShareOneRequest() async throws {
+        // Given a slow CDN, and a download started with an updateHandler
+        let requestCount = stubValidImage(responseTime: 0.2)
+        let update = expectation(description: "updateHandler is called")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in update.fulfill() }
+
+        // When the async API asks for the same URL while it's in flight
+        let rm = self.rm!
+        let task1 = Task { try await rm.downloadImage(url: self.validURL) }
+        let task2 = Task { try await rm.downloadImage(url: self.validURL) }
+        let images = [try await task1.value, try await task2.value]
+
+        // Then both get the image from the one request
+        XCTAssertEqual(images.map(\.size), [validImageSize, validImageSize])
+        await fulfillment(of: [update], timeout: 2)
+        XCTAssertEqual(requestCount.value, 1)
+    }
+
+    func testDiskCachedImageIsRefreshedOncePerProcess() {
+        // Given an image only in the URL cache, which may be stale
+        let requestCount = stubValidImage(responseTime: 0)
+        seedURLCache(url: validURL, data: validImageData2())
+
+        // When it's requested with an updateHandler
+        let refreshed = expectation(description: "The disk-cached image is refreshed")
+        let image1 = rm.downloadImage(url: validURL, placeholder: nil) { image in
+            XCTAssertEqual(image.size, self.validImageSize)
+            refreshed.fulfill()
+        }
+
+        // Then the disk-cached image is returned immediately, and refreshed from the network
+        XCTAssertEqual(image1.size, validImageSize2)
+        wait(for: [refreshed], timeout: 1)
+        XCTAssertEqual(requestCount.value, 1)
+
+        // ...and requesting it again returns the refreshed image without another request
+        let image2 = rm.downloadImage(url: validURL, placeholder: nil) { _ in XCTFail("Shouldn't refetch") }
+        XCTAssertEqual(image2.size, validImageSize)
+        wait(seconds: 0.2)
+        XCTAssertEqual(requestCount.value, 1)
+    }
+
+    func testFailedDownloadIsRetried() {
+        // Given a CDN that fails the first request, then succeeds
+        let requestCount = Counter()
+        let imageData = validImageData()
+        stub(condition: { $0.url == self.validURL }) { _ in
+            requestCount.increment() == 1
+                ? HTTPStubsResponse(error: NotFoundError())
+                : HTTPStubsResponse(data: imageData, statusCode: 200, headers: nil)
+        }
+        let failedUpdate = expectation(description: "updateHandler isn't called for a failed download")
+        failedUpdate.isInverted = true
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in failedUpdate.fulfill() }
+        wait(for: [failedUpdate], timeout: 0.2)
+
+        // When the image is requested again
+        let retriedUpdate = expectation(description: "The retry calls updateHandler")
+        let image = rm.downloadImage(url: validURL, placeholder: nil) { image in
+            XCTAssertEqual(image.size, self.validImageSize)
+            retriedUpdate.fulfill()
+        }
+
+        // Then it's downloaded again rather than the failure being remembered
+        XCTAssertEqual(image.size, placeholderImageSize)
+        wait(for: [retriedUpdate], timeout: 1)
+        XCTAssertEqual(requestCount.value, 2)
+    }
+
+    func testDownloadStartedBeforeResetDoesNotChangeTheResetState() {
+        // Given a slow CDN, a download started before a reset, and a second download started after it
+        let requestCount = stubValidImage(responseTime: 0.5)
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in }
+        rm.resetCache()
+        wait(seconds: 0.2)
+        let secondDownload = expectation(description: "The download started after the reset completes")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in secondDownload.fulfill() }
+
+        // When the first download finishes while the second is still in flight, and the URL is requested again
+        waitWithoutOtherExpectations(seconds: 0.4)
+        let thirdUpdate = expectation(description: "The third call joins the second download")
+        _ = rm.downloadImage(url: validURL, placeholder: nil) { _ in thirdUpdate.fulfill() }
+
+        // Then the stale download neither marked the image as downloaded nor dropped the second download, so the third call joins it
+        wait(for: [secondDownload, thirdUpdate], timeout: 2)
+        XCTAssertEqual(requestCount.value, 2)
+    }
+
     // MARK: - Helper functions
+
+    /// Unlike `wait(seconds:)`, doesn't also wait for the test's other expectations.
+    private func waitWithoutOtherExpectations(seconds: TimeInterval) {
+        let delay = expectation(description: "Wait for \(seconds) seconds")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { delay.fulfill() }
+        wait(for: [delay], timeout: seconds + 1)
+    }
+
+    final class Counter: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        var value: Int { lock.withLock { count } }
+        /// Increments the count and returns the new value.
+        @discardableResult func increment() -> Int { lock.withLock { count += 1; return count } }
+    }
+
+    /// Stubs `validURL` with `validImageData()` and returns a counter of the requests it receives.
+    private func stubValidImage(responseTime: TimeInterval) -> Counter {
+        let requestCount = Counter()
+        let imageData = validImageData()
+        stub(condition: { $0.url == self.validURL }) { _ in
+            requestCount.increment()
+            return HTTPStubsResponse(data: imageData, statusCode: 200, headers: nil).responseTime(responseTime)
+        }
+        return requestCount
+    }
 
     private func seedURLCache(url: URL, data: Data) {
         let request = URLRequest(url: url)
