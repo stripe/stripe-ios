@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### StripeConnect
+* [Fixed] Fixed an issue where scrolling a screen could open a dialog from an inline component, such as the notification banner, when the scroll started on one of its buttons or rows.
+
 ### Identity
 * [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
 * [Fixed] Fixed an issue where the selfie capture confirmation sound could cause the app to hang. ([#7737](https://github.com/stripe/stripe-ios/issues/7737))
