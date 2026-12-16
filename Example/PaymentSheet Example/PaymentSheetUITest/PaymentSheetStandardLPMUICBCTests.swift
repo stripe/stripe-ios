@@ -233,23 +233,32 @@ class PaymentSheetStandardLPMUICBCTests: PaymentSheetStandardLPMUICase {
 
         app.buttons["Edit"].waitForExistenceAndTap()
 
-        XCTAssertEqual(app.images.matching(identifier: "carousel_card_cartes_bancaires").count, 1)
-        XCTAssertEqual(app.images.matching(identifier: "carousel_card_visa").count, 1)
+        // The returning customer starts with one co-branded (Cartes Bancaires) card and one Visa card.
+        // Populating the saved-card carousel and animating in the per-card edit badges on entering edit
+        // mode are asynchronous, so poll for the expected counts instead of reading them synchronously,
+        // which can race these updates on a slow machine and flake.
+        waitForNItemsExistence(app.images.matching(identifier: "carousel_card_cartes_bancaires"), count: 1)
+        waitForNItemsExistence(app.images.matching(identifier: "carousel_card_visa"), count: 1)
+        waitForNItemsExistence(app.buttons.matching(identifier: "CircularButton.Edit"), count: 2)
 
-        XCTAssertEqual(app.buttons.matching(identifier: "CircularButton.Edit").count, 2)
-
+        // Update the co-branded card's displayed brand to Visa.
         app.buttons.matching(identifier: "CircularButton.Edit").firstMatch.waitForExistenceAndTap()
         app.buttons["Visa"].waitForExistenceAndTap()
         XCTAssertTrue(app.buttons["Visa"].isSelected)
         app.buttons["Save"].waitForExistenceAndTap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3))
-        XCTAssertEqual(app.images.matching(identifier: "carousel_card_visa").count, 2)
+        // Saving makes a network call before returning to the list, so allow time for it to complete.
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        // Both cards should now display the Visa brand; poll rather than reading the count synchronously.
+        waitForNItemsExistence(app.images.matching(identifier: "carousel_card_visa"), count: 2)
 
+        // Remove the second card.
         app.buttons.matching(identifier: "CircularButton.Edit").element(boundBy: 1).waitForExistenceAndTap()
         app.buttons["Remove"].waitForExistenceAndTap()
         app.alerts.buttons["Remove"].waitForExistenceAndTap()
-        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3))
-        XCTAssertEqual(app.images.matching(identifier: "carousel_card_visa").count, 1)
+        // Removal also makes a network call before returning to the list.
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
+        // Only one Visa card should remain; poll rather than reading the count synchronously.
+        waitForNItemsExistence(app.images.matching(identifier: "carousel_card_visa"), count: 1)
         app.buttons["Done"].waitForExistenceAndTap()
     }
 
