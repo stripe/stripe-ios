@@ -466,7 +466,6 @@ class EmbeddedFormViewController: UIViewController {
     }
 }
 
-// MARK: - BottomSheetContentViewController
 // MARK: - Link prompt
 extension EmbeddedFormViewController {
     /// Shows the Link prompt below the card form's title for `email`, or hides it if `email` is nil.
@@ -500,6 +499,7 @@ extension EmbeddedFormViewController {
     }
 }
 
+// MARK: - BottomSheetContentViewController
 extension EmbeddedFormViewController: BottomSheetContentViewController {
     var allowsDragToDismiss: Bool {
         return isPaymentInFlight
