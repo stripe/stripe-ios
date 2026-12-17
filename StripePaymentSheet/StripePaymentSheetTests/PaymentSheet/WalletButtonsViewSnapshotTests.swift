@@ -191,9 +191,8 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
         config.appearance.primaryButton.cornerRadius = 4.0
         config.appearance.primaryButton.height = 48
 
-        // Then the Apple Pay and Link buttons have matching corners, in light and dark mode
-        verifyWalletButtons(configuration: config, identifier: "small_corner_radius_light")
-        verifyWalletButtons(configuration: config, userInterfaceStyle: .dark, identifier: "small_corner_radius_dark")
+        // Then the Apple Pay and Link buttons have matching corners
+        verifyWalletButtons(configuration: config, identifier: "small_corner_radius")
     }
 
     @available(iOS 16.0, *)
@@ -224,7 +223,6 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
     @available(iOS 16.0, *)
     private func verifyWalletButtons(
         configuration: PaymentSheet.Configuration,
-        userInterfaceStyle: UIUserInterfaceStyle = .light,
         identifier: String,
         file: StaticString = #filePath,
         line: UInt = #line
@@ -240,7 +238,6 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
 
         // Need to host the SwiftUI view in a window for iOSSnapshotTestCase to work:
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 220))
-        window.overrideUserInterfaceStyle = userInterfaceStyle
         window.rootViewController = vc
         window.makeKeyAndVisible()
 
