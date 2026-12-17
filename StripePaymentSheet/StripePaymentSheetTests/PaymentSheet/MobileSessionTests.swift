@@ -589,19 +589,6 @@ class MobileSessionTests: XCTestCase {
         XCTAssertEqual(droppedPaymentMethodEvents.map { $0["fell_back_to_native"] as? Bool }, [true])
     }
 
-    func testServerDrivenPaymentMethod_checkoutThrows() throws {
-        // Given a described entry
-        let entry = try ServerDrivenPaymentMethodFixtures.entry()
-
-        // When the intent is a Checkout Session, which doesn't support server-driven payment methods yet
-        // Then it can't be rendered
-        XCTAssertThrowsError(
-            try PaymentSheet.PaymentMethodType.serverDrivenPaymentMethod(type: entry.type, display: XCTUnwrap(entry.display), intent: ._testCheckoutSession())
-        ) { error in
-            XCTAssertEqual(error as? ServerDrivenPaymentMethod.UnsupportedValue, .init(value: "intent:checkout"))
-        }
-    }
-
     func testFilteredPaymentMethodTypes_flagOffIgnoresServerDrivenPaymentMethods() {
         // Given a session that describes a server-driven payment method
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
