@@ -855,7 +855,8 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
     func identityFlowNavigationControllerDidDismiss(
         _ navigationController: IdentityFlowNavigationController
     ) {
-        // In embedded mode, web screens finish directly. A native error screen still reports its own dismissal.
+        // The full-screen sheet waits for the web screen's dismissal. Embedded web screens finish
+        // directly, so this callback in an embedded flow always comes from a native screen.
         guard navigationController.isEmbedded || !isUsingWebView else {
             return
         }

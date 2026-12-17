@@ -6,6 +6,7 @@
 //  Copyright © 2026 Stripe, Inc. All rights reserved.
 //
 
+@_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripeCoreTestUtils
 import XCTest
 
@@ -92,6 +93,34 @@ final class EmbeddedIdentityVerificationFlowTest: XCTestCase {
         flow.hostDidRemoveViewController()
         XCTAssertEqual(results, [.flowCompleted])
         XCTAssertEqual(apiClient.verificationPage.requestHistory.count, 2)
+    }
+
+    @MainActor
+    func testHostRemovalFromInvalidWebFallbackReportsCancellation() throws {
+        // Given an embedded flow showing a native error for an invalid web fallback URL
+        var fields = try XCTUnwrap(try JSONSerialization.jsonObject(with: VerificationPageMock.response200.data()) as? [String: Any])
+        fields["unsupported_client"] = true
+        fields["fallback_url"] = "https://["
+        let page = try StripeJSONDecoder().decode(StripeAPI.VerificationPage.self, from: JSONSerialization.data(withJSONObject: fields))
+        let flowController = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
+        let sheetController = makeSheetController(flowController: flowController)
+        var results: [IdentityVerificationSheet.VerificationFlowResult] = []
+        let flow = EmbeddedIdentityVerificationFlow(sheetController: sheetController) { results.append($0) }
+        flowController.nextViewController(
+            skipTestMode: false,
+            staticContentResult: .success(page),
+            updateDataResult: nil,
+            sheetController: sheetController
+        ) { screen in
+            flowController.navigationController.setViewControllers([screen], animated: false)
+        }
+        XCTAssertTrue(flowController.navigationController.topViewController is ErrorViewController)
+
+        // When the host removes the error screen
+        flow.hostDidRemoveViewController()
+
+        // Then the host receives a cancellation
+        XCTAssertEqual(results, [.flowCanceled])
     }
 
     private func makeSheetController(
