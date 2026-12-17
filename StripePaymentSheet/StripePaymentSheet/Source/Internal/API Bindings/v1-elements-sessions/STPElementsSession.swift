@@ -67,7 +67,7 @@ import Foundation
     /// Customer details, returned when v1/elements/sessions is called with CustomerSession info
     let customer: ElementsCustomer?
 
-    /// The `mobile_session` sidecar. Only decoded when `PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled` is on.
+    /// The `mobile_session` sidecar.
     let mobileSession: MobileSession.Session?
 
     // TODO(joyceqin) Re-enable as part of the ECE workstream
@@ -206,12 +206,7 @@ extension STPElementsSession: STPAPIResponseDecodable {
             return cpms
         }()
 
-        let mobileSession: MobileSession.Session? = {
-            guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-                return nil
-            }
-            return MobileSession.decodeSidecar(fromAPIResponse: response)
-        }()
+        let mobileSession = MobileSession.decodeSidecar(fromAPIResponse: response)
 
         return self.init(
             allResponseFields: response,

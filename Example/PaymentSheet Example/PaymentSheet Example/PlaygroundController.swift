@@ -658,7 +658,6 @@ import UIKit
         self.currentlyRenderedSettings = .defaultValues()
         updateNativeSheetOverride(settings)
         updateForcedConsumerLinkBrand(settings)
-        updateMobileSessionFlag(settings)
         updateStripeAPIOverrides(settings)
 
         $settings.removeDuplicates().sink { [weak self] newValue in
@@ -688,7 +687,6 @@ import UIKit
             FinancialConnectionsSDKAvailability.localFcLiteOverride = enableFcLite
 
             self?.updateForcedConsumerLinkBrand(newValue)
-            self?.updateMobileSessionFlag(newValue)
         }.store(in: &subscribers)
 
         // Listen for analytics
@@ -705,11 +703,6 @@ import UIKit
     private func updateForcedConsumerLinkBrand(_ settings: PaymentSheetTestPlaygroundSettings) {
         PaymentSheetLinkAccount.forcedConsumerLinkBrandForTesting =
             settings.forceOnelinkConsumer == .on ? .onelink : nil
-    }
-
-    private func updateMobileSessionFlag(_ settings: PaymentSheetTestPlaygroundSettings) {
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled =
-            settings.mobileSessionSidecar == .on
     }
 
     /// The `customStripeAPI` host, if it applies. Accepts a bare host (as on Android) or a URL.

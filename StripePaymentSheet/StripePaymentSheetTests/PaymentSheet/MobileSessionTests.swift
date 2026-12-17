@@ -29,7 +29,6 @@ class MobileSessionTests: XCTestCase {
 
     override func tearDown() {
         PaymentSheetLoader.availabilityLogger = { print($0) }
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride = nil
         STPLocalizationUtils.overrideLanguage(to: nil)
         super.tearDown()
@@ -166,24 +165,18 @@ class MobileSessionTests: XCTestCase {
         XCTAssertFalse(MobileSession.Config.deviceSupportsNativeLink(apiClient: STPAPIClient(publishableKey: "pk_test_123")))
     }
 
-    func testConfigHeaders_flag() {
+    func testConfigHeaders() {
         let configuration = PaymentSheet.Configuration()
 
-        // By default the flag is on, so the header is sent
         let headers = MobileSession.configHeaders(for: configuration)
         XCTAssertEqual(Array(headers.keys), ["X-Stripe-Mobile-Config"])
         XCTAssertEqual(headers["X-Stripe-Mobile-Config"], try? MobileSession.encodeHeaderValue(MobileSession.Config(configuration: configuration)))
-
-        // With the flag off, no header is sent
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
-        XCTAssertEqual(MobileSession.configHeaders(for: configuration), [:])
     }
 
     // MARK: - Sidecar decoding
 
     func testSidecar_present() {
-        // Given the flag is on and the response has a sidecar
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the response has a sidecar
         let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": availability(["card", "klarna"], linkEnabled: true)])
 
         // Then it's decoded
@@ -193,8 +186,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testSidecar_presentWithoutAvailability() {
-        // Given the flag is on and the sidecar is empty
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar is empty
         let elementsSession = makeElementsSession(mobileSession: [:])
 
         // Then the session decodes with no availability
@@ -203,8 +195,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testSidecar_absent() {
-        // Given the flag is on and the response has no sidecar
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the response has no sidecar
         let elementsSession = makeElementsSession(mobileSession: nil)
 
         // Then there's no server availability and no error
@@ -213,8 +204,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testSidecar_malformed() {
-        // Given the flag is on and the sidecar has the wrong shape
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar has the wrong shape
         let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": ["payment_methods": "card", "link_enabled": true] as [String: Any]])
 
         // Then the elements session still loads, without server availability
@@ -224,8 +214,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testSidecar_notAnObject() {
-        // Given the flag is on and the sidecar isn't a JSON object
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar isn't a JSON object
         let elementsSession = makeElementsSession(mobileSession: "card")
 
         // Then the elements session still loads, without server availability, and an error is logged
@@ -233,20 +222,10 @@ class MobileSessionTests: XCTestCase {
         XCTAssertTrue(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionDecodeFailed.rawValue))
     }
 
-    func testSidecar_flagOff() {
-        // Given the flag is off and the response has a sidecar
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
-        let elementsSession = makeElementsSession(mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)])
-
-        // Then it isn't decoded
-        XCTAssertNil(elementsSession.mobileSession)
-    }
-
     // MARK: - filteredPaymentMethodTypes
 
     func testFilteredPaymentMethodTypes_usesServerList() {
-        // Given the flag is on and the server returns an order that differs from the local logic
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server returns an order that differs from the local logic
         var configuration = makeConfiguration()
         configuration.paymentMethodOrder = ["card"]
         let elementsSession = makeElementsSession(
@@ -269,8 +248,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_matchingServerListDoesNotLogMismatch() {
-        // Given the flag is on and the server agrees with the local logic, for payment methods and for Link
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server agrees with the local logic, for payment methods and for Link
         let configuration = makeConfiguration()
         let linkEnabled = localLinkEnabled(paymentMethodTypes: ["card", "klarna"], configuration: configuration)
         let elementsSession = makeElementsSession(
@@ -287,8 +265,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_instantDebitsLastDoesNotLogMismatch() {
-        // Given the flag is on and Instant Debits is available
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given Instant Debits is available
         var json = STPTestUtils.jsonNamed("ElementsSession")!
         json[jsonDict: "payment_method_preference"]?["ordered_payment_method_types"] = ["card", "link", "klarna", "affirm", "cashapp"]
         json[jsonDict: "link_settings"]?["link_mode"] = "LINK_PAYMENT_METHOD"
@@ -310,8 +287,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_logsLinkMismatch() {
-        // Given the flag is on and the server agrees on payment methods but not on Link
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server agrees on payment methods but not on Link
         let configuration = makeConfiguration()
         let localLinkEnabled = localLinkEnabled(paymentMethodTypes: ["card", "klarna"], configuration: configuration)
         let elementsSession = makeElementsSession(
@@ -333,8 +309,6 @@ class MobileSessionTests: XCTestCase {
     // MARK: - Link
 
     func testIsLinkEnabled_usesServerLinkEnabled() {
-        // Given the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let configuration = makeConfiguration()
 
         // Then Link is enabled exactly when the server enables it
@@ -346,25 +320,18 @@ class MobileSessionTests: XCTestCase {
         }
     }
 
-    func testIsLinkEnabled_flagOffUsesLocalLogic() {
-        // Given a session where the server disagrees with the local logic on Link
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+    func testIsLinkEnabled_noSidecarUsesLocalLogic() {
+        // Given the response has no sidecar
         let configuration = makeConfiguration()
         let localLinkEnabled = localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration)
-        let elementsSession = makeElementsSession(
-            mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: !localLinkEnabled)]
-        )
-
-        // When the flag is off
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+        let elementsSession = makeElementsSession(mobileSession: nil)
 
         // Then the local logic decides
         XCTAssertEqual(PaymentSheet.isLinkEnabled(elementsSession: elementsSession, configuration: configuration), localLinkEnabled)
     }
 
     func testFilteredPaymentMethodTypes_mapsSyntheticTypes() {
-        // Given the flag is on and the server returns synthetic types
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server returns synthetic types
         let elementsSession = makeElementsSession(
             mobileSession: ["payment_method_availability": availability(["card", "instant_debits", "link_card_brand"], linkEnabled: true)]
         )
@@ -377,9 +344,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_assertsAndDropsUnrenderableTypes() {
-        // Given the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        // ...and types the client can't render: an unknown type, an EPM missing from the session, and a CPM the merchant didn't configure
+        // Given types the client can't render: an unknown type, an EPM missing from the session, and a CPM the merchant didn't configure
         for unrenderableType in ["not_a_real_type", "external_venmo", "cpmt_123"] {
             STPAnalyticsClient.sharedClient._testLogHistory = []
             STPAssertTestUtil.shouldSuppressNextSTPAlert = true
@@ -404,8 +369,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_mapsConfiguredCustomPaymentMethod() {
-        // Given the flag is on and the merchant configured a CPM that's in the session
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the merchant configured a CPM that's in the session
         var configuration = makeConfiguration()
         configuration.customPaymentMethodConfiguration = .init(customPaymentMethods: [.init(id: "cpmt_123", subtitle: nil)], customPaymentMethodConfirmHandler: { _, _ in
             XCTFail()
@@ -432,8 +396,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_fallsBackWhenServerListAbsent() {
-        // Given the flag is on but the sidecar has no availability
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar has no availability
         var configuration = makeConfiguration()
         configuration.paymentMethodOrder = ["klarna"]
         let elementsSession = makeElementsSession(paymentMethodTypes: ["card", "klarna"], mobileSession: [:])
@@ -445,16 +408,9 @@ class MobileSessionTests: XCTestCase {
         )
     }
 
-    func testFilteredPaymentMethodTypes_flagOffIgnoresServerList() {
-        // Given a session that has server availability
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let elementsSession = makeElementsSession(
-            paymentMethodTypes: ["card", "klarna"],
-            mobileSession: ["payment_method_availability": availability(["klarna"], linkEnabled: true)]
-        )
-
-        // When the flag is off at filtering time
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+    func testFilteredPaymentMethodTypes_noSidecarUsesLocalLogic() {
+        // Given the response has no sidecar
+        let elementsSession = makeElementsSession(paymentMethodTypes: ["card", "klarna"], mobileSession: nil)
 
         // Then the local logic runs unchanged
         XCTAssertEqual(
@@ -467,8 +423,7 @@ class MobileSessionTests: XCTestCase {
     // MARK: - Server-driven payment methods
 
     func testFilteredPaymentMethodTypes_mapsServerDrivenPaymentMethods() throws {
-        // Given the flag is on and the server offers a type the SDK doesn't know, with its description
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server offers a type the SDK doesn't know, with its description
         let configuration = makeConfiguration()
         let elementsSession = makeElementsSession(
             mobileSession: serverDrivenMobileSession(
@@ -490,8 +445,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_describedPayPalWinsOverNativePayPal() throws {
-        // Given the flag is on and the server describes PayPal, which the SDK supports natively
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server describes PayPal, which the SDK supports natively
         let configuration = makeConfiguration()
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "paypal"],
@@ -517,8 +471,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_describedPayPalTheLocalLogicWouldntOfferIsAMismatch() throws {
-        // Given the flag is on and the server describes PayPal, which the SDK supports natively
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server describes PayPal, which the SDK supports natively
         let configuration = makeConfiguration()
         // ...but the intent doesn't allow PayPal, so the local logic wouldn't offer it
         let elementsSession = makeElementsSession(
@@ -544,8 +497,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_dropsUnrenderableEntriesWithoutAsserting() {
-        // Given the flag is on and an entry for an unknown type that this SDK can't render
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given an entry for an unknown type that this SDK can't render
         STPAssertTestUtil.lastAssertMessage = ""
         let elementsSession = makeElementsSession(
             mobileSession: serverDrivenMobileSession(
@@ -570,8 +522,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_unrenderableEntryFallsBackToNativeType() {
-        // Given the flag is on and the server describes a native type in a way this SDK can't render
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server describes a native type in a way this SDK can't render
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "klarna"],
             mobileSession: serverDrivenMobileSession(
@@ -603,28 +554,10 @@ class MobileSessionTests: XCTestCase {
         }
     }
 
-    func testFilteredPaymentMethodTypes_flagOffIgnoresServerDrivenPaymentMethods() {
-        // Given a session that describes a server-driven payment method
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        let elementsSession = makeElementsSession(
-            paymentMethodTypes: ["card", "klarna"],
-            mobileSession: serverDrivenMobileSession(types: ["demo_pay", "klarna"], paymentMethods: [ServerDrivenPaymentMethodFixtures.json(), ServerDrivenPaymentMethodFixtures.json(type: "klarna")])
-        )
-
-        // When the flag is off at filtering time
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
-
-        // Then the local logic runs, with no server-driven payment methods
-        XCTAssertEqual(filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration()), [.stripe(.card), .stripe(.klarna)])
-        // ...and no header is sent
-        XCTAssertEqual(MobileSession.configHeaders(for: makeConfiguration()), [:])
-    }
-
     // MARK: - Availability logs
 
     func testLogAvailabilityMessages_logsServerMessages() {
-        // Given the flag is on and the server sends availability with log messages
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server sends availability with log messages
         let logMessages = ["[Stripe SDK]: PaymentSheet could not offer wechat_pay:\n\t* Unsupported.", "[Stripe SDK]: Another message"]
         let elementsSession = makeElementsSession(
             unactivatedPaymentMethodTypes: ["klarna"],
@@ -642,8 +575,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testLogAvailabilityMessages_serverAvailabilityWithoutMessages() {
-        // Given the flag is on and the server sends availability without log messages, as in live mode
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server sends availability without log messages, as in live mode
         let elementsSession = makeElementsSession(
             unactivatedPaymentMethodTypes: ["klarna"],
             mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
@@ -657,8 +589,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testFilteredPaymentMethodTypes_skipsLocalLogsWithServerAvailability() {
-        // Given the flag is on, the server sends availability, and the local logic would drop wechat_pay
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the server sends availability and the local logic would drop wechat_pay
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "wechat_pay"],
             mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
@@ -672,8 +603,7 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testAvailabilityLogs_unchangedWithoutServerAvailability() {
-        // Given the flag is on but the sidecar has log messages and no availability
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar has log messages and no availability
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "wechat_pay"],
             unactivatedPaymentMethodTypes: ["klarna"],
@@ -693,7 +623,6 @@ class MobileSessionTests: XCTestCase {
 
     func testLinkAvailabilityLogs_doNotOverrideServerDecision() {
         // Given the server disables Link even though local rules allow it
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let message = "[Stripe SDK]: PaymentSheet could not offer Link: server-provided reason"
         let elementsSession = makeElementsSession(
             paymentMethodTypes: ["card", "link"],
@@ -712,7 +641,6 @@ class MobileSessionTests: XCTestCase {
 
     func testLinkAvailabilityLogs_doNotLogShadowedLocalReasons() {
         // Given the server enables Link but local rules would disable it
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
             mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
         )
@@ -729,7 +657,6 @@ class MobileSessionTests: XCTestCase {
 
     func testLinkAvailabilityLogs_explainsClientButtonVisibilityWithServerAvailability() {
         // Given server-enabled Link with its button hidden by client configuration
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let elementsSession = makeElementsSession(
             mobileSession: ["payment_method_availability": availability(["card"], linkEnabled: true)]
         )
@@ -829,14 +756,9 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     override func setUp() {
         super.setUp()
         STPAnalyticsClient.sharedClient._testLogHistory = []
-        addTeardownBlock {
-            PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        }
     }
 
     func testPaymentSheetLoadSendsConfigHeader() async throws {
-        // Given the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let sentHeaders = stubElementsSessions(mobileSession: nil)
 
         // When PaymentSheet loads
@@ -849,8 +771,6 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     }
 
     func testElementsSessionOmitsConfigHeaderByDefault() async throws {
-        // Given the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
         let sentHeaders = stubElementsSessions(mobileSession: nil)
 
         // When elements/sessions is fetched without opting in, as CustomerSheet and the Link brand fetch do
@@ -866,9 +786,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     }
 
     func testLoad_usesServerPaymentMethodAvailability() async throws {
-        // Given the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        // ...and the server returns a sidecar whose list differs from the local logic and includes the merchant's CPM
+        // Given the server returns a sidecar whose list differs from the local logic and includes the merchant's CPM
         let sentHeaders = stubElementsSessions(mobileSession: [
             "payment_method_availability": ["payment_methods": Self.serverPaymentMethodTypes.map { ["type": $0] }, "link_enabled": false] as [String: Any],
         ])
@@ -898,19 +816,17 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
         XCTAssertNil(loggedEvent(.paymentSheetMobileSessionPaymentMethodDropped))
     }
 
-    func testLoad_flagOffIgnoresSidecar() async throws {
-        // Given the flag is off and the server returns a sidecar anyway
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
-        let sentHeaders = stubElementsSessions(mobileSession: [
-            "payment_method_availability": ["payment_methods": Self.serverPaymentMethodTypes.map { ["type": $0] }, "link_enabled": false] as [String: Any],
-        ])
+    func testLoad_noSidecarUsesLocalLogic() async throws {
+        // Given the server returns no sidecar, like a server that doesn't support it
+        let sentHeaders = stubElementsSessions(mobileSession: nil)
+        let configuration = makeConfiguration()
 
         // When PaymentSheet loads
-        let loadResult = try await load(configuration: makeConfiguration())
+        let loadResult = try await load(configuration: configuration)
 
-        // Then the elements/sessions request has no config header
-        XCTAssertEqual(sentHeaders.values, [nil])
-        // ...the sidecar is ignored
+        // Then the elements/sessions request still carries the config header
+        XCTAssertEqual(sentHeaders.values, [try MobileSession.encodeHeaderValue(MobileSession.Config(configuration: configuration))])
+        // ...there's no sidecar
         XCTAssertNil(loadResult.elementsSession.mobileSession)
         // ...and the local logic decides the payment method types
         XCTAssertEqual(loadResult.paymentMethodTypes.map { $0.identifier }, Self.localPaymentMethodTypes)
@@ -918,8 +834,7 @@ class MobileSessionLoaderStubbedTests: APIStubbedTestCase {
     }
 
     func testLoad_malformedSidecarFallsBackToLocalLogic() async throws {
-        // Given the flag is on and the sidecar has the wrong shape
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        // Given the sidecar has the wrong shape
         let sentHeaders = stubElementsSessions(mobileSession: [
             "payment_method_availability": ["payment_methods": "cpmt_123", "link_enabled": false] as [String: Any],
         ])

@@ -9,29 +9,13 @@ import Foundation
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripePayments
 
-extension PaymentSheet {
-
-    @_spi(InternalOnlyAPI) public enum MobileSessionFeatureFlags {
-
-        /// Sends the `X-Stripe-Mobile-Config` header on the PaymentSheet, FlowController and Embedded
-        /// `elements/sessions` request, and uses the server's `mobile_session.payment_method_availability`
-        /// (including the payment methods it describes) when it's present. When the server doesn't send
-        /// `mobile_session`, PaymentSheet uses its local availability logic. Defaults to on; set it to false
-        /// to use only the local availability logic and stop sending the header.
-        @_spi(InternalOnlyAPI) public static var serverPaymentMethodAvailabilityEnabled: Bool = true
-    }
-}
-
 extension MobileSession {
     static let sidecarResponseKey = "mobile_session"
 
-    /// Returns the `X-Stripe-Mobile-Config` header for `configuration`, or no headers when the feature flag is off.
+    /// Returns the `X-Stripe-Mobile-Config` header for `configuration`.
     /// Only the PaymentSheet, FlowController and Embedded load sends it (`sendsMobileSessionConfig`); other
     /// `elements/sessions` callers, like CustomerSheet, don't describe a real payment element configuration.
     static func configHeaders(for configuration: PaymentElementConfiguration) -> [String: String] {
-        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-            return [:]
-        }
         do {
             return [configHeaderName: try encodeHeaderValue(Config(configuration: configuration))]
         } catch {
@@ -86,11 +70,8 @@ extension MobileSession {
 }
 
 extension STPElementsSession {
-    /// The server's payment method availability, when the feature flag is on and the server sent it.
+    /// The server's payment method availability, when the server sent it.
     var serverPaymentMethodAvailability: MobileSession.PaymentMethodAvailability? {
-        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-            return nil
-        }
         return mobileSession?.paymentMethodAvailability
     }
 }
