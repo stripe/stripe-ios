@@ -305,11 +305,7 @@ final class PaymentSheetAnalyticsHelper {
         log(event: .paymentSheetCarouselPaymentMethodTapped, selectedLPM: paymentMethodTypeIdentifier, params: Self.serverDrivenParams(isServerDriven))
     }
 
-    /// `is_server_driven`, sent only while server payment method availability is on so other events are unchanged.
     static func serverDrivenParams(_ isServerDriven: Bool) -> [String: Any] {
-        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-            return [:]
-        }
         return ["is_server_driven": isServerDriven]
     }
 

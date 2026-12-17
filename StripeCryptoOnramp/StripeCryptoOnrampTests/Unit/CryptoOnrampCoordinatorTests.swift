@@ -52,13 +52,6 @@ final class CryptoOnrampCoordinatorTests: APIStubbedTestCase {
     }
 
     func testLinkCardBrandAcceptanceIsHonored() async throws {
-        // This flag allows us to use `configHeader` for inspection. We restore it to its previous value afterwards.
-        let previousFlag = PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        defer {
-            PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = previousFlag
-        }
-
         var configHeader: String?
         stub { $0.url?.path == "/v1/elements/sessions" } response: { request in
             configHeader = request.value(forHTTPHeaderField: MobileSession.configHeaderName)

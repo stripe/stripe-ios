@@ -458,7 +458,7 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
         XCTAssertEqual(analyticsClient._testLogHistory.last!["event"] as? String, "mc_carousel_payment_method_tapped")
         XCTAssertEqual(analyticsClient._testLogHistory.last!["selected_lpm"] as? String, "card")
     }
-    func testIsServerDriven_sentWithSelectionFormAndConfirmEventsOnlyWhenFlagIsOn() throws {
+    func testIsServerDriven_sentWithSelectionFormAndConfirmEvents() throws {
         // Given a server-driven payment method and a native one
         let serverDriven = PaymentSheet.PaymentMethodType.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod())
         let native = PaymentSheet.PaymentMethodType.stripe(.cashApp)
@@ -477,19 +477,9 @@ final class PaymentSheetAnalyticsHelperTest: XCTestCase {
             return analyticsClient._testLogHistory
         }
 
-        // When the flag is on
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
-        defer { PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false }
-
         // Then the selection, form, and confirm events say whether the payment method is server-driven
         XCTAssertEqual(logEvents(serverDriven).map { $0["is_server_driven"] as? Bool }, [true, true, true, true, true, true])
         XCTAssertEqual(logEvents(native).map { $0["is_server_driven"] as? Bool }, [false, false, false, false, false, false])
-
-        // When the flag is off
-        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
-
-        // Then the events don't have the param
-        XCTAssertTrue(logEvents(native).allSatisfy { $0["is_server_driven"] == nil })
     }
 
     func testLogFormCompleted() {

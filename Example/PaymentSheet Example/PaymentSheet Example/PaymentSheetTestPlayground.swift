@@ -55,7 +55,6 @@ struct PaymentSheetTestPlayground: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        SearchableSettingView(setting: $playgroundController.settings.mobileSessionSidecar, searchText: searchText)
         SearchableView(searchableName: "SDK version override", searchText: searchText) {
             TextField("SDK version override (e.g. 25.0.0)", text: sdkVersionOverrideBinding)
                 .autocapitalization(.none)

@@ -9,26 +9,13 @@ import Foundation
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripePayments
 
-extension PaymentSheet {
-
-    @_spi(InternalOnlyAPI) public enum MobileSessionFeatureFlags {
-
-        /// Sends the `X-Stripe-Mobile-Config` header on `elements/sessions` and uses the server's
-        /// `mobile_session.payment_method_availability` when it's present. Defaults to off.
-        @_spi(InternalOnlyAPI) public static var serverPaymentMethodAvailabilityEnabled: Bool = false
-    }
-}
-
 extension MobileSession {
     static let sidecarResponseKey = "mobile_session"
 
-    /// Returns the `X-Stripe-Mobile-Config` header for `configuration`, or no headers when the feature flag is off.
+    /// Returns the `X-Stripe-Mobile-Config` header for `configuration`.
     /// Only the PaymentSheet, FlowController and Embedded load sends it (`sendsMobileSessionConfig`); other
     /// `elements/sessions` callers, like CustomerSheet, don't describe a real payment element configuration.
     static func configHeaders(for configuration: PaymentElementConfiguration) -> [String: String] {
-        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-            return [:]
-        }
         do {
             return [configHeaderName: try encodeHeaderValue(Config(configuration: configuration))]
         } catch {
@@ -83,11 +70,8 @@ extension MobileSession {
 }
 
 extension STPElementsSession {
-    /// The server's payment method availability, when the feature flag is on and the server sent it.
+    /// The server's payment method availability, when the server sent it.
     var serverPaymentMethodAvailability: MobileSession.PaymentMethodAvailability? {
-        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
-            return nil
-        }
         return mobileSession?.paymentMethodAvailability
     }
 }
