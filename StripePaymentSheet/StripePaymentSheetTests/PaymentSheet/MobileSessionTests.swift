@@ -83,12 +83,13 @@ class MobileSessionTests: XCTestCase {
     }
 
     func testConfigHeader_escapesNonASCII() throws {
-        // Given a configuration with non-ASCII payment method types, including one outside the Basic Multilingual Plane
-        var configuration = PaymentSheet.Configuration()
-        configuration.paymentMethodOrder = ["café", "😀"]
+        // Given a config with non-ASCII payment method types, including one outside the Basic Multilingual Plane.
+        // `Config(configuration:)` trims these, so set them directly.
+        var config = MobileSession.Config(configuration: PaymentSheet.Configuration())
+        config.paymentElementConfig.paymentMethodOrder = ["café", "😀"]
 
         // When it's encoded
-        let header = try MobileSession.encodeHeaderValue(MobileSession.Config(configuration: configuration))
+        let header = try MobileSession.encodeHeaderValue(config)
 
         // Then the header is ASCII, with each UTF-16 code unit escaped
         XCTAssertTrue(header.allSatisfy { $0.isASCII })
@@ -110,6 +111,37 @@ class MobileSessionTests: XCTestCase {
         // Then neither counts as present
         XCTAssertEqual(config.paymentElementConfig.defaultBillingDetails.email, false)
         XCTAssertEqual(config.paymentElementConfig.hasReturnUrl, false)
+    }
+
+    func testConfig_trimsPaymentMethodOrder() {
+        // Given a paymentMethodOrder with duplicates, entries that can't be payment method types, and a type the SDK doesn't know
+        var configuration = PaymentSheet.Configuration()
+        configuration.paymentMethodOrder = ["card", "CARD", "café", "", "demo_pay", String(repeating: "a", count: 41), "external_paypal", "cpmt_1AbC"]
+
+        // When the config is built
+        let config = MobileSession.Config(configuration: configuration)
+
+        // Then only the first copy of each well-formed entry is kept, including the unknown type
+        XCTAssertEqual(config.paymentElementConfig.paymentMethodOrder, ["card", "demo_pay", "external_paypal", "cpmt_1AbC"])
+    }
+
+    func testConfigHeader_worstCaseStaysUnder2KB() throws {
+        // Given a configuration with every field at its largest: a long paymentMethodOrder of the longest entries
+        // and every card brand
+        var configuration = PaymentSheet.Configuration()
+        configuration.allowsDelayedPaymentMethods = true
+        configuration.returnURL = "foo://bar"
+        configuration.defaultBillingDetails.email = "jane@example.com"
+        configuration.billingDetailsCollectionConfiguration.address = .automatic
+        configuration.link = .init(display: .walletButtonHidden)
+        configuration.cardBrandAcceptance = .disallowed(brands: [.visa, .mastercard, .amex, .discover])
+        configuration.paymentMethodOrder = (0..<500).map { "cpmt_" + String(repeating: "x", count: 32) + String(format: "%03d", $0) }
+
+        // When it's encoded
+        let header = try MobileSession.encodeHeaderValue(MobileSession.Config(configuration: configuration))
+
+        // Then it's under 2KB, a quarter of the server's 8KB limit per header
+        XCTAssertLessThan(header.utf8.count, 2048)
     }
 
     func testConfig_cardBrandAcceptance() {
