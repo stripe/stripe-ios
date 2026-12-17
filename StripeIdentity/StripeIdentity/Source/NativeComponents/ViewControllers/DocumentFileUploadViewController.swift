@@ -446,8 +446,8 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
         )
     }
 
-    /// Decodes an image file straight to the upload size: a full-size decode of a large photo
-    /// can take hundreds of MB.
+    /// Decodes an image file upright and straight to the upload size: a full-size decode of a
+    /// large photo can take hundreds of MB.
     private func downsampledImage(from data: Data) -> CGImage? {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         return CGImageSourceCreateThumbnailAtIndex(
@@ -455,6 +455,7 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
             0,
             [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
                 kCGImageSourceShouldCacheImmediately: true,
                 kCGImageSourceThumbnailMaxPixelSize: documentUploader.highResImageMaxDimension,
             ] as CFDictionary
@@ -641,7 +642,9 @@ extension DocumentFileUploadViewController: UIImagePickerControllerDelegate {
         if let url = info[.imageURL] as? URL {
             pickedImage = (try? Data(contentsOf: url)).flatMap(downsampledImage(from:))
         } else {
-            pickedImage = (info[.originalImage] as? UIImage)?.cgImage
+            pickedImage = (info[.originalImage] as? UIImage)?.uprightCGImage(
+                maxDimension: documentUploader.highResImageMaxDimension
+            )
         }
         guard let image = pickedImage else {
             logFileUploadError(

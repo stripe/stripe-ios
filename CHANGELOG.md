@@ -12,6 +12,7 @@ PATCH
 
 ### Identity
 * [Changed] Reduced memory use when users upload a document image from Files or the photo library. StripeIdentity now decodes the image directly at the size it uploads.
+* [Fixed] Fixed an issue where document photos that users uploaded from Files, the photo library or the camera could reach Stripe sideways.
 
 ## 27.0.0 2026-11-30
 This major version introduces several breaking changes. Please see [MIGRATING.md](https://github.com/stripe/stripe-ios/blob/master/MIGRATING.md) to help you migrate.
