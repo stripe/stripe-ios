@@ -100,7 +100,7 @@ final class EmbeddedIdentityVerificationFlowTest: XCTestCase {
         // Given an embedded flow showing a native error for an invalid web fallback URL
         var fields = try XCTUnwrap(try JSONSerialization.jsonObject(with: VerificationPageMock.response200.data()) as? [String: Any])
         fields["unsupported_client"] = true
-        fields["fallback_url"] = "https://["
+        fields["fallback_url"] = "https://invalid host/"
         let page = try StripeJSONDecoder().decode(StripeAPI.VerificationPage.self, from: JSONSerialization.data(withJSONObject: fields))
         let flowController = VerificationSheetFlowController(configuration: .init(brandLogo: UIImage()))
         let sheetController = makeSheetController(flowController: flowController)
