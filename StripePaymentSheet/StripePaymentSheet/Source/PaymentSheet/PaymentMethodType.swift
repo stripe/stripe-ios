@@ -136,7 +136,7 @@ extension PaymentSheet {
                 return locallyFilteredPaymentMethodTypes(from: intent, elementsSession: elementsSession, configuration: configuration, logAvailability: logAvailability)
             }
             // The server already applied `paymentMethodOrder`, so use its list as-is.
-            let availablePaymentMethodTypes = paymentMethodTypes(fromServerAvailability: serverPaymentMethodAvailability.paymentMethods, intent: intent, elementsSession: elementsSession, configuration: configuration)
+            let availablePaymentMethodTypes = paymentMethodTypes(fromServerAvailability: serverPaymentMethodAvailability.paymentMethods, elementsSession: elementsSession, configuration: configuration)
 
             // Shadow the local logic so we can find where it disagrees with the server before deleting it.
             // This runs once per load, so it also covers Link, whose `isLinkEnabled` is called too often to compare there.
@@ -175,13 +175,13 @@ extension PaymentSheet {
         /// Maps the server's `payment_method_availability.payment_methods` to `PaymentMethodType`s, in order.
         /// An entry with a `display` maps to `.serverDriven`, even if PaymentSheet supports its type natively.
         /// The server should only return payment methods the client can render, so anything else is a Stripe bug.
-        private static func paymentMethodTypes(fromServerAvailability entries: [MobileSession.PaymentMethodEntry], intent: Intent, elementsSession: STPElementsSession, configuration: PaymentElementConfiguration) -> [PaymentMethodType] {
+        private static func paymentMethodTypes(fromServerAvailability entries: [MobileSession.PaymentMethodEntry], elementsSession: STPElementsSession, configuration: PaymentElementConfiguration) -> [PaymentMethodType] {
             return entries.compactMap { entry -> PaymentMethodType? in
                 let type = entry.type
                 var unsupportedValue: String?
                 if let display = entry.display {
                     do {
-                        return .serverDriven(try serverDrivenPaymentMethod(type: type, display: display, intent: intent))
+                        return .serverDriven(try ServerDrivenPaymentMethod(type: type, display: display))
                     } catch {
                         unsupportedValue = (error as? ServerDrivenPaymentMethod.UnsupportedValue)?.value ?? "unknown"
                     }
@@ -248,14 +248,6 @@ extension PaymentSheet {
             guard logAvailability, let diagnostic = diagnostic() else { return }
             PaymentSheetLoader.availabilityLogger("[Stripe SDK]: \(diagnostic.debugDescription)")
             #endif
-        }
-
-        static func serverDrivenPaymentMethod(type: String, display: MobileSession.PaymentMethodDisplay, intent: Intent) throws -> ServerDrivenPaymentMethod {
-            // Checkout Sessions don't support server-driven payment methods yet.
-            if case .checkout = intent {
-                throw ServerDrivenPaymentMethod.UnsupportedValue(value: "intent:checkout")
-            }
-            return try ServerDrivenPaymentMethod(type: type, display: display)
         }
 
         @MainActor
