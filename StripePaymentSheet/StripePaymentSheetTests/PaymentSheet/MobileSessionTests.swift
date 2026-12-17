@@ -465,6 +465,29 @@ class MobileSessionTests: XCTestCase {
 
     // MARK: - Server-driven payment methods
 
+    func testFilteredPaymentMethodTypes_mapsServerDrivenPaymentMethods() throws {
+        // Given the flag is on and the server offers a type the SDK doesn't know, with its description
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let configuration = makeConfiguration()
+        let elementsSession = makeElementsSession(
+            mobileSession: serverDrivenMobileSession(
+                types: ["demo_pay", "card"],
+                linkEnabled: localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration),
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json()]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: configuration)
+
+        // Then the type maps to a server-driven payment method, in the server's order
+        XCTAssertEqual(paymentMethodTypes, [.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod()), .stripe(.card)])
+        XCTAssertEqual(paymentMethodTypes.first?.displayName, "Demo Pay")
+        // ...without a mismatch, since the local logic can't offer it
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue))
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue))
+    }
+
     func testFilteredPaymentMethodTypes_describedPayPalWinsOverNativePayPal() throws {
         // Given the flag is on and the server describes PayPal, which the SDK supports natively
         PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
@@ -490,6 +513,33 @@ class MobileSessionTests: XCTestCase {
         XCTAssertNotEqual(paymentMethodTypes.last, .stripe(.payPal))
         // ...and there's no mismatch, since the local logic offers PayPal too
         XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue))
+    }
+
+    func testFilteredPaymentMethodTypes_describedPayPalTheLocalLogicWouldntOfferIsAMismatch() throws {
+        // Given the flag is on and the server describes PayPal, which the SDK supports natively
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let configuration = makeConfiguration()
+        // ...but the intent doesn't allow PayPal, so the local logic wouldn't offer it
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card"],
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "paypal"],
+                linkEnabled: localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration),
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json(type: "paypal")]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: configuration)
+
+        // Then the server's list is used
+        XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card", "paypal"])
+        // ...and the disagreement about PayPal is logged
+        let mismatch = try XCTUnwrap(STPAnalyticsClient.sharedClient._testLogHistory.first {
+            $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue
+        })
+        XCTAssertEqual(mismatch["server_payment_method_types"] as? [String], ["card", "paypal"])
+        XCTAssertEqual(mismatch["local_payment_method_types"] as? [String], ["card"])
     }
 
     func testFilteredPaymentMethodTypes_dropsUnrenderableEntriesWithoutAsserting() {

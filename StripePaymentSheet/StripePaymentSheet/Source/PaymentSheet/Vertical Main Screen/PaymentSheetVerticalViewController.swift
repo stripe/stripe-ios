@@ -970,7 +970,7 @@ extension PaymentSheetVerticalViewController: VerticalPaymentMethodListViewContr
     }
 
     func didTapPaymentMethod(_ selection: RowButtonType) {
-        analyticsHelper.logNewPaymentMethodSelected(paymentMethodTypeIdentifier: selection.analyticsIdentifier)
+        analyticsHelper.logNewPaymentMethodSelected(paymentMethodTypeIdentifier: selection.analyticsIdentifier, isServerDriven: selection.isServerDriven)
         error = nil
 #if !os(visionOS)
         UISelectionFeedbackGenerator().selectionChanged()
@@ -1231,7 +1231,7 @@ extension PaymentSheetVerticalViewController: PaymentMethodFormViewControllerDel
         error = nil  // clear error
         updateUI()
         if viewController.paymentOption != nil {
-            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.paymentMethodType.identifier)
+            analyticsHelper.logFormCompleted(paymentMethodTypeIdentifier: viewController.paymentMethodType.identifier, isServerDriven: viewController.paymentMethodType.isServerDriven)
         }
 
         if let instantDebitsFormElement = viewController.form as? InstantDebitsPaymentMethodElement {

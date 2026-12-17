@@ -141,8 +141,21 @@ extension PaymentSheet {
             // Shadow the local logic so we can find where it disagrees with the server before deleting it.
             // This runs once per load, so it also covers Link, whose `isLinkEnabled` is called too often to compare there.
             // It doesn't log availability; the server's `log_messages` explain its decision instead.
-            let serverIdentifiers = availablePaymentMethodTypes.map { $0.identifier }
-            let localIdentifiers = locallyFilteredPaymentMethodTypes(from: intent, elementsSession: elementsSession, configuration: configuration).map { $0.identifier }
+            // We'll leave out server-driven payment methods from the comparison, as they (obviously!) wouldn't be present in the local response
+            // A described type the local logic can also offer, like PayPal, stays in, so a disagreement about it is logged.
+            let serverDrivenTypes = Set(availablePaymentMethodTypes.compactMap { paymentMethodType -> String? in
+                guard
+                    case .serverDriven(let serverDrivenPaymentMethod) = paymentMethodType,
+                    nativePaymentMethodType(type: serverDrivenPaymentMethod.type, elementsSession: elementsSession, configuration: configuration) == nil
+                else {
+                    return nil
+                }
+                return serverDrivenPaymentMethod.type
+            })
+            let serverIdentifiers = availablePaymentMethodTypes.map { $0.identifier }.filter { !serverDrivenTypes.contains($0) }
+            let localIdentifiers = locallyFilteredPaymentMethodTypes(from: intent, elementsSession: elementsSession, configuration: configuration)
+                .map { $0.identifier }
+                .filter { !serverDrivenTypes.contains($0) }
             let serverLinkEnabled = serverPaymentMethodAvailability.linkEnabled
             let localLinkEnabled = PaymentSheet.linkDisabledReasons(elementsSession: elementsSession, configuration: configuration).isEmpty
             if serverIdentifiers != localIdentifiers || serverLinkEnabled != localLinkEnabled {
@@ -738,6 +751,13 @@ extension PaymentElementConfiguration {
 }
 
 extension PaymentSheet.PaymentMethodType {
+
+    var isServerDriven: Bool {
+        if case .serverDriven = self {
+            return true
+        }
+        return false
+    }
 
     var isLinkBankPayment: Bool {
         switch self {

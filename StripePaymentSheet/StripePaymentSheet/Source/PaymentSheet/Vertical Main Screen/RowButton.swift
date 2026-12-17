@@ -769,6 +769,13 @@ enum RowButtonType: Equatable {
         }
     }
 
+    var isServerDriven: Bool {
+        if case .new(let paymentMethodType) = self {
+            return paymentMethodType.isServerDriven
+        }
+        return false
+    }
+
     var savedPaymentMethod: STPPaymentMethod? {
         switch self {
         case .applePay, .link, .new:
