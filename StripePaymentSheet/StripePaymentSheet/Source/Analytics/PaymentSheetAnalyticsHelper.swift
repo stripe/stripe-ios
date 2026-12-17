@@ -301,8 +301,16 @@ final class PaymentSheetAnalyticsHelper {
         log(event: event, selectedLPM: selectedLPM, params: params)
     }
 
-    func logNewPaymentMethodSelected(paymentMethodTypeIdentifier: String) {
-        log(event: .paymentSheetCarouselPaymentMethodTapped, selectedLPM: paymentMethodTypeIdentifier)
+    func logNewPaymentMethodSelected(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
+        log(event: .paymentSheetCarouselPaymentMethodTapped, selectedLPM: paymentMethodTypeIdentifier, params: Self.serverDrivenParams(isServerDriven))
+    }
+
+    /// `is_server_driven`, sent only while server payment method availability is on so other events are unchanged.
+    static func serverDrivenParams(_ isServerDriven: Bool) -> [String: Any] {
+        guard PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled else {
+            return [:]
+        }
+        return ["is_server_driven": isServerDriven]
     }
 
     func logWalletButtonTapped(walletType: PaymentSheet.WalletButtonsVisibility.ExpressType) {
@@ -333,23 +341,25 @@ final class PaymentSheetAnalyticsHelper {
 
     /// Used to ensure we only send one `mc_form_interacted` event per `mc_form_shown` to avoid spamming.
     var didSendPaymentSheetFormInteractedEventAfterFormShown: Bool = false
-    func logFormShown(paymentMethodTypeIdentifier: String) {
+    func logFormShown(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         didSendPaymentSheetFormInteractedEventAfterFormShown = false
         didSendPaymentSheetFormCompletedEvent = false
         lastLogFormShown = paymentMethodTypeIdentifier
         startTimeMeasurement(.formShown)
         log(
             event: .paymentSheetFormShown,
-            selectedLPM: paymentMethodTypeIdentifier
+            selectedLPM: paymentMethodTypeIdentifier,
+            params: Self.serverDrivenParams(isServerDriven)
         )
     }
 
-    func logFormInteracted(paymentMethodTypeIdentifier: String) {
+    func logFormInteracted(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         if !didSendPaymentSheetFormInteractedEventAfterFormShown {
             didSendPaymentSheetFormInteractedEventAfterFormShown = true
             log(
                 event: .paymentSheetFormInteracted,
-                selectedLPM: paymentMethodTypeIdentifier
+                selectedLPM: paymentMethodTypeIdentifier,
+                params: Self.serverDrivenParams(isServerDriven)
             )
         }
     }
@@ -365,19 +375,20 @@ final class PaymentSheetAnalyticsHelper {
     var didSendPaymentSheetFormCompletedEvent: Bool = false
     /// Used because it is possible for logFormCompleted to be called before logFormShown when switching payment methods
     var lastLogFormShown: String?
-    func logFormCompleted(paymentMethodTypeIdentifier: String) {
+    func logFormCompleted(paymentMethodTypeIdentifier: String, isServerDriven: Bool = false) {
         if !didSendPaymentSheetFormCompletedEvent && paymentMethodTypeIdentifier == lastLogFormShown {
             didSendPaymentSheetFormCompletedEvent = true
             log(
                 event: .paymentSheetFormCompleted,
-                selectedLPM: paymentMethodTypeIdentifier
+                selectedLPM: paymentMethodTypeIdentifier,
+                params: Self.serverDrivenParams(isServerDriven)
             )
         }
     }
 
     func logConfirmButtonTapped(paymentOption: PaymentOption) {
         let duration = getDuration(for: .formShown)
-        var params: [String: Any] = [:]
+        var params = Self.serverDrivenParams(paymentOption.isServerDriven)
         if case .saved(let paymentMethod, _) = paymentOption {
             params["has_card_art"] = hasCardArt(paymentMethod: paymentMethod)
         }
@@ -445,7 +456,7 @@ final class PaymentSheetAnalyticsHelper {
                 return success ? .mcPaymentEmbeddedSuccess : .mcPaymentEmbeddedFailure
             }
         }()
-        var params: [String: Any] = [:]
+        var params = Self.serverDrivenParams(paymentOption.isServerDriven)
         if case .saved(let paymentMethod, _) = paymentOption {
             params["is_saved_payment_method"] = true
             params["has_card_art"] = hasCardArt(paymentMethod: paymentMethod)

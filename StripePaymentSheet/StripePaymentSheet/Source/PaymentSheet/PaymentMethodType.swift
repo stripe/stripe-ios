@@ -739,6 +739,13 @@ extension PaymentElementConfiguration {
 
 extension PaymentSheet.PaymentMethodType {
 
+    var isServerDriven: Bool {
+        if case .serverDriven = self {
+            return true
+        }
+        return false
+    }
+
     var isLinkBankPayment: Bool {
         switch self {
         case .stripe, .external, .serverDriven:
