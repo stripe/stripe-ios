@@ -78,7 +78,11 @@ final class IdentityFlowNavigationController: UINavigationController {
     }
 
     fileprivate func finishEmbeddedFlow() {
-        identityDelegate?.identityFlowNavigationControllerDidDismiss(self)
+        if let webViewController = topViewController as? VerificationFlowWebViewController {
+            webViewController.finishFlow()
+        } else {
+            identityDelegate?.identityFlowNavigationControllerDidDismiss(self)
+        }
     }
 
     @discardableResult

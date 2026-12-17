@@ -183,7 +183,7 @@ extension VerificationFlowWebViewController {
         finishFlow()
     }
 
-    private func finishFlow() {
+    func finishFlow() {
         if isEmbedded {
             let delegate = self.delegate
             self.delegate = nil

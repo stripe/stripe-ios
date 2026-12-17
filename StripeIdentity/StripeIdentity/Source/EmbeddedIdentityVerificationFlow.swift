@@ -12,9 +12,7 @@ import UIKit
 /// A native verification flow that the caller hosts in its own view controller hierarchy.
 /// Creating the flow starts loading it. Retain the flow until `completion` is called.
 @_spi(InternalOnlyAPI) public final class EmbeddedIdentityVerificationFlow {
-    /// The Identity navigation controller to add to the caller's hierarchy.
-    /// The caller removes it after `completion`, and calls `hostDidRemoveViewController()` if it removes it earlier.
-    /// Host removal reports completion if the user submitted verification, or cancellation otherwise.
+    /// Add this controller to the host's hierarchy and remove it after completion.
     public let viewController: UIViewController
 
     private let sheetController: VerificationSheetControllerProtocol
@@ -57,12 +55,11 @@ import UIKit
         sheetController.loadAndUpdateUI(skipTestMode: false)
     }
 
-    /// Reports the result when the caller removes `viewController` before `completion` is called.
-    /// Reports completion if the user submitted verification, or cancellation otherwise.
-    /// Web fallback checks submission asynchronously. Retain the flow until `completion` is called.
+    /// Call this if the host removes the controller early. Native verification reports its submission state or test-mode result.
+    /// Web fallback checks submission asynchronously and reports cancellation if it cannot confirm submission.
     @MainActor public func hostDidRemoveViewController() {
         guard completion != nil else { return }
-        sheetController.finishAfterHostRemoval()
+        viewController.finishIdentityFlow()
     }
 
     private func finish(_ result: IdentityVerificationSheet.VerificationFlowResult) {

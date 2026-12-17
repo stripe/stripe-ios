@@ -62,6 +62,7 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
     }
 
     func testEmbeddedWebFlowReportsCancellationOnlyOnceWhenClosed() {
+        // Given a web flow inside the host's navigation hierarchy
         let embeddedController = VerificationFlowWebViewController(
             startUrl: VerifyWebURLHelper.startURL(fromToken: mockSecret.urlToken),
             delegate: self
@@ -71,9 +72,11 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
         navigationController.setViewControllers([embeddedController], animated: false)
         let webView = VerificationFlowWebView(initialURL: VerifyWebURLHelper.successURL)
 
+        // When the controller disappears without closing
         embeddedController.viewDidDisappear(false)
         XCTAssertNil(result)
 
+        // Then repeated Close events report one cancellation
         embeddedController.verificationFlowWebViewDidClose(webView)
         embeddedController.verificationFlowWebViewDidClose(webView)
 
