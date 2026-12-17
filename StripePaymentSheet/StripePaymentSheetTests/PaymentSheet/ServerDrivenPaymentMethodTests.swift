@@ -152,6 +152,21 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertEqual(lightOnly.files(forDarkBackground: false), lightOnly.light)
     }
 
+    func testIcon_templateRenderingTints() throws {
+        // Given a template icon
+        let paymentMethodType = PaymentSheet.PaymentMethodType.serverDriven(
+            try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON(rendering: "template"))
+        )
+
+        // When it's shown in an image view
+        let imageView = PaymentMethodTypeImageView(paymentMethodType: paymentMethodType, contrastMatchingColor: .black, currency: nil, iconStyle: .filled)
+
+        // Then it's tinted to the foreground color
+        XCTAssertTrue(paymentMethodType.iconRequiresTinting)
+        XCTAssertEqual(imageView.image?.renderingMode, .alwaysTemplate)
+        XCTAssertEqual(imageView.tintColor, .black)
+    }
+
     func testMakeImage_vendsBlankPlaceholderAndLogsUntilCached() throws {
         // Given an icon that isn't cached
         let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "paypal"))
@@ -239,5 +254,61 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         urlSessionConfig.urlCache = URLCache(memoryCapacity: 5_000_000, diskCapacity: 0)
         addTeardownBlock { HTTPStubs.removeAllStubs() }
         return DownloadManager(urlSessionConfiguration: urlSessionConfig, analyticsClient: STPAnalyticsClient(), isTesting: true)
+    }
+
+    func testPaymentMethodType() throws {
+        // Given a server-driven payment method type
+        let paymentMethodType = PaymentSheet.PaymentMethodType.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod())
+
+        // Then it's identified by the server's type, which analytics and paymentMethodOrder use
+        XCTAssertEqual(paymentMethodType.identifier, "demo_pay")
+        XCTAssertEqual(paymentMethodType.displayName, "Demo Pay")
+        XCTAssertFalse(paymentMethodType.iconRequiresTinting)
+        XCTAssertFalse(paymentMethodType.supportsSaveForFutureUseCheckbox())
+        // ...and equality only depends on the type
+        let relabeled = PaymentSheet.PaymentMethodType.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(
+            ServerDrivenPaymentMethodFixtures.json { $0[jsonDict: "display"]?["label"] = "Other" }
+        ))
+        XCTAssertEqual(paymentMethodType, relabeled)
+        XCTAssertEqual(paymentMethodType.hashValue, relabeled.hashValue)
+        XCTAssertNotEqual(paymentMethodType, .serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "other_pay"))))
+        XCTAssertNotEqual(paymentMethodType, .stripe(.unknown))
+    }
+
+    func testIntentConfirmParams_labelsAndAnalytics() throws {
+        // Given confirm params for a server-driven payment method
+        let confirmParams = IntentConfirmParams(type: .serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod()))
+
+        // Then FlowController and Embedded show the server's label, without asserting on the `.unknown` params
+        XCTAssertEqual(confirmParams.paymentSheetLabel, "Demo Pay")
+        XCTAssertEqual(confirmParams.expandedPaymentSheetLabel(brand: .link), "Demo Pay")
+        XCTAssertNil(confirmParams.paymentSheetSublabel)
+        // ...and analytics report its type as selected_lpm
+        let paymentOption = PaymentSheet.PaymentOption.new(confirmParams: confirmParams)
+        XCTAssertEqual(paymentOption.paymentMethodTypeAnalyticsValue, "demo_pay")
+        STPAnalyticsClient.sharedClient._testLogHistory = []
+        STPAnalyticsClient.sharedClient.logPaymentSheetEvent(event: .mcOptionSelectCustomNewPM, paymentMethodTypeAnalyticsValue: paymentOption.paymentMethodTypeAnalyticsValue)
+        XCTAssertEqual(STPAnalyticsClient.sharedClient._testLogHistory.last?["selected_lpm"] as? String, "demo_pay")
+    }
+
+    func testForm_selectsRowDirectly() throws {
+        // Given a server-driven payment method, which has no form elements
+        let paymentMethodType = PaymentSheet.PaymentMethodType.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod())
+        func makeForm(configuration: PaymentSheet.Configuration) -> PaymentMethodElement {
+            return PaymentSheetFormFactory(
+                intent: ._testValue(),
+                elementsSession: ._testCardValue(),
+                configuration: .paymentElement(configuration, customerProvider: CustomerProvider(customer: configuration.customer)),
+                paymentMethod: paymentMethodType
+            ).make()
+        }
+
+        // Then by default its form collects nothing, so the row is selected without showing a form
+        XCTAssertFalse(makeForm(configuration: PaymentSheet.Configuration()).collectsUserInput)
+
+        // ...and it collects billing details the merchant asks for
+        var configuration = PaymentSheet.Configuration()
+        configuration.billingDetailsCollectionConfiguration.name = .always
+        XCTAssertTrue(makeForm(configuration: configuration).collectsUserInput)
     }
 }
