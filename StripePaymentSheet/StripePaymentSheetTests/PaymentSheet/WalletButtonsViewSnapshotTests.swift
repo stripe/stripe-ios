@@ -3,14 +3,53 @@
 //  StripePaymentSheetTests
 //
 
+import PassKit
 import StripeCoreTestUtils
 @_spi(InternalOnlyAPI)@testable import StripePaymentSheet
 @_spi(InternalOnlyAPI)@testable import StripePaymentsTestUtils
 import SwiftUI
 import UIKit
+import XCTest
 
 @MainActor
 class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
+
+    override func setUp() {
+        super.setUp()
+        // On newer iOS versions, PKPaymentButton draws its content in a system-rendered slot view, which only shows up in snapshots taken with `drawHierarchy`.
+        usesDrawViewHierarchyInRect = true
+    }
+
+    /// Makes a window that's attached to the app's window scene.
+    /// On newer iOS versions, the system only renders the Apple Pay button's content in windows that are part of a scene.
+    private func makeWindow(frame: CGRect) -> UIWindow {
+        guard let windowScene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+            return UIWindow(frame: frame)
+        }
+        let window = UIWindow(windowScene: windowScene)
+        window.frame = frame
+        return window
+    }
+
+    /// On newer iOS versions, the system delivers the Apple Pay button's content asynchronously, so wait until it's drawn before taking a snapshot.
+    /// - Note: This assumes light mode, where the Apple Pay button is black.
+    private func waitForApplePayButtonToRender(in view: UIView, file: StaticString = #filePath, line: UInt = #line) {
+        view.layoutIfNeeded()
+        guard let button = view.firstDescendant(ofType: PKPaymentButton.self) else {
+            XCTFail("Couldn't find the Apple Pay button", file: file, line: line)
+            return
+        }
+        // A point inside the button's background, away from its corners and logo.
+        let samplePoint = button.convert(CGPoint(x: 20, y: button.bounds.midY), to: view)
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            if view.isDark(at: samplePoint) {
+                return
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        }
+        XCTFail("The Apple Pay button didn't render", file: file, line: line)
+    }
 
     @available(iOS 16.0, *)
     func testWalletButtonsView() {
@@ -149,10 +188,11 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
         let vc = UIHostingController(rootView: WalletButtonsView)
 
         // Need to host the SwiftUI view in a window for iOSSnapshotTestCase to work:
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 428, height: 926))
+        let window = makeWindow(frame: CGRect(x: 0, y: 0, width: 428, height: 926))
         window.rootViewController = vc
         window.makeKeyAndVisible()
 
+        waitForApplePayButtonToRender(in: vc.view)
         // Shadow rendering isn't deterministic enough, give a slightly larger perPixelTolerance
         STPSnapshotVerifyView(vc.view, identifier: "custom_corner_radius", file: #filePath, line: #line)
     }
@@ -174,10 +214,11 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
         let vc = UIHostingController(rootView: WalletButtonsView)
 
         // Need to host the SwiftUI view in a window for iOSSnapshotTestCase to work:
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 428, height: 926))
+        let window = makeWindow(frame: CGRect(x: 0, y: 0, width: 428, height: 926))
         window.rootViewController = vc
         window.makeKeyAndVisible()
 
+        waitForApplePayButtonToRender(in: vc.view)
         // Shadow rendering isn't deterministic enough, give a slightly larger perPixelTolerance
         STPSnapshotVerifyView(vc.view, identifier: "primary_button_corner_radius", file: #filePath, line: #line)
     }
@@ -237,10 +278,46 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
         let vc = UIHostingController(rootView: walletButtonsView.padding())
 
         // Need to host the SwiftUI view in a window for iOSSnapshotTestCase to work:
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 220))
+        let window = makeWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 220))
         window.rootViewController = vc
         window.makeKeyAndVisible()
 
+        waitForApplePayButtonToRender(in: vc.view, file: file, line: line)
         STPSnapshotVerifyView(vc.view, identifier: identifier, file: file, line: line)
+    }
+}
+
+private extension UIView {
+    func firstDescendant<T: UIView>(ofType type: T.Type) -> T? {
+        for subview in subviews {
+            if let match = subview as? T ?? subview.firstDescendant(ofType: type) {
+                return match
+            }
+        }
+        return nil
+    }
+
+    /// Draws the view the same way snapshots do and returns whether the pixel at `point` is dark.
+    func isDark(at point: CGPoint) -> Bool {
+        var pixel = [UInt8](repeating: 255, count: 4)
+        guard let context = CGContext(
+            data: &pixel,
+            width: 1,
+            height: 1,
+            bitsPerComponent: 8,
+            bytesPerRow: 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return false
+        }
+        // Flip to UIKit's coordinate system and move `point` onto the context's single pixel.
+        context.translateBy(x: 0, y: 1)
+        context.scaleBy(x: 1, y: -1)
+        context.translateBy(x: -point.x, y: -point.y)
+        UIGraphicsPushContext(context)
+        drawHierarchy(in: bounds, afterScreenUpdates: true)
+        UIGraphicsPopContext()
+        return pixel[3] > 128 && pixel[0] < 128
     }
 }
