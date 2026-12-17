@@ -96,6 +96,10 @@ final class VerificationSheetFlowController: NSObject {
 
     private(set) var documentUploader: DocumentUploaderProtocol?
 
+    // Weak, so the selfie screen alone decides how long the uploader and its captured images live.
+    // This controller keeps it only to cancel its uploads when the sheet closes.
+    private weak var selfieUploader: SelfieUploaderProtocol?
+
     init(
         configuration: IdentityVerificationSheet.Configuration
     ) {
@@ -747,18 +751,20 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         switch faceScannerResult {
 
         case .success(let anyFaceScanner):
+            let selfieUploader = SelfieUploader(
+                imageUploader: IdentityImageUploader(
+                    configuration: .init(from: selfiePageConfig),
+                    sheetController: sheetController
+                ),
+                isTestMode: !staticContent.livemode
+            )
+            self.selfieUploader = selfieUploader
             return SelfieCaptureViewController(
                 apiConfig: selfiePageConfig,
                 enable3DFaceCapture: staticContent.enable3DFaceCapture,
                 sheetController: sheetController,
                 cameraSession: makeSelfieCaptureCameraSession(),
-                selfieUploader: SelfieUploader(
-                    imageUploader: IdentityImageUploader(
-                        configuration: .init(from: selfiePageConfig),
-                        sheetController: sheetController
-                    ),
-                    isTestMode: !staticContent.livemode
-                ),
+                selfieUploader: selfieUploader,
                 anyFaceScanner: anyFaceScanner,
                 trainingConsent: trainingConsent
             )
@@ -845,6 +851,10 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
     func identityFlowNavigationControllerDidDismiss(
         _ navigationController: IdentityFlowNavigationController
     ) {
+        // The uploaders outlive the sheet, so stop their uploads.
+        documentUploader?.reset()
+        selfieUploader?.reset()
+
         // Only call DidDismissNativeView if the user did not dismiss a web view
         guard !isUsingWebView else {
             return

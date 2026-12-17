@@ -45,8 +45,7 @@ protocol IdentityMLModelLoaderProtocol {
     @MainActor func faceModels() async -> Result<AnyFaceScanner, Error>
 
     func startLoadingDocumentModels(
-        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage,
-        with sheetController: VerificationSheetControllerProtocol
+        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage
     )
 
     func startLoadingFaceModels(from verificationPage: StripeAPI.VerificationPage)
@@ -131,8 +130,7 @@ final class IdentityMLModelLoader: IdentityMLModelLoaderProtocol {
     /// - Parameters:
     ///   - documentModelURLs: The URLs of all the ML models required to scan documents
     func startLoadingDocumentModels(
-        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage,
-        with sheetController: VerificationSheetControllerProtocol
+        from capturePageConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage
     ) {
         guard let idDetectorURL = URL(string: capturePageConfig.models.idDetectorUrl) else {
             let error = IdentityMLModelLoaderError.malformedURL(
@@ -155,8 +153,7 @@ final class IdentityMLModelLoader: IdentityMLModelLoaderProtocol {
                 return AnyDocumentScanner(
                     DocumentScanner(
                         idDetectorModel: idDetectorModel,
-                        configuration: .init(from: capturePageConfig),
-                        sheetController: sheetController
+                        configuration: .init(from: capturePageConfig)
                     )
                 )
             } catch {

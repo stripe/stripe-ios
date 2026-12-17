@@ -23,6 +23,8 @@ final class DocumentUploaderTest: XCTestCase {
     var uploader: DocumentUploader!
     private var mockDelegate: MockDocumentUploaderDelegate!
     var mockAPIClient: IdentityAPIClientTestMock!
+    // The image uploader holds the sheet controller weakly, so the test keeps it alive.
+    private var mockSheetController: VerificationSheetControllerMock!
     var mockStripeFile: StripeFile!
     var mockUploadMetrics = STPAPIClient.ImageUploadMetrics(
         timeToUpload: 0,
@@ -392,7 +394,7 @@ final class DocumentUploaderTest: XCTestCase {
         }
         _ = await uploader.frontUploadResult()
 
-        // When a retry waits for the low-res file, the uploader resets, and the low-res file fails
+        // When a retry waits for the low-res file, and the uploader resets, which cancels the low-res file
         let retryProgress = RetryProgress()
         let retryTask = Task {
             await uploader.retryFailedUploads(for: .front)
@@ -400,15 +402,99 @@ final class DocumentUploaderTest: XCTestCase {
         }
         // Let the retry run until it waits for the low-res file.
         await Task.yield()
-        uploader.reset()
-        await Task.yield()
         XCTAssertFalse(retryProgress.didReturn, "The retry must wait for the low-res file")
-        mockAPIClient.imageUpload.respondToRequests(with: .failure(mockError))
+        uploader.reset()
         await retryTask.value
 
         // Then neither file of the old capture is uploaded again
         await fulfillment(of: [unexpectedUpload], timeout: 0.1)
         XCTAssertEqual(uploader.frontUploadStatus, .notStarted)
+    }
+
+    func testResetCancelsTheRunningUploads() async {
+        // Given front and back uploads that are still running
+        await fulfillment(of: uploadMockFrontAndBack(), timeout: 1)
+
+        // When the uploader resets
+        uploader.reset()
+
+        // Then every upload request is cancelled
+        XCTAssertEqual(mockAPIClient.imageUpload.cancellationHistory.count, 4)
+    }
+
+    func testUploadingASideAgainCancelsItsRunningUpload() async {
+        // Given a front upload that is still running
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 4)
+        let uploadFront = {
+            self.uploader.uploadImages(
+                for: .front,
+                originalImage: self.mockImage,
+                documentScannerOutput: DocumentUploaderTest.mockDocumentScannerOutputLegacy,
+                exifMetadata: self.mockExifData,
+                method: .autoCapture
+            )
+        }
+        uploadFront()
+        await fulfillment(of: Array(uploadRequestExpectations.prefix(2)), timeout: 1)
+
+        // When the user captures the front again
+        uploadFront()
+        await fulfillment(of: Array(uploadRequestExpectations.suffix(2)), timeout: 1)
+
+        // Then only the first front upload is cancelled
+        XCTAssertEqual(
+            mockAPIClient.imageUpload.cancellationHistory.map(\.fileName).sorted(),
+            ["\(mockVS)_front", "\(mockVS)_front_full_frame"]
+        )
+    }
+
+    @MainActor
+    func testResetWhileWaitingForTheUploadReturnsNoResult() async {
+        // Given a save that waits for a front upload that is still running
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        uploader.uploadImages(
+            for: .front,
+            originalImage: mockImage,
+            documentScannerOutput: DocumentUploaderTest.mockDocumentScannerOutputLegacy,
+            exifMetadata: mockExifData,
+            method: .autoCapture
+        )
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+        let resultTask = Task { await uploader.frontUploadResult() }
+        await Task.yield()
+
+        // When the uploader resets, which cancels the upload
+        uploader.reset()
+
+        // Then the save gets no result, the same as for an upload that was never started
+        let result = await resultTask.value
+        XCTAssertNil(result)
+    }
+
+    @MainActor
+    func testResetAfterTheUploadFinishedReturnsNoResult() async {
+        // Given a save that waits for a front upload
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        uploader.uploadImages(
+            for: .front,
+            originalImage: mockImage,
+            documentScannerOutput: DocumentUploaderTest.mockDocumentScannerOutputLegacy,
+            exifMetadata: mockExifData,
+            method: .autoCapture
+        )
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
+        let resultTask = Task { await uploader.frontUploadResult() }
+        await Task.yield()
+
+        // When the requests succeed, and the uploader resets before the result reaches the save
+        mockAPIClient.imageUpload.respondToRequests(
+            with: .success((file: mockStripeFile, metrics: mockUploadMetrics))
+        )
+        uploader.reset()
+
+        // Then the save gets no result, because the reset discarded the capture
+        let result = await resultTask.value
+        XCTAssertNil(result)
     }
 
     // Test that both images for the front side of the doc are uploaded
@@ -516,13 +602,14 @@ private extension DocumentUploaderTest {
     }
 
     func makeUploader(isTestMode: Bool = false) -> DocumentUploader {
+        mockSheetController = VerificationSheetControllerMock(
+            apiClient: mockAPIClient,
+            analyticsClient: .init(verificationSessionId: "")
+        )
         return DocumentUploader(
             imageUploader: IdentityImageUploader(
                 configuration: mockConfig,
-                sheetController: VerificationSheetControllerMock(
-                    apiClient: mockAPIClient,
-                    analyticsClient: .init(verificationSessionId: "")
-                )
+                sheetController: mockSheetController
             ),
             isTestMode: isTestMode
         )

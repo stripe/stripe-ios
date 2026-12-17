@@ -23,8 +23,6 @@ final class DocumentScanner {
     private let barcodeDetector: BarcodeDetector?
     private let blurDetector: LaplacianBlurDetector
     private let highResImageCropPadding: CGFloat
-    private let analyticsClient: IdentityAnalyticsClient
-    private let sheetController: VerificationSheetControllerProtocol
 
     /// Initializes a DocumentScanner with detectors.
     ///
@@ -37,22 +35,18 @@ final class DocumentScanner {
         motionBlurDetector: MotionBlurDetector,
         barcodeDetector: BarcodeDetector?,
         blurDetector: LaplacianBlurDetector,
-        highResImageCropPadding: CGFloat,
-        sheetController: VerificationSheetControllerProtocol
+        highResImageCropPadding: CGFloat
     ) {
         self.idDetector = idDetector
         self.motionBlurDetector = motionBlurDetector
         self.barcodeDetector = barcodeDetector
         self.blurDetector = blurDetector
         self.highResImageCropPadding = highResImageCropPadding
-        self.analyticsClient = sheetController.analyticsClient
-        self.sheetController = sheetController
     }
 
     convenience init(
         idDetectorModel: VNCoreMLModel,
-        configuration: Configuration,
-        sheetController: VerificationSheetControllerProtocol
+        configuration: Configuration
     ) {
         self.init(
             idDetector: IDDetector(
@@ -75,8 +69,7 @@ final class DocumentScanner {
                 )
             },
             blurDetector: LaplacianBlurDetector(blurThreshold: configuration.blurThreshold),
-            highResImageCropPadding: configuration.highResImageCorpPadding,
-            sheetController: sheetController
+            highResImageCropPadding: configuration.highResImageCorpPadding
         )
     }
 }

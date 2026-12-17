@@ -696,30 +696,34 @@ extension DocumentFileUploadViewController: UIDocumentPickerDelegate {
         }
 
         setIsLoadingImageFromFile(true, for: side)
+        // Back and closing the sheet reset the uploader. A file that loads after a reset is stale.
+        let uploadGeneration = documentUploader.uploadGeneration(for: side)
         imageLoadingQueue.async { [weak self] in
-            guard let self = self else { return }
+            let image = Result { UIImage(data: try Data(contentsOf: url)) }
 
-            do {
-                let data = try Data(contentsOf: url)
-                guard let image = UIImage(data: data) else {
+            DispatchQueue.main.async {
+                guard let self else { return }
+
+                switch image {
+                case .success(let image?):
+                    if self.documentUploader.uploadGeneration(for: side) == uploadGeneration {
+                        self.upload(image: image, for: side, method: .fileUpload)
+                    }
+                case .success(nil):
                     self.logFileUploadError(
                         DocumentFileUploadViewControllerError.documentPickerDataNotFormattedAsImage,
                         side: side,
                         uploadSource: .documentPicker
                     )
-                    return
+                case .failure(let error):
+                    self.logFileUploadError(
+                        error,
+                        side: side,
+                        uploadSource: .documentPicker
+                    )
                 }
-                self.upload(image: image, for: side, method: .fileUpload)
-            } catch {
-                self.logFileUploadError(
-                    error,
-                    side: side,
-                    uploadSource: .documentPicker
-                )
-            }
-            self.setIsLoadingImageFromFile(false, for: side)
-            DispatchQueue.main.async { [weak self] in
-                self?.updateUI()
+                self.setIsLoadingImageFromFile(false, for: side)
+                self.updateUI()
             }
         }
 
