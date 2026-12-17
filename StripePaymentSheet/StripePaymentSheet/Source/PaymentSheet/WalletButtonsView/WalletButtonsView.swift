@@ -182,8 +182,6 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
     private struct ApplePayButton: View {
         private enum Constants {
             static let defaultButtonHeight: CGFloat = 44
-            /// Largest `PKPaymentButton.cornerRadius` that PassKit honors; larger values render as a capsule.
-            static let maxPassKitCornerRadius: CGFloat = 14
         }
 
         let height: CGFloat
@@ -197,18 +195,17 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
         }
 
         var body: some View {
-            PKApplePayButtonRepresentable(cornerRadius: min(cornerRadius, Constants.maxPassKitCornerRadius), action: action)
+            PKApplePayButtonRepresentable(action: action)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
-                // PassKit falls back to a capsule when `cornerRadius` is too large, so we cap it and clip to the requested radius.
-                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                // The button draws square artwork, so this clip alone determines the corners (and matches `LinkButton`).
+                .cornerRadius(cornerRadius)
         }
     }
 
-    /// Wraps `PKPaymentButton` so we can set its `cornerRadius`.
-    /// `PayWithApplePayButton` doesn't expose corner radius, and clipping it only masks its built-in pill-shaped artwork.
+    /// Wraps `PKPaymentButton` so we can draw the Apple Pay button with square corners and clip it to any corner radius.
+    /// `PayWithApplePayButton` can't do this: it has no corner radius API, and clipping it leaves its built-in rounded artwork visible.
     private struct PKApplePayButtonRepresentable: UIViewRepresentable {
-        let cornerRadius: CGFloat
         let action: () -> Void
 
         func makeCoordinator() -> Coordinator {
@@ -220,11 +217,12 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
             button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
             button.setContentHuggingPriority(.defaultLow, for: .horizontal)
             button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            // We don't pass the real corner radius to PassKit: it renders a capsule once the radius exceeds roughly a third of the button's height.
+            button.cornerRadius = 0
             return button
         }
 
         func updateUIView(_ button: PKPaymentButton, context: Context) {
-            button.cornerRadius = cornerRadius
             context.coordinator.action = action
         }
 

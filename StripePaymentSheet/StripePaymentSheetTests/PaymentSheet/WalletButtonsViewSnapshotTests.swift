@@ -134,6 +134,7 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
     }
 
     @available(iOS 16.0, *)
+    // @iOS26
     func testWalletButtonsViewWithCustomCornerRadius() {
         // Create a configuration with custom corner radius
         var config = PaymentSheet.Configuration._testValue_MostPermissive()
@@ -157,6 +158,7 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
     }
 
     @available(iOS 16.0, *)
+    // @iOS26
     func testWalletButtonsViewWithPrimaryButtonCornerRadius() {
         // Create a configuration with custom primary button corner radius (overrides general corner radius)
         var config = PaymentSheet.Configuration._testValue_MostPermissive()
@@ -178,5 +180,70 @@ class WalletButtonsViewSnapshotTests: STPSnapshotTestCase {
 
         // Shadow rendering isn't deterministic enough, give a slightly larger perPixelTolerance
         STPSnapshotVerifyView(vc.view, identifier: "primary_button_corner_radius", file: #filePath, line: #line)
+    }
+
+    // The Apple Pay button should have the same nearly square corners as the Link button, not PassKit's default rounded corners.
+    @available(iOS 16.0, *)
+    // @iOS26
+    func testWalletButtonsViewWithSmallPrimaryButtonCornerRadius() {
+        // Given a small primary button corner radius on a taller than default button
+        var config = PaymentSheet.Configuration._testValue_MostPermissive()
+        config.appearance.primaryButton.cornerRadius = 4.0
+        config.appearance.primaryButton.height = 48
+
+        // Then the Apple Pay and Link buttons have matching corners, in light and dark mode
+        verifyWalletButtons(configuration: config, identifier: "small_corner_radius_light")
+        verifyWalletButtons(configuration: config, userInterfaceStyle: .dark, identifier: "small_corner_radius_dark")
+    }
+
+    @available(iOS 16.0, *)
+    // @iOS26
+    func testWalletButtonsViewWithSquarePrimaryButtonCorners() {
+        // Given a primary button corner radius of zero
+        var config = PaymentSheet.Configuration._testValue_MostPermissive()
+        config.appearance.primaryButton.cornerRadius = 0
+
+        // Then the Apple Pay and Link buttons both have square corners
+        verifyWalletButtons(configuration: config, identifier: "square_corners")
+    }
+
+    // PKPaymentButton renders a capsule when its corner radius exceeds roughly a third of its height.
+    // The Apple Pay button should still match the Link button rather than become a capsule.
+    @available(iOS 16.0, *)
+    // @iOS26
+    func testWalletButtonsViewWithLargePrimaryButtonCornerRadius() {
+        // Given a corner radius larger than a third of the button height, but smaller than a capsule
+        var config = PaymentSheet.Configuration._testValue_MostPermissive()
+        config.appearance.primaryButton.cornerRadius = 22.0
+        config.appearance.primaryButton.height = 60
+
+        // Then the Apple Pay and Link buttons have matching corners
+        verifyWalletButtons(configuration: config, identifier: "large_corner_radius")
+    }
+
+    @available(iOS 16.0, *)
+    private func verifyWalletButtons(
+        configuration: PaymentSheet.Configuration,
+        userInterfaceStyle: UIUserInterfaceStyle = .light,
+        identifier: String,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let flowController = PaymentSheet.FlowController(configuration: configuration, loadResult: ._testValue(paymentMethodTypes: [], savedPaymentMethods: []), analyticsHelper: ._testValue())
+        let walletButtonsView = WalletButtonsView(
+            flowController: flowController,
+            confirmHandler: { _ in },
+            orderedWallets: [.applePay, .link]
+        )
+        // Pad the buttons so their corners aren't flush against the edge of the snapshot.
+        let vc = UIHostingController(rootView: walletButtonsView.padding())
+
+        // Need to host the SwiftUI view in a window for iOSSnapshotTestCase to work:
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 220))
+        window.overrideUserInterfaceStyle = userInterfaceStyle
+        window.rootViewController = vc
+        window.makeKeyAndVisible()
+
+        STPSnapshotVerifyView(vc.view, identifier: identifier, file: file, line: line)
     }
 }
