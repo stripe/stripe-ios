@@ -455,6 +455,7 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
 
         // If client is unsupported, fallback to web
         if staticContent.unsupportedClient {
+            isUsingWebView = true
             return completion(
                 makeWebViewController(
                     staticContent: staticContent,
@@ -794,7 +795,6 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                 )
             )
         }
-        isUsingWebView = true
         return VerificationFlowWebViewController(
             startUrl: url,
             delegate: self
@@ -855,8 +855,8 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
     func identityFlowNavigationControllerDidDismiss(
         _ navigationController: IdentityFlowNavigationController
     ) {
-        // Only call DidDismissNativeView if the user did not dismiss a web view
-        guard !isUsingWebView else {
+        // In embedded mode, web screens finish directly. A native error screen still reports its own dismissal.
+        guard navigationController.isEmbedded || !isUsingWebView else {
             return
         }
 
