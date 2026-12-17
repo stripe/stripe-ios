@@ -161,6 +161,104 @@ final class PaymentSheetAPIMockTest: APIStubbedTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    func testPassthroughModeSharesDefaultBillingDetailsMissingFromLink() {
+        // Given the merchant attaches default billing details, and the Link card only has a billing country
+        var configuration = MockParams.configurationWithCustomer(pk: MockParams.publicKey)
+        configuration.billingDetailsCollectionConfiguration.address = .never
+        configuration.billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod = true
+        configuration.defaultBillingDetails = .init(
+            address: .init(city: "South San Francisco", country: "US", line1: "354 Oyster Point Blvd", postalCode: "94080", state: "CA"),
+            name: "Jane Doe",
+            phone: "+15555555555"
+        )
+        stubConfirmPaymentExpecting(isPaymentIntent: true, paymentMethodId: MockParams.cardPaymentMethod.stripeId)
+        stubLinkLogout(consumerSessionClientSecret: "cs_xxx")
+        let share = expectation(description: "share payment method requested")
+        stub { urlRequest in
+            urlRequest.url?.pathComponents.last == "share"
+        } response: { [self] request in
+            // Then the share request sends the defaults Link is missing
+            let params = bodyParams(from: request, line: #line)
+            assertParam(params, named: "billing_name", is: "Jane Doe", line: #line)
+            assertParam(params, named: "billing_phone", is: "+15555555555", line: #line)
+            assertParam(params, named: "billing_address[line_1]", is: "354 Oyster Point Blvd", line: #line)
+            assertParam(params, named: "billing_address[locality]", is: "South San Francisco", line: #line)
+            assertParam(params, named: "billing_address[administrative_area]", is: "CA", line: #line)
+            assertParam(params, named: "billing_address[postal_code]", is: "94080", line: #line)
+            assertParam(params, named: "billing_address[country_code]", is: "US", line: #line)
+            defer { share.fulfill() }
+            return HTTPStubsResponse(jsonObject: ["payment_method": MockJson.cardPaymentMethod], statusCode: 200, headers: nil)
+        }
+
+        // When the customer pays with the Link card in passthrough mode
+        let exp = expectation(description: "confirm completed")
+        let paymentHandler = STPPaymentHandler(apiClient: configuration.apiClient)
+        PaymentSheet.confirm(
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            authenticationContext: self,
+            intent: .deferredIntent(intentConfig: MockParams.deferredPaymentIntentConfiguration(clientSecret: MockParams.paymentIntentClientSecret)),
+            elementsSession: .linkPassthroughElementsSession,
+            paymentOption: makeLinkPaymentDetailsOption(billingAddress: BillingAddress(countryCode: "US")),
+            paymentHandler: paymentHandler,
+            analyticsHelper: ._testValue(),
+            completion: { _, _ in
+                exp.fulfill()
+            }
+        )
+
+        waitForExpectations(timeout: 10)
+    }
+
+    func testPaymentMethodModeAttachesDefaultBillingDetailsMissingFromLink() {
+        // Given the merchant attaches default billing details, and the Link card only has a billing country
+        var configuration = MockParams.configurationWithCustomer(pk: MockParams.publicKey)
+        configuration.billingDetailsCollectionConfiguration.address = .never
+        configuration.billingDetailsCollectionConfiguration.attachDefaultsToPaymentMethod = true
+        configuration.defaultBillingDetails = .init(
+            address: .init(country: "US", postalCode: "94080"),
+            name: "Jane Doe"
+        )
+        stubLinkLogout(consumerSessionClientSecret: "cs_xxx")
+        let confirm = expectation(description: "confirm payment requested")
+        stub { urlRequest in
+            urlRequest.url?.pathComponents.last == "confirm"
+        } response: { [self] request in
+            // Then the Link PaymentMethod carries the defaults Link is missing
+            let params = bodyParams(from: request, line: #line)
+            assertParam(params, named: "payment_method_data[type]", is: "link", line: #line)
+            assertParam(params, named: "payment_method_data[billing_details][name]", is: "Jane Doe", line: #line)
+            assertParam(params, named: "payment_method_data[billing_details][address][postal_code]", is: "94080", line: #line)
+            assertParam(params, named: "payment_method_data[billing_details][address][country]", is: "US", line: #line)
+            defer { confirm.fulfill() }
+            var json = MockJson.paymentIntent
+            json["status"] = "succeeded"
+            return HTTPStubsResponse(jsonObject: json, statusCode: 200, headers: nil)
+        }
+
+        // When the customer pays with the Link card outside passthrough mode
+        var paymentIntentJSON = MockJson.paymentIntent
+        paymentIntentJSON["payment_method_types"] = ["card", "link"]
+        let paymentIntent = STPPaymentIntent.decodedObject(fromAPIResponse: paymentIntentJSON)!
+        let exp = expectation(description: "confirm completed")
+        let paymentHandler = STPPaymentHandler(apiClient: configuration.apiClient)
+        PaymentSheet.confirm(
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: configuration.customer),
+            authenticationContext: self,
+            intent: .paymentIntent(paymentIntent),
+            elementsSession: .linkElementsSession,
+            paymentOption: makeLinkPaymentDetailsOption(billingAddress: BillingAddress(countryCode: "US")),
+            paymentHandler: paymentHandler,
+            analyticsHelper: ._testValue(),
+            completion: { _, _ in
+                exp.fulfill()
+            }
+        )
+
+        waitForExpectations(timeout: 10)
+    }
+
     func testLinkInlineSignupInPaymentMethodModePassesCorrectAllowRedisplay() {
         stubLinkSignup()
         stubLinkCreatePaymentDetails()
@@ -454,6 +552,49 @@ private extension PaymentSheetAPIMockTest {
 
             return HTTPStubsResponse(jsonObject: response, statusCode: 200, headers: nil)
         }
+    }
+
+    func makeLinkPaymentDetailsOption(billingAddress: BillingAddress?) -> PaymentOption {
+        return .link(
+            option: .withPaymentDetails(
+                brand: .link,
+                account: .init(
+                    email: "test@example.com",
+                    session: .make(
+                        clientSecret: "cs_xxx",
+                        emailAddress: "test@example.com",
+                        redactedFormattedPhoneNumber: "(***) *** **55",
+                        unredactedPhoneNumber: "(555) 555-5555",
+                        phoneNumberCountry: "US",
+                        verificationSessions: [.init(type: .sms, state: .verified)],
+                        supportedPaymentDetailsTypes: [ParsedEnum(.card)],
+                        mobileFallbackWebviewParams: nil
+                    ),
+                    publishableKey: MockParams.publicKey,
+                    displayablePaymentDetails: nil,
+                    useMobileEndpoints: false,
+                    canSyncAttestationState: false
+                ),
+                paymentDetails: .init(
+                    stripeID: "pd1",
+                    details: .card(card: .init(
+                        expiryYear: 2055,
+                        expiryMonth: 12,
+                        brand: "visa",
+                        networks: ["visa"],
+                        last4: "1234",
+                        funding: .credit,
+                        checks: nil
+                    )),
+                    billingAddress: billingAddress,
+                    billingEmailAddress: nil,
+                    nickname: nil,
+                    isDefault: true
+                ),
+                confirmationExtras: nil,
+                shippingAddress: nil
+            )
+        )
     }
 
     func assertParam(_ params: [String: String], named name: String, is value: String?, line: UInt) {

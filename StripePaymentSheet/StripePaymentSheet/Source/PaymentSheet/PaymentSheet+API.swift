@@ -694,16 +694,18 @@ extension PaymentSheet {
                 IntentConfirmParams.CheckboxState,
                 STPPaymentMethodAllowRedisplay?
             ) -> Void = { linkAccount, paymentDetails, cvc, billingPhoneNumber, saveForFutureUseCheckboxState, allowRedisplay in
+                let attachedBillingDetails = LinkAttachedBillingDetails(paymentDetails: paymentDetails, configuration: configuration)
                 guard let paymentMethodParams = linkAccount.makePaymentMethodParams(
                     from: paymentDetails,
                     cvc: cvc,
-                    billingPhoneNumber: billingPhoneNumber,
+                    billingPhoneNumber: billingPhoneNumber ?? attachedBillingDetails?.phone,
                     allowRedisplay: allowRedisplay
                 ) else {
                     let error = PaymentSheetError.payingWithoutValidLinkSession
                     completion(.failed(error: error), nil)
                     return
                 }
+                attachedBillingDetails?.apply(to: paymentMethodParams)
 
                 confirmWithPaymentMethodParams(paymentMethodParams, linkAccount, saveForFutureUseCheckboxState)
             }
@@ -847,12 +849,15 @@ extension PaymentSheet {
             )
 
             if elementsSession.linkPassthroughModeEnabled {
+                let attachedBillingDetails = LinkAttachedBillingDetails(paymentDetails: paymentDetails, configuration: configuration)
                 linkAccount.sharePaymentDetails(
                     id: paymentDetails.stripeID,
                     cvc: paymentDetails.cvc,
                     allowRedisplay: allowRedisplay,
                     expectedPaymentMethodType: paymentDetails.expectedPaymentMethodTypeForPassthroughMode(elementsSession),
-                    billingPhoneNumber: confirmationExtras?.billingPhoneNumber,
+                    billingPhoneNumber: confirmationExtras?.billingPhoneNumber ?? attachedBillingDetails?.phone,
+                    billingName: attachedBillingDetails?.name,
+                    billingAddress: attachedBillingDetails?.address.map { STPPaymentMethodAddress(address: $0) },
                     clientAttributionMetadata: clientAttributionMetadata
                 ) { result in
                     switch result {
