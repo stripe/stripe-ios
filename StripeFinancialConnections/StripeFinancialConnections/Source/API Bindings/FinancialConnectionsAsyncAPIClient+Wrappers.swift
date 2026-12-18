@@ -264,7 +264,7 @@ extension FinancialConnectionsAsyncAPIClient: FinancialConnectionsAPI {
         }
     }
 
-    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest> {
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate> {
         wrapAsyncToFuture {
             try await self.detachPaymentAccount(clientSecret: clientSecret)
         }

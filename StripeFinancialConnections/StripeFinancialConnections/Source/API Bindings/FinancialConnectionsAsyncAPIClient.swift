@@ -594,7 +594,7 @@ extension FinancialConnectionsAsyncAPIClient {
         return try await post(endpoint: .verifyMicrodeposit, parameters: parameters)
     }
 
-    func detachPaymentAccount(clientSecret: String) async throws -> FinancialConnectionsSessionManifest {
+    func detachPaymentAccount(clientSecret: String) async throws -> FinancialConnectionsMicrodepositUpdate {
         let parameters: [String: Any] = [
             "client_secret": clientSecret,
         ]

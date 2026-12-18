@@ -124,7 +124,7 @@ protocol FinancialConnectionsAPI {
         amountsInCents: [Int]
     ) -> Future<FinancialConnectionsMicrodepositUpdate>
 
-    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest>
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate>
 
     // MARK: - Networking
 

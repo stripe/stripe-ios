@@ -587,6 +587,44 @@ class FinancialConnectionsAsyncAPIClientTests: XCTestCase {
         XCTAssertEqual(capturedRequest?.url?.query?.contains("client_secret=las_client_secret_123"), true)
     }
 
+    func testDetachPaymentAccountDecodesTheWrappedManifest() async throws {
+        // Given
+        var capturedRequest: URLRequest?
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockURLProtocol.self]
+        let stpAPIClient = STPAPIClient(publishableKey: "pk_test_123")
+        stpAPIClient.urlSession = URLSession(configuration: configuration)
+        let apiClient = FinancialConnectionsAsyncAPIClient(apiClient: stpAPIClient)
+        // ...and the backend wraps the manifest in a client update, like the other microdeposit endpoints
+        var manifest = makeMinimalManifestResponse()
+        manifest["next_pane"] = "manual_entry"
+        let responseData = try JSONSerialization.data(withJSONObject: ["manifest": manifest, "visual": [:]])
+        MockURLProtocol.requestHandler = { request in
+            capturedRequest = request
+            let response = HTTPURLResponse(
+                url: try XCTUnwrap(request.url),
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, responseData)
+        }
+        defer {
+            MockURLProtocol.requestHandler = nil
+        }
+
+        // When
+        let update = try await apiClient.detachPaymentAccount(clientSecret: "las_client_secret_123")
+
+        // Then
+        XCTAssertEqual(update.manifest.nextPane, .manualEntry)
+        XCTAssertEqual(capturedRequest?.httpMethod, "POST")
+        XCTAssertEqual(
+            capturedRequest?.url?.path.hasSuffix(FinancialConnectionsAPIEndpoint.detachPaymentAccount.rawValue),
+            true
+        )
+    }
+
     /// Returns an API client whose requests are passed to `onRequest` and then fail.
     private func makeAPIClientCapturingRequests(
         onRequest: @escaping (URLRequest) -> Void

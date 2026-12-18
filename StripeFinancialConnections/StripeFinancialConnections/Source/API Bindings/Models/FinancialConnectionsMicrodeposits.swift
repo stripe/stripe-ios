@@ -18,7 +18,8 @@ struct FinancialConnectionsMicrodepositSuccessPane: Decodable {
     let subCaption: String?
 }
 
-/// The response of the `microdeposit_status` and `verify_microdeposit` endpoints.
+/// The response of the `microdeposit_status`, `verify_microdeposit` and `detach_payment_account` endpoints,
+/// which wrap the updated manifest.
 struct FinancialConnectionsMicrodepositUpdate: Decodable {
     let manifest: FinancialConnectionsSessionManifest
     let text: Text?

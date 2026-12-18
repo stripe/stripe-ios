@@ -132,8 +132,8 @@ class EmptyFinancialConnectionsAPIClient: FinancialConnectionsAPI {
         return Promise<FinancialConnectionsMicrodepositUpdate>()
     }
 
-    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsSessionManifest> {
-        return Promise<FinancialConnectionsSessionManifest>()
+    func detachPaymentAccount(clientSecret: String) -> Future<FinancialConnectionsMicrodepositUpdate> {
+        return Promise<FinancialConnectionsMicrodepositUpdate>()
     }
 
     func attachBankAccountToLinkAccountSession(
