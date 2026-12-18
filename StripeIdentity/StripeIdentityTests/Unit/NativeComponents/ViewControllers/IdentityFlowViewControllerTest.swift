@@ -60,7 +60,7 @@ final class IdentityFlowViewControllerTest: XCTestCase {
 
         // When subsequent pages use the same flow
         let controllers: [IdentityFlowViewController] = [
-            try DocumentWarmupViewController(sheetController: sheetController, staticContent: content.documentSelect),
+            try DocumentWarmupViewController(sheetController: sheetController, staticContent: content.documentSelect, offersDigitalIdUpload: false),
             try SelfieWarmupViewController(sheetController: sheetController),
             IndividualViewController(
                 individualContent: content.individual,

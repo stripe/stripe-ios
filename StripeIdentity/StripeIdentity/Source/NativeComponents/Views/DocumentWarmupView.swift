@@ -49,7 +49,9 @@ class DocumentWarmupView: UIView {
         return label
     }()
 
-    private let acceptedIds: UILabel = {
+    private let acceptedIds = DocumentWarmupView.makeBodyLabel()
+
+    private static func makeBodyLabel() -> UILabel {
         let label = UILabel()
         label.numberOfLines = 0
         label.textAlignment = .center
@@ -57,11 +59,14 @@ class DocumentWarmupView: UIView {
         label.adjustsFontForContentSizeCategory = true
         label.textColor = IdentityUI.textColor
         return label
-    }()
+    }
 
-    init(staticContent: StripeAPI.VerificationPageStaticContentDocumentSelectPage) {
+    init(
+        staticContent: StripeAPI.VerificationPageStaticContentDocumentSelectPage,
+        offersDigitalIdUpload: Bool
+    ) {
         super.init(frame: .zero)
-        installViews()
+        installViews(offersDigitalIdUpload: offersDigitalIdUpload)
         bindAcceptTypesOfId(allowList: Array(staticContent.idDocumentTypeAllowlist.keys.compactMap { value in
             if value == "driving_license" {
                 return String.Localized.driverLicense
@@ -83,7 +88,7 @@ class DocumentWarmupView: UIView {
         acceptedIds.text = String.Localized.acceptFormsOfId + " " + (allowList.map { $0 }.joined(separator: ", ")) + "."
     }
 
-    private func installViews() {
+    private func installViews(offersDigitalIdUpload: Bool) {
         addAndPinSubview(stackView, insets: Styling.contentInset)
 
         stackView.addArrangedSubview(documentWarmupIconImageView)
@@ -93,6 +98,13 @@ class DocumentWarmupView: UIView {
         stackView.setCustomSpacing(Styling.warmupIconImageSpacing, after: documentWarmupIconImageView)
         stackView.setCustomSpacing(Styling.warmupTitleSpacing, after: documentWarmupTitleLabel)
 
+        if offersDigitalIdUpload {
+            documentWarmupTitleLabel.text = String.Localized.documentChooseIdWarmupTitle
+            let digitalIdUploadHint = DocumentWarmupView.makeBodyLabel()
+            digitalIdUploadHint.text = String.Localized.digitalIdUploadHint
+            stackView.addArrangedSubview(digitalIdUploadHint)
+            stackView.setCustomSpacing(Styling.warmupTitleSpacing, after: acceptedIds)
+        }
     }
 
 }

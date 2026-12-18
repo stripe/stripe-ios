@@ -57,6 +57,8 @@ final class IdentityAnalyticsClient {
         case cameraPermissionGranted = "camera_permission_granted"
         case documentCaptureTimeout = "document_timeout"
         case selfieCaptureTimeout = "selfie_timeout"
+        case haveDigitalIdClicked = "have_digital_id_clicked"
+        case havePhysicalIdClicked = "have_physical_id_clicked"
         // MARK: Performance
         case averageFPS = "average_fps"
         case modelPerformance = "model_performance"
@@ -73,6 +75,7 @@ final class IdentityAnalyticsClient {
         case documentCapture = "live_capture"
         case documentFileUpload = "file_upload"
         case documentWarmup = "document_warmup"
+        case documentChooseId = "document_choose_id"
         case selfieCapture = "selfie"
         case selfieWarmup = "selfie_warmup"
         case success = "confirmation"
@@ -192,7 +195,9 @@ final class IdentityAnalyticsClient {
         metadata: [String: Any],
         verificationPage: StripeAPI.VerificationPage?
     ) {
+        var metadata = metadata
         if let verificationPage = verificationPage {
+            metadata["digital_id_upload_enabled"] = verificationPage.documentCapture.digitalIdUploadEnabled ?? false
             let userSessionId = verificationPage.userSessionId
             let experiments = verificationPage.experiments
 
@@ -498,6 +503,16 @@ final class IdentityAnalyticsClient {
             ],
             verificationPage: try? sheetController.verificationPageResponse?.get()
         )
+    }
+
+    /// Logs an event when the user chooses to upload a digital ID on the document warmup screen
+    func logHaveDigitalIdClicked(sheetController: VerificationSheetControllerProtocol) {
+        logAnalytic(.haveDigitalIdClicked, metadata: [:], verificationPage: try? sheetController.verificationPageResponse?.get())
+    }
+
+    /// Logs an event when the user chooses to scan a physical ID on the document warmup screen
+    func logHavePhysicalIdClicked(sheetController: VerificationSheetControllerProtocol) {
+        logAnalytic(.havePhysicalIdClicked, metadata: [:], verificationPage: try? sheetController.verificationPageResponse?.get())
     }
 
     /// Logs an event when selfie capture times out
