@@ -59,6 +59,7 @@ final class VerificationSheetControllerMock: VerificationSheetControllerProtocol
     var transitionedToSelfieCapture: Bool = false
     var transitionedToSelfieCaptureTrainingConsent: Bool?
     var transitionedToDocumentCapture: Bool = false
+    var transitionedToDigitalIdUpload: Bool = false
 
     var completeOption: CompleteOptionView.CompleteOption?
 
@@ -200,5 +201,9 @@ final class VerificationSheetControllerMock: VerificationSheetControllerProtocol
 
     func transitionToDocumentCapture() {
         self.transitionedToDocumentCapture = true
+    }
+
+    func transitionToDigitalIdUpload() {
+        self.transitionedToDigitalIdUpload = true
     }
 }

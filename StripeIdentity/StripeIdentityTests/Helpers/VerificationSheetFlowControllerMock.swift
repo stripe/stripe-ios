@@ -88,6 +88,13 @@ final class VerificationSheetFlowControllerMock: VerificationSheetFlowController
         // no-op
     }
 
+    func transitionToDigitalIdUploadScreen(
+        staticContentResult: Result<StripeCore.StripeAPI.VerificationPage, Error>,
+        sheetController: StripeIdentity.VerificationSheetControllerProtocol
+    ) {
+        // no-op
+    }
+
     func transitionToErrorScreen(
         sheetController: StripeIdentity.VerificationSheetControllerProtocol,
         error: Error,
