@@ -195,10 +195,45 @@ typealias ExpressType = PaymentSheet.WalletButtonsVisibility.ExpressType
         }
 
         var body: some View {
-            PayWithApplePayButton(.plain, action: action)
+            PKApplePayButtonRepresentable(action: action)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
+                // The button draws square artwork, so this clip alone determines the corners (and matches `LinkButton`).
                 .cornerRadius(cornerRadius)
+        }
+    }
+
+    /// Wraps `PKPaymentButton` so we can draw the Apple Pay button with square corners and clip it to any corner radius.
+    /// `PayWithApplePayButton` can't do this: it has no corner radius API, and clipping it leaves its built-in rounded artwork visible.
+    private struct PKApplePayButtonRepresentable: UIViewRepresentable {
+        let action: () -> Void
+
+        func makeCoordinator() -> Coordinator {
+            Coordinator(action: action)
+        }
+
+        func makeUIView(context: Context) -> PKPaymentButton {
+            let button = PKPaymentButton(paymentButtonType: .plain, paymentButtonStyle: .automatic)
+            button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
+            button.setContentHuggingPriority(.defaultLow, for: .horizontal)
+            button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            // We don't pass the real corner radius to PassKit: it renders a capsule once the radius exceeds roughly a third of the button's height.
+            button.cornerRadius = 0
+            return button
+        }
+
+        func updateUIView(_ button: PKPaymentButton, context: Context) {
+            context.coordinator.action = action
+        }
+
+        final class Coordinator: NSObject {
+            var action: () -> Void
+            init(action: @escaping () -> Void) {
+                self.action = action
+            }
+            @objc func tapped() {
+                action()
+            }
         }
     }
 }
