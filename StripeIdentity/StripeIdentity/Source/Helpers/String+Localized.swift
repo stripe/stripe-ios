@@ -392,6 +392,13 @@ extension String.Localized {
         )
     }
 
+    static var digitalIdFileUploadInstructionText: String {
+        STPLocalizedString(
+            "Download your digital ID from your government’s official app, then upload it below.",
+            "Instructions for uploading a digital ID downloaded from a government app"
+        )
+    }
+
     static var fileUploadInstructionTextSpecific: String {
         STPLocalizedString(
             "Please upload images of the front and back of your %@",
@@ -534,6 +541,34 @@ extension String.Localized {
         STPLocalizedString(
             "I'm ready",
             "Ready button text on warmup screen"
+        )
+    }
+
+    static var documentChooseIdWarmupTitle: String {
+        STPLocalizedString(
+            "Choose how to verify your identity",
+            "Title for document front warmup page when the user can upload a digital ID or scan a physical ID"
+        )
+    }
+
+    static var digitalIdUploadHint: String {
+        STPLocalizedString(
+            "If you have a digital ID, you can upload it instead.",
+            "Text below the accepted types of ids, telling users with a digital ID that they can upload it instead of scanning a physical ID"
+        )
+    }
+
+    static var uploadDigitalId: String {
+        STPLocalizedString(
+            "Upload digital ID",
+            "Button on document warmup page that opens the file upload screen for a digital ID"
+        )
+    }
+
+    static var scanPhysicalId: String {
+        STPLocalizedString(
+            "Scan physical ID",
+            "Button on document warmup page that opens the camera to scan a physical ID"
         )
     }
 

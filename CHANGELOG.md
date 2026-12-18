@@ -8,6 +8,7 @@ MINOR
 
 ### Identity
 * [Added] Document capture in StripeIdentity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
+* [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 * [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
 * [Fixed] Fixed an issue where the selfie capture confirmation sound could cause the app to hang. ([#7737](https://github.com/stripe/stripe-ios/issues/7737))
 
