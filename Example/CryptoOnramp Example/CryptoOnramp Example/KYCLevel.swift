@@ -7,20 +7,20 @@
 
 import Foundation
 
-/// Represents progressively stronger customer verification completeness.
-enum KYCLevel: String, Identifiable {
+/// KYC tiers in ascending order of verification requirements.
+enum KYCLevel: String, CaseIterable, Identifiable {
 
-    /// Only the email and phone number required for Link registration have been collected.
+    /// No known tier is pending, rejected, or verified.
     case none
 
     /// Name and address, in addition to the email and phone number provided to Link.
-    case level0
+    case level0 = "l0"
 
     /// Level 0 fields + date of birth and id number (e.g. SSN).
-    case level1
+    case level1 = "l1"
 
-    /// Level 1 fields + id document verification.
-    case level2
+    /// Level 1 fields + an identity document and selfie.
+    case level2 = "l2"
 
     /// Whether the receiver is level 0 or higher.
     var includesLevel0: Bool {
