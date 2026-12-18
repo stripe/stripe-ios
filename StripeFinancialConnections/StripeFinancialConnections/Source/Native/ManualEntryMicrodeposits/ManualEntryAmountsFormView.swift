@@ -36,7 +36,7 @@ enum ManualEntryAmountsFormatter {
         let end = min(max(rangeStart + range.length - prefix.count, start), digits.count)
 
         let keptDigitsCount = digits.count - (end - start)
-        let insertedDigits = asciiDigits(in: replacementString).prefix(max(numberOfCentsDigits - keptDigitsCount, 0))
+        let insertedDigits = String(asciiDigits(in: replacementString).prefix(max(numberOfCentsDigits - keptDigitsCount, 0)))
         return String(digits[..<start]) + insertedDigits + String(digits[end...])
     }
 
