@@ -16,10 +16,8 @@ enum DocumentFileUploadViewControllerError: String, AnalyticLoggableStringErrorV
     case imagePickerSourcePhotoLibraryUnavailable
     /// This device does not have a camera available or the app does not have permissions to access it
     case imagePickerSourceCameraUnavailable
-    /// No image was returned by the image picker
+    /// The image picker returned no image that could be decoded
     case imagePickerImageUnretrievable
-    /// The UIImage returned by the image or document picker does not have a CGImage
-    case cgImageUnretrievableFromUIImage
     /// A document side was not selected before picking an image
     case documentSideNotSelected
     /// The document picker did not return a file URL
@@ -435,26 +433,31 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
     }
 
     func upload(
-        image: UIImage,
+        image: CGImage,
         for side: DocumentSide,
         method: StripeAPI.VerificationPageDataDocumentFileData.FileUploadMethod
     ) {
-        guard let cgImage = image.cgImage else {
-            logFileUploadError(
-                DocumentFileUploadViewControllerError.cgImageUnretrievableFromUIImage,
-                side: side,
-                uploadMethod: method
-            )
-
-            return
-        }
-
         documentUploader.uploadImages(
             for: side,
-            originalImage: cgImage,
+            originalImage: image,
             documentScannerOutput: nil,
             exifMetadata: nil,
             method: method
+        )
+    }
+
+    /// Decodes an image file straight to the upload size: a full-size decode of a large photo
+    /// can take hundreds of MB.
+    private func downsampledImage(from data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source,
+            0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: documentUploader.highResImageMaxDimension,
+            ] as CFDictionary
         )
     }
 
@@ -633,7 +636,14 @@ extension DocumentFileUploadViewController: UIImagePickerControllerDelegate {
             return picker.dismiss(animated: true, completion: nil)
         }
 
-        guard let image = info[.originalImage] as? UIImage else {
+        // Camera shots come only as a full-size UIImage; library picks also come as a file.
+        let pickedImage: CGImage?
+        if let url = info[.imageURL] as? URL {
+            pickedImage = (try? Data(contentsOf: url)).flatMap(downsampledImage(from:))
+        } else {
+            pickedImage = (info[.originalImage] as? UIImage)?.cgImage
+        }
+        guard let image = pickedImage else {
             logFileUploadError(
                 DocumentFileUploadViewControllerError.imagePickerImageUnretrievable,
                 side: side,
@@ -689,7 +699,7 @@ extension DocumentFileUploadViewController: UIDocumentPickerDelegate {
 
             do {
                 let data = try Data(contentsOf: url)
-                guard let image = UIImage(data: data) else {
+                guard let image = self.downsampledImage(from: data) else {
                     self.logFileUploadError(
                         DocumentFileUploadViewControllerError.documentPickerDataNotFormattedAsImage,
                         side: side,
