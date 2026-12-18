@@ -16,21 +16,28 @@ enum ManualEntryAmountsFormatter {
     static let prefix = "$0."
     static let numberOfCentsDigits = 2
 
-    /// Returns the cents digits after the customer edits a field that currently contains `currentDigits`.
+    /// Returns the cents digits after the customer replaces the characters in `range` of a field
+    /// that currently contains `currentDigits`.
     ///
-    /// The cursor is treated as always being at the end of the field:
-    /// - Deleting removes the last digit.
-    /// - Typing appends digits, up to `numberOfCentsDigits`.
-    /// - Pasting a full amount (for example, "$0.32" or "0.32") replaces the digits with the cents of that amount.
-    static func updatedCentsDigits(currentDigits: String, replacementString: String) -> String {
-        if replacementString.isEmpty {
-            return String(currentDigits.dropLast())
-        }
-        if let decimalSeparatorIndex = replacementString.lastIndex(of: ".") {
+    /// - `range` is in the displayed text, which includes the `$0.` prefix. The prefix can't be edited,
+    ///   so only the part of `range` that covers the cents digits is replaced.
+    /// - Digits that don't fit in `numberOfCentsDigits` are dropped, and the existing digits are kept.
+    /// - Pasting a full amount, like "$0.32", "0.32" or "0,32", replaces the digits with the cents of that amount.
+    static func updatedCentsDigits(currentDigits: String, range: NSRange, replacementString: String) -> String {
+        if let decimalSeparatorIndex = replacementString.lastIndex(where: { $0 == "." || $0 == "," }) {
             let cents = replacementString[replacementString.index(after: decimalSeparatorIndex)...]
             return String(asciiDigits(in: cents).prefix(numberOfCentsDigits))
         }
-        return String((currentDigits + asciiDigits(in: replacementString)).prefix(numberOfCentsDigits))
+
+        // The displayed text is ASCII, so its UTF-16 offsets match character offsets.
+        let digits = Array(currentDigits)
+        let rangeStart = range.location == NSNotFound ? digits.count + prefix.count : range.location
+        let start = min(max(rangeStart - prefix.count, 0), digits.count)
+        let end = min(max(rangeStart + range.length - prefix.count, start), digits.count)
+
+        let keptDigitsCount = digits.count - (end - start)
+        let insertedDigits = asciiDigits(in: replacementString).prefix(max(numberOfCentsDigits - keptDigitsCount, 0))
+        return String(digits[..<start]) + insertedDigits + String(digits[end...])
     }
 
     /// Returns the text to display in a field for the given cents digits.
@@ -158,6 +165,7 @@ extension ManualEntryAmountsFormView: RoundedTextFieldDelegate {
         // We manage the text ourselves to keep the fixed `$0.` prefix in front of the digits.
         let updatedDigits = ManualEntryAmountsFormatter.updatedCentsDigits(
             currentDigits: ManualEntryAmountsFormatter.centsDigits(fromDisplayText: textField.text),
+            range: range,
             replacementString: string
         )
         textField.text = ManualEntryAmountsFormatter.displayText(forCentsDigits: updatedDigits)

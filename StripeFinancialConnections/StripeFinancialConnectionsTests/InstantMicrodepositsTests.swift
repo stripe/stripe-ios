@@ -232,22 +232,53 @@ final class InstantMicrodepositsTests: XCTestCase {
     // MARK: - Amount formatting
 
     func testTypingDigitsAppendsUpToTwoDigits() {
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "", replacementString: "3"), "3")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "3", replacementString: "2"), "32")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "32", replacementString: "1"), "32")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "", replacementString: "a"), "")
+        XCTAssertEqual(typeAtEnd("3", into: ""), "3")
+        XCTAssertEqual(typeAtEnd("2", into: "3"), "32")
+        XCTAssertEqual(typeAtEnd("1", into: "32"), "32")
+        XCTAssertEqual(typeAtEnd("a", into: ""), "")
     }
 
     func testDeletingRemovesTheLastDigit() {
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "32", replacementString: ""), "3")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "3", replacementString: ""), "")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "", replacementString: ""), "")
+        XCTAssertEqual(deleteBackwardAtEnd(in: "32"), "3")
+        XCTAssertEqual(deleteBackwardAtEnd(in: "3"), "")
+        XCTAssertEqual(deleteBackwardAtEnd(in: ""), "")
     }
 
     func testPastingAFullAmountUsesItsCents() {
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "4", replacementString: "$0.32"), "32")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "", replacementString: "0.05"), "05")
-        XCTAssertEqual(ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: "", replacementString: "45"), "45")
+        XCTAssertEqual(typeAtEnd("$0.32", into: "4"), "32")
+        XCTAssertEqual(typeAtEnd("0.05", into: ""), "05")
+        XCTAssertEqual(typeAtEnd("45", into: ""), "45")
+    }
+
+    func testPastingAnAmountWithADecimalCommaUsesItsCents() {
+        XCTAssertEqual(typeAtEnd("0,32", into: ""), "32")
+        XCTAssertEqual(typeAtEnd("$0,32", into: "4"), "32")
+    }
+
+    func testReplacingTheSelectionUsesTheNewDigits() {
+        // Given "$0.11" with everything selected
+        let allText = NSRange(location: 0, length: 5)
+
+        // When the customer pastes or types over the selection
+        // Then the selected digits are replaced
+        XCTAssertEqual(edit("11", replacing: allText, with: "32"), "32")
+        XCTAssertEqual(edit("11", replacing: allText, with: "3"), "3")
+        // ...and selecting only the cents digits works the same way
+        XCTAssertEqual(edit("11", replacing: NSRange(location: 3, length: 2), with: "32"), "32")
+        // ...and replacing one digit keeps the other
+        XCTAssertEqual(edit("11", replacing: NSRange(location: 3, length: 1), with: "4"), "41")
+    }
+
+    func testDeletingTheSelectionRemovesTheSelectedDigits() {
+        XCTAssertEqual(edit("11", replacing: NSRange(location: 0, length: 5), with: ""), "")
+        XCTAssertEqual(edit("32", replacing: NSRange(location: 3, length: 1), with: ""), "2")
+    }
+
+    func testEditingThePrefixDoesNotChangeTheDigits() {
+        // Deleting the "." in "$0.32"
+        XCTAssertEqual(edit("32", replacing: NSRange(location: 2, length: 1), with: ""), "32")
+        // Typing before the digits of a full field
+        XCTAssertEqual(edit("32", replacing: NSRange(location: 3, length: 0), with: "1"), "32")
     }
 
     func testDisplayTextKeepsTheFixedPrefix() {
@@ -362,6 +393,21 @@ final class InstantMicrodepositsTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// Returns the cents digits after replacing `range` of the displayed text of a field that contains `digits`.
+    private func edit(_ digits: String, replacing range: NSRange, with string: String) -> String {
+        ManualEntryAmountsFormatter.updatedCentsDigits(currentDigits: digits, range: range, replacementString: string)
+    }
+
+    private func typeAtEnd(_ string: String, into digits: String) -> String {
+        let length = ManualEntryAmountsFormatter.displayText(forCentsDigits: digits).utf16.count
+        return edit(digits, replacing: NSRange(location: length, length: 0), with: string)
+    }
+
+    private func deleteBackwardAtEnd(in digits: String) -> String {
+        let length = ManualEntryAmountsFormatter.displayText(forCentsDigits: digits).utf16.count
+        return edit(digits, replacing: NSRange(location: max(length - 1, 0), length: min(length, 1)), with: "")
+    }
 
     private func amountsVerificationScreen() throws -> FinancialConnectionsGenericInfoScreen? {
         try FinancialConnectionsPaymentAccountResourceMock.instantMicrodeposits.make()
