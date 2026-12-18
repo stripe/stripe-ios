@@ -455,13 +455,12 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
 
         // If client is unsupported, fallback to web
         if staticContent.unsupportedClient {
-            isUsingWebView = true
-            return completion(
-                makeWebViewController(
-                    staticContent: staticContent,
-                    sheetController: sheetController
-                )
+            let fallbackViewController = makeWebViewController(
+                staticContent: staticContent,
+                sheetController: sheetController
             )
+            isUsingWebView = fallbackViewController is VerificationFlowWebViewController
+            return completion(fallbackViewController)
         }
 
         if !skipTestMode && !staticContent.livemode {
@@ -855,9 +854,8 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
     func identityFlowNavigationControllerDidDismiss(
         _ navigationController: IdentityFlowNavigationController
     ) {
-        // The full-screen sheet waits for the web screen's dismissal. Embedded web screens finish
-        // directly, so this callback in an embedded flow always comes from a native screen.
-        guard navigationController.isEmbedded || !isUsingWebView else {
+        // Only call DidDismissNativeView if the user did not dismiss a web view
+        guard !isUsingWebView else {
             return
         }
 
