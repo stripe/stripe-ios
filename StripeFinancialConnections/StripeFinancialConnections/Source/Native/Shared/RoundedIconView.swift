@@ -29,6 +29,7 @@ final class RoundedIconView: UIView {
         style: Style,
         appearance: FinancialConnectionsAppearance,
         diameter: CGFloat = 56,
+        iconSize: CGFloat = 20,
         imageFlipsForRightToLeftLayoutDirection: Bool = false
     ) {
         super.init(frame: .zero)
@@ -67,8 +68,8 @@ final class RoundedIconView: UIView {
         addSubview(iconImageView)
         iconImageView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            iconImageView.widthAnchor.constraint(equalToConstant: 20),
-            iconImageView.heightAnchor.constraint(equalToConstant: 20),
+            iconImageView.widthAnchor.constraint(equalToConstant: iconSize),
+            iconImageView.heightAnchor.constraint(equalToConstant: iconSize),
             iconImageView.centerXAnchor.constraint(equalTo: centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])

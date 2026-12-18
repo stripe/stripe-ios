@@ -19,6 +19,7 @@ enum Image: String, ImageMaker {
     case cancel_circle
     case check
     case chevron_down
+    case clock
     case close
     case generic_error
     case info
@@ -29,6 +30,7 @@ enum Image: String, ImageMaker {
     case onelink_logo_color
     case onelink_logo_color_dark
     case panel_arrow_right
+    case paperplane
     case person
     case search
     case stripe_logo
