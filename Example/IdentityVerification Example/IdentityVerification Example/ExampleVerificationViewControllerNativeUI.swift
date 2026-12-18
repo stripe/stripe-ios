@@ -19,8 +19,9 @@ import UIKit
 class ExampleVerificationViewControllerNativeUI: UIViewController {
 
     // Constants
-    // View and fork the backend code here: https://codesandbox.io/p/devbox/dsx4vq
-    let baseURL = "https://stripe-mobile-identity-verification-playground.stripedemos.com"
+    // Set this to your own server that creates the VerificationSession. See
+    // https://docs.stripe.com/identity/verify-identity-documents?platform=ios
+    let baseURL = "https://your-server.example.com"
     let verifyEndpoint = "/verification-sessions"
     private var is3DFaceCaptureEnabled: Bool {
         return faceCaptureEnabledSwitch.isOn

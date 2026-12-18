@@ -12,8 +12,9 @@ import UIKit
 class PlaygroundViewController: UIViewController {
 
     // Constants
-    // View and fork the backend code here: https://codesandbox.io/p/devbox/dsx4vq
-    let baseURL = "https://stripe-mobile-identity-verification-playground.stripedemos.com"
+    // Set this to your own server that implements the endpoints below. See
+    // https://docs.stripe.com/identity/verify-identity-documents?platform=ios
+    let baseURL = "https://your-server.example.com"
     let verifyEndpoint = "/verification-sessions"
     let testVerifyEndpoint = "/test/verification-sessions"
     let reuseEndpoint = "/reuse-verification-session"
