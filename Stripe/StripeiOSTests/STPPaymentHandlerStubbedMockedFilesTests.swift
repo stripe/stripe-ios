@@ -649,6 +649,133 @@ class STPPaymentHandlerStubbedMockedFilesTests: APIStubbedTestCase, STPAuthentic
         wait(for: [expectConfirmSucceeded], timeout: 2.0)
     }
 
+    // MARK: - Intent fetch failure after a redirect (stripe-ios#6335)
+
+    private let afterpayNextAction = """
+          {
+            "redirect_to_url": {
+              "return_url": "payments-example://stripe-redirect",
+              "url": "https://hooks.stripe.com/afterpay_clearpay/acct_123/pa_nonce_321/redirect"
+            },
+            "type": "redirect_to_url"
+          }
+        """
+    private let afterpayPaymentMethod = """
+          {
+            "id": "pm_123123123123123",
+            "object": "payment_method",
+            "afterpay_clearpay": {},
+            "billing_details": { "address": null, "email": null, "name": null, "phone": null },
+            "created": 1658187899,
+            "customer": null,
+            "livemode": false,
+            "type": "afterpay_clearpay"
+          }
+        """
+
+    /// Confirms an Afterpay PaymentIntent through the public API, waits for the redirect, then returns from it
+    /// via app foregrounding while every intent fetch is answered by `retrieveResponse`.
+    private func confirmAfterpayThenForeground(
+        retrieveResponse: @escaping (Int) -> HTTPStubsResponse
+    ) -> (STPPaymentHandler, XCTestExpectation, () -> (STPPaymentHandlerActionStatus?, NSError?, Int)) {
+        let paymentHandler = stubbedPaymentHandler()
+        stubConfirm(fileMock: .paymentIntentResponse) { data in
+            self.replaceData(data: data, variables: [
+                "<next_action>": self.afterpayNextAction,
+                "<payment_method>": self.afterpayPaymentMethod,
+                "<status>": "\"requires_action\"",
+            ])
+        }
+        let params = STPPaymentIntentConfirmParams(clientSecret: "pi_123456_secret_654321")
+        params.returnURL = "payments-example://stripe-redirect"
+        params.paymentMethodParams = STPPaymentMethodParams(
+            afterpayClearpay: STPPaymentMethodAfterpayClearpayParams(),
+            billingDetails: STPPaymentMethodBillingDetails(),
+            metadata: nil
+        )
+        let didRedirect = expectation(description: "didRedirect")
+        paymentHandler._redirectShim = { _, _, _ in didRedirect.fulfill() }
+        let completed = expectation(description: "completed")
+        completed.assertForOverFulfill = true
+        var status: STPPaymentHandlerActionStatus?
+        var error: NSError?
+        var retrieveCount = 0
+        paymentHandler.confirmPaymentIntent(params: params, authenticationContext: self) { s, _, e in
+            status = s
+            error = e as NSError?
+            completed.fulfill()
+        }
+        wait(for: [didRedirect], timeout: 2.0)
+        stub { $0.url?.absoluteString.contains("/payment_intents/pi_123456") ?? false } response: { _ in
+            retrieveCount += 1
+            return retrieveResponse(retrieveCount)
+        }
+        // When the customer returns to the app
+        paymentHandler._handleWillForegroundNotification()
+        return (paymentHandler, completed, { (status, error, retrieveCount) })
+    }
+
+    func testRedirectReturnWithPersistentNetworkErrorFailsAndReleasesLock() {
+        // Given every intent fetch after the redirect fails with "not connected"
+        let (paymentHandler, completed, result) = confirmAfterpayThenForeground { _ in
+            HTTPStubsResponse(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
+        }
+        // Then the merchant's completion fires once with .failed after the retry budget runs out
+        wait(for: [completed], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
+        let (status, error, retrieveCount) = result()
+        XCTAssertEqual(status, .failed)
+        XCTAssertGreaterThan(retrieveCount, 2)
+        // ...with the raw network error, so the merchant can tell "outcome unknown" apart from a decline
+        XCTAssertEqual(error?.domain, NSURLErrorDomain, "\(String(describing: error))")
+        XCTAssertEqual(error?.code, NSURLErrorNotConnectedToInternet)
+        // ...and the global lock is released so the next payment isn't rejected with noConcurrentActionsErrorCode
+        XCTAssertFalse(paymentHandler.isInProgress)
+    }
+
+    func testRedirectReturnWithOneNetworkErrorThenSucceededCompletesSucceeded() {
+        // Given the first intent fetch after the redirect fails and the retry returns a succeeded intent
+        let (paymentHandler, completed, result) = confirmAfterpayThenForeground { count in
+            if count == 1 {
+                return HTTPStubsResponse(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNetworkConnectionLost))
+            }
+            let data = self.replaceData(data: try! FileMock.paymentIntentResponse.data(), variables: [
+                "<next_action>": "null",
+                "<payment_method>": self.afterpayPaymentMethod,
+                "<status>": "\"succeeded\"",
+            ])
+            return HTTPStubsResponse(data: data, statusCode: 200, headers: nil)
+        }
+        // Then the action succeeds after one retry
+        wait(for: [completed], timeout: 5.0)
+        let (status, _, retrieveCount) = result()
+        XCTAssertEqual(status, .succeeded)
+        XCTAssertEqual(retrieveCount, 2)
+        XCTAssertFalse(paymentHandler.isInProgress)
+    }
+
+    /// A network outage of a few seconds (e.g. the radio reconnecting as the app foregrounds) shouldn't make a payment
+    /// that actually succeeded report `.failed` to the merchant.
+    func testRedirectReturnWithThreeSecondOutageThenSucceeded() {
+        // Given intent fetches fail for the first 3 seconds after the redirect, then return a succeeded intent
+        let start = Date()
+        let (_, completed, result) = confirmAfterpayThenForeground { _ in
+            if Date().timeIntervalSince(start) < 3 {
+                return HTTPStubsResponse(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
+            }
+            let data = self.replaceData(data: try! FileMock.paymentIntentResponse.data(), variables: [
+                "<next_action>": "null",
+                "<payment_method>": self.afterpayPaymentMethod,
+                "<status>": "\"succeeded\"",
+            ])
+            return HTTPStubsResponse(data: data, statusCode: 200, headers: nil)
+        }
+        // Then the action succeeds once the network is back
+        wait(for: [completed], timeout: 10.0)
+        let (status, _, retrieveCount) = result()
+        XCTAssertGreaterThan(retrieveCount, 2)
+        XCTAssertEqual(status, .succeeded, "Payment succeeded server-side but was reported as failed")
+    }
+
     private func stubbedPaymentHandler() -> STPPaymentHandler {
         return STPPaymentHandler(apiClient: stubbedAPIClient())
     }

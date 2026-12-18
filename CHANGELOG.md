@@ -2,6 +2,8 @@ The next release's version bump will so far be:
 MINOR
 
 ## X.Y.Z - changes pending release
+### Payments
+* [Fixed] Fixed an issue where `STPPaymentHandler` could retry indefinitely without calling its completion if fetching the PaymentIntent or SetupIntent failed after a next action, causing later calls to fail with `noConcurrentActionsErrorCode`.
 
 ### StripeConnect
 * [Fixed] Fixed an issue where scrolling a screen could open a dialog from an inline component, such as the notification banner, when the scroll started on one of its buttons or rows.
