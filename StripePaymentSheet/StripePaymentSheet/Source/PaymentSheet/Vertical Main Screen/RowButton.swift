@@ -560,6 +560,8 @@ extension RowButton {
                     return String.Localized.pay_over_time_with_affirm
                 case .external(let externalPaymentOption):
                     return externalPaymentOption.displaySubtext
+                case .serverDriven(let serverDrivenPaymentMethod):
+                    return serverDrivenPaymentMethod.subtitle
                 default:
                     return nil
                 }
@@ -765,6 +767,13 @@ enum RowButtonType: Equatable {
         case .new(paymentMethodType: let type):
             return type.identifier
         }
+    }
+
+    var isServerDriven: Bool {
+        if case .new(let paymentMethodType) = self {
+            return paymentMethodType.isServerDriven
+        }
+        return false
     }
 
     var savedPaymentMethod: STPPaymentMethod? {
