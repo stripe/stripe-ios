@@ -24,11 +24,13 @@ final class BestFramePicker {
     }
 
     private let window: TimeInterval
+    private let timeProvider: () -> Date
     private var deadline: Date?
     private var best: Candidate?
 
-    init(window: TimeInterval = 1.0) {
+    init(window: TimeInterval = 1.0, timeProvider: @escaping () -> Date = Date.init) {
         self.window = window
+        self.timeProvider = timeProvider
     }
 
     func reset() {
@@ -52,7 +54,7 @@ final class BestFramePicker {
                 return .holding(remaining: remaining, bestScore: best?.score ?? 0)
             }
         }
-        let now = Date()
+        let now = timeProvider()
 
         if deadline == nil {
             best = Candidate(cgImage: cgImage, output: output, exif: exif, score: score)
