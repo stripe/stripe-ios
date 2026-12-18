@@ -16,6 +16,8 @@ enum EmbeddedLinkCardFormStepUpEligibility {
         linkAccount: PaymentSheetLinkAccount?
     ) -> PaymentSheetLinkAccount? {
         guard paymentMethodType == .stripe(.card) else { return nil }
+        // The prompt offers saved cards, which Link can't use if the session only takes other funding sources, like bank accounts.
+        guard elementsSession.supportsLinkCard else { return nil }
         guard PaymentSheet.shouldShowLinkButton(elementsSession: elementsSession, configuration: configuration) else { return nil }
         // Only returning customers found by the lookup, whether they still need to verify or already did.
         guard let linkAccount, linkAccount.isRegistered,

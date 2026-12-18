@@ -280,25 +280,35 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         XCTAssertTrue(analyticsClient.events.contains { $0.event == .linkEmbeddedCardFormStepUpWalletClosed })
     }
 
-    func testPickingACardWithConfirmPaysRightAway() throws {
-        // Given `formSheetAction = .confirm`
+    func testPickingACardInTheWalletWithConfirmSelectsItWithoutPaying() throws {
+        // Given `formSheetAction = .confirm`, and an element on screen that could pay
         var completionResults: [PaymentSheetResult] = []
         var configuration = makeConfiguration()
         configuration.formSheetAction = .confirm { completionResults.append($0) }
         let linkAccount = makeLinkAccount(verified: true)
         let element = makeElement(configuration: configuration, assignment: "treatment")
-        _ = try openCardForm(in: element)
+        let window = UIWindow.makeForTesting()
+        window.rootViewController = element.presentingViewController
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try openCardForm(in: element)
 
-        // When the customer picks a card in the wallet opened from the card form
+        // When the customer picks a card in the wallet opened from the card form, which closed the form
+        let presenter = try XCTUnwrap(element.presentingViewController)
+        waitUntil { presenter.presentedViewController != nil && presenter.presentedViewController?.isBeingPresented == false }
+        presenter.dismiss(animated: false)
+        waitUntil { presenter.presentedViewController == nil }
         let card = LinkStubs.paymentMethods()[LinkStubs.PaymentMethodIndices.card]
         element.linkWalletDidFinish(with: confirmOption(card, linkAccount: linkAccount), revertsSelectionOnClose: false, source: .cardForm)
 
-        // Then Link is selected with that card, and the merchant hears how paying went
-        // (canceled here, since the test element isn't on screen to pay from)
+        // Then Link is selected with that card, like a card the prompt selects without the wallet,
+        // and the merchant hears right away that the form closed without paying
         XCTAssertEqual(element._paymentOption?.currentLinkPaymentMethod, card.stripeID)
+        XCTAssertTrue(element.showsOnlyLink)
+        XCTAssertFalse(element.hasConfirmedIntent)
         XCTAssertEqual(completionResults.count, 1)
         guard case .canceled = completionResults.first else {
-            return XCTFail("Expected the confirm completion to be called")
+            return XCTFail("Expected the confirm completion to be called with .canceled")
         }
     }
 
@@ -309,6 +319,15 @@ final class EmbeddedCardFormLinkStepUpTests: XCTestCase {
         let cardRow = try XCTUnwrap(element.embeddedPaymentMethodsView.rowButtons.first { $0.type == .new(paymentMethodType: .stripe(.card)) })
         element.embeddedPaymentMethodsView.didTap(rowButton: cardRow)
         return try XCTUnwrap(element.selectedFormViewController)
+    }
+
+    private func waitUntil(timeout: TimeInterval = 2, _ condition: @escaping () -> Bool) {
+        let done = expectation(description: "Condition met")
+        func check() {
+            if condition() { done.fulfill() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: check) }
+        }
+        check()
+        wait(for: [done], timeout: timeout)
     }
 
     /// Waits for the card form, never on screen here, to finish closing.
@@ -478,6 +497,16 @@ final class EmbeddedLinkCardFormStepUpEligibilityTests: XCTestCase {
         XCTAssertNil(evaluate(.stripe(.card), linkAccount: makeLinkAccount(email: "jane.diaz@example.com", useMobileEndpoints: false)))
     }
 
+    func testCustomersArentEligibleWhenLinkCantUseCards() {
+        // Given a merchant that takes cards, but whose Link only takes bank accounts
+        let linkAccount = makeLinkAccount(email: "jane.diaz@example.com")
+
+        // Then the card form doesn't offer saved cards from Link
+        XCTAssertNil(evaluate(.stripe(.card), linkAccount: linkAccount, linkFundingSources: [ParsedEnum(.bankAccount)]))
+        // ...unless Link passes cards through to the merchant
+        XCTAssertNotNil(evaluate(.stripe(.card), linkAccount: linkAccount, linkFundingSources: [ParsedEnum(.bankAccount)], isLinkPassthroughModeEnabled: true))
+    }
+
     func testCustomersArentEligibleWhenTheLinkRowIsHidden() {
         var configuration = EmbeddedPaymentElement.Configuration()
         configuration.link = PaymentSheet.LinkConfiguration(display: .never)
@@ -487,11 +516,17 @@ final class EmbeddedLinkCardFormStepUpEligibilityTests: XCTestCase {
     private func evaluate(
         _ paymentMethodType: PaymentSheet.PaymentMethodType,
         linkAccount: PaymentSheetLinkAccount?,
-        configuration: EmbeddedPaymentElement.Configuration = EmbeddedPaymentElement.Configuration()
+        configuration: EmbeddedPaymentElement.Configuration = EmbeddedPaymentElement.Configuration(),
+        linkFundingSources: Set<ParsedEnum<LinkSettings.FundingSource>> = [ParsedEnum(.card)],
+        isLinkPassthroughModeEnabled: Bool? = nil
     ) -> PaymentSheetLinkAccount? {
         EmbeddedLinkCardFormStepUpEligibility.eligibleLinkAccount(
             for: paymentMethodType,
-            elementsSession: ._testValue(paymentMethodTypes: ["card", "link"]),
+            elementsSession: ._testValue(
+                paymentMethodTypes: ["card", "link"],
+                isLinkPassthroughModeEnabled: isLinkPassthroughModeEnabled,
+                linkFundingSources: linkFundingSources
+            ),
             configuration: configuration,
             linkAccount: linkAccount
         )

@@ -298,13 +298,12 @@ extension EmbeddedPaymentElement {
         }
         // The wallet showed its mandate and records its bank data-sharing consent itself.
         preselectedLinkPaymentDetailsID = nil
-        guard source == .cardForm, case .confirm(let completion) = configuration.formSheetAction else {
-            selectLink(with: confirmOption)
-            return
+        selectLink(with: confirmOption)
+        if source == .cardForm, case .confirm(let completion) = configuration.formSheetAction {
+            // The wallet's button says Continue, so its card is selected rather than paid, like a card the prompt selects without
+            // the wallet. The customer pays back in the merchant's app, as after closing the form.
+            completion(.canceled)
         }
-        // The wallet replaced the card form, whose primary button would have paid, so pay right away.
-        selectLink(with: confirmOption, completesImmediateRowSelection: false)
-        confirmFromLinkWallet(paymentOption: .link(option: confirmOption), completion: completion)
     }
 
     /// Shows every payment method again, with none selected, so the customer can pick something other than Link.
