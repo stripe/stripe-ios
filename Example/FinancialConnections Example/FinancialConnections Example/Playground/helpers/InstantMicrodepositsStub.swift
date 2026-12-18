@@ -160,7 +160,8 @@ final class InstantMicrodepositsStubURLProtocol: URLProtocol {
             Self.withState { state in
                 state = State(mode: state.mode, manifest: state.manifest)
             }
-            respond(with: Self.manifest(nextPane: "manual_entry"), afterDelay: 0.5)
+            // Like the backend, wrap the manifest in a client update.
+            respond(with: ["manifest": Self.manifest(nextPane: "manual_entry"), "visual": [:]], afterDelay: 0.5)
         case .complete:
             guard let completeResponse = completeResponse(parameters: parameters) else {
                 // The customer didn't use manual entry, so complete the real session.
