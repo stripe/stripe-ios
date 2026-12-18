@@ -41,7 +41,8 @@ lokalise2 --token "$API_TOKEN" \
           --custom-translation-status-ids $FINAL_STATUS_ID \
           --export-sort "a_z" \
           --directory-prefix . \
-          --original-filenames=true
+          --original-filenames=true \
+          --include-description=false
 
 # Lint downloaded files.
 ./ci_scripts/l10n/lint.rb

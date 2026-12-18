@@ -2,51 +2,34 @@
 
 # frozen_string_literal: true
 
-require 'set'
 require 'colorize'
-require 'dotstrings'
 
 require_relative 'config'
+require_relative 'linter'
 
-unused_keys = Set.new
+result = L10nLinter.lint(
+  localization_dirs: LOCALIZATION_DIRECTORIES,
+  languages: LANGUAGES,
+  development_language: DEVELOPMENT_LANGUAGE,
+  log: $stdout
+)
 
-def load_strings(path)
-  DotStrings.parse_file(path)
-rescue Errno::ENOENT
-  abort("ERR: Missing strings file: #{path}".red)
-rescue DotStrings::ParsingError => e
-  abort("ERR (#{path}): #{e.message}".red)
-end
-
-LOCALIZATION_DIRECTORIES.each do |localization_dir|
-  source_file = load_strings(
-    "#{localization_dir}/Resources/Localizations/#{DEVELOPMENT_LANGUAGE}.lproj/Localizable.strings"
-  )
-
-  source_keys = source_file.keys
-
-  LANGUAGES.each do |language|
-    path = "#{localization_dir}/Resources/Localizations/#{language}.lproj/Localizable.strings"
-
-    puts "Linting #{path}..."
-    strings = load_strings(path)
-
-    # Find and remove unused keys.
-    (strings.keys - source_keys).each do |key|
-      unused_keys << key
-      strings.delete(key)
-    end
-
-    # Rewrite the file for consistent formatting.
-    File.write(path, strings.to_s(comments: false))
-  end
-end
-
-unless unused_keys.empty?
-  puts "WARN: Found and removed #{unused_keys.count} unused keys. Consider removing them from Lokalise:".yellow
+unless result.unused_keys.empty?
+  puts "WARN: Found and removed #{result.unused_keys.count} unused keys. Consider removing them from Lokalise:".yellow
   puts ''
 
-  unused_keys.each do |string|
+  result.unused_keys.each do |string|
     puts "\"#{string}\"".yellow
   end
+end
+
+unless result.success?
+  puts ''
+  puts "ERR: #{result.errors.count} strings file(s) could not be linted and were left unchanged:".red
+  result.errors.each do |error|
+    puts "  #{error}".red
+  end
+  puts ''
+  puts 'Fix these values (in Lokalise and in the downloaded files), then re-run ci_scripts/l10n/lint.rb.'.red
+  exit 1
 end
