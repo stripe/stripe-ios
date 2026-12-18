@@ -233,6 +233,109 @@ final class EmbeddedLinkInlineAuthControllerTests: XCTestCase {
         XCTAssertTrue(host.verifications.isEmpty)
     }
 
+    func testTheCardFormPromptVerifiesInTheDialogWithTheCodeTheCardSent() async throws {
+        // Given a card whose code was sent, still showing behind the card form
+        let account = LinkAuthAccountStub()
+        let (controller, _) = makeController(account: account)
+        _ = try XCTUnwrap(controller.makeCardView(appearance: .default))
+        controller.elementBecameVisible()
+        await settle()
+        let cardForm = makePresenterInWindow()
+        XCTAssertTrue(controller.verifiesFromCardForm)
+
+        // When the customer taps the card form's Link prompt
+        var results: [LinkVerificationResult] = []
+        var completions: [LinkVerificationResult] = []
+        XCTAssertTrue(controller.verifyFromCardForm(
+            presentingViewController: cardForm,
+            onResult: { results.append($0) },
+            completion: { completions.append($0) }
+        ))
+        try await waitUntil { cardForm.presentedViewController != nil }
+
+        // Then the dialog opens over the card form, without telling the merchant about another presentation
+        XCTAssertTrue(controller.isPresentingUI)
+        XCTAssertEqual(host.presentations, 0)
+        XCTAssertFalse(controller.verifiesFromCardForm)
+        XCTAssertEqual(loggedEvents(.linkEmbeddedInlineAuthDialogShown).map { $0.params["reason"] as? String }, ["card_form"])
+
+        // When they enter the code they were sent
+        account.confirmResult = .success(.init(consumerSession: LinkAuthStubs.session(current: .oneFactorAuth)))
+        controller.coordinator.confirm(code: "123456")
+        try await waitUntil { !completions.isEmpty }
+
+        // Then verification succeeds without sending another code
+        XCTAssertEqual(account.starts.count, 1)
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(completions.count, 1)
+        guard case .completed = completions.first else { return XCTFail("Expected verification to complete") }
+        XCTAssertNil(cardForm.presentedViewController)
+        XCTAssertEqual(controller.phase, .finished)
+        // ...and the card collapses, leaving the card form to select a card instead of the host preselecting one too
+        XCTAssertTrue(host.verifications.isEmpty)
+        XCTAssertEqual(host.collapses, 1)
+    }
+
+    func testClosingTheCardFormDialogKeepsTheAttempt() async throws {
+        // Given a card whose code was sent, and the dialog opened from the card form's Link prompt
+        let account = LinkAuthAccountStub()
+        let (controller, _) = makeController(account: account)
+        _ = try XCTUnwrap(controller.makeCardView(appearance: .default))
+        controller.elementBecameVisible()
+        await settle()
+        let cardForm = makePresenterInWindow()
+        var completions: [LinkVerificationResult] = []
+        XCTAssertTrue(controller.verifyFromCardForm(presentingViewController: cardForm, onResult: { _ in }, completion: { completions.append($0) }))
+        try await waitUntil { cardForm.presentedViewController != nil }
+
+        // When the customer closes the dialog
+        let dialog = try XCTUnwrap(cardForm.presentedViewController as? LinkAuthFlowViewController)
+        dialog.close()
+        try await waitUntil { !completions.isEmpty }
+
+        // Then the card form hears it was canceled, but the card and its code stay usable
+        guard case .canceled = completions.first else { return XCTFail("Expected the dialog to be canceled") }
+        XCTAssertEqual(controller.phase, .expanded)
+        XCTAssertFalse(controller.coordinator.isFinished)
+        XCTAssertTrue(controller.coordinator.canSubmitCode)
+        XCTAssertTrue(controller.verifiesFromCardForm)
+        XCTAssertEqual(account.starts.count, 1)
+    }
+
+    func testEndingTheAttemptWhileTheCardFormDialogIsShowingCancelsIt() async throws {
+        // Given the dialog opened from the card form's Link prompt
+        let (controller, _) = makeController()
+        _ = try XCTUnwrap(controller.makeCardView(appearance: .default))
+        controller.elementBecameVisible()
+        await settle()
+        let cardForm = makePresenterInWindow()
+        var completions: [LinkVerificationResult] = []
+        XCTAssertTrue(controller.verifyFromCardForm(presentingViewController: cardForm, onResult: { _ in }, completion: { completions.append($0) }))
+        try await waitUntil { cardForm.presentedViewController != nil }
+
+        // When the attempt ends, e.g. because another surface replaced the account
+        controller.invalidate()
+        try await waitUntil { !completions.isEmpty }
+
+        // Then the dialog closes and the card form hears it was canceled, so it doesn't stay stuck
+        guard case .canceled = completions.first else { return XCTFail("Expected the dialog to be canceled") }
+        XCTAssertNil(cardForm.presentedViewController)
+    }
+
+    func testTheCardFormPromptOnlyUsesAnAttemptThatMayHaveSentACode() async {
+        // Given a card whose code hasn't been sent, and a control group that never sends one
+        let (unsent, _) = makeController()
+        let (control, _) = makeController(group: .control)
+        control.elementBecameVisible()
+        await settle()
+
+        // Then the card form's Link prompt verifies the usual way for both
+        XCTAssertFalse(unsent.verifiesFromCardForm)
+        XCTAssertFalse(control.verifiesFromCardForm)
+        XCTAssertFalse(unsent.verifyFromCardForm(presentingViewController: UIViewController(), onResult: { _ in }, completion: { _ in }))
+        XCTAssertEqual(host.presentations, 0)
+    }
+
     func testPayingWithLinkVerifiesTheUsualWayWhenTheDialogCantBeShown() async throws {
         // Given the card is showing
         let (controller, _) = makeController()
