@@ -1,0 +1,77 @@
+"Add %ld documents" = "إضافة %ld من المستندات";
+
+"Add 1 document" = "إضافة مستند واحد";
+
+"Add documents" = "إضافة مستندات";
+
+"Allow camera access in Settings to take a photo." = "اسمح بالوصول إلى الكاميرا في الإعدادات لالتقاط صورة.";
+
+"Answer" = "إجابة";
+
+"Choose File…" = "اختر ملفًا...";
+
+"Choose Photo…" = "اختر صورة...";
+
+"Debit cards are most likely to be accepted." = "يُرجح قبول بطاقات الخصم.";
+
+"Document type" = "نوع المستند";
+
+"Document uploaded successfully" = "تم رفع المستند بنجاح";
+
+"Funds source" = "مصدر الأموال";
+
+"How are you funding your transactions? Please list all of your sources. For example, salary, savings, investment earnings, etc." = "كيف تمول معاملاتك؟ يرجى إدراج جميع مصادرك. على سبيل المثال، الراتب، والمدخرات، وأرباح الاستثمار، وما إلى ذلك.";
+
+"Make sure your document meets following requirements." = "تأكد من أن مستندك يستوفي المتطلبات التالية.";
+
+"Please select your Apple Pay payment method again to continue." = "يُرجى تحديد طريقة الدفع باستخدام Apple Pay مرة أخرى للمتابعة.";
+
+"Please try again later." = "يُرجى المحاولة مرة أخرى لاحقًا.";
+
+"Submitted for review" = "تم الإرسال للمراجعة";
+
+"Take Photo…" = "التقاط صورة...";
+
+"Tell us about your source of funds" = "أخبرنا عن مصدر أموالك";
+
+"There was a problem with your previous document. Please upload a new one." = "حدثت مشكلة في مستندك السابق. يُرجى تحميل مستند جديد.";
+
+"This app couldn't be verified due to an attestation error. Please try again later or contact the developer if the issue persists." = "تعذّر التحقق من هذا التطبيق بسبب خطأ في التصديق. يُرجى المحاولة مرة أخرى لاحقًا أو الاتصال بالمطور إذا استمرت المشكلة.";
+
+"This app couldn't be verified. Contact the app developer for help." = "تعذّر التحقق من هذا التطبيق. اتصل بمطوّر التطبيق للحصول على المساعدة.";
+
+"This file is larger than %@. Choose a file that is %@ or smaller." = "هذا الملف أكبر من %1$@. اختر ملفًا بحجم %2$@ أو أصغر.";
+
+"This file type isn’t supported." = "نوع الملف هذا غير مدعوم.";
+
+"This file type isn’t supported. Upload a %@ file." = "نوع الملف هذا غير مدعوم. حمِّل ملف %@.";
+
+"This wallet couldn't be found. Please choose or add a wallet and try again." = "تعذّر العثور على هذه المحفظة. يُرجى اختيار محفظة أو إضافتها والمحاولة مرة أخرى.";
+
+"This wallet network isn't supported. Please choose a different network." = "شبكة المحفظة هذه غير مدعومة. يُرجى اختيار شبكة مختلفة.";
+
+"This wallet verification request expired. Please try again." = "انتهت صلاحية طلب التحقق من المحفظة هذا. يُرجى المحاولة مرة أخرى.";
+
+"This wallet verification request is invalid. Please try again." = "طلب التحقق من المحفظة هذا غير صالح. يُرجى المحاولة مرة أخرى.";
+
+"Upload document" = "تحميل مستند";
+
+"Upload your proof of address" = "حمّل مستند إثبات العنوان";
+
+"Uploaded" = "تم التحميل";
+
+"Uploading…" = "جارٍ التحميل...";
+
+"We couldn't verify ownership of this wallet. Please try again." = "لم نتمكن من التحقق من ملكية هذه المحفظة. يُرجى المحاولة مرة أخرى.";
+
+"We couldn’t open this document. Please choose it again." = "تعذّر علينا فتح هذا المستند. يُرجى اختياره مرة أخرى.";
+
+"We couldn’t upload this file. Please try again." = "تعذّر علينا تحميل هذا الملف. يُرجى المحاولة مرة أخرى.";
+
+"We may request proof of address for larger transactions." = "قد نطلب إثبات العنوان للمعاملات الأكبر.";
+
+"We may request source of funds for larger transactions." = "قد نطلب مصدر الأموال للمعاملات الأكبر.";
+
+"We’re reviewing your documents. We’ll let you know when verification is complete." = "نحن نراجع مستنداتك. وسنعلمك عند اكتمال عملية التحقق.";
+
+"You can continue while we verify your document in the background." = "يمكنك المتابعة بينما نتحقق من مستندك في الخلفية.";

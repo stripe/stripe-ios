@@ -1,0 +1,83 @@
+"%1$@ Card" = "Cerdyn %1$@";
+
+"%1$@ Credit" = "Credyd %1$@";
+
+"%1$@ Debit" = "Debyd %1$@";
+
+"%1$@ Prepaid" = "Cerdyn Rhagdaledig %1$@";
+
+"%1$@ account ending in %2$@" = "Cyfrif %1$@ sy'n gorffen gyda %2$@";
+
+"%1$@ ending in %2$@" = "%1$@ yn gorffen gyda %2$@";
+
+"%1$@ is not accepted" = "Ni dderbynnir %1$@";
+
+"Address line 2 (optional)" = "Llinell cyfeiriad 2 (dewisol)";
+
+"Apple Pay" = "Apple Pay";
+
+"BSB" = "BSB";
+
+"Bank Account" = "Cyfrif Banc";
+
+"Billing address" = "Cyfeiriad bilio";
+
+"CVC" = "CVC";
+
+"Card information" = "Manylion y cerdyn";
+
+"Card number" = "Rhif y cerdyn";
+
+"Invalid data." = "Data annilys.";
+
+"MM / YY" = "MM / BB";
+
+"MM/YY" = "MM/BB";
+
+"Only credit and prepaid cards are accepted" = "Dim ond cardiau credyd a chardiau rhagdaledig sy’n cael eu derbyn";
+
+"Only credit cards are accepted" = "Dim ond cardiau credyd sy'n cael eu derbyn";
+
+"Only debit and credit cards are accepted" = "Dim ond cardiau debyd a chardiau credyd sy'n cael eu derbyn";
+
+"Only debit and prepaid cards are accepted" = "Dim ond cardiau debyd a chardiau rhagdaledig sy’n cael eu derbyn";
+
+"Only debit cards are accepted" = "Dim ond cardiau debyd sy'n cael eu derbyn";
+
+"Only prepaid cards are accepted" = "Dim ond cardiau rhagdaledig sy'n cael eu derbyn";
+
+"Postal Code" = "Cod Post";
+
+"Shipping Address" = "Cyfeiriad Dosbarthu";
+
+"State / Province / Region" = "Talaith / Ardal";
+
+"The BSB you entered is invalid." = "Mae'r BSB a roddwyd yn annilys.";
+
+"The selected brand is not allowed" = "Ni chaniateir y brand dan sylw";
+
+"To scan your card, allow camera access in Settings." = "I sganio eich cerdyn, rhowch fynediad i'r camera yn y Gosodiadau.";
+
+"Your card has expired." = "Mae eich cerdyn wedi dod i ben.";
+
+"Your card number is incomplete." = "Mae rhif eich cerdyn yn anghyflawn.";
+
+"Your card number is invalid." = "Mae rhif eich cerdyn yn annilys.";
+
+"Your card's expiration date is incomplete." = "Mae dyddiad dod i ben eich cerdyn yn anghyflawn.";
+
+"Your card's expiration date is invalid." = "Mae dyddiad dod i ben eich cerdyn yn annilys.";
+
+"Your card's expiration month is invalid." = "Mae mis dod i ben eich cerdyn yn annilys.";
+
+"Your card's expiration year is invalid." = "Mae blwyddyn dod i ben eich cerdyn yn annilys.";
+
+"Your card's security code is incomplete." = "Mae cod diogelwch eich cerdyn yn anghyflawn.";
+
+"Your card's security code is invalid." = "Mae cod diogelwch eich cerdyn yn annilys.";
+
+"card number" = "rhif y cerdyn";
+
+"example@example.com" = "enghraifft@enghraifft.com";
+
+"expiration date" = "dyddiad dod i ben";
