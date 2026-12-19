@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Appareil photo non disponible";
 
+"Capture ID automatically" = "Capturer la pièce d’identité automatiquement";
+
+"Capture ID manually" = "Capturer la pièce d’identité manuellement";
+
 "Captured front" = "Capturé au niveau du front";
 
 "Captured left" = "Capturé côté gauche";
@@ -79,6 +83,8 @@
 "Go Back" = "Retour";
 
 "Great! Checking your images...." = "Génial! Vérification de vos images…";
+
+"Having trouble?" = "Vous avez besoin d’aide?";
 
 "Help us improve verifications" = "Aidez-nous à améliorer les vérifications";
 

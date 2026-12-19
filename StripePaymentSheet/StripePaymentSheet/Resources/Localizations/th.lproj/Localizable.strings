@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "เลือกวิธีการชำระเงิน";
 
+"Choose a saved card" = "เลือกบัตรที่บันทึกไว้";
+
 "Close card scanner" = "ปิดโปรแกรมสแกนบัตร";
 
 "Complete the payment using Pix to finish the purchase." = "ชำระเงินด้วย Pix เพื่อดำเนินการสั่งซื้อให้เสร็จสิ้น";

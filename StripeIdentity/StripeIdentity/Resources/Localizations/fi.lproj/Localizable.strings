@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera ei käytössä";
 
+"Capture ID automatically" = "Tallenna tunnus automaattisesti";
+
+"Capture ID manually" = "Tallenna tunnus manuaalisesti";
+
 "Captured front" = "Kuvattu etuosa";
 
 "Captured left" = "Kuvattu vasemmalta";
@@ -79,6 +83,8 @@
 "Go Back" = "Siirry takaisin";
 
 "Great! Checking your images...." = "Hienoa! Tarkistetaan kuviasi....";
+
+"Having trouble?" = "Ongelmia?";
 
 "Help us improve verifications" = "Auta meitä parantamaan varmennuksia";
 

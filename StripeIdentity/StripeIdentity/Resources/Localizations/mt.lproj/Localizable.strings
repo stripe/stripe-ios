@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Il-kamera mhux disponibbli";
 
+"Capture ID automatically" = "Ħu ritratt tal-ID awtomatikament";
+
+"Capture ID manually" = "Ħu ritratt tal-ID manwalment";
+
 "Captured front" = "Naħa ta’ quddiem lesta";
 
 "Captured left" = "Naħa tax-xellug lesta";
@@ -79,6 +83,8 @@
 "Go Back" = "Mur Lura";
 
 "Great! Checking your images...." = "Eċċellenti! Qed niċċekkjaw ir-ritratti tiegħek....";
+
+"Having trouble?" = "Qed issib problema?";
 
 "Help us improve verifications" = "Għinna ntejbu l-verifiki";
 

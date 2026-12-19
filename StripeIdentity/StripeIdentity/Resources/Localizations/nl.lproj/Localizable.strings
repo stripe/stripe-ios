@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Camera niet beschikbaar";
 
+"Capture ID automatically" = "Leg ID automatisch vast";
+
+"Capture ID manually" = "Leg ID handmatig vast";
+
 "Captured front" = "Voorkant vastgelegd";
 
 "Captured left" = "Links vastgelegd";
@@ -79,6 +83,8 @@
 "Go Back" = "Terug";
 
 "Great! Checking your images...." = "Geweldig! Je afbeeldingen controleren....";
+
+"Having trouble?" = "Heb je hulp nodig?";
 
 "Help us improve verifications" = "Help ons verificaties te verbeteren";
 

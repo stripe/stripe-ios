@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Fotocamera non disponibile";
 
+"Capture ID automatically" = "Acquisisci ID automaticamente";
+
+"Capture ID manually" = "Acquisisci ID manualmente";
+
 "Captured front" = "Fronte acquisito";
 
 "Captured left" = "Sinistra acquisita";
@@ -79,6 +83,8 @@
 "Go Back" = "Indietro";
 
 "Great! Checking your images...." = "Ottimo. Controllo delle immagini in corso…";
+
+"Having trouble?" = "Stai riscontrando dei problemi?";
 
 "Help us improve verifications" = "Aiutaci a migliorare le verifiche";
 

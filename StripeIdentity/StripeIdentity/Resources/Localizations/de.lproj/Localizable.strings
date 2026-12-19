@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera nicht verfügbar";
 
+"Capture ID automatically" = "ID automatisch erfassen";
+
+"Capture ID manually" = "ID manuell erfassen";
+
 "Captured front" = "Von vorne aufgenommen";
 
 "Captured left" = "Von links aufgenommen";
@@ -79,6 +83,8 @@
 "Go Back" = "Zurück";
 
 "Great! Checking your images...." = "Super! Ihre Bilder werden überprüft …";
+
+"Having trouble?" = "Gibt es Schwierigkeiten?";
 
 "Help us improve verifications" = "Bitte helfen Sie uns dabei, den Verifizierungsprozess zu verbessern";
 
