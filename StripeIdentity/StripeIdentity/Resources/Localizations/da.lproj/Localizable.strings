@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera ikke tilgængeligt";
 
+"Capture ID automatically" = "Registrer id automatisk";
+
+"Capture ID manually" = "Registrer id manuelt";
+
 "Captured front" = "Taget forside";
 
 "Captured left" = "Taget venstre";
@@ -79,6 +83,8 @@
 "Go Back" = "Gå tilbage";
 
 "Great! Checking your images...." = "Fantastisk! Kontrollerer dine billeder ...";
+
+"Having trouble?" = "Har du problemer?";
 
 "Help us improve verifications" = "Hjælp os med at optimere verificeringsprocessen";
 

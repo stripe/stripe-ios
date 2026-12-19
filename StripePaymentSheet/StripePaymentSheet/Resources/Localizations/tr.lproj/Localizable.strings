@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "Yeni bir ödeme yöntemi seçin";
 
+"Choose a saved card" = "Kaydedilmiş bir kart seçin";
+
 "Close card scanner" = "Kart tarayıcısını kapat";
 
 "Complete the payment using Pix to finish the purchase." = "Satın alma işlemini bitirmek için Pix kullanarak ödemeyi tamamlayın.";

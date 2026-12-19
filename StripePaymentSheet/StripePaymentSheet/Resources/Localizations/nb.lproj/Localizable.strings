@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "Velg en betalingsmetode";
 
+"Choose a saved card" = "Velg et lagret kort";
+
 "Close card scanner" = "Lukk kortskanner";
 
 "Complete the payment using Pix to finish the purchase." = "Fullfør betalingen med Pix for å fullføre kjøpet.";

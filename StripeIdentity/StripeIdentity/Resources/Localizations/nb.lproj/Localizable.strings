@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera utilgjengelig";
 
+"Capture ID automatically" = "Registrer ID automatisk";
+
+"Capture ID manually" = "Registrer ID manuelt";
+
 "Captured front" = "Forside fotografert";
 
 "Captured left" = "Venstre fotografert";
@@ -79,6 +83,8 @@
 "Go Back" = "Gå tilbake";
 
 "Great! Checking your images...." = "Flott! Kontrollerer bildene dine …";
+
+"Having trouble?" = "Har du problemer?";
 
 "Help us improve verifications" = "Hjelp oss med å forbedre bekreftelser";
 

@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Fotoaparát není dostupný";
 
+"Capture ID automatically" = "Zaznamenat ID automaticky";
+
+"Capture ID manually" = "Zaznamenat ID ručně";
+
 "Captured front" = "Zachycena přední strana";
 
 "Captured left" = "Zachycena levá strana";
@@ -79,6 +83,8 @@
 "Go Back" = "Zpět";
 
 "Great! Checking your images...." = "Skvělé! Kontrolujeme vaše snímky....";
+
+"Having trouble?" = "Máte potíže?";
 
 "Help us improve verifications" = "Pomozte nám zlepšit ověřování";
 

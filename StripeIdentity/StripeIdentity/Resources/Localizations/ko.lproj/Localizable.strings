@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "카메라 사용 불가";
 
+"Capture ID automatically" = "자동으로 ID 캡처";
+
+"Capture ID manually" = "수동으로 ID 캡처";
+
 "Captured front" = "앞쪽 캡처됨";
 
 "Captured left" = "왼쪽 캡처됨";
@@ -79,6 +83,8 @@
 "Go Back" = "돌아가기";
 
 "Great! Checking your images...." = "좋습니다! 이미지를 확인하는 중입니다....";
+
+"Having trouble?" = "문제가 있습니까?";
 
 "Help us improve verifications" = "인증 과정 개선에 도움을 주십시오";
 

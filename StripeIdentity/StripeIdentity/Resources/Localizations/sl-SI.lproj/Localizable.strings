@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera ni na voljo";
 
+"Capture ID automatically" = "Samodejno zajemi ID";
+
+"Capture ID manually" = "Ročno zajemi ID";
+
 "Captured front" = "Zajeta sprednja stran";
 
 "Captured left" = "Zajeta leva stran";
@@ -79,6 +83,8 @@
 "Go Back" = "Nazaj";
 
 "Great! Checking your images...." = "Odlično! Preverjanje vaših slik …";
+
+"Having trouble?" = "Imate težave?";
 
 "Help us improve verifications" = "Pomagajte nam izboljšati preverjanje";
 

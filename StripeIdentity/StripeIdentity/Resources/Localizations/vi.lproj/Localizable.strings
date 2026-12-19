@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Máy ảnh không khả dụng";
 
+"Capture ID automatically" = "Chụp ID tự động";
+
+"Capture ID manually" = "Chụp ID thủ công";
+
 "Captured front" = "Đã chụp phía trước";
 
 "Captured left" = "Đã chụp bên trái";
@@ -79,6 +83,8 @@
 "Go Back" = "Quay lại";
 
 "Great! Checking your images...." = "Tuyệt vời! Đang kiểm tra hình ảnh của bạn…";
+
+"Having trouble?" = "Bạn gặp sự cố?";
 
 "Help us improve verifications" = "Giúp chúng tôi cải thiện quá trình xác minh";
 

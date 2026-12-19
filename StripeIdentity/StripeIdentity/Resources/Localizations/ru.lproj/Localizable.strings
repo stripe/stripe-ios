@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Камера недоступна";
 
+"Capture ID automatically" = "Сфотографировать удостоверение личности автоматически";
+
+"Capture ID manually" = "Сфотографировать удостоверение личности вручную";
+
 "Captured front" = "Снято спереди";
 
 "Captured left" = "Снято слева";
@@ -79,6 +83,8 @@
 "Go Back" = "Назад";
 
 "Great! Checking your images...." = "Отлично! Проверяем фото…";
+
+"Having trouble?" = "Возникли трудности?";
 
 "Help us improve verifications" = "Помогите нам улучшить проверку";
 

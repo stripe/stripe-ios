@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera kullanılamıyor";
 
+"Capture ID automatically" = "Kimliği otomatik olarak alın";
+
+"Capture ID manually" = "Kimliği manuel olarak alın";
+
 "Captured front" = "Ön kısım alındı";
 
 "Captured left" = "Sola alındı";
@@ -79,6 +83,8 @@
 "Go Back" = "Geri Git";
 
 "Great! Checking your images...." = "Harika! Görüntüleriniz kontrol ediliyor....";
+
+"Having trouble?" = "Sorun mu yaşıyorsunuz?";
 
 "Help us improve verifications" = "Doğrulamaları geliştirmemize yardımcı olun";
 
