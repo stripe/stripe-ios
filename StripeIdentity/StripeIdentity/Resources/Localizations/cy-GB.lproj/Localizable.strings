@@ -1,0 +1,231 @@
+"Accepted forms of ID include" = "Mae'r mathau o ID a dderbynnir yn cynnwys";
+
+"Allow" = "Caniatáu";
+
+"Alternatively, you may manually upload a photo of your identity document." = "Fel arall, gallwch lwytho llun o'ch dogfen adnabod i fyny â llaw.";
+
+"App Settings" = "Gosodiadau'r Ap";
+
+"Auto" = "Awtomatig";
+
+"Back %@ photo successfully uploaded" = "Llun o gefn eich %@ wedi’i lwytho i fyny";
+
+"Back identity document photo successfully uploaded" = "Llun o gefn eich dogfen adnabod wedi’i lwytho i fyny";
+
+"Back of %@" = "Cefn eich %@";
+
+"Back of ID not detected" = "Cefn yr ID ddim yn glir";
+
+"Back of driver's license or government-issued photo ID" = "Cefn y drwydded yrru neu’r ID llun a gyhoeddwyd gan y llywodraeth";
+
+"Back of identity document" = "Cefn y ddogfen adnabod";
+
+"Camera permission" = "Caniatâd camera";
+
+"Camera unavailable" = "Camera ddim ar gael";
+
+"Capture ID automatically" = "Tynnu llun o ID yn awtomatig";
+
+"Capture ID manually" = "Tynnu llun o ID eich hun";
+
+"Captured front" = "Wedi tynnu llun o’r tu blaen";
+
+"Captured left" = "Wedi tynnu llun – chwith";
+
+"Captured right" = "Wedi tynnu llun – dde";
+
+"Capturing…" = "Wrthi'n tynnu llun...";
+
+"Center ID in view" = "Gosodwch yr ID yng nghanol y sgrin";
+
+"Choose File" = "Dewis Ffeil";
+
+"Consent" = "Cydsyniad";
+
+"Could not capture image" = "Doedd dim modd tynnu'r llun";
+
+"Date of birth does not look valid" = "Mae'r dyddiad geni'n edrych yn annilys";
+
+"Decline" = "Gwrthod";
+
+"Details not visible" = "Dim modd gweld y manylion";
+
+"Flip your %@ over to the other side" = "Trowch eich %@ drosodd i'r ochr arall";
+
+"Flip your driver's license or government-issued photo ID over to the other side" = "Trowch eich trwydded yrru neu’ch ID llun a gyhoeddwyd gan y llywodraeth drosodd i'r ochr arall";
+
+"Flip your identity card over to the other side" = "Trowch eich cerdyn adnabod drosodd";
+
+"Follow the instructions to take selfies to compare against the image on your photo ID." = "Dilynwch y cyfarwyddiadau i dynnu hunluniau i’w cymharu â’r llun ar eich ID.";
+
+"Front %@ photo successfully uploaded" = "Llun o flaen eich %@ wedi’i lwytho i fyny";
+
+"Front identity document photo successfully uploaded" = "Llun o flaen eich dogfen adnabod wedi’i lwytho i fyny";
+
+"Front of %@" = "Blaen eich %@";
+
+"Front of ID not detected" = "Blaen yr ID ddim yn glir";
+
+"Front of driver's license or government-issued photo ID" = "Blaen y drwydded yrru neu’r ID llun a gyhoeddwyd gan y llywodraeth";
+
+"Front of driver's license or passport" = "Blaen y drwydded yrru neu’r pasbort";
+
+"Front of driver's license, passport, or government-issued photo ID" = "Blaen y drwydded yrru, y pasbort, neu’r ID llun a gyhoeddwyd gan y llywodraeth";
+
+"Front of identity document" = "Blaen y ddogfen adnabod";
+
+"Front of passport or government-issued photo ID" = "Blaen y pasbort neu’r ID llun a gyhoeddwyd gan y llywodraeth";
+
+"Get ready to scan your photo ID" = "Byddwch yn barod i sganio eich ID llun";
+
+"Go Back" = "Mynd yn Ôl";
+
+"Great! Checking your images...." = "Gwych! Wrthi’n gwirio eich lluniau....";
+
+"Having trouble?" = "Cael trafferth?";
+
+"Help us improve verifications" = "Helpwch ni i wella prosesau dilysu";
+
+"Hold still, scanning" = "Wrthi'n sganio, arhoswch yn llonydd";
+
+"Hold still..." = "Arhoswch yn llonydd...";
+
+"I'm ready" = "Rydw i'n barod";
+
+"ID Number" = "Rhif Adnabod";
+
+"Image is blurry. Hold your phone steady and try again." = "Mae’r llun yn aneglur. Daliwch eich ffôn yn llonydd a rhowch gynnig arall arni.";
+
+"Image taken" = "Tynnwyd y llun";
+
+"Individual CPF" = "CPF unigol";
+
+"Invalid document" = "Dogfen annilys";
+
+"Keep ID level" = "Cadwch yr ID yn syth";
+
+"Last 4 of Social Security number" = "4 digid olaf y rhif Nawdd Cymdeithasol";
+
+"Make sure you're in a well lit space." = "Gwnewch yn siŵr eich bod mewn man sydd â golau da.";
+
+"Manual" = "Â llaw";
+
+"Move closer" = "Symudwch ef yn nes";
+
+"Move farther" = "Symudwch ef yn ôl";
+
+"Move to a darker area" = "Symudwch i fan tywyllach";
+
+"Move to a well-lit area" = "Symudwch i fan sydd â golau da";
+
+"NRIC or FIN" = "NRIC neu FIN";
+
+"No document detected" = "Heb ganfod dogfen";
+
+"Personal ID number" = "Rhif adnabod personol";
+
+"Personal Information" = "Gwybodaeth Bersonol";
+
+"Photo Library" = "Llyfrgell Lluniau";
+
+"Place your face within the frame" = "Rhowch eich wyneb yn y ffrâm";
+
+"Please upload images of the front and back of your %@" = "Llwythwch luniau o flaen a chefn eich %@ i fyny";
+
+"Please upload images of the front and back of your identity document" = "Llwythwch luniau o flaen a chefn eich dogfen adnabod i fyny";
+
+"Position your %@ in the center of the frame" = "Gosodwch eich %@ yng nghanol y ffrâm";
+
+"Position your driver's license or government-issued photo ID in the center of the frame" = "Gosodwch eich trwydded yrru neu’ch ID llun a gyhoeddwyd gan y llywodraeth yng nghanol y ffrâm";
+
+"Position your driver's license or passport in the center of the frame" = "Gosodwch eich trwydded yrru neu’ch pasbort yng nghanol y ffrâm";
+
+"Position your driver's license, passport, or government-issued photo ID in the center of the frame" = "Gosodwch eich trwydded yrru, eich pasbort, neu’ch ID llun a gyhoeddwyd gan y llywodraeth yng nghanol y ffrâm";
+
+"Position your face in the center of the frame." = "Gosodwch eich wyneb yng nghanol y ffrâm.";
+
+"Position your identity document in the center of the frame" = "Gosodwch eich dogfen adnabod yng nghanol y ffrâm";
+
+"Position your passport or government-issued photo ID in the center of the frame" = "Gosodwch eich pasbort neu’ch ID llun a gyhoeddwyd gan y llywodraeth yng nghanol y ffrâm";
+
+"Retake Photos" = "Tynnu Lluniau Eto";
+
+"Scan" = "Sganio";
+
+"Scanned" = "Wedi sganio";
+
+"Select" = "Dewis";
+
+"Select a location to upload the back of your identity document from" = "Dewis lleoliad i lwytho cefn eich dogfen adnabod i fyny ohono";
+
+"Select a location to upload the front of your identity document from" = "Dewis lleoliad i lwytho blaen eich dogfen adnabod i fyny ohono";
+
+"Select back %@ photo" = "Dewiswch lun o gefn eich %@";
+
+"Select back identity document photo" = "Dewiswch lun o gefn eich dogfen adnabod";
+
+"Select front %@ photo" = "Dewiswch lun o flaen eich %@";
+
+"Select front identity document photo" = "Dewiswch lun o flaen eich dogfen adnabod";
+
+"Selfie" = "Hunlun";
+
+"Selfie captures are complete" = "Wedi gorffen tynnu hunluniau";
+
+"Take Photo" = "Tynnu Llun";
+
+"The images of your identity document have not been saved. Do you want to leave?" = "Dydy'r lluniau o'ch dogfen adnabod ddim wedi'u cadw. Ydych chi eisiau gadael?";
+
+"There was an error accessing the camera." = "Aeth rhywbeth o'i le wrth gael mynediad i'r camera.";
+
+"Try Again" = "Rhoi Cynnig Arall Arni";
+
+"Try reduce glare and make ID visible" = "Ceisiwch leihau'r golau llachar a gwneud yn siŵr bod modd gweld yr ID";
+
+"Turn head left" = "Trowch eich pen i’r chwith";
+
+"Turn head right" = "Trowch eich pen i’r dde";
+
+"Turn your head left." = "Trowch eich pen i’r chwith.";
+
+"Turn your head right." = "Trowch eich pen i’r dde.";
+
+"Unable to establish a connection." = "Dim modd cysylltu.";
+
+"Unsaved changes" = "Newidiadau heb eu cadw";
+
+"Upload" = "Llwytho i fyny";
+
+"Upload a Photo" = "Llwytho Llun i Fyny";
+
+"Upload your %@" = "Llwythwch eich %@ i fyny";
+
+"Uploading back %@ photo" = "Wrthi’n llwytho llun o gefn eich %@ i fyny";
+
+"Uploading back identity document photo" = "Wrthi’n llwytho llun o gefn eich dogfen adnabod i fyny";
+
+"Uploading front %@ photo" = "Wrthi'n llwytho llun o flaen eich %@ i fyny";
+
+"Uploading front identity document photo" = "Wrthi’n llwytho llun o flaen eich dogfen adnabod i fyny";
+
+"Verify with a selfie" = "Tynnwch hunlun i ddilysu";
+
+"Verify your identity" = "Dilysu eich manylion adnabod";
+
+"We could not capture a high-quality image." = "Doedd dim modd tynnu llun o ansawdd uchel.";
+
+"We need permission to use your camera. Please allow camera access in app settings." = "Mae angen eich caniatâd arnom i ddefnyddio eich camera. Rhowch fynediad i'r camera yng ngosodiadau'r ap.";
+
+"Welcome" = "Croeso";
+
+"With your permission, Stripe may use your images to improve fraud detection. Declining doesn't affect your verification." = "Gyda’ch caniatâd chi, gall Stripe ddefnyddio eich lluniau i wella’r broses o ganfod twyll. Dydy gwrthod hyn ddim yn effeithio ar eich dilysiad.";
+
+"You can either try again or upload an image from your device." = "Gallwch naill ai roi cynnig arall arni neu lwytho llun i fyny o'ch dyfais.";
+
+"Your selfie images have not been saved. Do you want to leave?" = "Dydy'ch hunluniau ddim wedi'u cadw. Ydych chi eisiau gadael?";
+
+"driver's license" = "trwydded yrru";
+
+"government-issued photo ID" = "ID llun a gyhoeddwyd gan y llywodraeth";
+
+"passport" = "pasbort";

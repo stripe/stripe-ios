@@ -1,0 +1,137 @@
+"%1$@ •••• %2$@" = "%1$@ •••• %2$@";
+
+"%@ (optional)" = "%@ (dewisol)";
+
+"(not accepted)" = "(ddim yn cael ei dderbyn)";
+
+"Account number" = "Rhif y cyfrif";
+
+"Address" = "Cyfeiriad";
+
+"Address line 1" = "Llinell cyfeiriad 1";
+
+"Address line 2" = "Llinell cyfeiriad 2";
+
+"Area" = "Ardal";
+
+"BSB number" = "Rhif BSB";
+
+"Bank account •••• %@" = "Cyfrif banc •••• %@";
+
+"Billing address is same as shipping" = "Cyfeiriad bilio yr un fath â'r cyfeiriad dosbarthu";
+
+"Card brand" = "Brand y cerdyn";
+
+"City" = "Dinas";
+
+"Code field" = "Maes cod";
+
+"Company" = "Cwmni";
+
+"Continue" = "Parhau";
+
+"Country" = "Gwlad";
+
+"Country or region" = "Gwlad neu ardal";
+
+"County" = "Sir";
+
+"Date of Birth" = "Dyddiad Geni";
+
+"Department" = "Adran";
+
+"District" = "Rhanbarth";
+
+"Do Si" = "Do Si";
+
+"Done" = "Wedi gorffen";
+
+"Double tap to edit" = "Tap dwbl i olygu";
+
+"Edit" = "Golygu";
+
+"Eircode" = "Eircode";
+
+"Email" = "E-bost";
+
+"Emirate" = "Emiraeth";
+
+"Error" = "Gwall";
+
+"First" = "Enw cyntaf";
+
+"Full name" = "Enw llawn";
+
+"Incomplete phone number" = "Rhif ffôn anghyflawn";
+
+"Island" = "Ynys";
+
+"Last" = "Cyfenw";
+
+"Name" = "Enw";
+
+"Name on account" = "Enw ar y cyfrif";
+
+"OK" = "Iawn";
+
+"Oblast" = "Oblast";
+
+"Other" = "Arall";
+
+"Parish" = "Plwyf";
+
+"Phone number" = "Rhif ffôn";
+
+"Postal code" = "Cod post";
+
+"Prefecture" = "Rhaglawiaeth";
+
+"Processing..." = "Wrthi’n prosesu...";
+
+"Province" = "Talaith";
+
+"Remove" = "Tynnu";
+
+"Remove bank account?" = "Tynnu'r cyfrif banc?";
+
+"Remove card" = "Tynnu'r cerdyn";
+
+"Search" = "Chwilio";
+
+"Selection is empty." = "Mae'r dewis yn wag.";
+
+"Something went wrong" = "Aeth rhywbeth o’i le";
+
+"Sort code" = "Codi didoli";
+
+"State" = "Talaith";
+
+"Submit" = "Cyflwyno";
+
+"Suburb" = "Maestref";
+
+"Suburb or city" = "Maestref neu ddinas";
+
+"The BSB you entered is incomplete." = "Mae'r BSB a roddwyd yn anghyflawn.";
+
+"The ID number you entered is incomplete." = "Mae'r rhif adnabod a roddwyd yn anghyflawn.";
+
+"The account number you entered is incomplete." = "Mae rhif y cyfrif a roddwyd yn anghyflawn.";
+
+"Town or city" = "Tref neu ddinas";
+
+"Unable to parse phone number" = "Methu dosrannu'r rhif ffôn";
+
+"Use rotor to access links" = "Defnyddio'r rotor i gael mynediad at ddolenni";
+
+"Your ZIP code is incomplete." = "Mae eich cod ZIP yn anghyflawn.";
+
+"Your ZIP code is invalid." = "Mae eich cod ZIP yn annilys.";
+
+"Your email is invalid." = "Mae eich cyfeiriad e-bost yn annilys.";
+
+"Your postal code is incomplete." = "Mae eich cod post yn anghyflawn.";
+
+"Your postal code is invalid." = "Mae eich cod post yn annilys.";
+
+"ZIP" = "ZIP";

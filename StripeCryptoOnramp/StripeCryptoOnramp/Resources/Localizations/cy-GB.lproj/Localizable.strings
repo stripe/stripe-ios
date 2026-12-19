@@ -1,0 +1,77 @@
+"Add %ld documents" = "Ychwanegu %ld dogfen";
+
+"Add 1 document" = "Ychwanegu 1 ddogfen";
+
+"Add documents" = "Ychwanegu dogfennau";
+
+"Allow camera access in Settings to take a photo." = "Gallwch chi ganiatáu mynediad i’r camera yn y Gosodiadau i dynnu llun.";
+
+"Answer" = "Ateb";
+
+"Choose File…" = "Dewiswch Ffeil...";
+
+"Choose Photo…" = "Dewiswch Lun…";
+
+"Debit cards are most likely to be accepted." = "Cardiau debyd yw’r mwyaf tebygol o gael eu derbyn.";
+
+"Document type" = "Math o ddogfen";
+
+"Document uploaded successfully" = "Dogfen wedi’i llwytho i fyny’n llwyddiannus";
+
+"Funds source" = "Ffynhonnell arian";
+
+"How are you funding your transactions? Please list all of your sources. For example, salary, savings, investment earnings, etc." = "Sut ydych chi’n cyllido eich trafodion? Rhestrwch eich holl ffynonellau. Er enghraifft, cyflog, cynilion, enillion buddsoddiadau, ac ati.";
+
+"Make sure your document meets following requirements." = "Gwnewch yn siŵr bod eich dogfen yn bodloni’r gofynion canlynol.";
+
+"Please select your Apple Pay payment method again to continue." = "A wnewch chi ddewis eich dull talu Apple Pay eto i barhau.";
+
+"Please try again later." = "Rhowch gynnig arall arni’n nes ymlaen.";
+
+"Submitted for review" = "Cyflwynwyd i’w adolygu";
+
+"Take Photo…" = "Tynnu Llun…";
+
+"Tell us about your source of funds" = "Dywedwch wrthym am eich ffynhonnell cyllid";
+
+"There was a problem with your previous document. Please upload a new one." = "Roedd problem gyda’ch dogfen flaenorol. Llwythwch un newydd i fyny.";
+
+"This app couldn't be verified due to an attestation error. Please try again later or contact the developer if the issue persists." = "Doedd dim modd dilysu’r ap hwn oherwydd gwall ardystio. Rhowch gynnig arall arni’n nes ymlaen neu cysylltwch â’r datblygwr os yw’r broblem yn parhau.";
+
+"This app couldn't be verified. Contact the app developer for help." = "Doedd dim modd dilysu'r ap hwn. Cysylltwch â datblygwr yr ap am help.";
+
+"This file is larger than %@. Choose a file that is %@ or smaller." = "Mae’r ffeil hon yn fwy na %1$@. Dewiswch ffeil sy’n %2$@ neu’n llai.";
+
+"This file type isn’t supported." = "Does dim modd delio â’r math hwn o ffeil.";
+
+"This file type isn’t supported. Upload a %@ file." = "Does dim modd delio â’r math hwn o ffeil. Llwythwch ffeil %@ i fyny.";
+
+"This wallet couldn't be found. Please choose or add a wallet and try again." = "Doedd dim modd canfod y waled hon. Dewiswch neu ychwanegwch waled a rhowch gynnig arall arni.";
+
+"This wallet network isn't supported. Please choose a different network." = "Does dim modd delio â rhwydwaith y waled hon. Dewiswch rwydwaith gwahanol.";
+
+"This wallet verification request expired. Please try again." = "Mae’r cais dilysu waled hwn wedi dod i ben. Rhowch gynnig arall arni.";
+
+"This wallet verification request is invalid. Please try again." = "Dydy’r cais dilysu waled hwn ddim yn ddilys. Rhowch gynnig arall arni.";
+
+"Upload document" = "Llwytho dogfen i fyny";
+
+"Upload your proof of address" = "Llwytho eich prawf cyfeiriad i fyny";
+
+"Uploaded" = "Wedi llwytho i fyny";
+
+"Uploading…" = "Wrthi’n llwytho i fyny…";
+
+"We couldn't verify ownership of this wallet. Please try again." = "Doedd dim modd dilysu perchnogaeth y waled hon. Rhowch gynnig arall arni.";
+
+"We couldn’t open this document. Please choose it again." = "Doedd dim modd agor y ddogfen hon. Dewiswch hi eto.";
+
+"We couldn’t upload this file. Please try again." = "Doedd dim modd llwytho’r ffeil hon i fyny. Rhowch gynnig arall arni.";
+
+"We may request proof of address for larger transactions." = "Efallai y byddwn yn gofyn am brawf o gyfeiriad ar gyfer trafodion mwy.";
+
+"We may request source of funds for larger transactions." = "Efallai y byddwn yn gofyn am ffynhonnell arian ar gyfer trafodion mwy.";
+
+"We’re reviewing your documents. We’ll let you know when verification is complete." = "Rydyn ni’n adolygu eich dogfennau. Byddwn ni’n rhoi gwybod i chi pan fydd y broses ddilysu wedi’i chwblhau.";
+
+"You can continue while we verify your document in the background." = "Gallwch barhau tra byddwn yn dilysu eich dogfen yn y cefndir.";

@@ -1,0 +1,395 @@
+"%1$@ ×%2$d" = "%1$@ ×%2$li";
+
+"%@ available" = "%@ ar gael";
+
+"%@ will no longer be saved to your wallet." = "Fydd %@ ddim wedi’i gadw yn eich waled dim mwy.";
+
+"+ Add" = "+ Ychwanegu";
+
+"Accept" = "Derbyn";
+
+"Add US bank account" = "Ychwanegu cyfrif banc UDA";
+
+"Add a card" = "Ychwanegu cerdyn";
+
+"Add a payment method" = "Ychwanegu dull talu";
+
+"Add bank account" = "Ychwanegu cyfrif banc";
+
+"Add new card" = "Ychwanegu cerdyn newydd";
+
+"Add new payment method" = "Ychwanegu dull talu newydd";
+
+"Add your payment information" = "Ychwanegu eich manylion talu";
+
+"Approve payment" = "Cymeradwyo taliad";
+
+"Back" = "Yn ôl";
+
+"Bank" = "Banc";
+
+"Bank account" = "Cyfrif banc";
+
+"Bank account details cannot be changed." = "Does dim modd newid manylion y cyfrif banc.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number ending in ••%@." = "Cyn i ni allu anfon cod i’ch cyfeiriad e-bost, mae angen i ni ddilysu gwybodaeth ychwanegol amdanoch chi. Rhowch eich rhif ffôn sy’n gorffen gyda ••%@.";
+
+"Before we can send a code to your email, we need to verify additional information about you. Please enter your phone number." = "Cyn i ni allu anfon cod i’ch cyfeiriad e-bost, mae angen i ni ddilysu gwybodaeth ychwanegol amdanoch chi. Rhowch eich rhif ffôn.";
+
+"Buy Now, Pay Later with  <img/>" = "Prynu Nawr, Talu Wedyn gyda <img/>";
+
+"Buy Now, Pay Later with Afterpay" = "Prynu Nawr, Talu Wedyn gydag Afterpay";
+
+"Buy Now, Pay Later with Cash App Afterpay" = "Prynu Nawr, Talu Wedyn gyda Cash App Afterpay";
+
+"Buy Now, Pay Later with Clearpay" = "Prynu Nawr, Talu Wedyn gyda Clearpay";
+
+"Buy now or pay later with Klarna" = "Prynu nawr neu dalu wedyn gyda Klarna";
+
+"By confirming your payment with GCash, you allow %@ to charge your GCash account for future payments in accordance with their terms." = "Drwy gadarnhau eich taliad gyda GCash, rydych chi’n caniatáu i %@ godi tâl ar eich cyfrif GCash ar gyfer taliadau yn y dyfodol yn unol â’u telerau.";
+
+"By confirming your payment with NICEPAY, you allow %@ to charge this payment method for future payments in accordance with their terms." = "Drwy gadarnhau eich taliad gyda NICEPAY, rydych chi’n caniatáu i %@ godi tâl ar y dull talu hwn ar gyfer taliadau yn y dyfodol yn unol â’u telerau.";
+
+"By confirming your payment with PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Drwy gadarnhau eich taliad gyda PayPal, rydych chi'n caniatáu i %@ godi tâl ar eich cyfrif PayPal ar gyfer taliadau yn y dyfodol yn unol â'u telerau.";
+
+"By confirming your payment with Touch 'n Go, you allow %@ to charge your Touch 'n Go account for future payments in accordance with their terms." = "Drwy gadarnhau eich taliad gyda Touch 'n Go, rydych chi’n caniatáu i %@ godi tâl ar eich cyfrif Touch 'n Go ar gyfer taliadau yn y dyfodol yn unol â’u telerau.";
+
+"By confirming your payment with TrueMoney, you allow %@ to charge your TrueMoney account for future payments in accordance with their terms." = "Drwy gadarnhau eich taliad gyda TrueMoney, rydych chi’n caniatáu i %@ godi tâl ar eich cyfrif TrueMoney ar gyfer taliadau yn y dyfodol yn unol â’u telerau.";
+
+"By confirming your payment, you agree that your transaction will be handled by Global Stack Services Limited as merchant of record and in accordance with their <terms>terms of use</terms>." = "Drwy gadarnhau eich taliad, rydych chi’n cytuno i’ch trafodyn gael ei drin gan Global Stack Services Limited fel yr asiant swyddogol, ac yn unol â’u <terms>telerau defnydd</terms>.";
+
+"By confirming your payment, you agree that your transaction will be handled by Global Stack Services Limited as merchant of record and in accordance with their <terms>terms</terms>." = "Drwy gadarnhau eich taliad, rydych chi’n cytuno i’ch trafodyn gael ei drin gan Global Stack Services Limited fel yr asiant swyddogol, ac yn unol â’u <terms>telerau</terms>.";
+
+"By continuing to Amazon Pay, you allow %@ to charge your Amazon Pay account for future payments in accordance with their terms." = "Drwy fynd ymlaen i Amazon Pay, rydych chi'n caniatáu i %@ godi tâl ar eich cyfrif Amazon Pay ar gyfer taliadau yn y dyfodol yn unol â'u telerau.";
+
+"By continuing to Klarna, you allow %@ to charge your Klarna account for future payments in accordance with their terms and Klarna's terms. You can change this at any time in your Klarna app or by reaching out to %@." = "Drwy fynd ymlaen i Klarna, rydych chi'n caniatáu i %1$@ godi tâl ar eich cyfrif Klarna ar gyfer taliadau yn y dyfodol yn unol â'u telerau a thelerau Klarna. Gallwch newid hyn ar unrhyw adeg yn eich ap Klarna neu drwy gysylltu â %2$@.";
+
+"By continuing to PayPal, you allow %@ to charge your PayPal account for future payments in accordance with their terms." = "Drwy fynd ymlaen i PayPal, rydych chi'n caniatáu i %@ godi tâl ar eich cyfrif PayPal ar gyfer taliadau yn y dyfodol yn unol â'u telerau.";
+
+"By continuing you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Drwy fwrw ymlaen, rydych chi'n cytuno i'r <terms>Telerau</terms> a'r <privacy>Polisi Preifatrwydd</privacy>.";
+
+"By continuing, you agree to authorize payments pursuant to <terms>these terms</terms>." = "Drwy barhau, rydych chi'n cytuno i awdurdodi taliadau yn unol â'r <terms>telerau hyn</terms>.";
+
+"By continuing, you agree to save your information for future purchases with %1$@ and <link>%2$@</link> according to %2$@ <terms>terms</terms> and <privacy>privacy</privacy>." = "Drwy barhau, rydych chi’n cytuno i gadw eich manylion ar gyfer pryniannau yn y dyfodol gyda %1$@ a <link>%2$@</link> yn unol â <terms>thelerau</terms> a <privacy>pholisi preifatrwydd</privacy> %2$@.";
+
+"By continuing, you agree to save your information for future purchases with %@." = "Drwy barhau, rydych chi’n cytuno i gadw eich manylion ar gyfer pryniannau yn y dyfodol gyda %@.";
+
+"By continuing, you authorize %@ to automatically debit your Satispay Balance on a recurring basis in accordance with your purchase or subscription plan." = "Drwy barhau, rydych chi'n awdurdodi %@ i ddebydu eich Balans Satispay yn awtomatig ar sail gylchol yn unol â'ch cynllun prynu neu danysgrifio.";
+
+"By continuing, you authorize %@ to automatically debit your Twint Balance on a recurring basis in accordance with your purchase or subscription plan." = "Drwy barhau, rydych chi’n awdurdodi %@ i ddebydu eich Balans Twint yn awtomatig ar sail gylchol yn unol â’ch cynllun prynu neu danysgrifio.";
+
+"By continuing, you authorize %@ to debit your Cash App account for this payment and future payments in accordance with %@'s terms, until this authorization is revoked. You can change this anytime in your Cash App Settings." = "Drwy barhau, rydych chi'n awdurdodi %1$@ i ddebydu eich cyfrif Cash App ar gyfer y taliad hwn a thaliadau eraill yn y dyfodol yn unol â thelerau %2$@, nes caiff yr awdurdodiad hwn ei ddirymu. Gallwch newid hyn unrhyw bryd yn eich Gosodiadau Cash App.";
+
+"By joining %@, you agree to the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Drwy ymuno â %@, rydych chi’n cytuno i’r <terms>Telerau</terms> a’r <privacy>Polisi Preifatrwydd</privacy>.";
+
+"By providing phone number and email, you agree to create a %1$@ account subject to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Drwy roi rhif ffôn a chyfeiriad e-bost, rydych chi’n cytuno i greu cyfrif %1$@ yn unol â <terms>Thelerau</terms> a <privacy>Pholisi Preifatrwydd</privacy> %1$@.";
+
+"By providing your bank account details and confirming this payment, you agree to this Direct Debit Request and the <terms>Direct Debit Request service agreement</terms>, and authorise Stripe Payments Australia Pty Ltd ACN 160 180 343 Direct Debit User ID number 507156 (“Stripe”) to debit your account through the Bulk Electronic Clearing System (BECS) on behalf of %@ (the \"Merchant\") for any amounts separately communicated to you by the Merchant. You certify that you are either an account holder or an authorised signatory on the account listed above." = "Drwy roi manylion eich cyfrif banc a chadarnhau’r taliad hwn, rydych chi’n cytuno i’r Cais Debyd Uniongyrchol hwn ac i <terms>gytundeb gwasanaeth y Cais Debyd Uniongyrchol</terms>, ac yn awdurdodi Stripe Payments Australia Pty Ltd ACN 160 180 343 Rhif ID Defnyddiwr y Debyd Uniongyrchol 507156 (“Stripe”) i ddebydu eich cyfrif drwy System Clirio Electronig mewn Swp (BECS) ar ran %@ (y “Masnachwr”) ar gyfer unrhyw symiau y rhoddir gwybod i chi amdanynt ar wahân gan y Masnachwr. Rydych chi’n ardystio eich bod naill ai'n ddeiliad cyfrif neu’n llofnodwr awdurdodedig ar y cyfrif a nodir uchod.";
+
+"By providing your card information, you allow %@ to charge your card for future payments in accordance with their terms." = "Drwy ddarparu manylion eich cerdyn, rydych chi'n caniatáu i %@ godi tâl ar eich cerdyn ar gyfer taliadau yn y dyfodol, yn unol â'u telerau.";
+
+"By providing your email, you agree to create a %1$@ account and save your payment info to %1$@, according to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Drwy roi eich cyfeiriad e-bost, rydych chi’n cytuno i greu cyfrif %1$@ a chadw eich manylion talu gyda %1$@, yn unol â <terms>Thelerau</terms> a <privacy>Pholisi Preifatrwydd</privacy> %1$@.";
+
+"By providing your payment information and confirming this payment, you authorise (A) %@ and Stripe, our payment service provider, to send instructions to your bank to debit your account and (B) your bank to debit your account in accordance with those instructions. As part of your rights, you are entitled to a refund from your bank under the terms and conditions of your agreement with your bank. A refund must be claimed within 8 weeks starting from the date on which your account was debited. Your rights are explained in a statement that you can obtain from your bank. You agree to receive notifications for future debits up to 2 days before they occur." = "Drwy roi eich manylion talu a chadarnhau'r taliad hwn, rydych chi'n awdurdodi (A) %@ a Stripe, ein darparwr gwasanaethau talu, i anfon cyfarwyddiadau i'ch banc i ddebydu eich cyfrif a (B) eich banc i ddebydu eich cyfrif yn unol â'r cyfarwyddiadau hynny. Fel rhan o'ch hawliau, mae gennych chi hawl i gael ad-daliad gan eich banc yn unol â thelerau ac amodau eich cytundeb â'ch banc. Rhaid hawlio ad-daliad cyn pen 8 wythnos i'r dyddiad y cafodd eich cyfrif ei ddebydu. Caiff eich hawliau eu hesbonio mewn datganiad y gallwch ei gael gan eich banc. Rydych chi'n cytuno i gael hysbysiadau ynghylch debydau yn y dyfodol hyd at 2 ddiwrnod cyn iddynt ddigwydd.";
+
+"By providing your phone number, you agree to create a %1$@ account and save your payment info to %1$@, according to the %1$@ <terms>Terms</terms> and <privacy>Privacy Policy</privacy>." = "Drwy roi eich rhif ffôn, rydych chi’n cytuno i greu cyfrif %1$@ a chadw eich manylion talu gyda %1$@, yn unol â <terms>Thelerau</terms> a <privacy>Pholisi Preifatrwydd</privacy> %1$@.";
+
+"By saving your bank account for %@ you agree to authorize payments pursuant to <terms>these terms</terms>." = "Drwy gadw'ch cyfrif banc ar gyfer %@ rydych chi'n cytuno i awdurdodi taliadau yn unol â'r <terms>telerau hyn</terms>.";
+
+"By saving your payment information, you allow %@ to charge you for future payments in accordance with their terms." = "Drwy gadw eich manylion talu, rydych chi’n caniatáu i %@ godi tâl arnoch ar gyfer taliadau yn y dyfodol yn unol â’u telerau.";
+
+"By submitting your order to %@ and %@, you agree to save your information with %@ for future purchases, and agree to authorize payments pursuant to <terms>these terms</terms>." = "Drwy gyflwyno eich archeb i %1$@ a %2$@, rydych chi’n cytuno i gadw eich gwybodaeth gyda %3$@ ar gyfer pryniannau yn y dyfodol, ac yn cytuno i awdurdodi taliadau yn unol â’r <terms>telerau hyn</terms>.";
+
+"By submitting your order to %@ you agree to authorize payments pursuant to <terms>these terms</terms>." = "Drwy gyflwyno eich archeb i %@ rydych chi'n cytuno i awdurdodi taliadau yn unol â’r <terms>telerau hyn</terms>.";
+
+"Cancel and pay another way" = "Canslo a thalu drwy ffordd arall";
+
+"Card details cannot be changed." = "Does dim modd newid manylion y cerdyn.";
+
+"Card number. Supported cards include %@" = "Rhif y cerdyn. Mae’r cardiau y mae modd delio â nhw yn cynnwys %@";
+
+"Change" = "Newid";
+
+"Choose a card brand" = "Dewiswch frand cerdyn";
+
+"Choose a payment method" = "Dewis dull talu";
+
+"Choose a saved card" = "Dewiswch gerdyn sydd wedi’i gadw";
+
+"Close card scanner" = "Cau'r sganiwr cardiau";
+
+"Complete the payment using Pix to finish the purchase." = "Cwblhewch y taliad gan ddefnyddio Pix i orffen y pryniant.";
+
+"Confirm payment details" = "Cadarnhau'r manylion talu";
+
+"Confirm the Bizum payment in your mobile banking application within %@ to complete the purchase." = "Cadarnhewch y taliad Bizum yn eich ap bancio symudol o fewn %@ i gwblhau’r pryniant.";
+
+"Confirm the payment in your MB WAY app within %@ to complete the purchase." = "Cadarnhewch y taliad yn eich ap MB WAY o fewn %@ i gwblhau’r pryniant.";
+
+"Confirm your CVC" = "Cadarnhau eich CVC";
+
+"Confirm your information" = "Cadarnhewch eich manylion";
+
+"Contact information" = "Manylion cyswllt";
+
+"Continue another way" = "Parhau drwy ffordd arall";
+
+"Create an account with %@ for faster checkout across the web" = "Ewch ati i greu cyfrif gyda %@ i dalu’n gyflymach ar draws y we";
+
+"Currency not supported" = "Dim modd delio â’r arian cyfred";
+
+"Debit or credit card" = "Cerdyn debyd neu gredyd";
+
+"Declarations" = "Datganiadau";
+
+"Default" = "Diofyn";
+
+"Default payment method" = "Dull talu diofyn";
+
+"Did you mean %@? %@." = "Oeddech chi'n golygu %1$@? %2$@.";
+
+"Discard Changes" = "Gwaredu’r Newidiadau";
+
+"Discard changes?" = "Gwaredu’r newidiadau?";
+
+"Discount" = "Disgownt";
+
+"EPS Bank" = "Banc EPS";
+
+"Edit address" = "Golygu’r cyfeiriad";
+
+"Email code" = "Cod e-bost";
+
+"Enter address manually" = "Rhoi'r cyfeiriad â llaw";
+
+"Enter the phone number on your Link account." = "Rhowch y rhif ffôn sydd ar eich cyfrif Link.";
+
+"Exchange rate and fees of your bank may apply." = "Gall cyfradd gyfnewid a ffioedd eich banc fod yn berthnasol.";
+
+"Fast, secure checkout" = "Talu’n gyflym ac yn ddiogel";
+
+"Financial account · ...%@" = "Cyfrif ariannol · ...%@";
+
+"Get %@ back when you pay for the first time with your bank. <terms>See terms</terms>" = "Gallwch gael %@ yn ôl pan fyddwch yn talu gyda'ch banc am y tro cyntaf. <terms>Gweler y telerau</terms>";
+
+"Get %@ back when you pay with your bank. <terms>See terms</terms>" = "Gallwch gael %@ yn ôl pan fyddwch yn talu gyda'ch banc. <terms>Gweler y telerau</terms>";
+
+"Hide details" = "Cuddio manylion";
+
+"I understand that Stripe will be collecting Direct Debits on behalf of %@ and confirm that I am the account holder and the only person required to authorise debits from this account." = "Rwy'n deall y bydd Stripe yn casglu Debydau Uniongyrchol ar ran %@ ac yn cadarnhau mai fi yw deiliad y cyfrif a'r unig berson sydd ei angen i awdurdodi debydau o'r cyfrif hwn.";
+
+"IBAN" = "IBAN";
+
+"Insufficient balance" = "Balans annigonol";
+
+"Invoice payment for business buyers." = "Taliad anfoneb ar gyfer prynwyr busnes.";
+
+"Keep Editing" = "Parhau i Olygu";
+
+"Last 4 digits of SSN" = "4 digid olaf yr SSN";
+
+"Log in to another account" = "Mewngofnodwch i gyfrif arall";
+
+"Manage SEPA debit" = "Rheoli debyd SEPA";
+
+"Manage US bank account" = "Rheoli cyfrif banc UDA";
+
+"Manage bank account" = "Rheoli cyfrif banc";
+
+"Manage card" = "Rheoli cerdyn";
+
+"Manage cards" = "Rheoli cardiau";
+
+"Manage payment method" = "Rheoli dull talu";
+
+"Manage payment methods" = "Rheoli dulliau talu";
+
+"More options" = "Mwy o opsiynau";
+
+"Name on card" = "Enw ar y cerdyn";
+
+"Naver Pay Card" = "Cerdyn Naver Pay";
+
+"Naver Pay Money/Point" = "Arian/Pwynt Naver Pay";
+
+"New card" = "Cerdyn newydd";
+
+"New payment method" = "Dull talu newydd";
+
+"No %@ promo" = "Dim cynnig hyrwyddo %@";
+
+"No code will be sent. Enter 000000 to continue." = "Ni fydd cod yn cael ei anfon. Rhowch 000000 i barhau.";
+
+"None of the payment methods in your %@ account work with this business." = "Does dim un o’r dulliau talu yn eich cyfrif %@ yn gweithio gyda’r busnes hwn.";
+
+"Not you?" = "Dim chi?";
+
+"Only card brand can be changed." = "Dim ond brand y cerdyn y mae modd ei newid.";
+
+"Open to see more information." = "Agorwch i weld mwy o wybodaeth.";
+
+"Or" = "Neu";
+
+"Or pay using" = "Neu dalu gan ddefnyddio";
+
+"Or pay with a card" = "Neu dalu â cherdyn";
+
+"Or use" = "Neu defnyddiwch";
+
+"Or use a card" = "Neu defnyddiwch gerdyn";
+
+"Pay %@" = "Talu %@";
+
+"Pay another way" = "Talu drwy ffordd arall";
+
+"Pay faster everywhere %@ is accepted." = "Gallwch dalu’n gyflymach ym mhob man sy’n derbyn %@.";
+
+"Pay faster everywhere Link is accepted." = "Gallwch dalu'n gyflymach ym mhob man sy’n derbyn Link.";
+
+"Pay from" = "Talu o";
+
+"Pay over time with %@" = "Talu dros amser gyda %@";
+
+"Pay over time with Affirm" = "Talu dros amser gydag Affirm";
+
+"Pay with %@" = "Talu gyda %@";
+
+"Pay with your bank account in just a few steps." = "Talu gyda'ch cyfrif banc mewn ychydig o gamau yn unig.";
+
+"Payment" = "Talu";
+
+"Payment failed" = "Taliad wedi methu";
+
+"Payment method details cannot be changed." = "Dim modd newid manylion y dull talu.";
+
+"Payment methods" = "Dulliau talu";
+
+"Please choose a valid payment method." = "Dewiswch ddull talu dilys.";
+
+"Please go back and select another payment method" = "Ewch yn ôl a dewis dull talu arall";
+
+"Point the camera at your card." = "Pwyntiwch y camera at eich cerdyn.";
+
+"Przelewy24 Bank" = "Banc Przelewy24";
+
+"Remove %@" = "Tynnu %@";
+
+"Remove bank?" = "Tynnu’r banc?";
+
+"Remove card?" = "Tynnu'r cerdyn?";
+
+"Remove linked account" = "Tynnu'r cyfrif cysylltiedig";
+
+"Remove payment method" = "Tynnu'r dull talu";
+
+"Remove payment method?" = "Dileu’r dull talu?";
+
+"Resend code in %d seconds" = "Ailanfon cod mewn %li eiliad";
+
+"SEPA debit details cannot be changed." = "Does dim modd newid manylion debyd SEPA.";
+
+"Save address" = "Cadw'r cyfeiriad";
+
+"Save for future payments" = "Cadw ar gyfer taliadau yn y dyfodol";
+
+"Save my info for faster checkout with %@" = "Cadw fy manylion i dalu’n gyflymach gyda %@";
+
+"Save payment details to %@ for future purchases" = "Cadw'r manylion talu gyda %@ ar gyfer pryniannau yn y dyfodol";
+
+"Save this account for future %@ payments" = "Cadw'r cyfrif hwn ar gyfer taliadau %@ yn y dyfodol";
+
+"Save your info for secure 1-click checkout with %@" = "Cadwch eich manylion i dalu’n ddiogel ag 1 clic gyda %@";
+
+"Saved" = "Wedi cadw";
+
+"Select card" = "Dewis cerdyn";
+
+"Select how you want to pay:" = "Dewiswch sut rydych chi eisiau talu:";
+
+"Select payment method" = "Dewis dull talu";
+
+"Select your payment method" = "Dewiswch eich dull talu";
+
+"Set as default" = "Gosod fel manylion diofyn";
+
+"Set as default payment method" = "Gosod fel dull talu diofyn";
+
+"Set up" = "Gosod";
+
+"Shipping to %@ is not supported." = "Does dim modd dosbarthu i %@.";
+
+"Show details" = "Dangos manylion";
+
+"Show menu" = "Dangos y ddewislen";
+
+"Sign in or sign up" = "Mewngofnodi neu gofrestru";
+
+"Sign out of %@" = "Allgofnodi o %@";
+
+"Simple, secure one-click payments" = "Taliadau un-clic syml a diogel";
+
+"Something went wrong when linking your account.\nPlease try again later." = "Aeth rhywbeth o’i le wrth gysylltu eich cyfrif.\nRhowch gynnig arall arni’n nes ymlaen.";
+
+"Stripe will deposit $0.01 to your account in 1-2 business days. Then you’ll get an email with instructions to complete payment to %@." = "Bydd Stripe yn talu $0.01 i mewn i'ch cyfrif mewn 1–2 ddiwrnod busnes. Wedyn fe gewch chi e-bost gyda chyfarwyddiadau i gwblhau taliad i %@.";
+
+"Subtotal" = "Is-gyfanswm";
+
+"Switch accounts" = "Newid cyfrif";
+
+"Tap to close" = "Tapiwch i gau";
+
+"Tap to expand" = "Tapiwch i ehangu";
+
+"Tax" = "Treth";
+
+"Terms and Conditions" = "Telerau ac Amodau";
+
+"Terms of Service" = "Telerau Gwasanaeth";
+
+"The IBAN you entered is incomplete." = "Mae'r IBAN a roddwyd yn anghyflawn.";
+
+"The IBAN you entered is invalid, \"%@\" is not a supported country code." = "Mae’r IBAN a roddwyd yn annilys, does dim modd delio â’r cod gwlad \"%@\".";
+
+"The provided verification code has expired." = "Mae'r cod dilysu a ddarparwyd wedi dod i ben.";
+
+"The provided verification code is incorrect." = "Mae'r cod dilysu a ddarparwyd yn anghywir.";
+
+"This is an international purchase and excludes a 3.5% IOF fee. By proceeding, you acknowledge and accept <terms>Ebanx’s terms and conditions</terms>." = "Mae hwn yn bryniant rhyngwladol ac nid yw'n cynnwys ffi IOF o 3.5%. Drwy fwrw ymlaen, rydych chi’n cydnabod ac yn derbyn <terms>telerau ac amodau Ebanx</terms>.";
+
+"This is your default" = "Dyma'ch manylion diofyn";
+
+"This payment method will be removed but will remain available for %@ subscriptions." = "Bydd y dull talu hwn yn cael ei dynnu ond bydd yn dal ar gael ar gyfer tanysgrifiadau %@.";
+
+"This phone number doesn't match your Link account. Please try again." = "Dydy’r rhif ffôn hwn ddim yn cyfateb i’ch cyfrif Link. Rhowch gynnig arall arni.";
+
+"Too many attempts. Please try again in a few minutes." = "Gormod o gynigion. Rhowch gynnig arall arni mewn ychydig funudau.";
+
+"Unavailable for this purchase" = "Ddim ar gael ar gyfer y pryniant hwn";
+
+"Update card" = "Diweddaru'r cerdyn";
+
+"Update payment method" = "Diweddaru dull talu";
+
+"Use billing address for shipping" = "Defnyddio’r cyfeiriad bilio ar gyfer dosbarthu";
+
+"Use your saved information" = "Defnyddio eich manylion sydd wedi’u cadw";
+
+"Verify your phone number" = "Dilyswch eich rhif ffôn";
+
+"Verifying your account…" = "Wrthi’n dilysu eich cyfrif…";
+
+"View more" = "Gweld mwy";
+
+"We couldn't verify your account. Please close this window and try again." = "Doedd dim modd dilysu eich cyfrif. Caewch y ffenestr hon a rhowch gynnig arall arni.";
+
+"Yes, update" = "Ie, diweddaru";
+
+"You can't pay with %@ here" = "Does dim modd talu gyda %@ yma";
+
+"Your IBAN should start with a two-letter country code." = "Dylai eich IBAN ddechrau gyda chod dwy lythyren y wlad.";
+
+"Your address changes won't be saved." = "Fydd y newidiadau i’ch cyfeiriad ddim yn cael eu cadw.";
+
+"Your total was updated based on your billing address. Review it and try again." = "Cafodd y cyfanswm ei ddiweddaru yn seiliedig ar eich cyfeiriad bilio. Adolygwch hwn a rhowch gynnig arall arni.";
+
+"You’re in sandbox mode" = "Rydych chi yn y modd blwch tywod";
