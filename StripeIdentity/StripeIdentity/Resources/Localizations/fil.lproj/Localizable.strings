@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Hindi magamit ang kamera";
 
+"Capture ID automatically" = "Awtomatikong pagkakuha ng ID";
+
+"Capture ID manually" = "Manu-manong pagkakuha ng ID";
+
 "Captured front" = "Nakuhanan na nang nakaharap";
 
 "Captured left" = "Nakuhanan ang kaliwa";
@@ -79,6 +83,8 @@
 "Go Back" = "Bumalik";
 
 "Great! Checking your images...." = "Mahusay! Sinusuri ang iyong mga larawan....";
+
+"Having trouble?" = "May problema?";
 
 "Help us improve verifications" = "Tulungan kaming pagbutihin ang mga pag-verify";
 

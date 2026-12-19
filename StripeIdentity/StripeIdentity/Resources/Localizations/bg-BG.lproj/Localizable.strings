@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Камерата не е достъпна";
 
+"Capture ID automatically" = "Автоматично заснемане на документ за самоличност";
+
+"Capture ID manually" = "Ръчно заснемане на документ за самоличност";
+
 "Captured front" = "Заснето отпред";
 
 "Captured left" = "Заснета лява страна";
@@ -79,6 +83,8 @@
 "Go Back" = "Назад";
 
 "Great! Checking your images...." = "Чудесно! Проверка на вашето изображение...";
+
+"Having trouble?" = "Имате проблеми?";
 
 "Help us improve verifications" = "Помогнете ни да подобрим проверките";
 

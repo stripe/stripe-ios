@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Μη διαθέσιμη κάμερα";
 
+"Capture ID automatically" = "Δέσμευση ταυτότητας αυτόματα";
+
+"Capture ID manually" = "Δέσμευση ταυτότητας μη αυτόματα";
+
 "Captured front" = "Έγινε λήψη της μπροστινής πλευράς";
 
 "Captured left" = "Έγινε λήψη αριστερά";
@@ -79,6 +83,8 @@
 "Go Back" = "Επιστροφή";
 
 "Great! Checking your images...." = "Τέλεια. Ελέγχουμε τις εικόνες σας....";
+
+"Having trouble?" = "Αντιμετωπίζετε κάποιο πρόβλημα;";
 
 "Help us improve verifications" = "Βοηθήστε μας να βελτιώσουμε τις επαληθεύσεις";
 

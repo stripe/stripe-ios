@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera nav pieejama";
 
+"Capture ID automatically" = "Tvert ID automātiski";
+
+"Capture ID manually" = "Tvert ID manuāli";
+
 "Captured front" = "Tverts no priekšpuses";
 
 "Captured left" = "Tverts no kreisās puses";
@@ -79,6 +83,8 @@
 "Go Back" = "Doties atpakaļ";
 
 "Great! Checking your images...." = "Lieliski! Pārbaudām jūsu attēlus…";
+
+"Having trouble?" = "Vai ir radušās problēmas?";
 
 "Help us improve verifications" = "Palīdziet mums uzlabot verifikācijas procesu";
 

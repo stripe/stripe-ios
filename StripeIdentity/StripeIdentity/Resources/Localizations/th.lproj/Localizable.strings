@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "กล้องไม่พร้อมใช้งาน";
 
+"Capture ID automatically" = "ถ่ายภาพบัตรประจำตัวโดยอัตโนมัติ";
+
+"Capture ID manually" = "ถ่ายภาพบัตรประจำตัวด้วยตนเอง";
+
 "Captured front" = "จับภาพด้านหน้าแล้ว";
 
 "Captured left" = "จับภาพด้านซ้ายแล้ว";
@@ -79,6 +83,8 @@
 "Go Back" = "ย้อนกลับ";
 
 "Great! Checking your images...." = "เยี่ยม! กำลังตรวจสอบรูปภาพของคุณ....";
+
+"Having trouble?" = "หากคุณประสบปัญหา";
 
 "Help us improve verifications" = "ช่วยเราปรับปรุงการตรวจสอบยืนยัน";
 

@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "Valitse maksutapa";
 
+"Choose a saved card" = "Valitse tallennettu kortti";
+
 "Close card scanner" = "Sulje korttiskanneri";
 
 "Complete the payment using Pix to finish the purchase." = "Viimeistele osto suorittamalla maksu Pixillä.";
