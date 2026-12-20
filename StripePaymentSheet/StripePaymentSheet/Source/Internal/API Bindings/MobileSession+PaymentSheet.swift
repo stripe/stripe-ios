@@ -64,7 +64,8 @@ extension MobileSession {
     }
 
     /// Decodes the `mobile_session` sidecar from an `elements/sessions` response.
-    /// Returns nil when it's missing or malformed; never fails the load.
+    /// Returns nil when it's missing or doesn't decode fully, so PaymentSheet falls back to local availability;
+    /// never fails the load.
     static func decodeSidecar(fromAPIResponse response: [AnyHashable: Any]) -> Session? {
         guard let sidecar = response[sidecarResponseKey], !(sidecar is NSNull) else {
             return nil
@@ -114,7 +115,8 @@ extension MobileSession.Config {
             ),
             environment: .init(
                 hasFinancialConnectionsSdk: FinancialConnectionsSDKAvailability.isFullFinancialConnectionsSDKAvailable,
-                deviceSupportsNativeLink: Self.deviceSupportsNativeLink(apiClient: configuration.apiClient)
+                deviceSupportsNativeLink: Self.deviceSupportsNativeLink(apiClient: configuration.apiClient),
+                displayLanguage: STPLocalizationUtils.displayLanguageTag(bundleLocator: StripePaymentSheetBundleLocator.self)
             )
         )
     }
