@@ -212,7 +212,8 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         // ...and so does a type whose bundled icon is tinted differently, since the row tints by the server's rendering
         XCTAssertTrue(try rowImage(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON(type: "paypal", rendering: "template")) === ServerDrivenPaymentMethod.blankIcon)
 
-        // Failed downloads must leave the fallback images in place.
+        // Wait for the "row received an update" expectation to time out, as we expect that the update *won't* fire
+        // ('isInverted' is true, so timing out here will cause the expectation to succeed!)
         wait(for: [rowUpdated], timeout: 0.5)
 
         // Rows don't log the placeholder event, which is only for the merchant's image.
