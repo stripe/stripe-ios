@@ -79,6 +79,18 @@ actor ConfirmationChallenge {
         return (hcaptchaToken: hcaptchaToken, assertion: assertion)
     }
 
+    // TODO: Temporary solution for promotion codes. Captcha for promotion codes will be reworked before launch (for
+    // example, to share confirmation's token or to prefetch its own), so this is deliberately minimal.
+    /// Mints a passive captcha token on demand, without consuming the token prefetched for confirmation.
+    /// - Returns: The token, or `nil` if the session has no passive captcha or the challenge fails or times out.
+    func mintPassiveCaptchaToken() async -> String? {
+        guard let passiveCaptchaData = passiveCaptchaChallenge?.passiveCaptchaData else {
+            return nil
+        }
+        let challenge = PassiveCaptchaChallenge(passiveCaptchaData: passiveCaptchaData)
+        return try? await withTimeout(timeout) { try await challenge.consumeToken() }.get().value
+    }
+
     // must be called after completing the signed request
     public func complete() async {
         await attestationChallenge?.complete()

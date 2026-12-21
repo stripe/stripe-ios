@@ -145,6 +145,21 @@ enum CheckoutTestHelpers {
         return view.subviews.flatMap { expressCheckoutButtons(in: $0) }
     }
 
+    /// Makes a key window in the app's scene, which passive hCaptcha needs for its web view.
+    /// Callers hide the returned window when the test ends.
+    @MainActor
+    static func makeKeyWindow() -> UIWindow {
+        let window: UIWindow
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
+            window = UIWindow(windowScene: windowScene)
+        } else {
+            window = UIWindow(frame: UIScreen.main.bounds)
+        }
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        return window
+    }
+
     // MARK: - Base JSON building blocks
 
     static let minimalCheckoutClientConfigurationJSON: [String: Any] = [

@@ -403,6 +403,44 @@ final class PaymentElementTest: XCTestCase {
         XCTAssertEqual(LinkAccountContext.shared.account?.email, account.email)
     }
 
+    func testPromotionCodeThatMakesSessionFreeUpdatesPaymentElement() async throws {
+        // Given a $10.00 session with Payment Element in payment mode
+        let json = Self.openSessionJSON(paymentMethodTypes: ["card"])
+        let response = try CheckoutClientAPIResponse.decode(fromAPIResponse: json)
+        let checkout = try await CheckoutElementsController(configuration: CheckoutTestHelpers.makeConfiguration(apiResponse: response))
+        let element = checkout.getPaymentElement()
+        XCTAssertTrue(element.embeddedPaymentElement.intent.isPaymentIntent)
+
+        // ...whose next update returns the session with a 100% discount and no payment required
+        var freeSessionJSON = json
+        freeSessionJSON["payment_status"] = "no_payment_required"
+        freeSessionJSON["total_summary"] = CheckoutTestHelpers.makeTotalSummaryJSON(
+            subtotal: 1000,
+            total: 0,
+            totalDiscountAmounts: [
+                [
+                    "amount": 1000,
+                    "display_name": "FREE100",
+                    "promotion_code": "FREE100",
+                    "percent_off": 100.0,
+                ],
+            ]
+        )
+        HTTPStubs.stubRequests(passingTest: { $0.url?.path == "/v1/checkout_client/cs_test_123/update" }) { _ in
+            HTTPStubsResponse(jsonObject: freeSessionJSON, statusCode: 200, headers: nil)
+        }
+
+        // When the customer applies the promotion code
+        try await checkout.applyPromotionCode("FREE100")
+
+        // Then the session is free and both Payment Element surfaces follow it
+        XCTAssertTrue(checkout.session.noPaymentRequired)
+        XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 0)
+        XCTAssertEqual(checkout.session.totals.discount.minorUnitsAmount, 1000)
+        XCTAssertFalse(element.embeddedPaymentElement.intent.isPaymentIntent)
+        XCTAssertFalse(element.paymentSheetFlowController.intent.isPaymentIntent)
+    }
+
     func testConfigurationSetsCheckoutMerchantDisplayName() async throws {
         // Given Checkout merchant display name
         var checkoutConfiguration = CheckoutElementsController.Configuration(clientSecret: "cs_test_123_secret_abc", returnURL: "stripe-ios-test://checkout-return")

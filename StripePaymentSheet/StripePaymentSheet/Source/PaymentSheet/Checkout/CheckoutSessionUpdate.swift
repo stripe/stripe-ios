@@ -11,14 +11,25 @@ import Foundation
 
 extension CheckoutElementsController {
     enum SessionUpdate {
-        case setPromotionCode(String)
+        /// `passiveCaptchaToken` is sent when the session uses passive captcha and a token could be minted.
+        case applyPromotionCode(code: String, passiveCaptchaToken: String?)
+        case removePromotionCode
         case setTaxRegion(Address?)
         case setCurrency(String)
 
         var parameters: [String: Any] {
             switch self {
-            case .setPromotionCode(let code):
-                return ["promotion_code": code]
+            case .applyPromotionCode(let code, let passiveCaptchaToken):
+                var parameters = [
+                    "promotion_code[operation]": "apply",
+                    "promotion_code[code]": code,
+                ]
+                if let passiveCaptchaToken {
+                    parameters["promotion_code[passive_captcha_token]"] = passiveCaptchaToken
+                }
+                return parameters
+            case .removePromotionCode:
+                return ["promotion_code[operation]": "remove"]
             case .setTaxRegion(let address):
                 guard let address else {
                     return ["tax_region": ""]
