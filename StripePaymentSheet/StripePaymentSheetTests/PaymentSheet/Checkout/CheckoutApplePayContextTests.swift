@@ -64,6 +64,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
                                 "unit_amount_decimal": "2000",
                                 "amount_details": [
                                     "subtotal": 2000,
+                                    "discount": 0,
                                     "total": 2200,
                                     "tax_amounts": [],
                                     "tax_inclusive": 0,
@@ -88,6 +89,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
                                 "unit_amount_decimal": "500",
                                 "amount_details": [
                                     "subtotal": 1000,
+                                    "discount": 0,
                                     "total": 1000,
                                     "tax_amounts": [],
                                     "tax_inclusive": 0,
@@ -108,7 +110,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
         // When
         let items = CheckoutApplePayContext.makeSummaryItems(for: session, label: "Test Store")
 
-        // Then it returns line items, subtotal, tax, and a grand total (discount rows are unsupported in unified mode)
+        // Then it returns line items, subtotal, tax, and a grand total
         XCTAssertEqual(items.count, 5)
         XCTAssertEqual(items[0].label, "Widget")
         XCTAssertEqual(items[0].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 2000, currency: "usd"))
@@ -120,6 +122,31 @@ final class CheckoutApplePayContextTests: XCTestCase {
         XCTAssertEqual(items[3].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 200, currency: "usd"))
         XCTAssertEqual(items[4].label, "Test Store")
         XCTAssertEqual(items[4].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 3200, currency: "usd"))
+    }
+
+    func testMakeSummaryItemsWithDiscount() {
+        // Given a $10.00 item with a $2.50 promotion code discount
+        let session = CheckoutTestHelpers.makeSession([
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(
+                subtotal: 1000,
+                total: 750,
+                totalDiscountAmounts: [["amount": 250, "display_name": "SAVE25", "promotion_code": "SAVE25"]]
+            ),
+        ]).makePublicSession()
+
+        // When
+        let items = CheckoutApplePayContext.makeSummaryItems(for: session, label: "Test Store")
+
+        // Then the discount is a negative row and the rows add up to the grand total
+        XCTAssertEqual(
+            items.map(\.label),
+            ["Test product", String.Localized.subtotal, String.Localized.discount, "Test Store"]
+        )
+        guard items.count == 4 else { return }
+        XCTAssertEqual(items[0].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 1000, currency: "usd"))
+        XCTAssertEqual(items[1].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 1000, currency: "usd"))
+        XCTAssertEqual(items[2].amount, NSDecimalNumber(decimal: -2.5))
+        XCTAssertEqual(items[3].amount, NSDecimalNumber.stp_decimalNumber(withAmount: 750, currency: "usd"))
     }
 
     func testMakeSummaryItemsWithLBPTaxAndQuantity() {
@@ -152,7 +179,7 @@ final class CheckoutApplePayContextTests: XCTestCase {
         priceItems[0]["unit_amount_decimal"] = "33333.333333333334"
         priceItems[0]["quantity"] = 3
         priceItems[0]["amount_details"] = [
-            "subtotal": 100000, "total": 100000,
+            "subtotal": 100000, "discount": 0, "total": 100000,
             "tax_inclusive": 0, "tax_exclusive": 0,
         ]
         oneTimePrice["items"] = priceItems

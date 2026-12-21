@@ -268,6 +268,7 @@ extension CheckoutClientAPIResponse {
 
         struct AmountDetails: Decodable {
             let subtotal: Int
+            let discount: Int
             let total: Int
             let taxAmounts: [TaxAmount]?
             let taxInclusive: Int
@@ -346,6 +347,36 @@ extension CheckoutClientAPIResponse {
         let taxExclusive: Int
         let taxInclusive: Int
         let totalTaxAmounts: [TaxAmount]
+        let totalDiscountAmounts: [DiscountAmount]
+    }
+
+    struct DiscountAmount: Decodable {
+
+        let amount: Int
+        let displayName: String
+        let promotionCode: String?
+        let percentOff: Double?
+
+        // The server also sends `formatted_localized_amount`. It isn't decoded: like every other Session amount,
+        // discounts are formatted on the device from `amount`.
+        private enum CodingKeys: String, CodingKey {
+            case amount
+            case displayName
+            case promotionCode
+            case percentOff
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            amount = try container.decode(Int.self, forKey: .amount)
+            // The Apple Pay sheet flips the sign of the discount total, so it relies on each discount being non-negative.
+            guard amount >= 0 else {
+                throw decoder.dataCorrupted("Discount amount must not be negative")
+            }
+            displayName = try container.decode(String.self, forKey: .displayName)
+            promotionCode = try container.decodeIfPresent(String.self, forKey: .promotionCode)
+            percentOff = try container.decodeIfPresent(Double.self, forKey: .percentOff)
+        }
     }
 
     struct TaxAmount: Decodable {

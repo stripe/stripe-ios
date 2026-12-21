@@ -144,6 +144,13 @@ extension CheckoutElementsController.Session {
                 locale: .autoupdatingCurrent
             )
         }
+        let publicDiscountAmounts = apiResponse.totalSummary.totalDiscountAmounts.map {
+            CheckoutClientAPIResponse.makeSessionDiscountAmount(
+                from: $0,
+                currency: apiResponse.currency,
+                locale: .autoupdatingCurrent
+            )
+        }
         let publicOrderSummaryItems = CheckoutClientAPIResponse.makeOrderSummaryItems(
             from: apiResponse.checkoutItems,
             locale: .autoupdatingCurrent
@@ -179,8 +186,7 @@ extension CheckoutElementsController.Session {
             businessName: apiResponse.elementsSession.businessName,
             currency: apiResponse.integrationCurrency,
             presentmentDetails: presentmentDetails,
-            // TODO(porter) promo codes: CheckoutClient does not expose promotion code discounts yet.
-            discountAmounts: [],
+            discountAmounts: publicDiscountAmounts,
             orderSummaryItems: publicOrderSummaryItems,
             livemode: apiResponse.livemode,
             minorUnitsAmountDivisor: CheckoutClientAPIResponse.makeMinorUnitsAmountDivisor(
@@ -290,6 +296,9 @@ extension CheckoutElementsController.Session {
 
                     /// The tax amounts applied to the Price, or `nil` when no tax was applied.
                     public let taxAmounts: [TaxAmount]?
+
+                    /// The discount applied to the Price. A positive number reduces the amount to be paid.
+                    public let discount: Amount
 
                     /// The tax amount included in the Price.
                     public let taxInclusive: Amount

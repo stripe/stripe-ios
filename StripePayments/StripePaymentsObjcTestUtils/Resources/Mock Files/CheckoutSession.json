@@ -43,6 +43,7 @@
             },
             "amount_details": {
               "subtotal": 1500,
+              "discount": 0,
               "total": 1612,
               "tax_amounts": [
                 {
@@ -74,6 +75,7 @@
             },
             "amount_details": {
               "subtotal": 500,
+              "discount": 0,
               "total": 537,
               "tax_amounts": [
                 {
@@ -216,7 +218,8 @@
         "display_name": "Sales Tax",
         "percentage": 7.45
       }
-    ]
+    ],
+    "total_discount_amounts": []
   },
   "adaptive_pricing_info": {
     "integration_currency_option": {

@@ -147,6 +147,7 @@ extension CheckoutElementsController.Session: CustomDebugStringConvertible {
                         "          unitAmountDecimal: \(item.unitAmountDecimal?.debugValue ?? "nil")",
                         "          adjustableQuantity: \(item.adjustableQuantity.debugValue)",
                         "          subtotal: \(item.amountDetails.subtotal.debugValue)",
+                        "          discount: \(item.amountDetails.discount.debugValue)",
                         "          taxExclusive: \(item.amountDetails.taxExclusive.debugValue)",
                         "          taxInclusive: \(item.amountDetails.taxInclusive.debugValue)",
                         "          taxAmountCount: \(item.amountDetails.taxAmounts.map { String($0.count) } ?? "nil")",

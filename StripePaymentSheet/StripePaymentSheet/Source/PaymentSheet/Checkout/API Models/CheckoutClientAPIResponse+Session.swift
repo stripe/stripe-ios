@@ -84,6 +84,7 @@ extension CheckoutClientAPIResponse {
                         total: makeAmount(amountDetails.total, currency: currency, locale: locale),
                         subtotal: makeAmount(amountDetails.subtotal, currency: currency, locale: locale),
                         taxAmounts: taxAmounts.isEmpty ? nil : taxAmounts,
+                        discount: makeAmount(amountDetails.discount, currency: currency, locale: locale),
                         taxInclusive: makeAmount(amountDetails.taxInclusive, currency: currency, locale: locale),
                         taxExclusive: makeAmount(amountDetails.taxExclusive, currency: currency, locale: locale)
                     )
@@ -141,6 +142,21 @@ extension CheckoutClientAPIResponse {
         )
     }
 
+    static func makeSessionDiscountAmount(
+        from discountAmount: DiscountAmount,
+        currency: String,
+        locale: Locale
+    ) -> CheckoutElementsController.Session.DiscountAmount {
+        let publicAmount = makeAmount(discountAmount.amount, currency: currency, locale: locale)
+        return CheckoutElementsController.Session.DiscountAmount(
+            amount: publicAmount.amount,
+            minorUnitsAmount: publicAmount.minorUnitsAmount,
+            displayName: discountAmount.displayName,
+            promotionCode: discountAmount.promotionCode,
+            percentOff: discountAmount.percentOff
+        )
+    }
+
     static func makeTotals(
         from totalSummary: TotalSummary,
         currency: String
@@ -149,8 +165,8 @@ extension CheckoutClientAPIResponse {
             subtotal: makeAmount(totalSummary.subtotal, currency: currency),
             taxExclusive: makeAmount(totalSummary.taxExclusive, currency: currency),
             taxInclusive: makeAmount(totalSummary.taxInclusive, currency: currency),
-            // Discounts are not currently supported in unified mode.
-            discount: makeAmount(0, currency: currency),
+            // The server sends no aggregate discount, so sum the per-discount amounts.
+            discount: makeAmount(totalSummary.totalDiscountAmounts.reduce(0) { $0 + $1.amount }, currency: currency),
             total: makeAmount(totalSummary.total, currency: currency)
         )
     }

@@ -353,6 +353,7 @@ extension Intent {
                 "quantity": item.quantity,
                 "amount_details": [
                     "subtotal": item.unitAmount * item.quantity,
+                    "discount": 0,
                     "total": item.unitAmount * item.quantity,
                     "tax_amounts": [],
                     "tax_inclusive": 0,

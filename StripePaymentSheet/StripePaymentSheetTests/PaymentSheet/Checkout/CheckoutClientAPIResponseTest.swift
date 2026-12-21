@@ -353,6 +353,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
                                 "unit_amount": 1000,
                                 "amount_details": [
                                     "subtotal": 1000,
+                                    "discount": 0,
                                     "total": 1000,
                                     "tax_amounts": [],
                                     "tax_inclusive": 0,
@@ -371,6 +372,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
                 "tax_exclusive": 0,
                 "tax_inclusive": 0,
                 "total_tax_amounts": [],
+                "total_discount_amounts": [],
             ],
             "ui_mode": "mobile_elements",
             "integration_currency": "usd",
@@ -641,6 +643,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
                                 "unit_amount_decimal": "1000",
                                 "amount_details": [
                                     "subtotal": 2000,
+                                    "discount": 0,
                                     "total": 2148,
                                     "tax_amounts": [],
                                     "tax_inclusive": 0,
@@ -704,6 +707,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
             firstItem["inner_item_key"] = "first_item"
             firstItem["amount_details"] = [
                 "subtotal": 1000,
+                "discount": 0,
                 "total": 1100,
                 "tax_inclusive": 0,
                 "tax_exclusive": 100,
@@ -718,6 +722,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
             secondItem["inner_item_key"] = "second_item"
             secondItem["amount_details"] = [
                 "subtotal": 2000,
+                "discount": 0,
                 "total": 2000,
                 "tax_inclusive": 50,
                 "tax_exclusive": 0,
@@ -802,7 +807,7 @@ class CheckoutClientAPIResponseTest: XCTestCase {
     }
 
     func testSessionRejectsMissingRequiredTotalSummaryFields() {
-        for field in ["subtotal", "total", "tax_exclusive", "tax_inclusive", "total_tax_amounts"] {
+        for field in ["subtotal", "total", "tax_exclusive", "tax_inclusive", "total_tax_amounts", "total_discount_amounts"] {
             // Given a total summary missing a required field
             var totalSummary = CheckoutTestHelpers.makeTotalSummaryJSON()
             totalSummary.removeValue(forKey: field)
@@ -902,13 +907,29 @@ class CheckoutClientAPIResponseTest: XCTestCase {
             )
         }
 
-        for field in ["subtotal", "total", "tax_inclusive", "tax_exclusive"] {
+        for field in ["subtotal", "discount", "total", "tax_inclusive", "tax_exclusive"] {
             let json = modifyingAmountDetails { $0.removeValue(forKey: field) }
             XCTAssertThrowsError(
                 try CheckoutClientAPIResponse.decode(fromAPIResponse: json),
                 "Expected missing amount_details field \(field) to fail decoding"
             )
         }
+    }
+
+    func testOrderSummaryItemExposesDiscount() throws {
+        // Given an item whose amount details carry a discount
+        let json = modifyingAmountDetails {
+            $0["discount"] = 250
+        }
+
+        // When decoding the public session
+        let session = try CheckoutClientAPIResponse.decode(fromAPIResponse: json).makePublicSession()
+
+        // Then the item exposes the discount
+        guard case .oneTimePrice(let oneTimePrice) = session.orderSummaryItems.first else {
+            return XCTFail("Expected one-time Price order summary item")
+        }
+        XCTAssertEqual(oneTimePrice.items.first?.amountDetails.discount.minorUnitsAmount, 250)
     }
 
     func testUnifiedModeSessionRejectsMissingRequiredPriceAndProductFields() {
