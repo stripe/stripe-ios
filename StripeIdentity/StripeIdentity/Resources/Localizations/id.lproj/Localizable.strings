@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kamera tidak tersedia";
 
+"Capture ID automatically" = "Ambil ID secara otomatis";
+
+"Capture ID manually" = "Ambil ID secara manual";
+
 "Captured front" = "Tampak depan berhasil diambil";
 
 "Captured left" = "Tampak kiri berhasil diambil";
@@ -79,6 +83,8 @@
 "Go Back" = "Kembali";
 
 "Great! Checking your images...." = "Bagus! Memeriksa foto Anda....";
+
+"Having trouble?" = "Mengalami masalah?";
 
 "Help us improve verifications" = "Bantu kami meningkatkan verifikasi";
 

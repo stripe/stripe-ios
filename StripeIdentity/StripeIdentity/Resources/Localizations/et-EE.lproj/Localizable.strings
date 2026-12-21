@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Kaamera pole saadaval";
 
+"Capture ID automatically" = "Jäädvusta ID automaatselt";
+
+"Capture ID manually" = "Jäädvusta ID käsitsi";
+
 "Captured front" = "Jäädvustatud esiosa";
 
 "Captured left" = "Jäädvustatud vasakult";
@@ -79,6 +83,8 @@
 "Go Back" = "Mine tagasi";
 
 "Great! Checking your images...." = "Suurepärane! Kontrollime teie pilte....";
+
+"Having trouble?" = "Teil on probleeme?";
 
 "Help us improve verifications" = "Aidake meil kinnitamist parandada";
 

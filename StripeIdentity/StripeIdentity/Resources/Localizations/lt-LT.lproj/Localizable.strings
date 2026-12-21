@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Fotoaparatas nepasiekiamas";
 
+"Capture ID automatically" = "Fotografuoti asmens tapatybės dokumentą automatiškai";
+
+"Capture ID manually" = "Fotografuoti asmens tapatybės rankiniu būdu";
+
 "Captured front" = "Užfiksuotas priekis";
 
 "Captured left" = "Užfiksuota kairė pusė";
@@ -79,6 +83,8 @@
 "Go Back" = "Atgal";
 
 "Great! Checking your images...." = "Puiku! Vykdomas nuotraukų patikrinimas…";
+
+"Having trouble?" = "Kyla problemų?";
 
 "Help us improve verifications" = "Padėkite patobulinti patikras";
 

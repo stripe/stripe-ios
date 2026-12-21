@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "결제 방식 선택";
 
+"Choose a saved card" = "저장된 카드를 선택하십시오";
+
 "Close card scanner" = "카드 스캐너 닫기";
 
 "Complete the payment using Pix to finish the purchase." = "구매를 마치려면 Pix를 사용하여 결제를 완료하십시오.";

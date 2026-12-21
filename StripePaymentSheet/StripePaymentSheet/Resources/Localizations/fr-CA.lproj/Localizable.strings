@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "Choisir un moyen de paiement";
 
+"Choose a saved card" = "Choisir une carte enregistrée";
+
 "Close card scanner" = "Fermer le scanneur de carte";
 
 "Complete the payment using Pix to finish the purchase." = "Effectuez le paiement par Pix pour finaliser l’achat.";

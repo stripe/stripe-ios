@@ -3,7 +3,15 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+## 27.2.0 2026-12-19
+### StripeConnect
+* [Fixed] Fixed an issue where scrolling a screen could open a dialog from an inline component, such as the notification banner, when the scroll started on one of its buttons or rows.
+
+### PaymentSheet
+* [Fixed] Fixed an issue where default billing details weren't attached to Link payment methods when `attachDefaultsToPaymentMethod` is enabled.
+
 ### Identity
+* [Added] Document capture in StripeIdentity now shows a "Having trouble?" link that lets users switch between automatic and manual capture, or upload a photo of their ID.
 * [Changed] Compressed the StripeIdentity selfie confirmation sound. This makes the bundled resources about 260 KB smaller.
 * [Fixed] Fixed an issue where the selfie capture confirmation sound could cause the app to hang. ([#7737](https://github.com/stripe/stripe-ios/issues/7737))
 
@@ -13,7 +21,9 @@ PATCH
 
 ### PaymentSheet
 * [Changed] Updated the ShopeePay icon and display name to "ShopeePay / SPayLater".
+* [Changed] Updated the GoPay icon to the latest branding.
 * [Fixed] Fixed an issue that could leave the screen dimmed when a customer tried to add a bank account with no available funding sources.
+* [Added] In Mobile Checkout Elements (private preview), `CheckoutElementsController.Session` and `CheckoutElementsController.Session.PaymentOptionDisplayData` now conform to `Hashable`, so you can use them with SwiftUI APIs such as `.onChange(of:)` and `.task(id:)`.
 
 ### Payments
 * [Fixed] Improved validation of challenge responses in the native 3D Secure 2 flow.

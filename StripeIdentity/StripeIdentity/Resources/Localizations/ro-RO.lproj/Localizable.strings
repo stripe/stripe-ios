@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Cameră indisponibilă";
 
+"Capture ID automatically" = "Captați ID-ul automat";
+
+"Capture ID manually" = "Captați ID-ul manual";
+
 "Captured front" = "Captură față";
 
 "Captured left" = "Captură stânga";
@@ -79,6 +83,8 @@
 "Go Back" = "Înapoi";
 
 "Great! Checking your images...." = "Excelent! Vă verificăm imaginile....";
+
+"Having trouble?" = "Întâmpinați probleme?";
 
 "Help us improve verifications" = "Ajutați-ne să îmbunătățim verificările";
 

@@ -1442,7 +1442,7 @@ extension PlaygroundController {
         )
     }
 
-    /// Overrides the server's inline Link OTP flags for the next Embedded Payment Element.
+    /// Overrides the server's inline Link OTP flags and the card form Link prompt experiment for the next Embedded Payment Element.
     private func applyEmbeddedLinkInlineVerificationOverride() {
         let (enabled, forcesDialog): (Bool?, Bool?) = switch settings.embeddedLinkInlineVerification {
         case .off: (false, nil)
@@ -1452,6 +1452,11 @@ extension PlaygroundController {
         }
         PaymentSheet.LinkFeatureFlags.embeddedInlineVerificationEnabledOverride = enabled
         PaymentSheet.LinkFeatureFlags.embeddedInlineVerificationForcesDialogOverride = forcesDialog
+        PaymentSheet.LinkFeatureFlags.embeddedCardFormStepUpGroupOverride = switch settings.embeddedLinkCardFormStepUp {
+        case .off: "control"
+        case .on: "treatment"
+        case .server: nil
+        }
     }
 
     func presentEmbedded<SettingsView: View>(settingsView: @escaping () -> SettingsView) {

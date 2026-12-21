@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "Camera ddim ar gael";
 
+"Capture ID automatically" = "Tynnu llun o ID yn awtomatig";
+
+"Capture ID manually" = "Tynnu llun o ID eich hun";
+
 "Captured front" = "Wedi tynnu llun o’r tu blaen";
 
 "Captured left" = "Wedi tynnu llun – chwith";
@@ -77,6 +81,8 @@
 "Go Back" = "Mynd yn Ôl";
 
 "Great! Checking your images...." = "Gwych! Wrthi’n gwirio eich lluniau....";
+
+"Having trouble?" = "Cael trafferth?";
 
 "Help us improve verifications" = "Helpwch ni i wella prosesau dilysu";
 

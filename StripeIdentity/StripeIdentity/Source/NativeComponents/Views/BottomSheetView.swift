@@ -49,17 +49,21 @@ final class BottomSheetView: UIView {
 
     private let didTapClose: () -> Void
 
+    private let didTapRow: ((Int) -> Void)?
+
     private let content: BottomSheetViewController.BottomSheetContent
 
     init(
         content: BottomSheetViewController.BottomSheetContent,
         primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle = .default,
         didTapClose: @escaping () -> Void,
+        didTapRow: ((Int) -> Void)? = nil,
         didOpenURL: @escaping (URL) -> Void
     ) throws {
         self.content = content
         self.closeButton = Button(configuration: .identityPrimary(style: primaryButtonStyle), title: String.Localized.close)
         self.didTapClose = didTapClose
+        self.didTapRow = didTapRow
         super.init(frame: .zero)
         backgroundColor = IdentityUI.identityElementsUITheme.colors.componentBackground
 
@@ -132,6 +136,30 @@ final class BottomSheetView: UIView {
             verticalStack.addArrangedSubview(titleLabel)
             verticalStack.setCustomSpacing(BottomSheetView.bottomSheetLinePadding, after: titleLabel)
 
+        }
+
+        // Tappable lines show as rows with a chevron.
+        if let didTapRow {
+            let listView = ListView()
+            listView.configure(
+                with: .init(
+                    items: content.lines.enumerated().map { index, line in
+                        .init(
+                            text: line.title,
+                            accessibilityLabel: nil,
+                            accessory: UIImage(systemName: "chevron.right").map {
+                                .icon($0.withTintColor(.tertiaryLabel, renderingMode: .alwaysOriginal))
+                            },
+                            onTap: { didTapRow(index) },
+                            leadingIcon: line.icon?.makeImage()
+                        )
+                    },
+                    showsOuterSeparators: false
+                )
+            )
+            verticalStack.addArrangedSubview(listView)
+            listView.widthAnchor.constraint(equalTo: verticalStack.layoutMarginsGuide.widthAnchor).isActive = true
+            return
         }
 
         // configure lines

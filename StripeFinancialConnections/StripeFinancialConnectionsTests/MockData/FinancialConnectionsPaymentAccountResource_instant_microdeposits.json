@@ -1,0 +1,72 @@
+{
+  "id": "las_123",
+  "next_pane": "manual_entry_sending_microdeposit_pane",
+  "microdeposit_verification_method": "amounts",
+  "display": {
+    "manual_entry_sending_microdeposit_pane": {
+      "screen": {
+        "id": "manual_entry_sending_microdeposit_content",
+        "header": {
+          "title": "Sending deposits",
+          "icon": { "default": "https://b.stripecdn.com/connections-statics-srv/assets/SAIL/icons/money-movement.png" },
+          "alignment": "center"
+        },
+        "body": {
+          "entries": [
+            {
+              "type": "text",
+              "id": "manual_entry_sending_microdeposit_text_body",
+              "text": "We're sending 2 small deposits to verify your bank account. This can take up to 2 minutes.",
+              "alignment": "center"
+            }
+          ]
+        },
+        "footer": {
+          "primary_cta": { "id": "continue", "label": "Continue", "action": "manual_entry_amounts_verification_pane" }
+        }
+      }
+    },
+    "manual_entry_amounts_verification_pane": {
+      "screen": {
+        "id": "manual_entry_verify_amounts_content",
+        "header": { "title": "Verify your bank account" },
+        "body": {
+          "entries": [
+            { "type": "text", "id": "manual_entry_verify_amounts_text_body", "text": "We sent 2 small deposits to your bank account ending in 6789. Confirm the amounts below." },
+            { "type": "text", "id": "manual_entry_verify_descriptor_code_drawer_heading", "text": "Having trouble?" },
+            { "type": "text", "id": "manual_entry_verify_descriptor_code_drawer_body", "text": "The deposits were sent at 3:55 PM PST and can take a couple of minutes to arrive." },
+            { "type": "text", "id": "manual_entry_verify_descriptor_code_drawer_cta", "text": "OK" },
+            { "type": "text", "id": "manual_entry_verify_descriptor_code_link_cta", "text": "Having trouble?" },
+            { "type": "text", "id": "manual_entry_verify_descriptor_code_cta_after_first_click", "text": "Still having trouble?" },
+            { "type": "text", "id": "manual_entry_verify_amounts_still_having_trouble_drawer_heading", "text": "Still having trouble?" },
+            { "type": "text", "id": "manual_entry_verify_amounts_still_having_trouble_drawer_instructions", "text": "Wait 1–2 minutes for 2 deposits to appear in your bank account." },
+            { "type": "text", "id": "manual_entry_verify_amounts_still_having_trouble_drawer_follow_up", "text": "If you don't see the deposits, return to Example Business to finish up. You'll receive an email with instructions." },
+            { "type": "text", "id": "manual_entry_verify_amounts_still_having_trouble_drawer_cta", "text": "Verify later" }
+          ]
+        },
+        "footer": {
+          "primary_cta": { "id": "action", "label": "Verify" }
+        }
+      }
+    },
+    "manual_entry_failed_pane": {
+      "screen": {
+        "id": "manual_entry_failed_content",
+        "header": { "title": "Verify your bank account later", "alignment": "center" },
+        "body": {
+          "entries": [
+            { "type": "text", "id": "manual_entry_failed_body", "text": "Return to Example Business to finish up. We'll send a small deposit to your bank account in 1-2 business days, then email you instructions to verify your account." },
+            { "type": "text", "id": "manual_entry_failed_failure_type", "text": "deferred_verification" }
+          ]
+        },
+        "footer": {
+          "primary_cta": { "id": "try_again", "label": "Back to Example Business", "action": null }
+        }
+      }
+    },
+    "success_pane": {
+      "caption": "Success",
+      "sub_caption": "Your bank account was verified. Next, return to Example Business to finish up."
+    }
+  }
+}

@@ -188,7 +188,7 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
                 .init(
                     text: String.Localized.close,
                     didTap: { [weak self] in
-                        self?.dismiss(animated: true)
+                        self?.finishIdentityFlow()
                     }
                 ),
             ]

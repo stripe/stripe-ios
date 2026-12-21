@@ -12,7 +12,7 @@ class ConnectAccountViewController: UIViewController {
 
     // MARK: - Constants
 
-    let baseURL = "https://ios-financial-connections-playground.stripedemos.com"
+    let baseURL = "https://link-mobile-sdk-demo-backends.vercelapp.stripe.dev/ios-financial-connections-playground"
     let financialConnectionsEndpoint = "/create_session"
 
     // MARK: - IBOutlets

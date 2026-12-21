@@ -42,7 +42,7 @@ static NSString * const STPTestingFRPublishableKey =
     @"pk_test_51JtgfQKG6vc7r7YCU0qQNOkDaaHrEgeHgGKrJMNfuWwaKgXMLzPUA1f8ZlCNPonIROLOnzpUnJK1C1xFH3M3Mz8X00Q6O4GfUt";
 // Test account in Spain
 static NSString * const STPTestingESPublishableKey =
-    @"pk_test_51UAYPpERR7vmXYYfQCFmwWj2zkbVaeClb25LoYGZENFiKFF6PCoelE3lmqvwIJyR3cuSymwmVOI6aOoRviJEoO1y00afTTU0XO";
+    @"pk_test_51UiN5mE7XD8KgiPNgO5Fzbfn33HadrV7rj1dDucpw9WKh0azU5OXrNECSrFGtgu3cgd2GZxX5YhXSpbi2opRV4rp00OAjneDgW";
 // Test account in Thailand
 static NSString * const STPTestingTHPublishableKey =
     @"pk_test_51NpEAWBgCYKNuUnnoBpaJZQYWOO6UpLtcioKggla08zpvDDy0cjfGKZdl5BsU8Gm5ilJNCqT7laCsqvyc0LndskG00pnPnJSpD";

@@ -78,13 +78,13 @@ public final class PaymentElement {
         flowControllerInitParameters: CheckoutElementsControllerLoader.FlowControllerInitializationParameters,
         embeddedPaymentElementInitParameters: CheckoutElementsControllerLoader.EmbeddedPaymentElementInitializationParameters
     ) throws {
+        // Only register PaymentElement. The FlowController and EmbeddedPaymentElement built below are internal, and registering
+        // their standalone products would make Checkout's events look like standalone FlowController and EmbeddedPaymentElement integrations.
         STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: PaymentElement.self)
         try EmbeddedPaymentElement.validateRowSelectionConfiguration(
             configuration: embeddedPaymentElementInitParameters.configuration,
             customerProvider: embeddedPaymentElementInitParameters.loadResult.customerProvider
         )
-        STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: PaymentSheet.FlowController.self)
-        STPAnalyticsClient.sharedClient.addClass(toProductUsageIfNecessary: EmbeddedPaymentElement.self)
         // Build FC
         self.paymentSheetFlowController = .init(
             configuration: flowControllerInitParameters.configuration,

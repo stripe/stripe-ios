@@ -56,6 +56,39 @@ final class CheckoutUnitTests: XCTestCase {
         }
     }
 
+    func testInitAnalyticsReportCheckoutElementsProductUsage() async throws {
+        // Given an app that hasn't shown any other Stripe UI yet. Product usage and the analytics log
+        // are process-wide, so both are restored afterwards.
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        let previousProductUsage = analyticsClient.productUsage
+        let previousLogHistory = analyticsClient._testLogHistory
+        analyticsClient.productUsage = Set()
+        analyticsClient._testLogHistory = []
+        defer {
+            analyticsClient.productUsage = previousProductUsage
+            analyticsClient._testLogHistory = previousLogHistory
+        }
+
+        // When the merchant initializes CheckoutElementsController with only Payment Element configured
+        _ = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeConfiguration(expressCheckoutElementConfiguration: nil)
+        )
+
+        let events = analyticsClient._testLogHistory
+        func productUsage(of eventName: String) throws -> [String] {
+            let payload = try XCTUnwrap(events.first { $0["event"] as? String == eventName }, "\(eventName) wasn't logged")
+            return try XCTUnwrap(payload["product_usage"] as? [String])
+        }
+        // Then init.started, which is logged before any element exists, reports the Checkout SDK
+        XCTAssertEqual(try productUsage(of: "checkout_elements.init.started"), ["checkout_elements"])
+        // ...and the init events from Payment Element's internal FlowController and EmbeddedPaymentElement report
+        // Payment Element and the Checkout SDK instead of the standalone FlowController and EmbeddedPaymentElement products
+        XCTAssertEqual(try productUsage(of: "mc_custom_init_default"), ["PaymentElement", "checkout_elements"])
+        XCTAssertEqual(try productUsage(of: "mc_embedded_init"), ["PaymentElement", "checkout_elements"])
+        // ...and init.succeeded reports the same products
+        XCTAssertEqual(try productUsage(of: "checkout_elements.init.succeeded"), ["PaymentElement", "checkout_elements"])
+    }
+
     func testPaymentElementConfigurationsUseCheckoutReturnURL() async throws {
         // Given a Checkout configuration with a return URL
         let returnURL = "stripe-ios-test://custom-checkout-return"
@@ -234,6 +267,31 @@ final class CheckoutUnitTests: XCTestCase {
         let events = currencySelectorInitEvents(in: analyticsClient)
         XCTAssertEqual(events.count, 1)
         XCTAssertEqual(events.first?["checkout_session_id"] as? String, "cs_test_123")
+    }
+
+    func testCurrencySelectorFlagImageLoadFailuresIncludeCheckoutSessionId() async throws {
+        let analyticsClient = STPAnalyticsClient.sharedClient
+        let previousLogHistory = analyticsClient._testLogHistory
+        analyticsClient._testLogHistory = []
+        defer { analyticsClient._testLogHistory = previousLogHistory }
+
+        // Given an Adaptive Pricing session offering GBP alongside USD, where the stubbed
+        // flag image CDN returns 404s so both flag downloads fail
+        let session = CheckoutTestHelpers.makeAdaptivePricingSession()
+
+        // When Checkout initializes the Currency Selector Element, which prefetches both flags
+        _ = try await CheckoutElementsController(
+            configuration: CheckoutTestHelpers.makeCurrencySelectorConfiguration(apiResponse: session)
+        )
+
+        // Then one failure event is logged per flag, each tied to the Checkout Session
+        let events = analyticsClient._testLogHistory.filter {
+            $0["event"] as? String == STPAnalyticEvent.adaptivePricingFlagImageLoadFailed.rawValue
+        }
+        XCTAssertEqual(events.compactMap { $0["country_code"] as? String }.sorted(), ["GB", "US"])
+        for event in events {
+            XCTAssertEqual(event["checkout_session_id"] as? String, "cs_test_123")
+        }
     }
 
     func testSessionPaymentOptionUpdatesAndClears() async throws {
@@ -1110,6 +1168,29 @@ final class CheckoutUnitTests: XCTestCase {
         XCTAssertTrue(session.debugDescription.contains("taxAmountCount: 0"))
     }
 
+    // MARK: - Session Hashable Tests
+
+    func testSessionEqualityAndHashing_usePublicPropertiesOnly() {
+        // Given two sessions decoded separately from the same response, so they have the same public
+        // values but different internal state: different client secrets and elements session instances
+        let session = CheckoutTestHelpers.makeOpenSession().makePublicSession(clientSecret: "cs_test_123_secret_a")
+        let sameSession = CheckoutTestHelpers.makeOpenSession().makePublicSession(clientSecret: "cs_test_123_secret_b")
+        XCTAssertFalse(session.elementsSession === sameSession.elementsSession)
+
+        // Then they're equal and hash the same
+        XCTAssertEqual(session, sameSession)
+        XCTAssertEqual(session.hashValue, sameSession.hashValue)
+
+        // When a public property backed by local state changes
+        var changedSession = sameSession
+        changedSession.localState.paymentOption = .init(EmbeddedPaymentElement.PaymentOptionDisplayData(
+            paymentOption: .applePay, mandateText: nil, currency: "usd", iconStyle: .filled
+        ))
+
+        // Then the sessions are no longer equal
+        XCTAssertNotEqual(session, changedSession)
+    }
+
     // MARK: - Requires Shipping Address Tests
 
     func testRequiresShippingAddress_whenCountriesPresent() {
@@ -1521,6 +1602,35 @@ final class CheckoutUnitTests: XCTestCase {
         checkoutItem["one_time_price"] = oneTimePrice
         checkoutItems[0] = checkoutItem
         json["items"] = checkoutItems
+    }
+
+    // MARK: - SessionUpdate
+
+    func testSetTaxRegionOmitsEmptyAndNilAddressFields() {
+        // Given an address that mixes populated, empty-string, and nil optional fields,
+        // such as a customer who left the apartment (line2) field blank.
+        let address = CheckoutElementsController.Address(
+            country: "US",
+            line1: "510 Townsend St",
+            line2: "",
+            city: nil,
+            state: "CA",
+            postalCode: "94103"
+        )
+
+        // When building the tax region update that gets sent to the server.
+        let parameters = CheckoutElementsController.SessionUpdate.setTaxRegion(address).parameters
+
+        // Then empty-string and nil fields are omitted, so the server doesn't reject the
+        // update with parameter_invalid_empty, matching how the SDK's other address sources
+        // already treat empty fields as absent.
+        XCTAssertNil(parameters["tax_region[line2]"])
+        XCTAssertNil(parameters["tax_region[city]"])
+        // ...and the populated fields are sent unchanged.
+        XCTAssertEqual(parameters["tax_region[country]"] as? String, "US")
+        XCTAssertEqual(parameters["tax_region[line1]"] as? String, "510 Townsend St")
+        XCTAssertEqual(parameters["tax_region[state]"] as? String, "CA")
+        XCTAssertEqual(parameters["tax_region[postal_code]"] as? String, "94103")
     }
 
 }

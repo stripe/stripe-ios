@@ -307,8 +307,14 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
     func testClearLocalCustomerDataLogsAnalytic() {
         let analyticsClient = STPAnalyticsClient.sharedClient
         let previousLogHistory = analyticsClient._testLogHistory
+        let previousProductUsage = analyticsClient.productUsage
         analyticsClient._testLogHistory = []
-        defer { analyticsClient._testLogHistory = previousLogHistory }
+        // Start with no registered products, as when a merchant calls this before initializing CheckoutElementsController
+        analyticsClient.productUsage = Set()
+        defer {
+            analyticsClient._testLogHistory = previousLogHistory
+            analyticsClient.productUsage = previousProductUsage
+        }
 
         CheckoutElementsController.clearLocalCustomerData()
 
@@ -316,6 +322,8 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
             $0["event"] as? String == "checkout_elements.clear_local_customer_data"
         }
         XCTAssertEqual(events.count, 1)
+        // The event reports the Checkout SDK as its product
+        XCTAssertEqual(events.first?["product_usage"] as? [String], ["checkout_elements"])
     }
 
     private func promotionCode(in session: CheckoutElementsController.Session?) -> String? {

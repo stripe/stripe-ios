@@ -571,6 +571,67 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
         XCTAssertNil(findCaptureModeControl(in: vc.documentCaptureView))
     }
 
+    func testHavingTroubleShownOnlyWhileLookingForDocument() {
+        let states: [(state: DocumentCaptureViewController.State, isShown: Bool)] = [
+            (.initial, true),
+            (.scanning(.front, nil), true),
+            (.scanned(.front, UIImage()), false),
+            (.timeout(.front), false),
+            (.noCameraAccess, false),
+            (.cameraError, false),
+        ]
+        for (state, isShown) in states {
+            let vc = makeViewController(state: state)
+
+            // Then the link shows only until the screen has its own next step
+            XCTAssertEqual(vc.flowViewModel.buttonBottomContentView != nil, isShown, "\(state)")
+        }
+    }
+
+    func testHavingTroubleHidesUploadWhenLiveCaptureIsRequired() throws {
+        // Given the merchant does not allow file upload
+        let mockResponse = try VerificationPageMock.requireLiveCapture.make()
+        let vc = makeViewController(
+            state: .scanning(.front, nil),
+            apiConfig: mockResponse.documentCapture
+        )
+
+        // Then the link still shows
+        XCTAssertNotNil(vc.flowViewModel.buttonBottomContentView)
+
+        // ...and only manual capture is offered
+        XCTAssertEqual(vc.havingTroubleOptions.map(\.line.title), ["Capture ID manually"])
+    }
+
+    func testHavingTroubleManualCaptureSwitchesMode() throws {
+        let vc = makeViewController(state: .scanning(.front, nil))
+
+        // When the manual capture option is chosen
+        vc.havingTroubleOptions[0].action()
+
+        // Then the screen switches to manual capture without leaving
+        let control = try XCTUnwrap(findCaptureModeControl(in: vc.documentCaptureView))
+        XCTAssertEqual(control.selectedSegmentIndex, 1)
+        XCTAssertEqual(vc.buttonViewModels.first?.text, "Take Photo")
+        XCTAssertNil(mockFlowController.replacedWithViewController)
+
+        // ...and the first option now switches back to automatic capture
+        XCTAssertEqual(vc.havingTroubleOptions.first?.line.title, "Capture ID automatically")
+    }
+
+    func testHavingTroubleUploadOpensFileUpload() {
+        let vc = makeViewController(state: .scanning(.front, nil))
+
+        // When the upload option is chosen
+        vc.havingTroubleOptions[1].action()
+
+        // Then the file upload screen opens
+        XCTAssertIs(
+            mockFlowController.replacedWithViewController as Any,
+            DocumentFileUploadViewController.self
+        )
+    }
+
     func testManualCaptureSwitchUpdatesModeWithoutTransitioning() throws {
         let vc = makeViewController(state: .scanning(.front, nil))
         let control = try switchToManualCapture(vc)

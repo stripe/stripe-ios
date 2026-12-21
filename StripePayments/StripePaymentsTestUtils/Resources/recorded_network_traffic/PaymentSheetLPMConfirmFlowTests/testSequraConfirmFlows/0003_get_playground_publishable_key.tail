@@ -1,0 +1,16 @@
+GET
+https:\/\/stripe-mobile-example-ci-backends\.vercelapp\.stripe\.dev\/playground\/publishable_key\?merchant=ES$
+200
+application/json
+Server: Vercel
+Content-Type: application/json
+x-content-type-options: nosniff
+Strict-Transport-Security: max-age=63072000
+Age: 0
+Date: Thu, 10 Dec 2026 21:34:11 GMT
+Content-Length: 130
+Cache-Control: public, max-age=0, must-revalidate
+
+{
+  "publishable_key" : "pk_test_51UiN5mE7XD8KgiPNgO5Fzbfn33HadrV7rj1dDucpw9WKh0azU5OXrNECSrFGtgu3cgd2GZxX5YhXSpbi2opRV4rp00OAjneDgW"
+}

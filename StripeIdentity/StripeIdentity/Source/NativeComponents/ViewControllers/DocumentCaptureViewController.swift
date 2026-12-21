@@ -21,6 +21,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         DocumentScannerOutput?
     >
     typealias State = DocumentImageScanningSession.State
+    typealias HavingTroubleOption = (line: StripeAPI.VerificationPageStaticContentBottomSheetLineContent, action: () -> Void)
 
     private enum CaptureMode: Int {
         case live = 0
@@ -74,6 +75,13 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         )
         return control
     }()
+    private lazy var havingTroubleButton: Button = {
+        var configuration = Button.Configuration.plain()
+        configuration.font = IdentityUI.preferredFont(forTextStyle: .body)
+        let button = Button(configuration: configuration, title: .Localized.havingTrouble)
+        button.addTarget(self, action: #selector(didTapHavingTrouble), for: .touchUpInside)
+        return button
+    }()
 
     // MARK: Computed Properties
 
@@ -88,6 +96,38 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         case .noCameraAccess, .cameraError, .timeout:
             return false
         }
+    }
+
+    private var shouldShowHavingTroubleButton: Bool {
+        switch imageScanningSession.state {
+        case .initial, .scanning:
+            return true
+        case .scanned, .saving, .noCameraAccess, .cameraError, .timeout:
+            return false
+        }
+    }
+
+    var havingTroubleOptions: [HavingTroubleOption] {
+        let otherCaptureMode: CaptureMode = isManualCaptureMode ? .live : .manual
+        var options: [HavingTroubleOption] = [
+            (
+                line: .init(
+                    icon: .camera,
+                    title: isManualCaptureMode ? .Localized.captureIDAutomatically : .Localized.captureIDManually,
+                    content: ""
+                ),
+                action: { [weak self] in self?.setCaptureMode(otherCaptureMode) }
+            ),
+        ]
+        if !apiConfig.requireLiveCapture {
+            options.append(
+                (
+                    line: .init(icon: .document, title: .Localized.upload_a_photo, content: ""),
+                    action: { [weak self] in self?.transitionToFileUpload() }
+                )
+            )
+        }
+        return options
     }
 
     private var captureModeControlIsEnabled: Bool {
@@ -213,7 +253,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
     }
 
     var flowViewModel: IdentityFlowView.ViewModel {
-        return .init(
+        var viewModel = IdentityFlowView.ViewModel(
             headerViewModel: titleText.map {
                 .init(
                     backgroundColor: .systemBackground,
@@ -224,6 +264,8 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
             contentView: documentCaptureView,
             buttons: buttonViewModels
         )
+        viewModel.buttonBottomContentView = shouldShowHavingTroubleButton ? havingTroubleButton : nil
+        return viewModel
     }
 
     var buttonViewModels: [IdentityFlowView.ViewModel.Button] {
@@ -459,6 +501,13 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
 
     func updateUI() {
         updateCaptureModeControl()
+        // Close the "Having trouble?" sheet if a capture finishes behind it
+        if !shouldShowHavingTroubleButton,
+            let sheet = presentedViewController as? BottomSheetViewController,
+            !sheet.isBeingDismissed
+        {
+            sheet.dismiss(animated: true)
+        }
         configure(
             backButtonTitle: STPLocalizedString(
                 "Scan",
@@ -519,6 +568,25 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
             return
         }
         setCaptureMode(captureMode)
+    }
+
+    @objc
+    private func didTapHavingTrouble() {
+        let options = havingTroubleOptions
+        do {
+            try presentBottomsheet(
+                withContent: .init(
+                    bottomsheetId: "having_trouble",
+                    title: .Localized.havingTrouble,
+                    lines: options.map(\.line)
+                ),
+                didTapRow: { [weak self] index in
+                    if self?.shouldShowHavingTroubleButton == true { options[index].action() }
+                }
+            )
+        } catch {
+            logBottomsheetError("error presenting bottomsheet, fail to present bottomsheet with having_trouble")
+        }
     }
 
     func transitionToFileUpload() {

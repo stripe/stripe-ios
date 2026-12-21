@@ -433,6 +433,8 @@ extension ConsumerSession {
         allowRedisplay: STPPaymentMethodAllowRedisplay?,
         expectedPaymentMethodType: String?,
         billingPhoneNumber: String?,
+        billingName: String? = nil,
+        billingAddress: STPPaymentMethodAddress? = nil,
         clientAttributionMetadata: STPClientAttributionMetadata?,
         requestSurface: LinkRequestSurface = .default,
         completion: @escaping (Result<PaymentDetailsShareResponse, Error>) -> Void
@@ -444,6 +446,8 @@ extension ConsumerSession {
             cvc: cvc,
             expectedPaymentMethodType: expectedPaymentMethodType,
             billingPhoneNumber: billingPhoneNumber,
+            billingName: billingName,
+            billingAddress: billingAddress,
             clientAttributionMetadata: clientAttributionMetadata,
             requestSurface: requestSurface,
             completion: completion)

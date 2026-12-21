@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "الكاميرا غير متوفرة";
 
+"Capture ID automatically" = "التقاط الهوية تلقائيًا";
+
+"Capture ID manually" = "التقاط الهوية يدويًا";
+
 "Captured front" = "تم التقاط الوجه الأمامي";
 
 "Captured left" = "تم التقاط الجزء الأيسر";
@@ -79,6 +83,8 @@
 "Go Back" = "عودة";
 
 "Great! Checking your images...." = "رائع! جارٍ التحقق من صورك....";
+
+"Having trouble?" = "هل تواجه مشكلة؟";
 
 "Help us improve verifications" = "ساعدنا في تحسين عمليات التحقق";
 

@@ -59,6 +59,11 @@ final class EmbeddedLinkInlineAuthController {
         }
     }
 
+    private struct CardFormVerification {
+        let onResult: (LinkVerificationResult) -> Void
+        let completion: (LinkVerificationResult) -> Void
+    }
+
     enum Phase: Equatable {
         /// The card is showing, or would be outside the experiment's control groups.
         case expanded
@@ -89,6 +94,8 @@ final class EmbeddedLinkInlineAuthController {
     /// Set once a code challenge has started, to tell a failed first send apart from later errors.
     private var didStartCodeChallenge = false
     private var confirmVerificationContinuation: CheckedContinuation<ConfirmVerificationResult, Never>?
+    /// The card form's Link prompt, while the dialog it opened is showing.
+    private var cardFormVerification: CardFormVerification?
     private var keyboardAvoider: EmbeddedKeyboardAvoider?
     /// Digits typed so far, carried into a rebuilt card while the field hasn't been cleared since.
     private var enteredCode: (code: String, inputRevision: Int, invalidCodeRevision: Int)?
@@ -151,6 +158,32 @@ final class EmbeddedLinkInlineAuthController {
                 resumeConfirmVerification(.unavailable)
             }
         }
+    }
+
+    /// Whether the card form's Link prompt should verify with this attempt, because the attempt may already have sent a code.
+    /// Starting another verification would send a second code, and the first one would stop working.
+    var verifiesFromCardForm: Bool {
+        phase != .finished && dialog == nil && coordinator.hasStarted && linkAccount.sessionState == .requiresVerification
+    }
+
+    /// Verifies in the Link dialog, presented from the card form, with this attempt's code.
+    /// - Parameters:
+    ///   - onResult: Called with the result as soon as it's known, before the dialog starts dismissing.
+    ///   - completion: Called once the dialog has dismissed. The result is `.canceled` when the customer closed the dialog,
+    ///     which keeps the attempt alive, or when the attempt ended for another reason.
+    /// - Returns: False if the dialog can't be shown. Neither closure is called then.
+    func verifyFromCardForm(
+        presentingViewController: UIViewController,
+        onResult: @escaping (LinkVerificationResult) -> Void,
+        completion: @escaping (LinkVerificationResult) -> Void
+    ) -> Bool {
+        guard verifiesFromCardForm else { return false }
+        cardFormVerification = CardFormVerification(onResult: onResult, completion: completion)
+        guard presentDialog(reason: "card_form", from: presentingViewController) else {
+            cardFormVerification = nil
+            return false
+        }
+        return true
     }
 
     /// A new card for a rebuilt list, or nil when the card isn't showing.
@@ -227,7 +260,9 @@ final class EmbeddedLinkInlineAuthController {
         coordinator.invalidate()
         if let dialog {
             self.dialog = nil
-            dialog.detach { _ in }
+            let cardFormVerification = self.cardFormVerification
+            self.cardFormVerification = nil
+            dialog.detach { _ in cardFormVerification?.completion(.canceled) }
         }
         resumeConfirmVerification(.canceled)
         if wasShowingCard {
@@ -311,10 +346,15 @@ final class EmbeddedLinkInlineAuthController {
 
     // MARK: - Dialog
 
-    /// - Parameter reason: Why the dialog is shown instead of the card, for analytics.
+    /// - Parameters:
+    ///   - reason: Why the dialog is shown instead of the card, for analytics.
+    ///   - presentingViewController: Something already presented over the element, like the card form, to present from instead of the host's view controller.
     @discardableResult
-    private func presentDialog(reason: String) -> Bool {
-        guard dialog == nil, phase != .finished, let presenter = host?.linkInlineAuthPresentingViewController() else { return false }
+    private func presentDialog(reason: String, from presentingViewController: UIViewController? = nil) -> Bool {
+        guard dialog == nil, phase != .finished,
+              let presenter = presentingViewController ?? host?.linkInlineAuthPresentingViewController() else {
+            return false
+        }
         endInlineEntry()
         linkAnalyticsHelper.logEmbeddedInlineAuthDialogShown(reason: reason)
         let dialog = LinkVerificationController(
@@ -326,14 +366,20 @@ final class EmbeddedLinkInlineAuthController {
         )
         self.dialog = dialog
         coordinator.analyticsSurface = .embeddedDialog
-        host?.linkInlineAuthWillPresent()
+        if presentingViewController == nil {
+            // Presenting over something that's already up, like the card form, doesn't change what the merchant presented.
+            host?.linkInlineAuthWillPresent()
+        }
         dialog.presentAttached(from: presenter) { [weak self] outcome in
             guard let self, self.dialog === dialog else { return }
             self.dialog = nil
             self.coordinator.analyticsSurface = .embeddedInline
+            let cardFormVerification = self.cardFormVerification
+            self.cardFormVerification = nil
             switch outcome {
             case .finished(let result):
-                self.handleFinish(result)
+                self.handleFinish(result, fromCardForm: cardFormVerification != nil)
+                cardFormVerification?.completion(result)
             case .detached:
                 self.render()
                 self.resumeConfirmVerification(.canceled)
@@ -341,6 +387,7 @@ final class EmbeddedLinkInlineAuthController {
                 if self.isShowingCard, self.coordinator.screen != .otp {
                     self.dismiss()
                 }
+                cardFormVerification?.completion(.canceled)
             }
         }
         return true
@@ -388,6 +435,7 @@ final class EmbeddedLinkInlineAuthController {
 
     private func coordinatorDidFinish(_ result: LinkVerificationResult) {
         if let dialog {
+            cardFormVerification?.onResult(result)
             // The dialog dismisses first, then reports the result.
             dialog.coordinatorDidFinish(result)
         } else {
@@ -403,13 +451,19 @@ final class EmbeddedLinkInlineAuthController {
         }
     }
 
-    private func handleFinish(_ result: LinkVerificationResult) {
+    /// - Parameter fromCardForm: Whether the card form's Link prompt opened the dialog. After verifying, the card form selects
+    ///   a card itself, so the host only replaces the card with the Link row.
+    private func handleFinish(_ result: LinkVerificationResult, fromCardForm: Bool = false) {
         guard phase != .finished else { return }
         let wasShowingCard = isShowingCard
         finish()
         switch result {
         case .completed:
-            host?.linkInlineAuthDidVerify(fromCard: wasShowingCard)
+            if !fromCardForm {
+                host?.linkInlineAuthDidVerify(fromCard: wasShowingCard)
+            } else if wasShowingCard {
+                host?.linkInlineAuthDidCollapse()
+            }
             resumeConfirmVerification(.verified)
         case .switchAccount:
             if wasShowingCard {

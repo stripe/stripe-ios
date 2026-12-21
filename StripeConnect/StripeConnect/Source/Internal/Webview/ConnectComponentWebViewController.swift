@@ -25,6 +25,7 @@ class ConnectComponentWebViewController: ConnectWebViewController {
 
     /// Shows the windows an inline component opens as native sheets. Nil for other components.
     private(set) var inlineSheets: InlineSheetCoordinator?
+    private weak var enclosingScrollPan: UIPanGestureRecognizer?
 
     /// The embedded component manager that will be used for requests.
     let componentManager: EmbeddedComponentManager
@@ -229,6 +230,9 @@ class ConnectComponentWebViewController: ConnectWebViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         analyticsClient.logComponentViewed(viewedAt: .now)
+        if componentType.isInline {
+            observeEnclosingScrollView()
+        }
     }
 
     // MARK: - ConnectWebViewController
@@ -425,6 +429,39 @@ extension ConnectComponentWebViewController {
     override func didMove(toParent parent: UIViewController?) {
         super.didMove(toParent: parent)
         self.updateColors(appearance: componentManager.appearance)
+    }
+}
+
+// MARK: - Enclosing scroll view
+
+extension ConnectComponentWebViewController {
+    func observeEnclosingScrollView() {
+        var ancestor = view.superview
+        while let current = ancestor, !(current is UIScrollView) { ancestor = current.superview }
+        let pan = (ancestor as? UIScrollView)?.panGestureRecognizer
+        guard pan !== enclosingScrollPan else { return }
+        enclosingScrollPan?.removeTarget(self, action: #selector(enclosingScrollViewPanned(_:)))
+        pan?.addTarget(self, action: #selector(enclosingScrollViewPanned(_:)))
+        enclosingScrollPan = pan
+    }
+
+    // An inline web view moves with the finger, so to WebKit a drag that starts on a row looks like a long tap.
+    @objc func enclosingScrollViewPanned(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .began else { return }
+        Self.cancelTouches(in: webView)
+    }
+
+    /// Disabling a gesture recognizer cancels it, which makes WebKit send `touchcancel` to the page.
+    static func cancelTouches(in root: UIView) {
+        var queue: [UIView] = [root]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            for recognizer in view.gestureRecognizers ?? [] where recognizer.isEnabled {
+                recognizer.isEnabled = false
+                recognizer.isEnabled = true
+            }
+            queue.append(contentsOf: view.subviews)
+        }
     }
 }
 
