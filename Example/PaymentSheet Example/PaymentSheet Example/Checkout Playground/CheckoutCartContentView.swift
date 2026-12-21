@@ -6,7 +6,7 @@
 //
 
 import StripePayments
-@_spi(CheckoutSessionPreview) import StripePaymentSheet
+@_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import SwiftUI
 
 struct CheckoutCartContentView: View {
@@ -22,6 +22,8 @@ struct CheckoutCartContentView: View {
     @State private var showsEmailEditor = false
     @State private var emailDraft = ""
     @State private var emailUpdateError: String?
+    @State private var promotionCodeDraft = ""
+    @State private var promotionCodeError: String?
 
     var body: some View {
         ScrollView {
@@ -37,6 +39,7 @@ struct CheckoutCartContentView: View {
                 currencySelectorSection
                 lineItemsSection
                 emailSection
+                promotionCodeSection
                 expressCheckoutSection
                 if showsShippingAddressSection {
                     shippingAddressSection
@@ -105,6 +108,63 @@ struct CheckoutCartContentView: View {
                 try await checkout.updateEmail(trimmed?.isEmpty == true ? nil : trimmed)
             } catch {
                 emailUpdateError = error.localizedDescription
+            }
+        }
+    }
+
+    // Shown whether or not the session allows promotion codes, so the server's error can be tried too.
+    // Apply and Remove stay enabled for the same reason, so a blank code or a remove with nothing applied can be tried.
+    private var promotionCodeSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Promotion code").font(.title2).bold()
+            HStack {
+                TextField("Promotion code", text: $promotionCodeDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { updatePromotionCode(promotionCodeDraft) }
+                Button("Apply") { updatePromotionCode(promotionCodeDraft) }
+                Button("Remove", role: .destructive) { updatePromotionCode(nil) }
+            }
+            .buttonStyle(.bordered)
+            Text(checkout.session.discountAmounts.compactMap(\.promotionCode).first.map { "Applied: \($0)" } ?? "No promotion code")
+                .accessibilityIdentifier("checkout_promotion_code")
+            // Fills the field rather than applying, so the code can still be edited first.
+            HStack {
+                Text("Test codes:")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                ForEach(CheckoutPlayground.TestPromotionCode.all) { testCode in
+                    Button("\(testCode.code) (\(testCode.summary))") {
+                        promotionCodeDraft = testCode.code
+                    }
+                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+            }
+            if let promotionCodeError {
+                Text(promotionCodeError).foregroundColor(.red)
+            }
+        }
+        .padding(.horizontal)
+    }
+
+    /// Applies `code`, or removes the applied promotion code when `code` is `nil`.
+    private func updatePromotionCode(_ code: String?) {
+        Task {
+            promotionCodeError = nil
+            do {
+                if let code {
+                    try await checkout.applyPromotionCode(code)
+                    // Like a merchant's checkout, clear the field once the code shows as applied.
+                    promotionCodeDraft = ""
+                } else {
+                    try await checkout.removePromotionCode()
+                }
+            } catch {
+                promotionCodeError = error.localizedDescription
             }
         }
     }
