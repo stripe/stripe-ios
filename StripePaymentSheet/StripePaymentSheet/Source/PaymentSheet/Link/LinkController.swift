@@ -42,6 +42,29 @@ import UIKit
         @_spi(InternalOnlyAPI) @_spi(LinkControllerPreview) public let sublabel: String?
     }
 
+    /// Copy and consent for `presentForAuthentication`, so another Stripe product can reuse Link's sign-in and
+    /// sign-up screens.
+    @_spi(InternalOnlyAPI) public struct AuthenticationContent {
+        @_spi(InternalOnlyAPI) public let title: String
+        @_spi(InternalOnlyAPI) public let subtitle: String
+        /// The consent recorded when a new account is created.
+        @_spi(InternalOnlyAPI) public let consentAction: PaymentSheetLinkAccount.ConsentAction
+
+        @_spi(InternalOnlyAPI) public init(title: String, subtitle: String, consentAction: PaymentSheetLinkAccount.ConsentAction) {
+            self.title = title
+            self.subtitle = subtitle
+            self.consentAction = consentAction
+        }
+    }
+
+    /// The result of `presentForAuthentication`.
+    @frozen @_spi(InternalOnlyAPI) public enum AuthenticationResult {
+        /// The user signed in or signed up; `linkAccount` holds the verified session.
+        case authenticated
+        /// The user dismissed Link.
+        case canceled
+    }
+
     @frozen @_spi(InternalOnlyAPI) public enum VerificationResult {
         /// Verification was completed successfully.
         case completed
@@ -301,7 +324,8 @@ import UIKit
 
                 if let error = nativeLinkUnavailableError(
                     elementsSession: loadResult.elementsSession,
-                    configuration: paymentElementConfiguration
+                    configuration: paymentElementConfiguration,
+                    requestSurface: requestSurface
                 ) {
                     completion(.failure(error))
                     return
@@ -408,9 +432,12 @@ import UIKit
             email: email,
             linkAccountService: linkAccountService,
             requestSurface: requestSurface
-        ) { result in
+        ) { [weak self] result in
             switch result {
             case .success(let linkAccount):
+                // Set directly so calls made right after completion (e.g. presentForAuthentication) see the account;
+                // the shared-context observer only updates it asynchronously.
+                self?.linkAccount = linkAccount
                 LinkAccountContext.shared.account = linkAccount
                 completion(.success(linkAccount?.isRegistered ?? false))
             case .failure(let error):
@@ -510,6 +537,111 @@ import UIKit
             case .canceled, .switchAccount:
                 completion(.success(.canceled))
             case .failed(let error):
+                completion(.failure(error))
+            }
+        }
+    }
+
+    /// Presents Link's own sign-in and sign-up screens, and one-time code verification when needed, without the
+    /// wallet. Completes once the session is verified, so the caller can continue with its own flow.
+    ///
+    /// - Parameter email: Prefills the email and looks it up first. When nil, Link asks for it.
+    /// - Parameter phoneNumber: Prefills the sign-up phone number, in E.164 format.
+    /// - Parameter content: The screen copy and the consent recorded for a new account.
+    /// - Parameter presentingViewController: The view controller from which to present Link.
+    /// - Parameter completion: `.authenticated` with `linkAccount` verified, `.canceled`, or an error.
+    @_spi(InternalOnlyAPI) public func presentForAuthentication(
+        email: String?,
+        phoneNumber: String? = nil,
+        content: AuthenticationContent,
+        from presentingViewController: UIViewController,
+        completion: @escaping (Result<AuthenticationResult, Error>) -> Void
+    ) {
+        if let email, let linkAccount, linkAccount.sessionState == .verified,
+           linkAccount.email.lowercased() == email.lowercased() {
+            completion(.success(.authenticated))
+            return
+        }
+
+        let present = { [weak self] in
+            // The caller may be awaiting the completion, so a released controller still reports one.
+            guard let self else {
+                completion(.success(.canceled))
+                return
+            }
+            var paymentElementConfiguration = self.paymentElementConfiguration
+            if let phoneNumber {
+                paymentElementConfiguration.defaultBillingDetails.phone = phoneNumber
+            }
+            let linkController = PayWithNativeLinkController(
+                mode: .authentication,
+                intent: self.intent,
+                elementsSession: self.elementsSession,
+                configuration: paymentElementConfiguration,
+                customerProvider: self.customerProvider,
+                paymentHandler: STPPaymentHandler(apiClient: paymentElementConfiguration.apiClient),
+                nativeSheetPresentation: self.nativeSheetPresentation,
+                logPayment: false,
+                analyticsHelper: self.analyticsHelper,
+                linkAppearance: self.appearance,
+                linkConfiguration: self.configuration
+            )
+            linkController.presentForAuthentication(
+                from: presentingViewController,
+                content: content,
+                requestSurface: self.requestSurface
+            ) { [weak self] result in
+                switch result {
+                case .success(let linkAccount?):
+                    self?.linkAccount = linkAccount
+                    LinkAccountContext.shared.account = linkAccount
+                    completion(.success(.authenticated))
+                case .success(nil):
+                    completion(.success(.canceled))
+                case .failure(let error):
+                    completion(.failure(error))
+                }
+            }
+        }
+
+        guard let email else {
+            LinkAccountContext.shared.account = nil
+            present()
+            return
+        }
+        lookupConsumer(with: email) { [weak self] result in
+            switch result {
+            case .success:
+                guard let self, let linkAccount = self.linkAccount,
+                      linkAccount.sessionState == .requiresVerification else {
+                    present()
+                    return
+                }
+                // An existing account only needs its code, which Link asks for in its verification dialog.
+                let verificationController = LinkVerificationController(
+                    mode: .inlineLogin,
+                    linkAccount: linkAccount,
+                    brand: self.resolvedLinkBrand,
+                    configuration: self.paymentElementConfiguration,
+                    appearance: self.appearance,
+                    analyticsHelper: self.analyticsHelper.linkAnalytics
+                )
+                verificationController.present(from: presentingViewController) { result in
+                    switch result {
+                    case .completed:
+                        LinkAccountContext.shared.account = linkAccount
+                        completion(.success(.authenticated))
+                    case .canceled:
+                        completion(.success(.canceled))
+                    case .switchAccount:
+                        // "Not you?" continues in Link's sheet, where the user enters another email.
+                        LinkAccountContext.shared.account = nil
+                        present()
+                    case .failed(let error):
+                        completion(.failure(error))
+                    }
+                }
+            case .failure(let error):
                 completion(.failure(error))
             }
         }
@@ -1243,7 +1375,8 @@ import UIKit
     /// Returns the error that prevents native Link from being used with the given session, if any.
     static func nativeLinkUnavailableError(
         elementsSession: STPElementsSession,
-        configuration: PaymentElementConfiguration
+        configuration: PaymentElementConfiguration,
+        requestSurface: LinkRequestSurface = .default
     ) -> IntegrationError? {
         // When Link is unavailable for the session (e.g. it's turned off in the merchant's payment method configuration),
         // the backend returns no funding sources and doesn't enable attestation either. Check this first so that we don't
@@ -1251,7 +1384,11 @@ import UIKit
         guard let linkFundingSources = elementsSession.linkFundingSources, !linkFundingSources.isEmpty else {
             return .linkUnavailable
         }
-        guard deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration) else {
+        // The playground override wins over Identity's exception, as it does over attestation.
+        let canUseNativeLink = PaymentSheet.LinkFeatureFlags.nativeLinkEnabledOverride
+            ?? (requestSurface.skipsAttestation(for: elementsSession)
+                || deviceCanUseNativeLink(elementsSession: elementsSession, configuration: configuration))
+        guard canUseNativeLink else {
             return .missingAppAttestation
         }
         return nil
