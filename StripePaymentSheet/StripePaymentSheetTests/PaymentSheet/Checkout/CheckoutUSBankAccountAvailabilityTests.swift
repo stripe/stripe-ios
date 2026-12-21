@@ -55,10 +55,17 @@ extension CheckoutTests {
                 + "Ordered types: \(embedded.elementsSession.orderedPaymentMethodTypes.map(\.identifier))"
         )
 
-        // ...and init omits payment_method_options.us_bank_account
-        XCTAssertNil(
+        // ...and init now returns payment_method_options.us_bank_account populated with the
+        // server's default verification method, even though the session set none. The server
+        // previously omitted this, which is what dropped US bank account from Payment Element.
+        let usBankOptions = try XCTUnwrap(
             session.paymentMethodOptions?.usBankAccount,
-            "Precondition: init has no us_bank_account verification method"
+            "Precondition: init returns us_bank_account options with a default verification method"
+        )
+        XCTAssertTrue(
+            usBankOptions.verificationMethod.isValidForPaymentSheet,
+            "Precondition: the server's default verification method is valid for PaymentSheet. "
+                + "Got \(usBankOptions.verificationMethod)"
         )
 
         // ...and the session collects a payment without setting up us_bank_account for future use
