@@ -41,12 +41,18 @@ extension HostControllerResult {
 
     /// Updates the `HostControllerResult` from the manifest to populate any fields that aren't part of the actual API response,
     /// but that are still necessary to produce the correct result in the host surface.
-    func updateWith(_ manifest: FinancialConnectionsSessionManifest) -> Self {
+    ///
+    /// - Parameter microdepositsVerified: Whether the customer verified a manually entered bank account
+    ///   with instant microdeposits during the session.
+    func updateWith(
+        _ manifest: FinancialConnectionsSessionManifest,
+        microdepositsVerified: Bool = false
+    ) -> Self {
         guard case .completed(.financialConnections(let session)) = self else {
             return self
         }
 
-        let instantlyVerified = !manifest.manualEntryUsesMicrodeposits
+        let instantlyVerified = !manifest.manualEntryUsesMicrodeposits || microdepositsVerified
 
         let updatedSession = StripeAPI.FinancialConnectionsSession(
             clientSecret: session.clientSecret,

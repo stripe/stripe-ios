@@ -65,7 +65,7 @@ final class DebugViewController: IdentityFlowViewController {
 
     private func finishWithResult(result: IdentityVerificationSheet.VerificationFlowResult) {
         sheetController?.overrideTestModeReturnValue(result: result)
-        dismiss(animated: true)
+        finishIdentityFlow()
     }
 }
 

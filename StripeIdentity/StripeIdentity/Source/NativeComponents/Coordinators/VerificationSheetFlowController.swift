@@ -387,6 +387,11 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
     }
 
     @MainActor private func dismissNavigationController() async {
+        // The host owns an embedded flow's presentation, so finish the flow instead of dismissing it.
+        if (navigationController as? IdentityFlowNavigationController)?.isEmbedded == true {
+            navigationController.finishIdentityFlow()
+            return
+        }
         guard navigationController.presentingViewController != nil else {
             return
         }
@@ -474,11 +479,12 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
 
         // If client is unsupported, fallback to web
         if staticContent.unsupportedClient {
-            isUsingWebView = true
-            return makeWebViewController(
+            let fallbackViewController = makeWebViewController(
                 staticContent: staticContent,
                 sheetController: sheetController
             )
+            isUsingWebView = fallbackViewController is VerificationFlowWebViewController
+            return fallbackViewController
         }
 
         if !skipTestMode && !staticContent.livemode {

@@ -118,6 +118,8 @@
 
 "Choose a payment method" = "选择一个支付方式";
 
+"Choose a saved card" = "选择已保存的银行卡";
+
 "Close card scanner" = "关闭银行卡扫描器";
 
 "Complete the payment using Pix to finish the purchase." = "使用 Pix 完成付款即可完成购买。";

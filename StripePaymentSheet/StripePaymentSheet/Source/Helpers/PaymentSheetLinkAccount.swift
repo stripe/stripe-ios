@@ -507,6 +507,8 @@ struct LinkPMDisplayDetails {
         allowRedisplay: STPPaymentMethodAllowRedisplay?,
         expectedPaymentMethodType: String?,
         billingPhoneNumber: String?,
+        billingName: String? = nil,
+        billingAddress: STPPaymentMethodAddress? = nil,
         clientAttributionMetadata: STPClientAttributionMetadata?,
         completion: @escaping (Result<PaymentDetailsShareResponse, Error>
     ) -> Void) {
@@ -527,6 +529,8 @@ struct LinkPMDisplayDetails {
                 allowRedisplay: allowRedisplay,
                 expectedPaymentMethodType: expectedPaymentMethodType,
                 billingPhoneNumber: billingPhoneNumber,
+                billingName: billingName,
+                billingAddress: billingAddress,
                 clientAttributionMetadata: clientAttributionMetadata,
                 requestSurface: self.requestSurface,
                 completion: completionRetryingOnAuthErrors

@@ -424,6 +424,8 @@ extension STPAPIClient {
         cvc: String?,
         expectedPaymentMethodType: String?,
         billingPhoneNumber: String?,
+        billingName: String? = nil,
+        billingAddress: STPPaymentMethodAddress? = nil,
         clientAttributionMetadata: STPClientAttributionMetadata?,
         requestSurface: LinkRequestSurface = .default,
         completion: @escaping (Result<PaymentDetailsShareResponse, Error>) -> Void
@@ -457,6 +459,16 @@ extension STPAPIClient {
         }
         if let billingPhoneNumber {
             parameters["billing_phone"] = billingPhoneNumber
+        }
+        // The backend uses these instead of the values stored on the payment details, for this PaymentMethod only.
+        if let billingName {
+            parameters["billing_name"] = billingName
+        }
+        if let billingAddress {
+            let billingAddressParams = billingAddress.consumersAPIParams
+            if !billingAddressParams.isEmpty {
+                parameters["billing_address"] = billingAddressParams
+            }
         }
 
         let additionalHeaders = overridePublishableKey != nil

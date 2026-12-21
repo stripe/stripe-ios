@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "カメラを利用できません";
 
+"Capture ID automatically" = "ID を自動的にキャプチャー";
+
+"Capture ID manually" = "ID を手動でキャプチャー";
+
 "Captured front" = "正面を撮影";
 
 "Captured left" = "左側を撮影";
@@ -79,6 +83,8 @@
 "Go Back" = "戻る";
 
 "Great! Checking your images...." = "完了しました！画像を確認しています....";
+
+"Having trouble?" = "何かお困りですか？";
 
 "Help us improve verifications" = "本人確認プロセスの改善にご協力ください";
 

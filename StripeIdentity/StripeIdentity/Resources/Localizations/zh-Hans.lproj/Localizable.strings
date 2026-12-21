@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "相机不可用";
 
+"Capture ID automatically" = "自动采集 ID";
+
+"Capture ID manually" = "手动采集 ID";
+
 "Captured front" = "已拍摄正面";
 
 "Captured left" = "已拍摄左侧";
@@ -79,6 +83,8 @@
 "Go Back" = "返回";
 
 "Great! Checking your images...." = "太棒了！正在检查您的图片....";
+
+"Having trouble?" = "遇到了问题？";
 
 "Help us improve verifications" = "帮助我们改进验证";
 

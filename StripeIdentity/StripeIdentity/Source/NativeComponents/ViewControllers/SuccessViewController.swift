@@ -85,7 +85,7 @@ final class SuccessViewController: IdentityFlowViewController {
 
 extension SuccessViewController {
     fileprivate func didTapButton() {
-        dismiss(animated: true, completion: nil)
+        finishIdentityFlow()
     }
 }
 

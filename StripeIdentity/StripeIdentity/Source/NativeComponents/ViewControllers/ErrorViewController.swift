@@ -121,7 +121,7 @@ extension ErrorViewController {
     fileprivate func didTapBackButton() {
         // If this is the only view in the stack, dismiss the nav controller
         guard navigationController?.viewControllers.first !== self else {
-            dismiss(animated: true, completion: nil)
+            finishIdentityFlow()
             return
         }
 

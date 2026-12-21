@@ -24,6 +24,10 @@
 
 "Camera unavailable" = "A kamera nem érhető el";
 
+"Capture ID automatically" = "Azonosító rögzítése automatikusan";
+
+"Capture ID manually" = "Azonosító rögzítése manuálisan";
+
 "Captured front" = "Elülső oldal rögzítve";
 
 "Captured left" = "Bal oldal lefényképezve";
@@ -79,6 +83,8 @@
 "Go Back" = "Visszalépés";
 
 "Great! Checking your images...." = "Remek! Képek ellenőrzése....";
+
+"Having trouble?" = "Probléma adódott?";
 
 "Help us improve verifications" = "Segítsen nekünk az ellenőrzések fejlesztésében";
 

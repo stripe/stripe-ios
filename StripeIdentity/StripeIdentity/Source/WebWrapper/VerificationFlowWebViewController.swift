@@ -42,6 +42,10 @@ final class VerificationFlowWebViewController: UIViewController {
 
     private let startUrl: URL
 
+    private var isEmbedded: Bool {
+        (navigationController as? IdentityFlowNavigationController)?.isEmbedded == true
+    }
+
     /// Result to return to the delegate when the ViewController is closed
     private var result: IdentityVerificationSheet.VerificationFlowResult = .flowCanceled
 
@@ -135,7 +139,9 @@ final class VerificationFlowWebViewController: UIViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
-        delegate?.verificationFlowWebViewController(self, didFinish: result)
+        if !isEmbedded {
+            delegate?.verificationFlowWebViewController(self, didFinish: result)
+        }
     }
 }
 
@@ -168,7 +174,17 @@ extension VerificationFlowWebViewController {
 
     @objc
     fileprivate func didTapCloseButton() {
-        dismiss(animated: true, completion: nil)
+        finishFlow()
+    }
+
+    func finishFlow() {
+        if isEmbedded {
+            let delegate = self.delegate
+            self.delegate = nil
+            delegate?.verificationFlowWebViewController(self, didFinish: result)
+        } else {
+            dismiss(animated: true)
+        }
     }
 
     fileprivate func logLoadingFailure(
@@ -207,7 +223,7 @@ extension VerificationFlowWebViewController: VerificationFlowWebViewDelegate {
     func verificationFlowWebViewDidFinishLoading(_ view: VerificationFlowWebView) {}
 
     func verificationFlowWebViewDidClose(_ view: VerificationFlowWebView) {
-        dismiss(animated: true, completion: nil)
+        finishFlow()
     }
 
     func verificationFlowWebView(_ view: VerificationFlowWebView, didOpenURLInNewTarget url: URL) {

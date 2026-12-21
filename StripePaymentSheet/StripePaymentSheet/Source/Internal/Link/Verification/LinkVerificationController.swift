@@ -63,10 +63,18 @@ final class LinkVerificationController {
         configuration.style.configure(flowController)
     }
 
-    func present(from presentingController: UIViewController, completion: @escaping CompletionBlock) {
+    /// - Parameters:
+    ///   - onResult: Called with the result as soon as it's known, before the dialog starts dismissing, e.g. to start loading what comes next.
+    ///   - completion: Called with the result once the dialog has dismissed.
+    func present(
+        from presentingController: UIViewController,
+        onResult: CompletionBlock? = nil,
+        completion: @escaping CompletionBlock
+    ) {
         selfRetainer = self
         flowController.onFinish = { [weak self] result in
             guard let self else { return }
+            onResult?(result)
             self.flowController.dismiss(animated: true) {
                 completion(result)
                 self.selfRetainer = nil
