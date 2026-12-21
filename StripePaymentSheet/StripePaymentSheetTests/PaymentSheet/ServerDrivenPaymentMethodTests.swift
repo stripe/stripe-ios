@@ -189,13 +189,16 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         // Given icon downloads that fail
         let downloadManager = makeDownloadManager()
         let analyticsClient = STPAnalyticsClient()
+        let rowUpdated = expectation(description: "Row received a downloaded icon")
+        rowUpdated.isInverted = true
+
         stub(condition: { $0.url?.host == "b.stripecdn.com" }) { _ in
             HTTPStubsResponse(data: Data(), statusCode: 404, headers: nil)
         }
         func rowImage(_ json: [String: Any]) throws -> UIImage {
             let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(json)
             return paymentMethod.makeImage(forDarkBackground: false, iconStyle: .filled, updateHandler: { _ in
-                XCTFail("A failed download doesn't update the row")
+                rowUpdated.fulfill()
             }, downloadManager: downloadManager, analyticsClient: analyticsClient, screenScale: 3)
         }
 
@@ -209,10 +212,10 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         // ...and so does a type whose bundled icon is tinted differently, since the row tints by the server's rendering
         XCTAssertTrue(try rowImage(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON(type: "paypal", rendering: "template")) === ServerDrivenPaymentMethod.blankIcon)
 
-        // ...and rows don't log the placeholder event, which is only for the merchant's image
-        let failed = expectation(description: "Downloads failed")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { failed.fulfill() }
-        wait(for: [failed], timeout: 2)
+        // Failed downloads must leave the fallback images in place.
+        wait(for: [rowUpdated], timeout: 0.5)
+
+        // Rows don't log the placeholder event, which is only for the merchant's image.
         XCTAssertTrue(analyticsClient._testLogHistory.isEmpty)
     }
 
