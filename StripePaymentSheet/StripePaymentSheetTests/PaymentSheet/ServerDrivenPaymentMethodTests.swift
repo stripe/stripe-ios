@@ -167,6 +167,26 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertEqual(imageView.tintColor, .black)
     }
 
+    func testMakeImage_merchantIconUsesServerRenderingMode() throws {
+        // Given the same cached PNG for both rendering modes
+        let url = ServerDrivenPaymentMethodFixtures.iconURL("demo_pay", scale: 3)
+        let data = ServerDrivenPaymentMethodFixtures.iconData(scale: 3)
+        let response = URLResponse(url: url, mimeType: "image/png", expectedContentLength: data.count, textEncodingName: nil)
+        let config = URLSessionConfiguration.ephemeral
+        let cache = URLCache(memoryCapacity: 5_000_000, diskCapacity: 0)
+        cache.storeCachedResponse(CachedURLResponse(response: response, data: data), for: URLRequest(url: url))
+        config.urlCache = cache
+        let downloadManager = DownloadManager(urlSessionConfiguration: config, isTesting: true)
+
+        // Then each merchant image respects its own rendering mode
+        for (rendering, mode) in [("template", UIImage.RenderingMode.alwaysTemplate), ("original", .alwaysOriginal)] {
+            let method = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON(rendering: rendering))
+            let image = method.makeImage(forDarkBackground: false, iconStyle: .filled, updateHandler: nil, downloadManager: downloadManager, screenScale: 3)
+            XCTAssertEqual(image.renderingMode, mode)
+            XCTAssertEqual(image.scale, 3)
+        }
+    }
+
     func testMakeImage_vendsBlankPlaceholderAndLogsUntilCached() throws {
         // Given an icon that isn't cached
         let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.json(type: "paypal"))
@@ -268,29 +288,18 @@ class ServerDrivenPaymentMethodTests: XCTestCase {
         XCTAssertTrue(ServerDrivenPaymentMethod.rowBackgroundIsDark(appearance: appearance, traitCollection: UITraitCollection(userInterfaceStyle: .light)))
     }
 
-    /// Prefetches an icon with light and dark files at 2x and 3x on a 3x screen, and returns the URLs the CDN was asked for.
     private func prefetchedURLs(appearance: PaymentSheet.Appearance, userInterfaceStyle: UIUserInterfaceStyle) throws -> Set<URL> {
         let paymentMethod = try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod(ServerDrivenPaymentMethodFixtures.lightAndDarkJSON())
-        let downloadManager = makeDownloadManager()
-        let lock = NSLock()
         var requestedURLs: Set<URL> = []
-        stub(condition: { $0.url?.host == "b.stripecdn.com" }) { request in
-            lock.withLock { _ = requestedURLs.insert(request.url!) }
-            return HTTPStubsResponse(data: ServerDrivenPaymentMethodFixtures.iconData(scale: 3), statusCode: 200, headers: nil)
-        }
-
-        // When its icons are prefetched
         paymentMethod.prefetchIcons(
             appearance: appearance,
             traitCollection: UITraitCollection(userInterfaceStyle: userInterfaceStyle),
-            downloadManager: downloadManager,
             screenScale: 3
-        )
-        // ...and the downloads have had time to start
-        let settled = expectation(description: "Downloads started")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { settled.fulfill() }
-        wait(for: [settled], timeout: 2)
-        return lock.withLock { requestedURLs }
+        ) { file in
+            XCTAssertEqual(file.scale, 3)
+            XCTAssertTrue(requestedURLs.insert(file.url).inserted, "Duplicate prefetch for \(file.url)")
+        }
+        return requestedURLs
     }
 
     /// Returns whether every pixel of `image` is fully transparent.

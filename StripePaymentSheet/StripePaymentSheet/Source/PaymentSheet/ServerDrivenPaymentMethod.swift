@@ -132,13 +132,15 @@ struct ServerDrivenPaymentMethod {
         let file = icon.file(forDarkBackground: forDarkBackground, screenScale: screenScale)
         let placeholder = updateHandler == nil ? Self.blankIcon : fallbackImage(forDarkBackground: forDarkBackground, iconStyle: iconStyle)
         let image = downloadManager.downloadImage(url: file.url, placeholder: placeholder, updateHandler: updateHandler, scale: CGFloat(file.scale))
-        if updateHandler == nil, image === placeholder {
+        guard updateHandler == nil else { return image }
+        if image === placeholder {
             analyticsClient.logPaymentSheetEvent(
                 event: .paymentSheetServerDrivenIconPlaceholderVended,
                 params: ["payment_method_type": type]
             )
+            return placeholder
         }
-        return image
+        return image.withRenderingMode(icon.isTemplate ? .alwaysTemplate : .alwaysOriginal)
     }
 
     /// Returns the SDK's own icon for `type` if it has one with the same tinting, else `blankIcon`.
@@ -160,8 +162,11 @@ struct ServerDrivenPaymentMethod {
     func prefetchIcons(
         appearance: PaymentSheet.Appearance,
         traitCollection: UITraitCollection? = nil,
-        downloadManager: DownloadManager = .sharedManager,
-        screenScale: CGFloat = Self.screenScale
+        screenScale: CGFloat = Self.screenScale,
+        prefetch: (Icon.File) -> Void = { file in
+            // A non-nil update handler starts a download that fills the in-memory cache.
+            _ = DownloadManager.sharedManager.downloadImage(url: file.url, placeholder: nil, updateHandler: { _ in }, scale: CGFloat(file.scale))
+        }
     ) {
         // Resolved here rather than in the default argument, which is evaluated outside the main actor.
         let traitCollection = traitCollection ?? UIApplication.shared.activeOrFirstScene?.traitCollection ?? .current
@@ -170,10 +175,7 @@ struct ServerDrivenPaymentMethod {
             traitCollection.isDarkMode,
         ]
         let files = Set(backgroundIsDark.map { icon.file(forDarkBackground: $0, screenScale: screenScale) })
-        for file in files {
-            // Passing a non-nil updateHandler starts a best-effort download that fills the in-memory cache.
-            _ = downloadManager.downloadImage(url: file.url, placeholder: nil, updateHandler: { _ in }, scale: CGFloat(file.scale))
-        }
+        files.forEach(prefetch)
     }
 
     /// Whether rows draw the icon on a dark background in `traitCollection`. Matches `PaymentMethodTypeImageView`, which picks dark
