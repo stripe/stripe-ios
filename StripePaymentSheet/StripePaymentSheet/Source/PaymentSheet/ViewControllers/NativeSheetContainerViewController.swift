@@ -21,8 +21,9 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
     // Native navigation follows the merchant app's design, independently of the payment form's appearance.
     private let usesLiquidGlass = LiquidGlassDetector.isEnabledInMerchantApp
 
+    // A nil radius lets UIKit draw the system sheet shape, including bottom corners that match the screen's.
     var sheetCornerRadius: CGFloat? {
-        appearance.sheetCornerRadius
+        appearance.preferredSheetCornerRadius
     }
 
     #if !os(visionOS)
