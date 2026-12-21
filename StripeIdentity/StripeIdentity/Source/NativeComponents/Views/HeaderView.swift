@@ -42,17 +42,26 @@ class HeaderView: UIView {
         let headerType: HeaderType
         let titleText: String?
         let subtitleText: String?
+        let titleFont: UIFont?
+        let titleTextColor: UIColor?
+        let topInset: CGFloat?
 
         init(
             backgroundColor: UIColor,
             headerType: HeaderType,
             titleText: String?,
-            subtitleText: String? = nil
+            subtitleText: String? = nil,
+            titleFont: UIFont? = nil,
+            titleTextColor: UIColor? = nil,
+            topInset: CGFloat? = nil
         ) {
             self.backgroundColor = backgroundColor
             self.headerType = headerType
             self.titleText = titleText
             self.subtitleText = subtitleText
+            self.titleFont = titleFont
+            self.titleTextColor = titleTextColor
+            self.topInset = topInset
         }
     }
 
@@ -121,6 +130,8 @@ extension HeaderView {
         if let titleText = viewModel.titleText {
             titleLabel.isHidden = false
             titleLabel.text = titleText
+            titleLabel.font = viewModel.titleFont ?? IdentityUI.titleFont
+            titleLabel.textColor = viewModel.titleTextColor ?? IdentityUI.textColor
             titleLabel.textAlignment = .center
         } else {
             titleLabel.isHidden = true
@@ -146,7 +157,7 @@ extension HeaderView {
             iconView.isHidden = true
         }
 
-        topAnchorConstraint.constant = 16
+        topAnchorConstraint.constant = viewModel.topInset ?? 16
     }
 
     // Call on init to set stack view in view

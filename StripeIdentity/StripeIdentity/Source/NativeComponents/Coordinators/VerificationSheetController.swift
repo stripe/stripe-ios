@@ -41,6 +41,10 @@ protocol VerificationSheetControllerProtocol: AnyObject {
         completion: @escaping () -> Void
     )
 
+    func submitAndTransition(completion: @escaping () -> Void)
+
+    func recordNetworkedIdentityUpdate(_ data: StripeAPI.VerificationPageData) -> Bool
+
     func saveDocumentFrontAndDecideBack(
         from fromScreen: IdentityAnalyticsClient.ScreenName,
         documentUploader: DocumentUploaderProtocol,
@@ -189,6 +193,7 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
 
     /// Makes API calls to load the verification sheet. When the API response is complete, transitions to the first screen in the flow.
     func loadAndUpdateUI(skipTestMode: Bool) {
+        flowController.resetNetworkedIdentityForNewPresentation()
         load().observe(on: .main) { result in
             self.flowController.transitionToNextScreen(
                 skipTestMode: skipTestMode,
@@ -260,10 +265,46 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
         }
     }
 
+    /// Submits a verification that has nothing missing, without offering Networked Identity's save again.
+    func submitAndTransition(completion: @escaping () -> Void) {
+        let nothingMissing = StripeAPI.VerificationPageData(
+            id: apiClient.verificationSessionId, requirements: .init(errors: [], missing: []),
+            status: .requiresInput, submitted: false, closed: false
+        )
+        checkSubmitAndTransition(
+            updateDataResult: .success(nothingMissing),
+            offersNetworkedIdentitySave: false,
+            completion: completion
+        )
+    }
+
+    /// Returns false, changing nothing, for an update that can't be applied to this session.
+    func recordNetworkedIdentityUpdate(_ data: StripeAPI.VerificationPageData) -> Bool {
+        guard canApplyNetworkedIdentityUpdate(data) else { return false }
+        // Attached files exist on the server, not in collectedData. Refresh the baseline so
+        // a later address/selfie update cannot clear those files as uncollected fields.
+        if case .success(let page) = verificationPageResponse {
+            verificationPageResponse = .success(page.copyWithNewMissings(newMissings: data.requirements.missing))
+        }
+        for field in data.requirements.missing {
+            collectedData.clearData(field: field)
+        }
+        isVerificationPageSubmitted = data.submittedAndClosed()
+        return true
+    }
+
+    private func canApplyNetworkedIdentityUpdate(_ data: StripeAPI.VerificationPageData) -> Bool {
+        data.id == apiClient.verificationSessionId && data.requirements.errors.isEmpty && data.status != .canceled
+            && (data.submittedAndClosed()
+                || (!data.closed && data.status == .requiresInput
+                    && (!data.submitted || !data.requirements.missing.isEmpty)))
+    }
+
     /// 1. Check If all fields have been collected, submits the verification page
     /// 2. Transition to the next screen
     private func checkSubmitAndTransition(
         updateDataResult: Result<StripeAPI.VerificationPageData, Error>,
+        offersNetworkedIdentitySave: Bool = true,
         completion: @escaping () -> Void
     ) {
         guard case .success(let updateData) = updateDataResult
@@ -278,6 +319,11 @@ final class VerificationSheetController: VerificationSheetControllerProtocol {
 
         // If finished collecting, submit and transition
         if updateData.requirements.missing.isEmpty {
+            // Networked Identity can only record a save before the verification is submitted.
+            if offersNetworkedIdentitySave,
+               flowController.transitionToNetworkedIdentitySave(sheetController: self, completion: completion) {
+                return
+            }
             apiClient.submitIdentityVerificationPage().observe(on: .main) { [weak self] submittedData in
                 guard let self = self else { return }
                 self.isVerificationPageSubmitted = (try? submittedData.get())?.submittedAndClosed() == true
