@@ -84,6 +84,12 @@ class CustomerSessionAdapter {
             return (elementsSession, cachedCustomerSessionClientSecret)
         } else {
             let customerSessionClientSecret = try await customerSessionClientSecretProvider()
+            if let message = CustomerSessionClientSecretValidator.errorMessage(
+                for: customerSessionClientSecret.clientSecret,
+                emptyMessage: "The provided 'customerSessionClientSecret' cannot be an empty string."
+            ) {
+                throw CustomerSheetError.unknown(debugDescription: message)
+            }
             let elementsSessionResponse = try await elementsSession(customerSessionClientSecret: customerSessionClientSecret, setupIntentClientSecret: setupIntentClientSecret)
             guard let apiKey = elementsSessionResponse.customer?.customerSession.apiKey,
                   !apiKey.isEmpty else {
