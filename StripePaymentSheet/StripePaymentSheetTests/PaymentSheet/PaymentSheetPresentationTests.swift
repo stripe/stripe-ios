@@ -811,6 +811,31 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testNativeSheetKeepsBackButtonWhenNavigationStateIsUnchanged() throws {
+        // Given a native sheet showing the back button
+        let content = NativeSheetStubContentViewController()
+        let sheet = NativeSheetContainerViewController(
+            contentViewController: content,
+            appearance: .default,
+            didCancelNative3DS2: {}
+        )
+        content.navigationBar.setStyle(.back(showAdditionalButton: false))
+        let backButton = try XCTUnwrap(sheet.navigationItem.leftBarButtonItem)
+        XCTAssertEqual(backButton.accessibilityIdentifier, "UIButton.Back")
+
+        // When horizontal card entry reapplies the same navigation state on each keystroke
+        content.navigationBar.isUserInteractionEnabled = true
+        content.navigationBar.setStyle(.back(showAdditionalButton: false))
+
+        // Then UIKit keeps the same button instead of animating in a replacement
+        XCTAssertIdentical(sheet.navigationItem.leftBarButtonItem, backButton)
+
+        // A real interaction change must still disable the native back button.
+        content.navigationBar.isUserInteractionEnabled = false
+        XCTAssertEqual(sheet.navigationItem.leftBarButtonItem?.isEnabled, false)
+    }
+
+    @MainActor
     func testNativeSheetUpdatesNavigationItemWhenLoadingCompletes() async throws {
         // Given a native sheet showing its loading spinner
         let paymentSheet = PaymentSheet(paymentIntentClientSecret: "pi_test_secret_test", configuration: .init())
