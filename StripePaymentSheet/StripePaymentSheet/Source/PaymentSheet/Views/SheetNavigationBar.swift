@@ -159,7 +159,9 @@ class SheetNavigationBar: UIView {
             closeButtonRight.isEnabled = isUserInteractionEnabled
             backButton.isEnabled = isUserInteractionEnabled
             additionalButton.isEnabled = isUserInteractionEnabled
-            updateSystemNavigationBar()
+            if isUserInteractionEnabled != oldValue {
+                updateSystemNavigationBar()
+            }
         }
     }
 
@@ -242,13 +244,15 @@ class SheetNavigationBar: UIView {
     }
 
     // MARK: -
-    enum Style {
+    enum Style: Equatable {
         case close(showAdditionalButton: Bool)
         case back(showAdditionalButton: Bool)
         case none
     }
 
     func setStyle(_ style: Style) {
+        // Horizontal forms reapply the same style on every keystroke. Replacing native items makes them flicker.
+        if usesSystemNavigationBar && style == currentStyle { return }
         currentStyle = style
         switch style {
         case .back(let showAdditionalButton):
