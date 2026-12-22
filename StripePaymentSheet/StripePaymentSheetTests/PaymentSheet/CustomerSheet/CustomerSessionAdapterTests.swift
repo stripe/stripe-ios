@@ -9,6 +9,30 @@ import StripeCoreTestUtils
 import XCTest
 
 class CustomerSessionAdapterTests: APIStubbedTestCase {
+    func testInvalidSecretIsNotCachedOrSentToElementsSession() async throws {
+        var requestCount = 0
+        StubbedBackend.stubSessions(fileMock: .elementsSessions_customerSessionsCustomerSheet_200) { data in
+            requestCount += 1
+            return data
+        }
+        var secret = " \n"
+        let adapter = makeAdapter {
+            .init(customerId: "cus_123", clientSecret: secret)
+        }
+        do {
+            _ = try await adapter.cachedCustomerSessionClientSecret()
+            XCTFail("Expected an invalid secret error")
+        } catch CustomerSheetError.unknown(let message) {
+            XCTAssertEqual(message, "The provided 'customerSessionClientSecret' cannot be an empty string.")
+        }
+        XCTAssertEqual(requestCount, 0)
+
+        secret = "cuss_123"
+        let session = try await adapter.cachedCustomerSessionClientSecret()
+        XCTAssertEqual(session.customerSessionClientSecret.clientSecret, secret)
+        XCTAssertEqual(requestCount, 1)
+    }
+
     func testCachedCustomerSessionClientSecretIsNotExpiredWhenCreated() {
         let cachedSession = makeCachedSession()
 

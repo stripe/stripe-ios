@@ -38,6 +38,37 @@ final class PaymentSheetLoaderTest: STPNetworkStubbingTestCase {
         super.tearDown()
     }
 
+    @MainActor
+    func testInvalidCustomerSessionClientSecretFailsBeforeFetchingElementsSession() async throws {
+        StubbedBackend.stubSessions(fileMock: .elementsSessions_customerSessionsMobilePaymentElement_200) { data in
+            XCTFail("Unexpected Elements Session request")
+            return data
+        }
+        let emptyMessage = "When a CustomerConfiguration is passed to PaymentSheet, the customerSessionClientSecret cannot be an empty string."
+        for (secret, expectedMessage) in [
+            ("", emptyMessage),
+            (" \n\t", emptyMessage),
+            ("ek_123", "Argument looks like an Ephemeral Key secret, but expecting a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create"),
+            ("invalid", "Argument does not look like a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create"),
+        ] {
+            configuration.customer = .init(id: "cus_123", customerSessionClientSecret: secret)
+            let analytics = PaymentSheetAnalyticsHelper(integrationShape: .complete, configuration: configuration)
+            analytics.analyticsClient._testLogHistory = []
+            do {
+                _ = try await PaymentSheetLoader.load(
+                    mode: .paymentIntentClientSecret("pi_123_secret_123"),
+                    configuration: configuration,
+                    analyticsHelper: analytics,
+                    integrationShape: .paymentSheet
+                )
+                XCTFail("Expected an integration error")
+            } catch PaymentSheetError.integrationError(let message) {
+                XCTAssertEqual(message, expectedMessage)
+            }
+            XCTAssertTrue(analytics.analyticsClient._testLogHistory.contains { $0["event"] as? String == "mc_load_failed" })
+        }
+    }
+
     func testPaymentSheetLoadWithPaymentIntent() async throws {
         let expectation = XCTestExpectation(description: "Load w/ PaymentIntent")
         let types = ["ideal", "card", "bancontact"]
