@@ -231,6 +231,38 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    // @iOS26
+    func testNativeSheetIgnoresKeyboardInPresentedSheet() async throws {
+        // Given a short native sheet presenting a second sheet, as in bank account collection
+        let content = MeasuredSheetContentViewController(contentHeight: 200)
+        let (window, sheet) = try await presentContentSizedSheet(content: content)
+        defer {
+            window.endEditing(true)
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+        }
+        let bank = UIViewController()
+        let phone = UITextField()
+        phone.keyboardType = .phonePad
+        bank.view.addSubview(phone)
+        let presented = expectation(description: "Bank sheet presented")
+        content.present(UINavigationController(rootViewController: bank), animated: true) { presented.fulfill() }
+        await fulfillment(of: [presented], timeout: 3)
+
+        // When the bank sheet opens its own keyboard
+        let shown = expectation(forNotification: UIResponder.keyboardDidShowNotification, object: nil)
+        XCTAssertTrue(phone.becomeFirstResponder())
+        await fulfillment(of: [shown], timeout: 5)
+
+        // Then the form is already visible as the bank sheet starts to dismiss, not just after the keyboard hides.
+        XCTAssertEqual(sheet.scrollView.frame.maxY, sheet.view.bounds.maxY, accuracy: 0.5)
+        let dismissed = expectation(description: "Bank sheet dismissed")
+        bank.dismiss(animated: true) { dismissed.fulfill() }
+        await fulfillment(of: [dismissed], timeout: 3)
+        try await NativeSheetLayoutTestHelper.waitForContentToFit(in: sheet, content: content.view)
+    }
+
+    @MainActor
     func testShortVerticalFlowControllerUsesFinalHeightDuringPresentation() async throws {
         guard #available(iOS 16.0, *) else { throw XCTSkip("Content-sized detents require iOS 16.") }
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("Native-sheet rollout requires a phone.") }

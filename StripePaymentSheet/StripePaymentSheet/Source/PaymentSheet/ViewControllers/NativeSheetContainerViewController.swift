@@ -560,8 +560,12 @@ class NativeSheetContainerViewController: UIViewController, PaymentSheetContaine
         let keyboardHeight = view.keyboardLayoutGuide.layoutFrame.height
         var bottomInset = keyboardHeight <= view.safeAreaInsets.bottom
             ? view.safeAreaInsets.bottom : 0
-        if usesLiquidGlass, keyboardHeight > view.safeAreaInsets.bottom,
-           let toolbar = view.firstResponder()?.inputAccessoryView as? DoneButtonToolbar {
+        if presentedViewController != nil {
+            // The keyboard guide also tracks keyboards in presented sheets like Financial Connections.
+            // Offset the full guide so our form doesn't collapse while the other sheet dismisses.
+            bottomInset = keyboardHeight
+        } else if usesLiquidGlass, keyboardHeight > view.safeAreaInsets.bottom,
+                  let toolbar = view.firstResponder()?.inputAccessoryView as? DoneButtonToolbar {
             // The guide includes the transparent Done toolbar. Keep content behind it instead of
             // exposing an opaque strip of sheet background, while still avoiding the keyboard keys.
             bottomInset = min(toolbar.bounds.height, keyboardHeight)
