@@ -3,6 +3,9 @@ PATCH
 
 ## X.Y.Z - changes pending release
 
+### PaymentSheet, CustomerSheet
+* [Fixed] Added a missing close button to billing address autocomplete in PaymentSheet, PaymentSheet.FlowController, EmbeddedPaymentElement, and CustomerSheet.
+
 ## 27.2.0 2026-12-19
 ### StripeConnect
 * [Fixed] Fixed an issue where scrolling a screen could open a dialog from an inline component, such as the notification banner, when the scroll started on one of its buttons or rows.

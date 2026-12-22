@@ -148,6 +148,68 @@ final class PaymentMethodFormViewControllerTest: XCTestCase {
         XCTAssertEqual(metadata.merchantIntegrationAdditionalElements, ["mobile-payment-element", "mobile-shipping-address-element"])
     }
 
+    func testCloseBillingAddressSearchInPaymentSheet() async throws {
+        var configuration = PaymentSheet.Configuration()
+        configuration.apiClient = STPAPIClient(publishableKey: "pk_test_123")
+        configuration.billingDetailsCollectionConfiguration.address = .full
+        configuration.defaultBillingDetails.address.country = "US"
+        let controller = PaymentMethodFormViewController(
+            type: .stripe(.card), intent: ._testPaymentIntent(paymentMethodTypes: [.card]),
+            elementsSession: ._testCardValue(), previousCustomerInput: nil, formCache: .init(),
+            configuration: configuration, customerProvider: CustomerProvider(customer: nil),
+            paymentMethodOrientation: .vertical, headerView: nil, analyticsHelper: ._testValue(), delegate: self
+        )
+        try await assertClosingBillingAddressSearch(in: controller, form: controller.form)
+    }
+
+    func testCloseBillingAddressSearchInCustomerSheet() async throws {
+        var configuration = CustomerSheet.Configuration()
+        configuration.apiClient = STPAPIClient(publishableKey: "pk_test_123")
+        configuration.billingDetailsCollectionConfiguration.address = .full
+        configuration.defaultBillingDetails.address.country = "US"
+        let controller = CustomerAddPaymentMethodViewController(
+            configuration: configuration, paymentMethodTypes: [.stripe(.card)], cbcEligible: false,
+            useAutocompleteEndpoints: true, savePaymentMethodConsentBehavior: .legacy, delegate: self
+        )
+        try await assertClosingBillingAddressSearch(in: controller, form: controller.paymentMethodFormElement)
+    }
+
+    private func assertClosingBillingAddressSearch(in controller: UIViewController, form: PaymentMethodElement) async throws {
+        // A cold test host may still be connecting its scene.
+        let connected = expectation(for: NSPredicate { _, _ in
+            UIApplication.shared.connectedScenes.contains { $0 is UIWindowScene }
+        }, evaluatedWith: nil)
+        await fulfillment(of: [connected], timeout: 5)
+
+        // Given a billing address search opened from the card form
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let section = try XCTUnwrap(form.getAllUnwrappedSubElements().compactMap { $0 as? AddressSectionElement }.first)
+        let originalAddress = section.addressDetails
+        section.didTapAutocompleteButton()
+        let sheet = try XCTUnwrap(controller.presentedViewController as? UINavigationController)
+        let presented = expectation(for: NSPredicate { _, _ in !sheet.isBeingPresented }, evaluatedWith: nil)
+        await fulfillment(of: [presented], timeout: 3)
+
+        // When the customer closes the search with a partially typed address
+        let search = try XCTUnwrap(sheet.topViewController as? AutoCompleteViewController)
+        search.autoCompleteLine.setText("35")
+        XCTAssertFalse(sheet.isNavigationBarHidden)
+        let close = try XCTUnwrap(sheet.navigationBar.topItem?.leftBarButtonItem)
+        let action = try XCTUnwrap(close.action)
+        XCTAssertTrue(UIApplication.shared.sendAction(action, to: close.target, from: close, for: nil))
+
+        // Then the form is still open, with no selection or switch to manual entry
+        let dismissed = expectation(for: NSPredicate { _, _ in controller.presentedViewController == nil }, evaluatedWith: nil)
+        await fulfillment(of: [dismissed], timeout: 3)
+        XCTAssertIdentical(controller.view.window, window)
+        XCTAssertNotNil(section.autoCompleteLine)
+        XCTAssertEqual(section.addressDetails, originalAddress)
+    }
+
     // MARK: - logBillingAddressCompletionIfNeeded
 
     func testLogBillingAddressCompletionIfNeeded_withoutAutocomplete() {
@@ -190,7 +252,10 @@ final class PaymentMethodFormViewControllerTest: XCTestCase {
 
 }
 
-extension PaymentMethodFormViewControllerTest: PaymentMethodFormViewControllerDelegate {
+extension PaymentMethodFormViewControllerTest: PaymentMethodFormViewControllerDelegate, CustomerAddPaymentMethodViewControllerDelegate {
+
+    @nonobjc func didUpdate(_ viewController: CustomerAddPaymentMethodViewController) {}
+
     func didUpdate(_ viewController: StripePaymentSheet.PaymentMethodFormViewController) {
         didUpdateDelegateMethodCalled = true
     }
