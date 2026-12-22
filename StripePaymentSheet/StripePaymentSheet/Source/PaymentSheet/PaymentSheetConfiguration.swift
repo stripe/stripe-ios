@@ -371,11 +371,6 @@ extension PaymentSheet {
         public init(id: String, customerSessionClientSecret: String) {
             self.id = id
             self.customerAccessProvider = .customerSession(customerSessionClientSecret)
-
-            stpAssert(!customerSessionClientSecret.hasPrefix("ek_"),
-                      "Argument looks like an Ephemeral Key secret, but expecting a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create")
-            stpAssert(customerSessionClientSecret.hasPrefix("cuss_"),
-                      "Argument does not look like a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create")
         }
     }
     /// TermsDisplay controls how mandates or other legal agreements are displayed. Use 'never' to never display legal agreements.
@@ -948,5 +943,20 @@ extension PaymentSheet {
 
         /// Accept all card funding types (internal - users should simply not set allowedCardFundingTypes to accept all)
         static let all: CardFundingType = [.debit, .credit, .prepaid, .unknown]
+    }
+}
+
+enum CustomerSessionClientSecretValidator {
+    static func errorMessage(for secret: String, emptyMessage: String) -> String? {
+        if secret.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return emptyMessage
+        }
+        if secret.hasPrefix("ek_") {
+            return "Argument looks like an Ephemeral Key secret, but expecting a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create"
+        }
+        guard secret.hasPrefix("cuss_") else {
+            return "Argument does not look like a CustomerSession client secret. See CustomerSession API: https://docs.stripe.com/api/customer_sessions/create"
+        }
+        return nil
     }
 }

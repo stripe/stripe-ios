@@ -22,7 +22,8 @@ final class LinkBottomSheetViewController: BottomSheetViewController {
 final class LinkNativeSheetContainerViewController: NativeSheetContainerViewController {
 
     override var sheetCornerRadius: CGFloat? {
-        LinkUI.largeCornerRadius
+        // With Liquid Glass, let UIKit draw the system sheet shape so the bottom corners match the screen's.
+        LinkUI.useLiquidGlass ? nil : LinkUI.largeCornerRadius
     }
 }
 

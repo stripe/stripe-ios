@@ -1,10 +1,13 @@
 The next release's version bump will so far be:
-PATCH
+MINOR
 
 ## X.Y.Z - changes pending release
 
 ### PaymentSheet, CustomerSheet
 * [Fixed] Added a missing close button to billing address autocomplete in PaymentSheet, PaymentSheet.FlowController, EmbeddedPaymentElement, and CustomerSheet.
+
+### Identity
+* [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect

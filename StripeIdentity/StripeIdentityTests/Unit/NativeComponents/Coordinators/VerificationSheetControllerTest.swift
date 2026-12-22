@@ -152,6 +152,24 @@ final class VerificationSheetControllerTest: XCTestCase {
         XCTAssertTrue(mockResponse.shouldSubmit3DFaceCaptureData)
     }
 
+    func testVerificationPageDoesNotOfferDigitalIdUploadWhenNotEnabled() throws {
+        XCTAssertFalse(try VerificationPageMock.response200.make().offersDigitalIdUpload)
+    }
+
+    func testVerificationPageDoesNotOfferDigitalIdUploadWhenLiveCaptureIsRequired() throws {
+        let mockResponse = try VerificationPageMock.requireLiveCapture.makeWithDigitalIdUploadEnabled()
+
+        XCTAssertFalse(mockResponse.offersDigitalIdUpload)
+    }
+
+    func testVerificationPageDoesNotOfferDigitalIdUploadForPassportOnly() throws {
+        let mockResponse = try VerificationPageMock.response200.makeWithDigitalIdUploadEnabled(
+            idDocumentTypeAllowlist: ["passport": "Passport"]
+        )
+
+        XCTAssertFalse(mockResponse.offersDigitalIdUpload)
+    }
+
     func testLoadAndUpdateUI() throws {
         let mockResponse = try VerificationPageMock.response200.make()
         controller.loadAndUpdateUI(skipTestMode: true)

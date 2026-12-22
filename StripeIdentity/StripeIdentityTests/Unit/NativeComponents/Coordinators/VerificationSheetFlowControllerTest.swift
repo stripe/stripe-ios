@@ -432,6 +432,22 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         XCTAssertIs(try XCTUnwrap(backViewController), DocumentWarmupViewController.self)
     }
 
+    func testNextViewControllerDocumentWarmupOffersDigitalIdUpload() throws {
+        // Given digital ID upload is enabled for the session
+        let staticContent = try VerificationPageMock.response200.makeWithDigitalIdUploadEnabled()
+        var warmupViewController: DocumentWarmupViewController?
+
+        // When the document is required
+        try nextViewController(
+            missingRequirements: [.idDocumentFront],
+            staticContentResult: .success(staticContent),
+            completion: { warmupViewController = $0 as? DocumentWarmupViewController }
+        )
+
+        // Then the warmup offers both choices
+        XCTAssertEqual(try XCTUnwrap(warmupViewController).flowViewModel.buttons.count, 2)
+    }
+
     func testNextViewControllerSelfie() throws {
         // Given the face models have not loaded
         var nextViewController: UIViewController?

@@ -874,18 +874,63 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
-    func testNativeSheetUsesOverriddenCornerRadius() throws {
-        let sheet = LinkCornerRadiusSheetViewController(
-            contentViewController: NativeSheetStubContentViewController(),
-            appearance: .default,
-            didCancelNative3DS2: {}
-        )
-
+    // @iOS26
+    func testNativeSheetUsesSystemCornerRadiusAfterApplyingLiquidGlass() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass requires iOS 26.") }
+        // Given an appearance with Liquid Glass applied
+        var appearance = PaymentSheet.Appearance.default
+        appearance.applyLiquidGlass()
         var presentedViewController: UIViewController?
-        PresentationCapturingViewController { presentedViewController = $0 }.presentAsSheet(sheet)
+        let presenter = PresentationCapturingViewController { presentedViewController = $0 }
 
-        let expectedCornerRadius: CGFloat? = SheetImplementationResolver.isRequiredForDevice ? nil : LinkUI.largeCornerRadius
+        // When presenting a native sheet
+        presenter.presentAsSheet(NativeSheetContainerViewController(
+            contentViewController: NativeSheetStubContentViewController(),
+            appearance: appearance,
+            didCancelNative3DS2: {}
+        ))
+
+        // Then UIKit draws the system sheet shape, while the public radius still reports non-native sheets' 34pt
+        XCTAssertNil(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius)
+        XCTAssertEqual(appearance.sheetCornerRadius, 34)
+
+        // When the merchant sets a radius afterward and presents another native sheet
+        appearance.sheetCornerRadius = 20
+        presenter.presentAsSheet(NativeSheetContainerViewController(
+            contentViewController: NativeSheetStubContentViewController(),
+            appearance: appearance,
+            didCancelNative3DS2: {}
+        ))
+
+        // Then the merchant's radius replaces the system shape everywhere except Duo
+        let expectedCornerRadius: CGFloat? = SheetImplementationResolver.isRequiredForDevice ? nil : 20
         XCTAssertEqual(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius, expectedCornerRadius)
+    }
+
+    @MainActor
+    func testLinkNativeSheetUsesSystemCornerRadiusWithLiquidGlass() throws {
+        let previousUseLiquidGlass = LinkUI.useLiquidGlass
+        defer { LinkUI.useLiquidGlass = previousUseLiquidGlass }
+        var presentedViewController: UIViewController?
+        let presenter = PresentationCapturingViewController { presentedViewController = $0 }
+
+        for useLiquidGlass in [false, true] {
+            // Given Link with or without Liquid Glass
+            LinkUI.useLiquidGlass = useLiquidGlass
+            let sheet = LinkNativeSheetContainerViewController(
+                contentViewController: NativeSheetStubContentViewController(),
+                appearance: .default,
+                didCancelNative3DS2: {}
+            )
+
+            // When presenting Link's native sheet
+            presenter.presentAsSheet(sheet)
+
+            // Then Liquid Glass and Duo use UIKit's system shape, while other sheets use Link's radius
+            let usesSystemShape = useLiquidGlass || SheetImplementationResolver.isRequiredForDevice
+            let expectedCornerRadius: CGFloat? = usesSystemShape ? nil : LinkUI.largeCornerRadius
+            XCTAssertEqual(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius, expectedCornerRadius)
+        }
     }
 
     @MainActor
@@ -1393,13 +1438,6 @@ private final class DetentInvalidationSpyViewController: NativeSheetContainerVie
 
     override func invalidateContentDetent() {
         invalidationCount += 1
-    }
-}
-
-private final class LinkCornerRadiusSheetViewController: NativeSheetContainerViewController {
-
-    override var sheetCornerRadius: CGFloat? {
-        LinkUI.largeCornerRadius
     }
 }
 
