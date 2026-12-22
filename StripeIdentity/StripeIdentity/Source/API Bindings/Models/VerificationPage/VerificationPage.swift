@@ -74,6 +74,13 @@ extension StripeAPI.VerificationPage {
         return enable3DFaceCapture
     }
 
+    var offersDigitalIdUpload: Bool {
+        return documentCapture.digitalIdUploadEnabled == true
+            && !documentCapture.requireLiveCapture
+            // Digital passports don't exist.
+            && documentSelect.idDocumentTypeAllowlistKeys != ["passport"]
+    }
+
     func copyWithNewMissings(newMissings: Set<StripeAPI.VerificationPageFieldType>) -> StripeAPI.VerificationPage {
         return StripeAPI.VerificationPage(biometricConsent: self.biometricConsent, documentCapture: self.documentCapture, documentSelect: self.documentSelect, individual: self.individual, countryNotListed: self.countryNotListed, individualWelcome: self.individualWelcome, phoneOtp: self.phoneOtp, fallbackUrl: self.fallbackUrl, id: self.id, livemode: self.livemode, requirements: StripeAPI.VerificationPageRequirements(missing: newMissings), selfie: self.selfie, status: self.status, submitted: self.submitted, success: self.success, unsupportedClient: self.unsupportedClient, bottomsheet: self.bottomsheet, userSessionId: self.userSessionId, experiments: self.experiments, isStripe: self.isStripe, skipSuccessPage: self.skipSuccessPage)
     }

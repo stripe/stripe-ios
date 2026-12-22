@@ -26,6 +26,7 @@ extension StripeAPI {
         let motionBlurMinDuration: Int
         let motionBlurMinIou: Decimal
         let requireLiveCapture: Bool
+        let digitalIdUploadEnabled: Bool?
         let blurThreshold: Decimal?
     }
 
