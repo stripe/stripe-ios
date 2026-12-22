@@ -20,6 +20,7 @@ extension PayWithLinkViewController {
 
         private lazy var signUpViewController: LinkSignUpViewController = {
             let accountService = LinkAccountService(apiClient: context.configuration.apiClient, elementsSession: context.elementsSession, analyticsHelper: context.analyticsHelper.linkAnalytics)
+            let authenticationContent: LinkController.AuthenticationContent? = if case .authentication(let content) = context.mode { content } else { nil }
             let viewController = LinkSignUpViewController(
                 accountService: accountService,
                 linkAccount: linkAccount,
@@ -28,7 +29,7 @@ extension PayWithLinkViewController {
                 defaultBillingDetails: context.configuration.defaultBillingDetails,
                 appearance: context.linkAppearance,
                 analyticsHelper: context.analyticsHelper.linkAnalytics,
-                authenticationContent: context.authenticationContent,
+                authenticationContent: authenticationContent,
                 requestSurface: context.requestSurface
             )
             viewController.delegate = self

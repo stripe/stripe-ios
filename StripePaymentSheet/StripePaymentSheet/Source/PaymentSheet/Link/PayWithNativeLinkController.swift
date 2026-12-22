@@ -23,7 +23,7 @@ final class PayWithNativeLinkController {
         case full
         case paymentMethodSelection
         /// Sign in or sign up only, for another Stripe product; the wallet isn't shown.
-        case authentication
+        case authentication(LinkController.AuthenticationContent)
     }
 
     enum CompletionResult {
@@ -37,7 +37,7 @@ final class PayWithNativeLinkController {
             shouldReturnToPaymentSheet: Bool = false
         )
         /// The verified account, or nil when the user dismissed Link.
-        case authentication(PaymentSheetLinkAccount?)
+        case authentication(Result<PaymentSheetLinkAccount?, Error>)
 
         var shouldShowPaymentSheetAgain: Bool {
             switch self {
@@ -152,33 +152,28 @@ final class PayWithNativeLinkController {
         }
     }
 
+    /// Presents Link to sign in or sign up. The caller handles an account that's already verified.
     func presentForAuthentication(
         from presentingController: UIViewController,
-        content: LinkController.AuthenticationContent,
         requestSurface: LinkRequestSurface,
         completion: @escaping (Result<PaymentSheetLinkAccount?, Error>) -> Void
     ) {
-        if let linkAccount = LinkAccountContext.shared.account, linkAccount.sessionState == .verified {
-            completion(.success(linkAccount))
-            return
-        }
         presentAsSheetInternal(
             from: presentingController,
             shouldOfferApplePay: false,
             hidingUnderlyingBottomSheet: false,
-            shouldFinishOnClose: true,
+            shouldFinishOnClose: false,
             canContinueWithoutLink: false,
-            authenticationContent: content,
             requestSurface: requestSurface
         ) { completionResult in
-            switch completionResult {
-            case .authentication(let linkAccount):
-                completion(.success(linkAccount))
-            case .full(.failed(let error), _, _):
-                completion(.failure(error))
-            case .full, .paymentMethodSelection:
+            guard case .authentication(let result) = completionResult else {
+                stpAssertionFailure("Authentication mode finished with another mode's result")
+                // The caller may be awaiting the completion, so it still gets one.
                 completion(.success(nil))
+                return
             }
+
+            completion(result)
         }
     }
 
@@ -209,7 +204,6 @@ final class PayWithNativeLinkController {
         callToAction: ConfirmButton.CallToActionType? = nil,
         shouldFinishOnClose: Bool,
         canContinueWithoutLink: Bool = true,
-        authenticationContent: LinkController.AuthenticationContent? = nil,
         requestSurface: LinkRequestSurface = .default,
         completion: @escaping (CompletionResult) -> Void
     ) {
@@ -239,7 +233,7 @@ final class PayWithNativeLinkController {
                 linkConfiguration: self.linkConfiguration,
                 // The total can only be updated in full mode, where Link shows the amount.
                 totalUpdater: launchedFromFlowController ? nil : self.totalUpdater,
-                authenticationContent: authenticationContent,
+                mode: self.mode,
                 requestSurface: requestSurface
             )
 
@@ -297,13 +291,12 @@ extension PayWithNativeLinkController: PayWithLinkViewControllerDelegate {
         }
     }
 
-    func payWithLinkViewControllerDidAuthenticate(
+    func payWithLinkViewControllerDidFinishAuthentication(
         _ payWithLinkViewController: PayWithLinkViewController,
-        linkAccount: PaymentSheetLinkAccount
+        result: Result<PaymentSheetLinkAccount, Error>
     ) {
         payWithLinkViewController.dismiss(animated: true) {
-            self.completion?(.authentication(linkAccount))
-            self.selfRetainer = nil
+            self.finish(with: .authentication(result.map(Optional.some)))
         }
     }
 
@@ -356,7 +349,7 @@ extension PayWithNativeLinkController: PayWithLinkViewControllerDelegate {
                 case .full:
                     return .full(result: .canceled, deferredIntentConfirmationType: nil, didFinish: false)
                 case .authentication:
-                    return .authentication(nil)
+                    return .authentication(.success(nil))
                 }
             }()
 

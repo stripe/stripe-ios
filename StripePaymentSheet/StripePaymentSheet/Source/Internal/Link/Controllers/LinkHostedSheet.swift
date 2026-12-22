@@ -15,61 +15,32 @@ import UIKit
         LinkUI.contentMargins
     }
 
-    private let sheetViewController: SheetViewController
+    private let sheetContainer: any PaymentSheetContainer
 
     /// - Parameters:
     ///   - content: The view controller to show below Link's header. Its view sizes itself with Auto Layout.
     ///   - onClose: Called when the user taps the close button or the area above the sheet. The caller
     ///     dismisses the sheet.
     @_spi(InternalOnlyAPI) public init(content: UIViewController, onClose: @escaping () -> Void) {
-        sheetViewController = SheetViewController(content: content, onClose: onClose)
+        sheetContainer = LinkSheetContainerFactory.make(
+            contentViewController: ContentViewController(content: content, onClose: onClose)
+        )
     }
 
     @_spi(InternalOnlyAPI) public func present(from presentingViewController: UIViewController) {
-        presentingViewController.presentAsSheet(sheetViewController)
+        presentingViewController.presentAsSheet(sheetContainer)
     }
 
     @_spi(InternalOnlyAPI) public func dismiss(completion: (() -> Void)? = nil) {
-        guard sheetViewController.presentingViewController != nil else {
+        guard sheetContainer.presentingViewController != nil else {
             completion?()
             return
         }
-        sheetViewController.dismiss(animated: true, completion: completion)
+        sheetContainer.dismiss(animated: true, completion: completion)
     }
 }
 
 private extension LinkHostedSheet {
-    final class SheetViewController: BottomSheetViewController {
-        override var sheetCornerRadius: CGFloat? {
-            LinkUI.largeCornerRadius
-        }
-
-        override var navigationBarHeight: CGFloat {
-            LinkUI.navigationBarHeight
-        }
-
-        init(content: UIViewController, onClose: @escaping () -> Void) {
-            super.init(
-                contentViewController: ContentViewController(content: content, onClose: onClose),
-                appearance: LinkUI.appearance,
-                didCancelNative3DS2: {}
-            )
-        }
-
-        required init?(coder: NSCoder) {
-            fatalError("init(coder:) has not been implemented")
-        }
-
-        required init(
-            contentViewController: any BottomSheetContentViewController,
-            appearance: PaymentSheet.Appearance,
-            checkoutSessionID: String? = nil,
-            didCancelNative3DS2: @escaping () -> Void
-        ) {
-            fatalError("init(contentViewController:appearance:checkoutSessionID:didCancelNative3DS2:) has not been implemented")
-        }
-    }
-
     final class ContentViewController: UIViewController, BottomSheetContentViewController, SheetNavigationBarDelegate {
         let requiresFullScreen = false
 

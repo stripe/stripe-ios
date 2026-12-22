@@ -43,10 +43,10 @@ protocol PayWithLinkViewControllerDelegate: AnyObject {
         _ payWithLinkViewController: PayWithLinkViewController
     )
 
-    /// Authentication-only presentations finish here once the session is verified.
-    func payWithLinkViewControllerDidAuthenticate(
+    /// Authentication mode finishes here, with the verified account or the error that prevented it.
+    func payWithLinkViewControllerDidFinishAuthentication(
         _ payWithLinkViewController: PayWithLinkViewController,
-        linkAccount: PaymentSheetLinkAccount
+        result: Result<PaymentSheetLinkAccount, Error>
     )
 }
 
@@ -118,9 +118,9 @@ final class PayWithLinkViewController: NSObject {
         var analyticsHelper: PaymentSheetAnalyticsHelper
         let linkAppearance: LinkAppearance?
         let linkConfiguration: LinkConfiguration?
-        /// Set for authentication-only presentations: sign-in and sign-up use this copy and consent, and the
-        /// sheet finishes once the session is verified instead of showing the wallet.
-        let authenticationContent: LinkController.AuthenticationContent?
+        /// In `.authentication`, sign-in and sign-up use its copy and consent, and the sheet finishes once the
+        /// session is verified instead of showing the wallet. Payments use `launchedFromFlowController` instead.
+        let mode: PayWithNativeLinkController.Mode
         /// Used by lookups the sign-up screen makes when the email changes, and to decide whether to attest.
         let requestSurface: LinkRequestSurface
 
@@ -187,10 +187,10 @@ final class PayWithLinkViewController: NSObject {
             linkAppearance: LinkAppearance? = nil,
             linkConfiguration: LinkConfiguration? = nil,
             totalUpdater: LinkTotalUpdater? = nil,
-            authenticationContent: LinkController.AuthenticationContent? = nil,
+            mode: PayWithNativeLinkController.Mode = .full,
             requestSurface: LinkRequestSurface = .default
         ) {
-            self.authenticationContent = authenticationContent
+            self.mode = mode
             self.requestSurface = requestSurface
             self.intent = intent
             self.elementsSession = elementsSession
@@ -251,7 +251,7 @@ final class PayWithLinkViewController: NSObject {
         linkAppearance: LinkAppearance? = nil,
         linkConfiguration: LinkConfiguration? = nil,
         totalUpdater: LinkTotalUpdater? = nil,
-        authenticationContent: LinkController.AuthenticationContent? = nil,
+        mode: PayWithNativeLinkController.Mode = .full,
         requestSurface: LinkRequestSurface = .default
     ) {
         LinkUI.applyLiquidGlassIfPossible(configuration: configuration)
@@ -274,7 +274,7 @@ final class PayWithLinkViewController: NSObject {
                 linkAppearance: linkAppearance,
                 linkConfiguration: linkConfiguration,
                 totalUpdater: totalUpdater,
-                authenticationContent: authenticationContent,
+                mode: mode,
                 requestSurface: requestSurface
             ),
             linkAccount: linkAccount,
@@ -448,7 +448,7 @@ final class PayWithLinkViewController: NSObject {
 private extension PayWithLinkViewController {
 
     func loadAndPresentWalletOrFinishAuthentication() {
-        guard context.authenticationContent != nil else {
+        guard case .authentication = context.mode else {
             loadAndPresentWallet()
             return
         }
@@ -456,8 +456,12 @@ private extension PayWithLinkViewController {
             stpAssertionFailure(LinkAccountError.noLinkAccount.localizedDescription)
             return
         }
+        finishAuthentication(with: .success(linkAccount))
+    }
+
+    func finishAuthentication(with result: Result<PaymentSheetLinkAccount, Error>) {
         setUserInteractionEnabled(false)
-        payWithLinkDelegate?.payWithLinkViewControllerDidAuthenticate(self, linkAccount: linkAccount)
+        payWithLinkDelegate?.payWithLinkViewControllerDidFinishAuthentication(self, result: result)
     }
 
     func loadAndPresentWallet() {
@@ -938,9 +942,9 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
             // Multiple things can kick off bailing to web flow, but we only want to do it once
             return
         }
-        if context.authenticationContent != nil {
+        if case .authentication = context.mode {
             isBailingToWebFlow = true
-            finish(withResult: .failed(error: LinkController.IntegrationError.missingAppAttestation), deferredIntentConfirmationType: nil)
+            finishAuthentication(with: .failure(LinkController.IntegrationError.missingAppAttestation))
             return
         }
         guard !context.launchedFromFlowController else {

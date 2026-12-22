@@ -557,6 +557,7 @@ import UIKit
         from presentingViewController: UIViewController,
         completion: @escaping (Result<AuthenticationResult, Error>) -> Void
     ) {
+        // Looking the email up again would replace the verified session with one that may need a new code.
         if let email, let linkAccount, linkAccount.sessionState == .verified,
            linkAccount.email.lowercased() == email.lowercased() {
             completion(.success(.authenticated))
@@ -574,7 +575,7 @@ import UIKit
                 paymentElementConfiguration.defaultBillingDetails.phone = phoneNumber
             }
             let linkController = PayWithNativeLinkController(
-                mode: .authentication,
+                mode: .authentication(content),
                 intent: self.intent,
                 elementsSession: self.elementsSession,
                 configuration: paymentElementConfiguration,
@@ -588,7 +589,6 @@ import UIKit
             )
             linkController.presentForAuthentication(
                 from: presentingViewController,
-                content: content,
                 requestSurface: self.requestSurface
             ) { [weak self] result in
                 switch result {
@@ -612,33 +612,39 @@ import UIKit
         lookupConsumer(with: email) { [weak self] result in
             switch result {
             case .success:
-                guard let self, let linkAccount = self.linkAccount,
-                      linkAccount.sessionState == .requiresVerification else {
+                guard let self, let linkAccount = self.linkAccount else {
                     present()
                     return
                 }
-                // An existing account only needs its code, which Link asks for in its verification dialog.
-                let verificationController = LinkVerificationController(
-                    mode: .inlineLogin,
-                    linkAccount: linkAccount,
-                    brand: self.resolvedLinkBrand,
-                    configuration: self.paymentElementConfiguration,
-                    appearance: self.appearance,
-                    analyticsHelper: self.analyticsHelper.linkAnalytics
-                )
-                verificationController.present(from: presentingViewController) { result in
-                    switch result {
-                    case .completed:
-                        LinkAccountContext.shared.account = linkAccount
-                        completion(.success(.authenticated))
-                    case .canceled:
-                        completion(.success(.canceled))
-                    case .switchAccount:
-                        // "Not you?" continues in Link's sheet, where the user enters another email.
-                        LinkAccountContext.shared.account = nil
-                        present()
-                    case .failed(let error):
-                        completion(.failure(error))
+                switch linkAccount.sessionState {
+                case .verified:
+                    completion(.success(.authenticated))
+                case .requiresSignUp:
+                    present()
+                case .requiresVerification:
+                    // An existing account only needs its code, which Link asks for in its verification dialog.
+                    let verificationController = LinkVerificationController(
+                        mode: .inlineLogin,
+                        linkAccount: linkAccount,
+                        brand: self.resolvedLinkBrand,
+                        configuration: self.paymentElementConfiguration,
+                        appearance: self.appearance,
+                        analyticsHelper: self.analyticsHelper.linkAnalytics
+                    )
+                    verificationController.present(from: presentingViewController) { result in
+                        switch result {
+                        case .completed:
+                            LinkAccountContext.shared.account = linkAccount
+                            completion(.success(.authenticated))
+                        case .canceled:
+                            completion(.success(.canceled))
+                        case .switchAccount:
+                            // "Not you?" continues in Link's sheet, where the user enters another email.
+                            LinkAccountContext.shared.account = nil
+                            present()
+                        case .failed(let error):
+                            completion(.failure(error))
+                        }
                     }
                 }
             case .failure(let error):
