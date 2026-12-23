@@ -19,9 +19,10 @@ class IntegrationTesterUIPMTests: IntegrationTesterUITests {
         cardExampleElement.tap()
         try! fillCardData(app, number: "4242424242424242")
 
-        let buyButton = app.buttons["Setup"]
-        XCTAssertTrue(buyButton.waitForExistence(timeout: 10.0))
-        buyButton.forceTapElement()
+        // Setup appears only after the backend creates the customer and SetupIntent.
+        let setupButton = app.buttons["Setup"]
+        XCTAssertTrue(setupButton.waitForExistence(timeout: 60.0), "Timed out preparing the SetupIntent")
+        setupButton.forceTapWhenHittableInTestCase(self)
 
         let statusView = app.staticTexts["Payment status view"]
         XCTAssertTrue(statusView.waitForExistence(timeout: 10.0))
