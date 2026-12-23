@@ -2,6 +2,8 @@
 
 require_relative 'release_common'
 require_relative 'validate_version_number'
+require_relative 'l10n/config'
+require_relative 'l10n/release_files'
 
 # Get argument of new version number
 @version = @specified_version
@@ -55,8 +57,10 @@ def commit_changes
   return if @is_dry_run
 
   # Commit and push the changes
-  run_command("git add -u &&
-    git commit -m \"Update version to #{@version}\"")
+  run_command('git add -u')
+  # Stage any newly downloaded locales, which would have been skipped by git add -u
+  L10nReleaseFiles.stage(localization_dirs: LOCALIZATION_DIRECTORIES, languages: LANGUAGES)
+  run_command("git commit -m \"Update version to #{@version}\"")
 end
 
 def push_changes
@@ -85,7 +89,8 @@ end
 
 def run_download_localized_strings
   return if @is_dry_run
-  `sh ci_scripts/download_localized_strings_from_lokalise.sh`
+
+  run_command('sh ci_scripts/download_localized_strings_from_lokalise.sh')
 end
 
 def create_pr
