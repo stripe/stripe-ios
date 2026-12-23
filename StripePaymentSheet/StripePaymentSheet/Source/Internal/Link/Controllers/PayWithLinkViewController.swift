@@ -42,6 +42,12 @@ protocol PayWithLinkViewControllerDelegate: AnyObject {
     func payWithLinkViewControllerShouldCancel3DS2ChallengeFlow(
         _ payWithLinkViewController: PayWithLinkViewController
     )
+
+    /// Authentication mode finishes here, with the verified account or the error that prevented it.
+    func payWithLinkViewControllerDidFinishAuthentication(
+        _ payWithLinkViewController: PayWithLinkViewController,
+        result: Result<PaymentSheetLinkAccount, Error>
+    )
 }
 
 @MainActor
@@ -112,6 +118,11 @@ final class PayWithLinkViewController: NSObject {
         var analyticsHelper: PaymentSheetAnalyticsHelper
         let linkAppearance: LinkAppearance?
         let linkConfiguration: LinkConfiguration?
+        /// In `.authentication`, sign-in and sign-up use its copy and consent, and the sheet finishes once the
+        /// session is verified instead of showing the wallet. Payments use `launchedFromFlowController` instead.
+        let mode: PayWithNativeLinkController.Mode
+        /// Used by lookups the sign-up screen makes when the email changes, and to decide whether to attest.
+        let requestSurface: LinkRequestSurface
 
         var isDismissible: Bool = true
 
@@ -175,8 +186,12 @@ final class PayWithLinkViewController: NSObject {
             analyticsHelper: PaymentSheetAnalyticsHelper,
             linkAppearance: LinkAppearance? = nil,
             linkConfiguration: LinkConfiguration? = nil,
-            totalUpdater: LinkTotalUpdater? = nil
+            totalUpdater: LinkTotalUpdater? = nil,
+            mode: PayWithNativeLinkController.Mode = .full,
+            requestSurface: LinkRequestSurface = .default
         ) {
+            self.mode = mode
+            self.requestSurface = requestSurface
             self.intent = intent
             self.elementsSession = elementsSession
             self.configuration = configuration
@@ -235,7 +250,9 @@ final class PayWithLinkViewController: NSObject {
         supportedPaymentMethodTypes: [LinkPaymentMethodType]? = nil,
         linkAppearance: LinkAppearance? = nil,
         linkConfiguration: LinkConfiguration? = nil,
-        totalUpdater: LinkTotalUpdater? = nil
+        totalUpdater: LinkTotalUpdater? = nil,
+        mode: PayWithNativeLinkController.Mode = .full,
+        requestSurface: LinkRequestSurface = .default
     ) {
         LinkUI.applyLiquidGlassIfPossible(configuration: configuration)
 
@@ -256,7 +273,9 @@ final class PayWithLinkViewController: NSObject {
                 analyticsHelper: analyticsHelper,
                 linkAppearance: linkAppearance,
                 linkConfiguration: linkConfiguration,
-                totalUpdater: totalUpdater
+                totalUpdater: totalUpdater,
+                mode: mode,
+                requestSurface: requestSurface
             ),
             linkAccount: linkAccount,
             nativeSheetPresentation: nativeSheetPresentation
@@ -306,6 +325,9 @@ final class PayWithLinkViewController: NSObject {
 
         // Prewarm attestation if needed
         Task {
+            guard !context.requestSurface.skipsAttestation(for: context.elementsSession) else {
+                return
+            }
             // Attempt to attest
             let canAttest = await context.configuration.apiClient.stripeAttest.prepareAttestation()
             // If we can't attest and we're in livemode, let's bail and switch to the web controller
@@ -409,7 +431,7 @@ final class PayWithLinkViewController: NSObject {
         case .requiresVerification:
             setViewControllers([VerifyAccountViewController(linkAccount: linkAccount, context: context)])
         case .verified:
-            loadAndPresentWallet()
+            loadAndPresentWalletOrFinishAuthentication()
         }
     }
 
@@ -424,6 +446,23 @@ final class PayWithLinkViewController: NSObject {
 // MARK: - Utils
 
 private extension PayWithLinkViewController {
+
+    func loadAndPresentWalletOrFinishAuthentication() {
+        guard case .authentication = context.mode else {
+            loadAndPresentWallet()
+            return
+        }
+        guard let linkAccount else {
+            stpAssertionFailure(LinkAccountError.noLinkAccount.localizedDescription)
+            return
+        }
+        finishAuthentication(with: .success(linkAccount))
+    }
+
+    func finishAuthentication(with result: Result<PaymentSheetLinkAccount, Error>) {
+        setUserInteractionEnabled(false)
+        payWithLinkDelegate?.payWithLinkViewControllerDidFinishAuthentication(self, result: result)
+    }
 
     func loadAndPresentWallet() {
         if rootViewController as? LoaderViewController == nil {
@@ -901,6 +940,11 @@ extension PayWithLinkViewController: PayWithLinkCoordinating {
     func bailToWebFlow() {
         guard !isBailingToWebFlow else {
             // Multiple things can kick off bailing to web flow, but we only want to do it once
+            return
+        }
+        if case .authentication = context.mode {
+            isBailingToWebFlow = true
+            finishAuthentication(with: .failure(LinkController.IntegrationError.missingAppAttestation))
             return
         }
         guard !context.launchedFromFlowController else {

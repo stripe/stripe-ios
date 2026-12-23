@@ -22,6 +22,8 @@ final class PayWithNativeLinkController {
     enum Mode {
         case full
         case paymentMethodSelection
+        /// Sign in or sign up only, for another Stripe product; the wallet isn't shown.
+        case authentication(LinkController.AuthenticationContent)
     }
 
     enum CompletionResult {
@@ -34,6 +36,8 @@ final class PayWithNativeLinkController {
             confirmOption: PaymentSheet.LinkConfirmOption?,
             shouldReturnToPaymentSheet: Bool = false
         )
+        /// The verified account, or nil when the user dismissed Link.
+        case authentication(Result<PaymentSheetLinkAccount?, Error>)
 
         var shouldShowPaymentSheetAgain: Bool {
             switch self {
@@ -41,6 +45,8 @@ final class PayWithNativeLinkController {
                 return result.isCanceledOrFailed
             case .paymentMethodSelection(let confirmOption, _):
                 return confirmOption == nil
+            case .authentication:
+                return false
             }
         }
     }
@@ -146,6 +152,31 @@ final class PayWithNativeLinkController {
         }
     }
 
+    /// Presents Link to sign in or sign up. The caller handles an account that's already verified.
+    func presentForAuthentication(
+        from presentingController: UIViewController,
+        requestSurface: LinkRequestSurface,
+        completion: @escaping (Result<PaymentSheetLinkAccount?, Error>) -> Void
+    ) {
+        presentAsSheetInternal(
+            from: presentingController,
+            shouldOfferApplePay: false,
+            hidingUnderlyingBottomSheet: false,
+            shouldFinishOnClose: false,
+            canContinueWithoutLink: false,
+            requestSurface: requestSurface
+        ) { completionResult in
+            guard case .authentication(let result) = completionResult else {
+                stpAssertionFailure("Authentication mode finished with another mode's result")
+                // The caller may be awaiting the completion, so it still gets one.
+                completion(.success(nil))
+                return
+            }
+
+            completion(result)
+        }
+    }
+
     /// Maps a payment method selection's completion to its callback values. Selection mode only finishes with
     /// `.full` when the web fallback ends it; anything other than a failure is treated like closing Link.
     static func paymentMethodSelectionValues(
@@ -159,6 +190,8 @@ final class PayWithNativeLinkController {
                 return (nil, false, error)
             }
             return (nil, false, nil)
+        case .authentication:
+            return (nil, false, nil)
         }
     }
 
@@ -171,6 +204,7 @@ final class PayWithNativeLinkController {
         callToAction: ConfirmButton.CallToActionType? = nil,
         shouldFinishOnClose: Bool,
         canContinueWithoutLink: Bool = true,
+        requestSurface: LinkRequestSurface = .default,
         completion: @escaping (CompletionResult) -> Void
     ) {
         self.selfRetainer = self
@@ -198,7 +232,9 @@ final class PayWithNativeLinkController {
                 linkAppearance: self.linkAppearance,
                 linkConfiguration: self.linkConfiguration,
                 // The total can only be updated in full mode, where Link shows the amount.
-                totalUpdater: launchedFromFlowController ? nil : self.totalUpdater
+                totalUpdater: launchedFromFlowController ? nil : self.totalUpdater,
+                mode: self.mode,
+                requestSurface: requestSurface
             )
 
             payWithLinkVC.payWithLinkDelegate = self
@@ -255,6 +291,15 @@ extension PayWithNativeLinkController: PayWithLinkViewControllerDelegate {
         }
     }
 
+    func payWithLinkViewControllerDidFinishAuthentication(
+        _ payWithLinkViewController: PayWithLinkViewController,
+        result: Result<PaymentSheetLinkAccount, Error>
+    ) {
+        payWithLinkViewController.dismiss(animated: true) {
+            self.finish(with: .authentication(result.map(Optional.some)))
+        }
+    }
+
     func payWithLinkViewControllerDidConfirm(
         _ payWithLinkViewController: PayWithLinkViewController,
         intent: Intent,
@@ -303,6 +348,8 @@ extension PayWithNativeLinkController: PayWithLinkViewControllerDelegate {
                     return .paymentMethodSelection(confirmOption: nil, shouldReturnToPaymentSheet: shouldReturnToPaymentSheet)
                 case .full:
                     return .full(result: .canceled, deferredIntentConfirmationType: nil, didFinish: false)
+                case .authentication:
+                    return .authentication(.success(nil))
                 }
             }()
 

@@ -536,6 +536,116 @@ class PayWithLinkViewControllerTests: XCTestCase {
     }
 
     @MainActor
+    func testAuthenticationFailsWithMissingAppAttestationInsteadOfFallingBackToTheWeb() async {
+        let previousAccount = LinkAccountContext.shared.account
+        defer { LinkAccountContext.shared.account = previousAccount }
+        LinkAccountContext.shared.account = nil
+        let configuration = await authenticationConfiguration()
+        let controller = PayWithLinkViewController(
+            intent: ._testValue(),
+            linkAccount: nil,
+            elementsSession: ._testValue(intent: ._testValue()),
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: nil),
+            analyticsHelper: ._testValue(),
+            mode: .authentication(.init(title: "Continue with Link", subtitle: "Sign in", consentAction: .clicked_button_mobile_v1))
+        )
+        let delegate = AuthenticationDelegate()
+        controller.payWithLinkDelegate = delegate
+
+        controller.bailToWebFlow()
+
+        XCTAssertEqual(delegate.results.count, 1)
+        guard case .failure(let error)? = delegate.results.first else { return XCTFail("Expected authentication failure") }
+        XCTAssertEqual(error as? LinkController.IntegrationError, .missingAppAttestation)
+    }
+
+    @MainActor
+    func testAuthenticationReportsTheMissingAppAttestationOnce() async {
+        let previousAccount = LinkAccountContext.shared.account
+        defer { LinkAccountContext.shared.account = previousAccount }
+        LinkAccountContext.shared.account = nil
+        let configuration = await authenticationConfiguration()
+        let controller = PayWithLinkViewController(
+            intent: ._testValue(),
+            linkAccount: nil,
+            elementsSession: ._testValue(intent: ._testValue()),
+            configuration: configuration,
+            customerProvider: CustomerProvider(customer: nil),
+            analyticsHelper: ._testValue(),
+            mode: .authentication(.init(title: "Continue with Link", subtitle: "Sign in", consentAction: .clicked_button_mobile_v1))
+        )
+        let delegate = AuthenticationDelegate()
+        controller.payWithLinkDelegate = delegate
+        controller.bailToWebFlow()
+        XCTAssertEqual(delegate.results.count, 1)
+
+        controller.bailToWebFlow()
+
+        XCTAssertEqual(delegate.results.count, 1)
+    }
+
+    @MainActor
+    func testAuthenticationFinishesWithTheVerifiedAccountInsteadOfLoadingTheWallet() async throws {
+        // Given Link's sheet is open for authentication
+        let previousAccount = LinkAccountContext.shared.account
+        defer { LinkAccountContext.shared.account = previousAccount }
+        LinkAccountContext.shared.account = nil
+        let controller = PayWithLinkViewController(
+            intent: ._testValue(),
+            linkAccount: nil,
+            elementsSession: ._testValue(intent: ._testValue()),
+            configuration: await authenticationConfiguration(),
+            customerProvider: CustomerProvider(customer: nil),
+            analyticsHelper: ._testValue(),
+            mode: .authentication(.init(title: "Continue with Link", subtitle: "Sign in", consentAction: .clicked_button_mobile_v1))
+        )
+        let delegate = AuthenticationDelegate()
+        controller.payWithLinkDelegate = delegate
+
+        // When the user's session is verified
+        let account = verifiedAccount()
+        controller.accountUpdated(account)
+
+        // Then it reports the authenticated account and stops taking input
+        XCTAssertEqual(delegate.results.count, 1)
+        XCTAssertTrue(try XCTUnwrap(delegate.results.first).get() === account)
+        XCTAssertFalse(controller.sheetContainer.view.isUserInteractionEnabled)
+    }
+
+    private func verifiedAccount() -> PaymentSheetLinkAccount {
+        LinkStubs.account(
+            session: .make(
+                clientSecret: "client_secret",
+                emailAddress: "user@example.com",
+                redactedFormattedPhoneNumber: "(***) *** **55",
+                unredactedPhoneNumber: nil,
+                phoneNumberCountry: "US",
+                verificationSessions: [],
+                supportedPaymentDetailsTypes: [],
+                mobileFallbackWebviewParams: nil,
+                currentAuthenticationLevel: .twoFactorAuth,
+                minimumAuthenticationLevel: .oneFactorAuth
+            )
+        )
+    }
+
+    @MainActor
+    private func authenticationConfiguration() async -> PaymentSheet.Configuration {
+        let apiClient = STPAPIClient(publishableKey: "pk_test_authentication")
+        let attestService = MockAppAttestService()
+        await attestService.setShouldFailKeygenWithError(NSError(domain: "test", code: 1))
+        apiClient.stripeAttest = StripeAttest(
+            appAttestService: attestService,
+            appAttestBackend: MockAttestBackend(),
+            apiClient: apiClient
+        )
+        var configuration = PaymentSheet.Configuration._testValue_MostPermissive()
+        configuration.apiClient = apiClient
+        return configuration
+    }
+
+    @MainActor
     func testBailsToWebFlowWhenAttestationFails() async {
         // Set up a mock STPAPIClient with a mocked attestation backend
         let apiClient = STPAPIClient(publishableKey: "pk_live_abc123")
@@ -586,6 +696,35 @@ class PayWithLinkViewControllerTests: XCTestCase {
     }
 }
 
+@MainActor
+private final class AuthenticationDelegate: PayWithLinkViewControllerDelegate {
+    var results: [Result<PaymentSheetLinkAccount, Error>] = []
+
+    func payWithLinkViewControllerDidFinish(_ payWithLinkViewController: PayWithLinkViewController, result: PaymentSheetResult, deferredIntentConfirmationType: STPAnalyticsClient.DeferredIntentConfirmationType?) {
+        XCTFail("Authentication must not finish with a payment result")
+    }
+
+    func payWithLinkViewControllerDidConfirm(_ payWithLinkViewController: PayWithLinkViewController, intent: Intent, elementsSession: STPElementsSession, with paymentOption: PaymentOption, completion: @escaping (PaymentSheetResult, STPAnalyticsClient.DeferredIntentConfirmationType?) -> Void) {
+        XCTFail("Authentication must not confirm a payment")
+    }
+
+    func payWithLinkViewControllerDidCancel(_ payWithLinkViewController: PayWithLinkViewController, shouldReturnToPaymentSheet: Bool) {
+        XCTFail("Authentication must not cancel on its own")
+    }
+
+    func payWithLinkViewControllerDidFinish(_ payWithLinkViewController: PayWithLinkViewController, confirmOption: PaymentSheet.LinkConfirmOption) {
+        XCTFail("Authentication must not select a payment method")
+    }
+
+    func payWithLinkViewControllerShouldCancel3DS2ChallengeFlow(_ payWithLinkViewController: PayWithLinkViewController) {
+        XCTFail("Authentication must not start a payment challenge")
+    }
+
+    func payWithLinkViewControllerDidFinishAuthentication(_ payWithLinkViewController: PayWithLinkViewController, result: Result<PaymentSheetLinkAccount, Error>) {
+        results.append(result)
+    }
+}
+
 // This just exists for the above test, it calls a block when a VC is presented
 class TestViewController: UIViewController {
 
@@ -630,5 +769,6 @@ private final class ConfirmationCapturingLinkDelegate: PayWithLinkViewController
     ) {}
     func payWithLinkViewControllerDidFinish(_ payWithLinkViewController: PayWithLinkViewController, confirmOption: PaymentSheet.LinkConfirmOption) {}
     func payWithLinkViewControllerShouldCancel3DS2ChallengeFlow(_ payWithLinkViewController: PayWithLinkViewController) {}
+    func payWithLinkViewControllerDidFinishAuthentication(_ payWithLinkViewController: PayWithLinkViewController, result: Result<PaymentSheetLinkAccount, Error>) {}
 }
 #endif
