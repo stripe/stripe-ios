@@ -83,6 +83,11 @@ struct CheckoutPlaygroundSessionSection: View {
                     isOn: $viewModel.automaticTax,
                     tooltip: "Sets `automatic_tax: { enabled: true }`. Enables Stripe Tax for automatic tax calculation based on shipping/billing address. Prices must use `tax_behavior: 'exclusive'` or `'inclusive'`."
                 )
+                CheckoutPlayground.ToggleRow(
+                    title: "Allow Promotion Codes",
+                    isOn: $viewModel.allowPromotionCodes,
+                    tooltip: "Sets `allow_promotion_codes: true`. When on, customers can apply and remove promotion codes in checkout."
+                )
             }
         }
     }

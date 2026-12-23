@@ -413,6 +413,20 @@ enum CheckoutPlayground {
         }
     }
 
+    /// A promotion code set up on the playground's `us_tax` test merchant, offered as a shortcut in the cart.
+    struct TestPromotionCode: Identifiable {
+
+        let code: String
+        let summary: String
+
+        var id: String { code }
+
+        /// Add codes here after creating them on the `us_tax` test merchant.
+        static let all = [
+            TestPromotionCode(code: "SAVE25", summary: "25% off"),
+        ]
+    }
+
     enum ExpressCheckoutElementButtonLayoutLimit: String, CaseIterable, Identifiable {
         case automatic
         case one
@@ -523,6 +537,8 @@ enum CheckoutPlayground {
         var customDefaultBillingAddress: DefaultAddress? = .usTestAddress
         var defaultPhone: String?
         var automaticTax = true
+        // Optional so that settings saved before this setting existed still decode.
+        var allowPromotionCodes: Bool?
         var checkoutSessionPaymentMethodSave = true
         var checkoutSessionPaymentMethodRemove = true
         var adaptivePricingCountry: AdaptivePricingCountry = .none

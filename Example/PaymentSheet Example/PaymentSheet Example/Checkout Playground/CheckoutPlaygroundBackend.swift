@@ -19,6 +19,7 @@ extension CheckoutPlayground {
             shippingAddressCollection: Bool,
             billingAddressCollection: BillingAddressCollection,
             automaticTax: Bool,
+            allowPromotionCodes: Bool,
             paymentMethodSave: Bool,
             paymentMethodRemove: Bool,
             email: EmailSettings,
@@ -82,6 +83,9 @@ extension CheckoutPlayground {
             }
             if billingAddressCollection == .required {
                 sessionParams["billing_address_collection"] = "required"
+            }
+            if allowPromotionCodes {
+                sessionParams["allow_promotion_codes"] = true
             }
             if shippingAddressCollection {
                 sessionParams["shipping_address_collection"] = [

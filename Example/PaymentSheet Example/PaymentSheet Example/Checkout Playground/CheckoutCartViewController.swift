@@ -7,7 +7,7 @@
 
 import Combine
 import StripePayments
-@_spi(CheckoutSessionPreview) import StripePaymentSheet
+@_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import SwiftUI
 import UIKit
 
@@ -98,6 +98,8 @@ final class CheckoutCartViewController: UIViewController {
     private weak var checkoutButtonContentView: UIStackView?
     private weak var checkoutButtonActivityIndicator: UIActivityIndicatorView?
     private var errorMessage: String?
+    /// The promotion code field's text, kept here because every render rebuilds the field.
+    private var promotionCodeDraft = ""
 
     init(
         clientSecret: String,
@@ -197,7 +199,9 @@ final class CheckoutCartViewController: UIViewController {
             rootStackView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             rootStackView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             rootStackView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            rootStackView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            // Matches the safe area while the keyboard is hidden, and keeps the promotion code field
+            // scrollable above the keyboard while it's shown.
+            rootStackView.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor),
 
             contentStackView.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 20),
             contentStackView.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor, constant: 16),
@@ -325,6 +329,8 @@ final class CheckoutCartViewController: UIViewController {
 
         contentStackView.addArrangedSubview(makeLineItemsSection(session: session))
         contentStackView.addArrangedSubview(makeEmailSection(session: session))
+        // Shown whether or not the session allows promotion codes, so the server's error can be tried too.
+        contentStackView.addArrangedSubview(makePromotionCodeSection(session: session))
 
         if expressCheckoutElementSettings.isEnabled,
            !session.availableExpressCheckoutPaymentMethods.isEmpty {
@@ -963,6 +969,93 @@ final class CheckoutCartViewController: UIViewController {
         editButton.isEnabled = emailSettings.source == .local
         editButton.addTarget(self, action: #selector(editEmailButtonTapped), for: .touchUpInside)
         return makeSection(title: "Email", content: details, accessory: editButton)
+    }
+
+    // Apply and Remove stay enabled so a blank code or a remove with nothing applied can be tried too.
+    private func makePromotionCodeSection(session: CheckoutElementsController.Session) -> UIView {
+        let textField = UITextField()
+        textField.placeholder = "Promotion code"
+        textField.text = promotionCodeDraft
+        textField.borderStyle = .roundedRect
+        textField.autocapitalizationType = .allCharacters
+        textField.autocorrectionType = .no
+        textField.returnKeyType = .done
+        textField.addTarget(self, action: #selector(promotionCodeFieldChanged(_:)), for: .editingChanged)
+        // Return dismisses the keyboard and applies the code, like submitting a merchant's form.
+        textField.addTarget(self, action: #selector(applyPromotionCodeButtonTapped), for: .editingDidEndOnExit)
+
+        let applyButton = UIButton(configuration: .bordered())
+        applyButton.setTitle("Apply", for: .normal)
+        applyButton.addTarget(self, action: #selector(applyPromotionCodeButtonTapped), for: .touchUpInside)
+        let removeButton = UIButton(configuration: .bordered())
+        removeButton.setTitle("Remove", for: .normal)
+        removeButton.tintColor = .systemRed
+        removeButton.addTarget(self, action: #selector(removePromotionCodeButtonTapped), for: .touchUpInside)
+        [applyButton, removeButton].forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
+        let entryStackView = UIStackView(arrangedSubviews: [textField, applyButton, removeButton])
+        entryStackView.spacing = 8
+
+        let appliedLabel = UILabel()
+        appliedLabel.text = session.discountAmounts.compactMap(\.promotionCode).first.map { "Applied: \($0)" } ?? "No promotion code"
+        appliedLabel.numberOfLines = 0
+        appliedLabel.accessibilityIdentifier = "checkout_promotion_code"
+
+        let testCodesLabel = UILabel()
+        testCodesLabel.text = "Test codes:"
+        testCodesLabel.font = .preferredFont(forTextStyle: .caption1)
+        testCodesLabel.textColor = .secondaryLabel
+        let testCodesStackView = UIStackView(arrangedSubviews: [testCodesLabel])
+        testCodesStackView.spacing = 8
+        for testCode in CheckoutPlayground.TestPromotionCode.all {
+            var configuration = UIButton.Configuration.bordered()
+            configuration.buttonSize = .small
+            configuration.title = "\(testCode.code) (\(testCode.summary))"
+            // Fills the field rather than applying, so the code can still be edited first.
+            let action = UIAction { [weak self, weak textField] _ in
+                self?.promotionCodeDraft = testCode.code
+                textField?.text = testCode.code
+            }
+            testCodesStackView.addArrangedSubview(UIButton(configuration: configuration, primaryAction: action))
+        }
+        // Keeps the test code buttons at their natural width on the leading edge.
+        testCodesStackView.addArrangedSubview(UIView())
+
+        let sectionStackView = UIStackView(arrangedSubviews: [entryStackView, appliedLabel, testCodesStackView])
+        sectionStackView.axis = .vertical
+        sectionStackView.spacing = 8
+        return makeSection(title: "Promotion code", content: sectionStackView)
+    }
+
+    @objc private func promotionCodeFieldChanged(_ textField: UITextField) {
+        promotionCodeDraft = textField.text ?? ""
+    }
+
+    @objc private func applyPromotionCodeButtonTapped() {
+        updatePromotionCode(promotionCodeDraft)
+    }
+
+    @objc private func removePromotionCodeButtonTapped() {
+        updatePromotionCode(nil)
+    }
+
+    /// Applies `code`, or removes the applied promotion code when `code` is `nil`.
+    private func updatePromotionCode(_ code: String?) {
+        guard let checkout else { return }
+        Task {
+            errorMessage = nil
+            do {
+                if let code {
+                    try await checkout.applyPromotionCode(code)
+                    // Like a merchant's checkout, clear the field once the code shows as applied.
+                    promotionCodeDraft = ""
+                } else {
+                    try await checkout.removePromotionCode()
+                }
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+            renderCheckout()
+        }
     }
 
     @objc private func editEmailButtonTapped() {

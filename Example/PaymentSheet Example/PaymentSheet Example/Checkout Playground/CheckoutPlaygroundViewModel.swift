@@ -74,6 +74,7 @@ extension CheckoutPlayground {
         @Published var customDefaultBillingAddress: DefaultAddress
         @Published var defaultPhone: String
         @Published var automaticTax: Bool
+        @Published var allowPromotionCodes: Bool
         @Published var checkoutSessionPaymentMethodSave: Bool
         @Published var checkoutSessionPaymentMethodRemove: Bool
         @Published var adaptivePricingCountry: AdaptivePricingCountry
@@ -127,6 +128,7 @@ extension CheckoutPlayground {
             customDefaultBillingAddress = settings.customDefaultBillingAddress ?? .usTestAddress
             defaultPhone = settings.defaultPhone ?? ""
             automaticTax = settings.automaticTax
+            allowPromotionCodes = settings.allowPromotionCodes ?? false
             checkoutSessionPaymentMethodSave = settings.checkoutSessionPaymentMethodSave
             checkoutSessionPaymentMethodRemove = settings.checkoutSessionPaymentMethodRemove
             adaptivePricingCountry = settings.adaptivePricingCountry
@@ -272,6 +274,7 @@ extension CheckoutPlayground {
                     shippingAddressCollection: shippingAddressCollection,
                     billingAddressCollection: billingAddressCollection,
                     automaticTax: automaticTax,
+                    allowPromotionCodes: allowPromotionCodes,
                     paymentMethodSave: checkoutSessionPaymentMethodSave,
                     paymentMethodRemove: checkoutSessionPaymentMethodRemove,
                     email: resolvedEmail,
@@ -345,6 +348,7 @@ extension CheckoutPlayground {
                 customDefaultBillingAddress: customDefaultBillingAddress,
                 defaultPhone: resolvedDefaultPhone,
                 automaticTax: automaticTax,
+                allowPromotionCodes: allowPromotionCodes,
                 checkoutSessionPaymentMethodSave: checkoutSessionPaymentMethodSave,
                 checkoutSessionPaymentMethodRemove: checkoutSessionPaymentMethodRemove,
                 adaptivePricingCountry: adaptivePricingCountry,
@@ -378,6 +382,7 @@ extension CheckoutPlayground {
             customDefaultBillingAddress = settings.customDefaultBillingAddress ?? .usTestAddress
             defaultPhone = settings.defaultPhone ?? ""
             automaticTax = settings.automaticTax
+            allowPromotionCodes = settings.allowPromotionCodes ?? false
             checkoutSessionPaymentMethodSave = settings.checkoutSessionPaymentMethodSave
             checkoutSessionPaymentMethodRemove = settings.checkoutSessionPaymentMethodRemove
             adaptivePricingCountry = settings.adaptivePricingCountry
