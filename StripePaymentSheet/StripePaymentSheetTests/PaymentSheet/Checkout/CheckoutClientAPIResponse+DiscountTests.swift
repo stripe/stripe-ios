@@ -6,371 +6,118 @@
 @testable @_spi(InternalOnlyAPI) @_spi(CheckoutSessionPreview) import StripePaymentSheet
 import XCTest
 
-private extension CheckoutClientAPIResponse {
-    static func makeDiscounts(from overrides: [String: Any]) -> [CheckoutElementsController.Session.DiscountAmount] {
-        return CheckoutTestHelpers.makeSession(overrides).makePublicSession().discountAmounts
-    }
-}
-
 final class CheckoutClientAPIResponseDiscountTests: XCTestCase {
-    override func setUpWithError() throws {
-        try super.setUpWithError()
-        throw XCTSkip("TODO(porter) promo codes: Restore discount decoding coverage when CheckoutClient supports promotion codes.")
+
+    /// Builds a public Session from a $10.00 session carrying the given `total_discount_amounts`.
+    private func makeSession(discounts: [[String: Any]], total: Int) -> CheckoutElementsController.Session {
+        return CheckoutTestHelpers.makeSession([
+            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(
+                subtotal: 1000,
+                total: total,
+                totalDiscountAmounts: discounts
+            ),
+        ]).makePublicSession()
     }
 
-    // MARK: - Valid discount with coupon + promotion code
-
-    func testParseDiscountWithCouponAndPromotionCode() {
-        let dict: [String: Any] = [
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 500,
-                            "coupon": [
-                                "code": "coupon_abc",
-                                "name": "25% Off",
-                                "percent_off": 25.0,
-                            ] as [String: Any],
-                            "promotion_code": [
-                                "code": "SAVE25",
-                            ],
-                        ] as [String: Any],
-                    ],
+    func testDecodesPromotionCodeDiscount() throws {
+        // Given a 25% promotion code discount, with a server display string that differs from on-device formatting
+        let session = makeSession(
+            discounts: [
+                [
+                    "amount": 250,
+                    "formatted_localized_amount": "US$2.50",
+                    "display_name": "SAVE25",
+                    "promotion_code": "SAVE25",
+                    "percent_off": 25.0,
                 ],
             ],
-        ]
+            total: 750
+        )
 
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertEqual(discounts.count, 1)
-
-        let discount = discounts[0]
-        XCTAssertEqual(discount.displayName, "25% Off")
-        XCTAssertEqual(discount.promotionCode, "SAVE25")
-        XCTAssertEqual(discount.amount, "$5.00")
-        XCTAssertEqual(discount.minorUnitsAmount, 500)
-        XCTAssertEqual(discount.percentOff, 25)
-    }
-
-    // MARK: - Discount with coupon only (no promotion code)
-
-    func testParseDiscountWithCouponOnly() {
-        let dict: [String: Any] = [
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 1000,
-                            "coupon": [
-                                "code": "coupon_def",
-                                "name": "$10 Off",
-                                "amount_off": 1000,
-                            ] as [String: Any],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertEqual(discounts.count, 1)
-
-        let discount = discounts[0]
-        XCTAssertEqual(discount.displayName, "$10 Off")
-        XCTAssertNil(discount.promotionCode)
-        XCTAssertEqual(discount.amount, "$10.00")
-        XCTAssertEqual(discount.minorUnitsAmount, 1000)
-        XCTAssertNil(discount.percentOff)
-    }
-
-    // MARK: - Zero amount is filtered out
-
-    func testZeroAmountDiscountIsFiltered() {
-        let dict: [String: Any] = [
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 0,
-                            "coupon": [
-                                "code": "coupon_zero",
-                                "name": "No-op",
-                            ],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertTrue(discounts.isEmpty)
-    }
-
-    // MARK: - Empty discount_amounts array
-
-    func testEmptyDiscountAmountsArray() {
-        let dict: [String: Any] = [
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [] as [[AnyHashable: Any]],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertTrue(discounts.isEmpty)
-    }
-
-    // MARK: - Missing recurring_details key
-
-    func testMissingRecurringDetails() {
-        let dict: [String: Any] = [
-            "session_id": "cs_test_123",
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertTrue(discounts.isEmpty)
-    }
-
-    // MARK: - Multiple discounts
-
-    func testMultipleDiscounts() {
-        let dict: [String: Any] = [
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 500,
-                            "coupon": [
-                                "code": "coupon_first",
-                                "name": "First",
-                                "percent_off": 10.5,
-                            ] as [String: Any],
-                            "promotion_code": [
-                                "code": "FIRST10",
-                            ],
-                        ] as [String: Any],
-                        [
-                            "amount": 200,
-                            "coupon": [
-                                "code": "coupon_second",
-                                "name": "Second",
-                                "amount_off": 200,
-                            ] as [String: Any],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertEqual(discounts.count, 2)
-
-        XCTAssertEqual(discounts[0].displayName, "First")
-        XCTAssertEqual(discounts[0].promotionCode, "FIRST10")
-        XCTAssertEqual(discounts[0].amount, "$5.00")
-        XCTAssertEqual(discounts[0].minorUnitsAmount, 500)
-        XCTAssertEqual(discounts[0].percentOff, 10.5)
-
-        XCTAssertEqual(discounts[1].displayName, "Second")
-        XCTAssertNil(discounts[1].promotionCode)
-        XCTAssertEqual(discounts[1].amount, "$2.00")
-        XCTAssertEqual(discounts[1].minorUnitsAmount, 200)
-        XCTAssertNil(discounts[1].percentOff)
-    }
-
-    // MARK: - Zero amount mixed with valid discounts
-
-    func testZeroAmountFilteredFromMultipleDiscounts() {
-        let dict: [String: Any] = [
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 0,
-                            "coupon": [
-                                "code": "coupon_zero",
-                                "name": "Zero",
-                            ] as [String: Any],
-                        ] as [String: Any],
-                        [
-                            "amount": 300,
-                            "coupon": [
-                                "code": "coupon_valid",
-                                "name": "Valid",
-                            ] as [String: Any],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertEqual(discounts.count, 1)
-        XCTAssertEqual(discounts[0].displayName, "Valid")
-        XCTAssertEqual(discounts[0].minorUnitsAmount, 300)
-    }
-
-    // MARK: - Missing required discount fields
-
-    func testDiscountRejectsMissingAmountOrCoupon() {
-        let validDiscount: [String: Any] = [
-            "amount": 100,
-            "coupon": ["code": "coupon_test"],
-        ]
-
-        for field in ["amount", "coupon"] {
-            var invalidDiscount = validDiscount
-            invalidDiscount.removeValue(forKey: field)
-            let json = CheckoutTestHelpers.makeSessionJSON([
-                "currency": "usd",
-                "recurring_details": [
-                    "total_summary": [
-                        "total_discount_amounts": [invalidDiscount],
-                    ],
-                ],
-            ])
-
-            XCTAssertThrowsError(
-                try CheckoutClientAPIResponse.decode(fromAPIResponse: json),
-                "Expected missing \(field) to fail decoding"
-            )
-        }
-    }
-
-    func testDiscountRejectsCouponWithoutCode() {
-        let json = CheckoutTestHelpers.makeSessionJSON([
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 100,
-                            "coupon": ["name": "Welcome"],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ])
-
-        XCTAssertThrowsError(try CheckoutClientAPIResponse.decode(fromAPIResponse: json))
-    }
-
-    // MARK: - Coupon without name uses code
-
-    func testCouponWithoutNameFallsBackToCode() {
-        let dict: [String: Any] = [
-            "currency": "usd",
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        [
-                            "amount": 250,
-                            "coupon": [
-                                "code": "coupon_no_name",
-                                "percent_off": 5.0,
-                            ] as [String: Any],
-                        ] as [String: Any],
-                    ],
-                ],
-            ],
-        ]
-
-        let discounts = CheckoutClientAPIResponse.makeDiscounts(from: dict)
-        XCTAssertEqual(discounts.count, 1)
-        XCTAssertEqual(discounts[0].displayName, "coupon_no_name")
-        XCTAssertEqual(discounts[0].percentOff, 5)
-    }
-
-    func testDiscountsUseRecurringTotalSummary() throws {
-        // Given different discounts in the recurring summary and deprecated fields
-        let recurringDiscount: [String: Any] = [
-            "amount": 250,
-            "coupon": ["code": "coupon_recurring", "name": "Recurring discount"],
-        ]
-        let otherDiscount: [String: Any] = [
-            "amount": 500,
-            "coupon": ["code": "coupon_other", "name": "Other discount"],
-        ]
-        let json = CheckoutTestHelpers.makeSessionJSON([
-            "currency": "usd",
-            "recurring_details": [
-                "total_discount_amounts": [otherDiscount],
-                "total_tax_amounts": "ignored",
-                "total_summary": [
-                    "total_discount_amounts": [recurringDiscount],
-                ],
-            ],
-            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON().merging([
-                "total_discount_amounts": [otherDiscount],
-            ]) { _, new in new },
-        ])
-
-        // When decoding the public session
-        let session = try CheckoutClientAPIResponse.decode(fromAPIResponse: json).makePublicSession()
-
-        // Then discounts come from the recurring summary
+        // Then the discount is exposed, with its amount formatted on device like every other Session amount
         XCTAssertEqual(session.discountAmounts.count, 1)
         let discount = try XCTUnwrap(session.discountAmounts.first)
+        XCTAssertEqual(discount.amount, "$2.50")
         XCTAssertEqual(discount.minorUnitsAmount, 250)
-        XCTAssertEqual(discount.displayName, "Recurring discount")
+        XCTAssertEqual(discount.displayName, "SAVE25")
+        XCTAssertEqual(discount.promotionCode, "SAVE25")
+        XCTAssertEqual(discount.percentOff, 25)
+        // ...and the discount total reflects it
+        XCTAssertEqual(session.totals.discount.minorUnitsAmount, 250)
+        XCTAssertEqual(session.totals.total.minorUnitsAmount, 750)
     }
 
-    func testUnusedSummaryAmountsDoNotAffectDecoding() throws {
-        // Given valid discounts and taxes alongside malformed unused summary fields
-        let json = CheckoutTestHelpers.makeSessionJSON([
-            "recurring_details": [
-                "total_summary": [
-                    "total_discount_amounts": [
-                        ["amount": 250, "coupon": ["code": "coupon_recurring"]],
-                    ],
-                    "total_tax_amounts": "ignored",
+    func testDecodesMerchantDiscountWithoutPromotionCodeOrPercentOff() throws {
+        // Given an amount-off coupon the merchant applied, so promotion code and percent are null
+        let session = makeSession(
+            discounts: [
+                [
+                    "amount": 300,
+                    "display_name": "Welcome offer",
+                    "promotion_code": NSNull(),
+                    "percent_off": NSNull(),
                 ],
             ],
-            "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(
-                taxExclusive: 100,
-                totalTaxAmounts: [
-                    [
-                        "amount": 100,
-                        "inclusive": false,
-                        "tax_rate": ["display_name": "Sales Tax", "percentage": 10.0],
-                    ],
-                ]
-            ).merging(["total_discount_amounts": "ignored"]) { _, new in new },
-        ])
-
-        // When decoding the public session
-        let session = try CheckoutClientAPIResponse.decode(fromAPIResponse: json).makePublicSession()
-
-        // Then only the summary fields used by the SDK affect decoding
-        XCTAssertEqual(session.discountAmounts.count, 1)
-        XCTAssertEqual(session.discountAmounts.first?.minorUnitsAmount, 250)
-        XCTAssertEqual(session.taxAmounts?.count, 1)
-        XCTAssertEqual(session.taxAmounts?.first?.minorUnitsAmount, 100)
-    }
-
-    func testRecurringSummaryRejectsMissingRequiredDiscountAmounts() {
-        // Given a recurring summary without a discount array
-        let json = CheckoutTestHelpers.makeSessionJSON([
-            "recurring_details": ["total_summary": [:]],
-        ])
-
-        // Then decoding fails, preserving the required discount array
-        XCTAssertThrowsError(try CheckoutClientAPIResponse.decode(fromAPIResponse: json))
-    }
-
-    func testRecurringDetailsRejectsMissingRequiredTotalSummary() {
-        let json = CheckoutTestHelpers.makeSessionJSON([
-            "recurring_details": [:],
-        ])
-
-        XCTAssertThrowsError(
-            try CheckoutClientAPIResponse.decode(fromAPIResponse: json),
-            "Expected missing total_summary to fail decoding"
+            total: 700
         )
+
+        // Then it is still exposed and counted, with no promotion code or percentage
+        let discount = try XCTUnwrap(session.discountAmounts.first)
+        XCTAssertEqual(discount.displayName, "Welcome offer")
+        XCTAssertEqual(discount.amount, "$3.00")
+        XCTAssertNil(discount.promotionCode)
+        XCTAssertNil(discount.percentOff)
+        XCTAssertEqual(session.totals.discount.minorUnitsAmount, 300)
+    }
+
+    func testMultipleDiscountsKeepOrderAndSumIntoTotalsDiscount() {
+        // Given two discounts, the second with its optional keys absent
+        let session = makeSession(
+            discounts: [
+                ["amount": 150, "display_name": "FIRST15", "promotion_code": "FIRST15", "percent_off": 15.0],
+                ["amount": 200, "display_name": "Loyalty"],
+            ],
+            total: 650
+        )
+
+        // Then both are exposed in server order
+        XCTAssertEqual(session.discountAmounts.map(\.displayName), ["FIRST15", "Loyalty"])
+        XCTAssertEqual(session.discountAmounts.map(\.minorUnitsAmount), [150, 200])
+        XCTAssertEqual(session.discountAmounts.map(\.promotionCode), ["FIRST15", nil])
+        // ...and the discount total is their sum
+        XCTAssertEqual(session.totals.discount.minorUnitsAmount, 350)
+        XCTAssertEqual(session.totals.discount.amount, "$3.50")
+    }
+
+    func testZeroAmountDiscountIsKept() {
+        // Given a promotion code that is applied but discounts nothing in this session
+        let session = makeSession(
+            discounts: [["amount": 0, "display_name": "SHIRTS10", "promotion_code": "SHIRTS10"]],
+            total: 1000
+        )
+
+        // Then it is exposed rather than filtered out, so the applied code stays visible
+        XCTAssertEqual(session.discountAmounts.map(\.promotionCode), ["SHIRTS10"])
+        XCTAssertEqual(session.totals.discount.minorUnitsAmount, 0)
+    }
+
+    func testRejectsMalformedDiscounts() {
+        // Given discounts missing a required field, and one with a negative amount
+        let malformedDiscounts: [[String: Any]] = [
+            ["display_name": "No amount"],
+            ["amount": 100],
+            ["amount": -100, "display_name": "Negative"],
+        ]
+        for discount in malformedDiscounts {
+            let json = CheckoutTestHelpers.makeSessionJSON([
+                "total_summary": CheckoutTestHelpers.makeTotalSummaryJSON(totalDiscountAmounts: [discount]),
+            ])
+
+            // Then decoding fails
+            XCTAssertThrowsError(
+                try CheckoutClientAPIResponse.decode(fromAPIResponse: json),
+                "Expected \(discount) to fail decoding"
+            )
+        }
     }
 }

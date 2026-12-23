@@ -1112,6 +1112,7 @@ final class CheckoutUnitTests: XCTestCase {
                       unitAmountDecimal: "£10.00"
                       adjustableQuantity: nil
                       subtotal: "£10.00"
+                      discount: "£0.00"
                       taxExclusive: "£0.00"
                       taxInclusive: "£0.00"
                       taxAmountCount: nil

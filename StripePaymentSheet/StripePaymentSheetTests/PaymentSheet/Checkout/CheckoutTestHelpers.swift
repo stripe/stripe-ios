@@ -172,6 +172,7 @@ enum CheckoutTestHelpers {
                             "unit_amount_decimal": String(unitAmount),
                             "amount_details": [
                                 "subtotal": unitAmount,
+                                "discount": 0,
                                 "total": unitAmount,
                                 "tax_amounts": [],
                                 "tax_inclusive": 0,
@@ -200,7 +201,8 @@ enum CheckoutTestHelpers {
         total: Int? = nil,
         taxExclusive: Int = 0,
         taxInclusive: Int = 0,
-        totalTaxAmounts: [[String: Any]] = []
+        totalTaxAmounts: [[String: Any]] = [],
+        totalDiscountAmounts: [[String: Any]] = []
     ) -> [String: Any] {
         let total = total ?? subtotal + taxExclusive
         return [
@@ -210,6 +212,7 @@ enum CheckoutTestHelpers {
             "tax_exclusive": taxExclusive,
             "tax_inclusive": taxInclusive,
             "total_tax_amounts": totalTaxAmounts,
+            "total_discount_amounts": totalDiscountAmounts,
         ]
     }
 
