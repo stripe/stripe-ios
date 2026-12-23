@@ -14,14 +14,16 @@ func GenericInfoFooterView(
     appearance: FinancialConnectionsAppearance,
     didSelectPrimaryButton: (() -> Void)?,
     didSelectSecondaryButton: (() -> Void)?,
-    didSelectURL: @escaping (URL) -> Void
+    didSelectURL: @escaping (URL) -> Void,
+    preferHorizontalButtonsForLink: Bool = false
 ) -> UIView? {
     let (footerView, _) = GenericInfoFooterViewAndPrimaryButton(
         footer: footer,
         appearance: appearance,
         didSelectPrimaryButton: didSelectPrimaryButton,
         didSelectSecondaryButton: didSelectSecondaryButton,
-        didSelectURL: didSelectURL
+        didSelectURL: didSelectURL,
+        preferHorizontalButtonsForLink: preferHorizontalButtonsForLink
     )
     return footerView
 }
@@ -31,7 +33,8 @@ func GenericInfoFooterViewAndPrimaryButton(
      appearance: FinancialConnectionsAppearance,
      didSelectPrimaryButton: (() -> Void)?,
      didSelectSecondaryButton: (() -> Void)?,
-     didSelectURL: @escaping (URL) -> Void
+     didSelectURL: @escaping (URL) -> Void,
+     preferHorizontalButtonsForLink: Bool = false
  ) -> (footerView: UIView?, primaryButton: StripeUICore.Button?) {
      guard let footer else {
          return (nil, nil)
@@ -62,7 +65,8 @@ func GenericInfoFooterViewAndPrimaryButton(
          topText: footer.disclaimer,
          appearance: appearance,
          bottomText: footer.belowCta,
-         didSelectURL: didSelectURL
+         didSelectURL: didSelectURL,
+         preferHorizontalButtonsForLink: preferHorizontalButtonsForLink
      )
      return (footerView.footerView, footerView.primaryButton)
  }

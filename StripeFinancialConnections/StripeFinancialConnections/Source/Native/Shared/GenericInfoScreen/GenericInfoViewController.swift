@@ -17,6 +17,7 @@ final class GenericInfoViewController: SheetViewController {
     private let didSelectSecondaryButton: ((_ genericInfoViewController: GenericInfoViewController) -> Void)?
     private let didSelectURL: (URL) -> Void
     private let willDismissSheet: (() -> Void)?
+    private let preferHorizontalButtonsForLink: Bool
 
     init(
         genericInfoScreen: FinancialConnectionsGenericInfoScreen,
@@ -26,7 +27,8 @@ final class GenericInfoViewController: SheetViewController {
         didSelectPrimaryButton: @escaping (_ genericInfoViewController: GenericInfoViewController) -> Void,
         didSelectSecondaryButton: ((_ genericInfoViewController: GenericInfoViewController) -> Void)? = nil,
         didSelectURL: @escaping (URL) -> Void,
-        willDismissSheet: (() -> Void)? = nil
+        willDismissSheet: (() -> Void)? = nil,
+        preferHorizontalButtonsForLink: Bool = false
     ) {
         self.genericInfoScreen = genericInfoScreen
         self.appearance = appearance
@@ -35,6 +37,7 @@ final class GenericInfoViewController: SheetViewController {
         self.didSelectSecondaryButton = didSelectSecondaryButton
         self.didSelectURL = didSelectURL
         self.willDismissSheet = willDismissSheet
+        self.preferHorizontalButtonsForLink = preferHorizontalButtonsForLink
         super.init(panePresentationStyle: panePresentationStyle)
     }
 
@@ -96,7 +99,8 @@ final class GenericInfoViewController: SheetViewController {
                         return nil
                     }
                 }(),
-                didSelectURL: didSelectURL
+                didSelectURL: didSelectURL,
+                preferHorizontalButtonsForLink: preferHorizontalButtonsForLink
             )
         )
     }
