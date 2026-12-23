@@ -53,34 +53,22 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         XCTAssertEqual(checkout.session.email, "customer@example.com")
     }
 
-    // TODO(porter): unified mode does not yet support promo codes.
-    func disabled_testPromotionCodeApplyEmitsSessionUpdates() async throws {
-        let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
-            allowPromotionCodes: true
-        )
-        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
-        configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutElementsController(configuration: configuration)
+    func testPromotionCodeApplyEmitsSessionUpdates() async throws {
+        let checkout = try await makePromotionCodeCheckout()
 
         let recorder = CheckoutEmissionRecorder(checkout)
 
         try await checkout.applyPromotionCode("SAVE25")
 
-        // Applying the promotion code emits once for the server-backed Checkout session update
-        // and once when PaymentElement re-syncs its local payment option.
-        XCTAssertEqual(recorder.sessions.count, 2)
+        // Applying the promotion code emits once, for the server-backed Checkout session update.
+        // No Payment Element is configured, so there is no payment option to re-sync afterwards.
+        XCTAssertEqual(recorder.sessions.count, 1)
         XCTAssertEqual(promotionCode(in: recorder.sessions.last), "SAVE25")
         XCTAssertEqual(recorder.loading, [true, false])
     }
 
-    // TODO(porter): see disabled_testPromotionCodeApplyEmitsSessionUpdates above.
-    func disabled_testApplyPromotionCode() async throws {
-        let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
-            allowPromotionCodes: true
-        )
-        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
-        configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutElementsController(configuration: configuration)
+    func testApplyPromotionCode() async throws {
+        let checkout = try await makePromotionCodeCheckout()
 
         XCTAssertTrue(checkout.session.discountAmounts.isEmpty)
         XCTAssertNil(promotionCode(in: checkout.session))
@@ -94,14 +82,8 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         XCTAssertEqual(1500, session.totals.total.minorUnitsAmount)
     }
 
-    // TODO(porter): see disabled_testPromotionCodeApplyEmitsSessionUpdates above.
-    func disabled_testRemovePromotionCode() async throws {
-        let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
-            allowPromotionCodes: true
-        )
-        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
-        configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutElementsController(configuration: configuration)
+    func testRemovePromotionCode() async throws {
+        let checkout = try await makePromotionCodeCheckout()
 
         // Apply first
         try await checkout.applyPromotionCode("SAVE25")
@@ -117,14 +99,8 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         XCTAssertEqual(2000, session.totals.total.minorUnitsAmount)
     }
 
-    // TODO(porter): see disabled_testPromotionCodeApplyEmitsSessionUpdates above.
-    func disabled_testApplyInvalidPromotionCode() async throws {
-        let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
-            allowPromotionCodes: true
-        )
-        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
-        configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
-        let checkout = try await CheckoutElementsController(configuration: configuration)
+    func testApplyInvalidPromotionCode() async throws {
+        let checkout = try await makePromotionCodeCheckout()
 
         do {
             try await checkout.applyPromotionCode("BOGUS_CODE_123")
@@ -324,6 +300,25 @@ final class CheckoutTests: STPNetworkStubbingTestCase {
         XCTAssertEqual(events.count, 1)
         // The event reports the Checkout SDK as its product
         XCTAssertEqual(events.first?["product_usage"] as? [String], ["checkout_elements"])
+    }
+
+    /// Creates a Checkout Session that allows promotion codes, with the key window passive hCaptcha needs.
+    private func makePromotionCodeCheckout() async throws -> CheckoutElementsController {
+        let checkoutSessionResponse = try await STPTestingAPIClient.shared.createCheckoutSession(
+            allowPromotionCodes: true
+        )
+        var configuration = CheckoutElementsController.Configuration(clientSecret: checkoutSessionResponse.clientSecret, returnURL: "stripe-ios-test://checkout-return")
+        configuration.apiClient = STPAPIClient(publishableKey: checkoutSessionResponse.publishableKey)
+        // Without a key window, hCaptcha can't run and applies are sent without a passive captcha token.
+        let window = CheckoutTestHelpers.makeKeyWindow()
+        addTeardownBlock { @MainActor in
+            window.isHidden = true
+        }
+        let checkout = try await CheckoutElementsController(configuration: configuration)
+        // The recordings expect every apply to carry a token, so give hCaptcha long enough to return one
+        // even when WebKit hasn't started yet. An apply that timed out would send no token and miss its recording.
+        await checkout.confirmationChallenge?.setTimeout(timeout: 30)
+        return checkout
     }
 
     private func promotionCode(in session: CheckoutElementsController.Session?) -> String? {
