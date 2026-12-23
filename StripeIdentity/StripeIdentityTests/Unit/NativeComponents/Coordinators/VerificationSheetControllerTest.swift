@@ -15,7 +15,7 @@ import XCTest
 
 final class VerificationSheetControllerTest: XCTestCase {
 
-    let mockVerificationSessionId = "vs_123"
+    let mockVerificationSessionId = "VS_123"
     let mockEphemeralKeySecret = "sk_test_123"
 
     private var mockFlowController: VerificationSheetFlowControllerMock!
@@ -67,6 +67,7 @@ final class VerificationSheetControllerTest: XCTestCase {
 
         // Verify 1 request made with secret
         XCTAssertEqual(mockAPIClient.verificationPage.requestHistory.count, 1)
+        XCTAssertEqual(mockFlowController.networkedIdentityPresentationResetCount, 0)
 
         // Verify result is nil until API responds to request
         XCTAssertNil(controller.verificationPageResponse)
@@ -81,6 +82,103 @@ final class VerificationSheetControllerTest: XCTestCase {
         XCTAssertEqual(try? controller.verificationPageResponse?.get(), mockResponse)
         XCTAssertTrue(mockMLModelLoader.didStartLoadingDocumentModels)
         XCTAssertTrue(mockMLModelLoader.didStartLoadingFaceModels)
+    }
+
+    func testSharedDocumentKeepsTheAttachmentWhenRecordingConsent() throws {
+        // Given a saved ID shared on the intro was recorded, leaving consent and the selfie
+        let page = try VerificationPageMock.response200.make().copyWithNewMissings(
+            newMissings: [.biometricConsent, .idDocumentFront, .idDocumentBack, .face]
+        )
+        controller.verificationPageResponse = .success(page)
+        XCTAssertTrue(controller.recordNetworkedIdentityUpdate(
+            try VerificationPageDataMock.noErrorsWithMissings(with: [.biometricConsent, .face])
+        ))
+
+        // When sharing goes on to accept consent
+        controller.saveAndTransition(from: .biometricConsent, collectedData: .init(biometricConsent: true), completion: {})
+
+        // Then consent is recorded without clearing the attached document
+        let request = try XCTUnwrap(mockAPIClient.verificationPageData.requestHistory.last)
+        XCTAssertEqual(request.collectedData?.biometricConsent, true)
+        XCTAssertEqual(request.clearData?.idDocumentFront, false)
+        XCTAssertEqual(request.clearData?.idDocumentBack, false)
+    }
+
+    func testSubmitAndTransitionSubmitsWithoutOfferingSaveAgain() throws {
+        // Given nothing is missing, and the flow would still offer saving the ID
+        controller.verificationPageResponse = .success(try VerificationPageMock.response200.make())
+        mockFlowController.offersNetworkedIdentitySave = true
+
+        // When the verification is submitted directly, as from the save offer or a resumed session
+        controller.submitAndTransition(completion: {})
+
+        // Then it goes through the existing submit API without offering to save again
+        XCTAssertEqual(mockAPIClient.verificationSessionSubmit.requestHistory.count, 1)
+        XCTAssertEqual(mockFlowController.networkedIdentitySaveTransitionCount, 0)
+        XCTAssertFalse(controller.isVerificationPageSubmitted)
+        XCTAssertNil(mockFlowController.transitionedWithUpdateDataResult)
+
+        // Then the next screen follows the submit response
+        let submitted = try VerificationPageDataMock.submitted.make()
+        mockAPIClient.verificationSessionSubmit.respondToRequests(with: .success(submitted))
+        wait(for: [mockFlowController.didTransitionToNextScreenExp], timeout: 1)
+        XCTAssertTrue(controller.isVerificationPageSubmitted)
+        XCTAssertEqual(try mockFlowController.transitionedWithUpdateDataResult?.get(), submitted)
+    }
+
+    func testRecordingANetworkedIdentityUpdateRefreshesRequirementsAndClearsStaleData() throws {
+        // Given consent and a phone code were collected
+        let page = try VerificationPageMock.response200.make()
+        controller.verificationPageResponse = .success(page)
+        controller.collectedData = .init(biometricConsent: true, phoneOtp: "old-code")
+        let updated = StripeAPI.VerificationPageData(
+            id: page.id, requirements: .init(errors: [], missing: [.face, .phoneOtp]),
+            status: .requiresInput, submitted: false, closed: false
+        )
+
+        // When a Networked Identity write reports the phone code missing
+        XCTAssertTrue(controller.recordNetworkedIdentityUpdate(updated))
+
+        // Then the cached requirements follow the update, and only the data it reports missing is cleared
+        XCTAssertEqual(try controller.verificationPageResponse?.get().requirements.missing, [.face, .phoneOtp])
+        XCTAssertNil(controller.collectedData.phoneOtp)
+        XCTAssertEqual(controller.collectedData.biometricConsent, true)
+    }
+
+    func testNetworkedIdentityRejectsUpdatesItCannotApply() throws {
+        let page = try VerificationPageMock.response200.make()
+        controller.verificationPageResponse = .success(page)
+        func update(
+            id: String? = nil,
+            status: StripeAPI.VerificationPage.Status = .requiresInput,
+            submitted: Bool = false,
+            closed: Bool = false
+        ) -> StripeAPI.VerificationPageData {
+            .init(
+                id: id ?? page.id, requirements: .init(errors: [], missing: []),
+                status: status, submitted: submitted, closed: closed
+            )
+        }
+        let invalid = try VerificationPageDataMock.response200.make()
+        XCTAssertFalse(invalid.requirements.errors.isEmpty)
+        let updates: [(String, StripeAPI.VerificationPageData)] = [
+            ("another session", update(id: "vs_other")),
+            ("requirement errors", invalid),
+            ("canceled", update(status: .canceled)),
+            ("canceled after submission", update(status: .canceled, submitted: true, closed: true)),
+            ("closed without submission", update(closed: true)),
+            ("processing", update(status: .processing)),
+            ("verified", update(status: .verified)),
+            ("submitted with nothing missing", update(submitted: true)),
+        ]
+
+        for (label, data) in updates {
+            // When a Networked Identity write hands the response to the host
+            // Then it's rejected without a fabricated success or cached-requirements change
+            XCTAssertFalse(controller.recordNetworkedIdentityUpdate(data), label)
+            XCTAssertFalse(controller.isVerificationPageSubmitted, label)
+            XCTAssertEqual(try controller.verificationPageResponse?.get(), page, label)
+        }
     }
 
     func testLoadSubmittedValidResponse() throws {
@@ -155,6 +253,7 @@ final class VerificationSheetControllerTest: XCTestCase {
     func testLoadAndUpdateUI() throws {
         let mockResponse = try VerificationPageMock.response200.make()
         controller.loadAndUpdateUI(skipTestMode: true)
+        XCTAssertEqual(mockFlowController.networkedIdentityPresentationResetCount, 1)
 
         // Respond to request with success
         mockAPIClient.verificationPage.respondToRequests(with: .success(mockResponse))
@@ -1117,6 +1216,7 @@ private extension StripeAPI.VerificationPage {
             fallbackUrl: fallbackUrl,
             id: id,
             livemode: livemode,
+            networkedIdentity: networkedIdentity,
             requirements: requirements,
             selfie: selfie,
             status: status,

@@ -229,6 +229,64 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         wait(for: [exp], timeout: 1)
     }
 
+    func testResumedReuseWithoutMissingFieldsSubmitsBeforeSuccess() throws {
+        // Given a saved ID attached in an earlier presentation left nothing missing
+        let flow = makeNetworkedIdentityFlowController()
+        let sheet = VerificationSheetControllerMock(flowController: flow)
+        var nextViewController: UIViewController?
+
+        // When the flow resumes
+        flow.nextViewController(
+            skipTestMode: true,
+            staticContentResult: .success(try makeResumedNetworkedIdentityPage(direction: "consumer_to_merchant")),
+            updateDataResult: nil,
+            sheetController: sheet,
+            completion: { nextViewController = $0 }
+        )
+
+        // Then the verification is submitted, and success waits for the submit
+        XCTAssertIs(try XCTUnwrap(nextViewController), LoadingViewController.self)
+        XCTAssertEqual(sheet.submitAndTransitionCompletions.count, 1)
+    }
+
+    func testResumedSaveWithoutMissingFieldsSubmitsBeforeSuccess() throws {
+        // Given a save prepared in an earlier presentation left nothing missing
+        let flow = makeNetworkedIdentityFlowController()
+        let sheet = VerificationSheetControllerMock(flowController: flow)
+        var nextViewController: UIViewController?
+
+        // When the flow resumes
+        flow.nextViewController(
+            skipTestMode: true,
+            staticContentResult: .success(try makeResumedNetworkedIdentityPage(direction: "merchant_to_consumer")),
+            updateDataResult: nil,
+            sheetController: sheet,
+            completion: { nextViewController = $0 }
+        )
+
+        // Then the verification is submitted, and success waits for the submit
+        XCTAssertIs(try XCTUnwrap(nextViewController), LoadingViewController.self)
+        XCTAssertEqual(sheet.submitAndTransitionCompletions.count, 1)
+    }
+
+    func testResumedNetworkedIdentitySessionIsSubmittedWithoutNetworkedIdentityOptions() throws {
+        // Given a session resumed from an earlier Networked Identity presentation, with nothing missing
+        var nextViewController: UIViewController?
+
+        // When Identity runs without Networked Identity options
+        flowController.nextViewController(
+            skipTestMode: true,
+            staticContentResult: .success(try makeResumedNetworkedIdentityPage(direction: "consumer_to_merchant")),
+            updateDataResult: nil,
+            sheetController: mockSheetController,
+            completion: { nextViewController = $0 }
+        )
+
+        // Then it is still submitted: the session's state decides, not what this presentation passed
+        XCTAssertIs(try XCTUnwrap(nextViewController), LoadingViewController.self)
+        XCTAssertEqual(mockSheetController.submitAndTransitionCompletions.count, 1)
+    }
+
     // Requires document photo without type - should return DocumentWarmupViewController
     func testMissingDocFrontNoType() throws {
         // Given the document models have not loaded
@@ -568,6 +626,28 @@ private extension VerificationSheetFlowControllerTest {
             sheetController: mockSheetController,
             completion: completion
         )
+    }
+
+    func makeNetworkedIdentityFlowController() -> VerificationSheetFlowController {
+        var configuration = IdentityVerificationSheet.Configuration(brandLogo: UIImage())
+        configuration.networkedIdentity = .init(linkSessionHandoff: nil, merchantPublishableKey: "pk_test_merchant")
+        return VerificationSheetFlowController(configuration: configuration)
+    }
+
+    /// A session that consented to Networked Identity in an earlier presentation and has nothing missing.
+    func makeResumedNetworkedIdentityPage(direction: String) throws -> StripeAPI.VerificationPage {
+        var fixture = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: VerificationPageMock.response200.data()) as? [String: Any]
+        )
+        fixture["networked_identity"] = [
+            "save_enabled": true,
+            "reuse_enabled": true,
+            "state": ["consented": true, "skipped": false, "direction": direction],
+        ]
+        return try StripeJSONDecoder().decode(
+            StripeAPI.VerificationPage.self,
+            from: JSONSerialization.data(withJSONObject: fixture)
+        ).copyWithNewMissings(newMissings: [])
     }
 
     func popToScreen(

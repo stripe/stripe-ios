@@ -32,6 +32,8 @@ protocol VerificationSheetFlowControllerProtocol: AnyObject {
     var primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle { get }
     var secondaryButtonStyle: IdentityVerificationSheet.Configuration.SecondaryButtonStyle { get }
 
+    func resetNetworkedIdentityForNewPresentation()
+
     func transitionToNextScreen(
         skipTestMode: Bool,
         staticContentResult: Result<StripeAPI.VerificationPage, Error>,
@@ -68,6 +70,13 @@ protocol VerificationSheetFlowControllerProtocol: AnyObject {
         completion: @escaping () -> Void
     )
 
+    /// Shows Networked Identity's offer to save the ID in place of submitting. Returns false, showing nothing,
+    /// when saving isn't offered.
+    func transitionToNetworkedIdentitySave(
+        sheetController: VerificationSheetControllerProtocol,
+        completion: @escaping () -> Void
+    ) -> Bool
+
     func replaceCurrentScreen(
         with viewController: UIViewController
     )
@@ -89,6 +98,9 @@ final class VerificationSheetFlowController: NSObject {
     let primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle
     let secondaryButtonStyle: IdentityVerificationSheet.Configuration.SecondaryButtonStyle
     let biometricConsentConfiguration: IdentityVerificationSheet.Configuration.BiometricConsentConfiguration?
+    let networkedIdentityOptions: IdentityVerificationSheet.Configuration.NetworkedIdentityOptions?
+
+    private var networkedIdentity: NetworkedIdentityPresenter?
 
     weak var delegate: VerificationSheetFlowControllerDelegate?
 
@@ -105,6 +117,7 @@ final class VerificationSheetFlowController: NSObject {
         self.primaryButtonStyle = configuration.resolvedPrimaryButtonStyle
         self.secondaryButtonStyle = configuration.secondaryButtonStyle
         self.biometricConsentConfiguration = configuration.biometricConsent
+        self.networkedIdentityOptions = configuration.networkedIdentity
     }
 
     private(set) lazy var navigationController: UINavigationController = {
@@ -117,6 +130,13 @@ final class VerificationSheetFlowController: NSObject {
 }
 
 extension VerificationSheetFlowController: VerificationSheetFlowControllerProtocol {
+    func resetNetworkedIdentityForNewPresentation() {
+        MainActor.assumeIsolated {
+            networkedIdentity?.end()
+            networkedIdentity = nil
+        }
+    }
+
     /// Transitions to the next view controller in the flow with a 'push' animation.
     /// - Note: This may replace the navigation stack or push an additional view
     ///   controller onto the stack, depending on whether on where the user is in the flow.
@@ -317,6 +337,27 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         )
     }
 
+    func transitionToNetworkedIdentitySave(
+        sheetController: VerificationSheetControllerProtocol,
+        completion: @escaping () -> Void
+    ) -> Bool {
+        guard case .success(let staticContent) = sheetController.verificationPageResponse,
+              let networkedIdentity = networkedIdentityPresenter(
+                staticContent: staticContent,
+                sheetController: sheetController
+              ),
+              MainActor.assumeIsolated({ networkedIdentity.entry.offersSave })
+        else {
+            return false
+        }
+        transition(
+            to: NetworkedIdentitySaveViewController(networkedIdentity: networkedIdentity, sheetController: sheetController),
+            shouldAnimate: true,
+            completion: completion
+        )
+        return true
+    }
+
     /// Transitions to the given viewController by replacing the currently displayed view controller
     func replaceCurrentScreen(
         with newViewController: UIViewController
@@ -490,6 +531,17 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
             )
         }
 
+        // A saved ID attached, or a save prepared, in an earlier presentation leaves nothing missing, but the
+        // verification still needs the ordinary submit.
+        let route = staticContent.networkedIdentityRoute
+        if updateDataResponse == nil,
+           staticContent.status == .requiresInput, !staticContent.submitted,
+           missingRequirements.isEmpty, route == .resumeReuse || route == .resumeSave {
+            completion(LoadingViewController())
+            sheetController.submitAndTransition(completion: {})
+            return
+        }
+
         switch missingRequirements.nextDestination(collectedData: sheetController.collectedData) {
         case .consentDestination:
             return completion(
@@ -661,6 +713,10 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                 showsStripeLogo: !staticContent.isStripe,
                 consentContent: staticContent.biometricConsent,
                 configuration: biometricConsentConfiguration,
+                networkedIdentity: networkedIdentityPresenter(
+                    staticContent: staticContent,
+                    sheetController: sheetController
+                ),
                 sheetController: sheetController
             )
         } catch {
@@ -670,6 +726,35 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                     VerificationSheetFlowControllerError.unknown(error)
                 )
             )
+        }
+    }
+
+    func networkedIdentityPresenter(
+        staticContent: StripeAPI.VerificationPage,
+        sheetController: VerificationSheetControllerProtocol
+    ) -> NetworkedIdentityPresenter? {
+        // UIKit transitions and API completions enter this legacy controller on the main thread.
+        MainActor.assumeIsolated {
+            guard let networkedIdentityOptions else { return nil }
+            if networkedIdentity == nil {
+                networkedIdentity = NetworkedIdentityPresenter(
+                    options: networkedIdentityOptions,
+                    verificationPage: staticContent,
+                    identityAPIClient: sheetController.apiClient
+                )
+                networkedIdentity?.coordinator.onVerificationUpdate = { [weak sheetController] updated in
+                    sheetController?.recordNetworkedIdentityUpdate(updated) == true
+                }
+                networkedIdentity?.coordinator.onError = { [weak sheetController] error in
+                    guard let sheetController else { return }
+                    sheetController.analyticsClient.logGenericError(
+                        error: error,
+                        additionalMetadata: ["error_context": "networked_identity"],
+                        sheetController: sheetController
+                    )
+                }
+            }
+            return networkedIdentity
         }
     }
 
@@ -859,6 +944,7 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
             return
         }
 
+        resetNetworkedIdentityForNewPresentation()
         delegate?.verificationSheetFlowControllerDidDismissNativeView(self)
     }
 }
@@ -872,6 +958,7 @@ extension VerificationSheetFlowController: VerificationFlowWebViewControllerDele
     ) {
         // NOTE: We're intentionally ignoring the result value since it will no
         // longer be returned when native component experience is ready for release.
+        resetNetworkedIdentityForNewPresentation()
         delegate?.verificationSheetFlowControllerDidDismissWebView(self)
     }
 }
@@ -880,6 +967,7 @@ extension VerificationSheetFlowController: VerificationFlowWebViewControllerDele
 
 extension VerificationSheetFlowController: SFSafariViewControllerDelegate {
     func safariViewControllerDidFinish(_ controller: SFSafariViewController) {
+        resetNetworkedIdentityForNewPresentation()
         delegate?.verificationSheetFlowControllerDidDismissWebView(self)
     }
 }
