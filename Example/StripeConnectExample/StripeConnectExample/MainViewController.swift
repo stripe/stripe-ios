@@ -55,9 +55,9 @@ class MainViewController: UITableViewController {
 
         var stageQualifier: String? {
             switch self {
-            case .onboarding, .payouts, .payments:
+            case .onboarding, .payouts, .payments, .notificationBanner:
                 return nil
-            case .checkScanning, .notificationBanner:
+            case .checkScanning:
                 return "Private Preview"
             }
         }
