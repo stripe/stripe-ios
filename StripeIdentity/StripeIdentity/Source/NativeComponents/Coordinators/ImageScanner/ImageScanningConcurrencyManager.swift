@@ -101,7 +101,8 @@ final class ImageScanningConcurrencyManager: ImageScanningConcurrencyManagerProt
     private let analyticsClient: IdentityAnalyticsClient
     private let scannerName: IdentityAnalyticsClient.ScannerName
     private let screenName: IdentityAnalyticsClient.ScreenName
-    private let sheetController: VerificationSheetControllerProtocol
+    // Weak because the capture screens hold this manager, and the sheet controller owns those screens.
+    private weak var sheetController: VerificationSheetControllerProtocol?
 
     init(
         sheetController: VerificationSheetControllerProtocol,
@@ -175,15 +176,17 @@ final class ImageScanningConcurrencyManager: ImageScanningConcurrencyManagerProt
             case .success(let scannerOutput):
                 wrappedCompletion(scannerOutput)
             case .failure(let error):
-                self.analyticsClient.logGenericError(
-                    error: error,
-                    additionalMetadata: [
-                        "error_context": "image_scan",
-                        "scanner_name": self.scannerName.rawValue,
-                        "screen_name": self.screenName.rawValue,
-                    ],
-                    sheetController: self.sheetController
-                )
+                if let sheetController = self.sheetController {
+                    self.analyticsClient.logGenericError(
+                        error: error,
+                        additionalMetadata: [
+                            "error_context": "image_scan",
+                            "scanner_name": self.scannerName.rawValue,
+                            "screen_name": self.screenName.rawValue,
+                        ],
+                        sheetController: sheetController
+                    )
+                }
             }
 
             self.performanceMetricsTracker.trackScanEnded(at: Date())
