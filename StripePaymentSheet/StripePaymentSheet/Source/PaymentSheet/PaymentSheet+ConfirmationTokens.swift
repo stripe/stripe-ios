@@ -78,6 +78,7 @@ extension PaymentSheet {
                     // 5a. Client-side confirmation with confirmation token
                     let paymentIntentParams = STPPaymentIntentConfirmParams(clientSecret: paymentIntent.clientSecret)
                     paymentIntentParams.confirmationToken = confirmationToken.stripeId
+                    paymentIntentParams.confirmationTokenPaymentMethodType = analyticsPaymentMethodType(confirmationToken: confirmationToken, confirmType: confirmType)
                     paymentIntentParams.returnURL = configuration.returnURL
                     paymentIntentParams.radarOptions = savedPaymentMethodRadarOptions
                     paymentIntentParams.clientAttributionMetadata = confirmationTokenParams.clientAttributionMetadata
@@ -118,6 +119,7 @@ extension PaymentSheet {
                     // 6a. Client-side confirmation with confirmation token
                     let setupIntentParams = STPSetupIntentConfirmParams(clientSecret: setupIntent.clientSecret)
                     setupIntentParams.confirmationToken = confirmationToken.stripeId
+                    setupIntentParams.confirmationTokenPaymentMethodType = analyticsPaymentMethodType(confirmationToken: confirmationToken, confirmType: confirmType)
                     setupIntentParams.returnURL = configuration.returnURL
                     setupIntentParams.radarOptions = savedPaymentMethodRadarOptions
                     setupIntentParams.clientAttributionMetadata = confirmationTokenParams.clientAttributionMetadata
@@ -259,6 +261,20 @@ extension PaymentSheet {
             return paymentMethod.type
         case .new(let params, _, _, _, _):
             return params.type
+        }
+    }
+
+    /// The raw payment method type to report in confirmation analytics, e.g. "paypal".
+    /// Prefers the ConfirmationToken's `payment_method_preview`, which keeps types the SDK doesn't model (e.g. server-described PMs), and falls back to the customer's selection.
+    static func analyticsPaymentMethodType(confirmationToken: STPConfirmationToken, confirmType: ConfirmPaymentMethodType) -> String? {
+        if let previewType = confirmationToken.paymentMethodPreview?.allResponseFields["type"] as? String {
+            return previewType
+        }
+        switch confirmType {
+        case .saved(let paymentMethod, _, _, _):
+            return paymentMethod.allResponseFields["type"] as? String ?? paymentMethod.type.identifier
+        case .new(let params, _, _, _, _):
+            return params.rawTypeString
         }
     }
 
