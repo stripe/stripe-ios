@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Fixed] Fixed an issue where Identity document scanning could capture the back of an ID as the front. Scanning hints now tell users when the image is blurry.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect
