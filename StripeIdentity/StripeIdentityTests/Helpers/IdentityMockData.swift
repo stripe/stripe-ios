@@ -7,8 +7,10 @@
 //
 
 import Foundation
+@_spi(InternalOnlyAPI) import StripeCore
 import StripeCoreTestUtils
 import UIKit
+import XCTest
 
 @testable import StripeIdentity
 
@@ -176,6 +178,28 @@ enum PhoneOtpPageMock {
         cannotVerifyButtonText: "I cannot verify this phone number",
         otpLength: 6
     )
+}
+
+extension VerificationPageMock {
+    func makeWithDigitalIdUploadEnabled(
+        idDocumentTypeAllowlist: [String: String]? = nil
+    ) throws -> StripeAPI.VerificationPage {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data()) as? [String: Any])
+        var documentCapture = try XCTUnwrap(json["document_capture"] as? [String: Any])
+        documentCapture["digital_id_upload_enabled"] = true
+        json["document_capture"] = documentCapture
+        if let idDocumentTypeAllowlist {
+            var documentSelect = try XCTUnwrap(json["document_select"] as? [String: Any])
+            documentSelect["id_document_type_allowlist"] = idDocumentTypeAllowlist
+            json["document_select"] = documentSelect
+        }
+        let result: Result<StripeAPI.VerificationPage, Error> = STPAPIClient.decodeResponse(
+            data: try JSONSerialization.data(withJSONObject: json),
+            error: nil,
+            response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)
+        )
+        return try result.get()
+    }
 }
 
 extension StripeAPI.VerificationPage {

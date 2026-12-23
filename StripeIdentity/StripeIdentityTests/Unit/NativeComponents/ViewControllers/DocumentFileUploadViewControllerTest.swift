@@ -50,6 +50,17 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(vc.viewModel.listViewModel?.items[0].text, "Front of driver's license or passport")
     }
 
+    func testInstructionText() {
+        XCTAssertEqual(
+            makeViewController().viewModel.instructionText,
+            "Please upload images of the front and back of your identity document"
+        )
+        XCTAssertEqual(
+            makeViewController(isDigitalId: true).viewModel.instructionText,
+            "Download your digital ID from your government’s official app, then upload it below."
+        )
+    }
+
     func testIdCardBack() {
         // Mock front collected
         mockSheetController.collectedData.merge(
@@ -278,7 +289,8 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
 
 extension DocumentFileUploadViewControllerTest {
     fileprivate func makeViewController(
-        requireLiveCapture: Bool = false
+        requireLiveCapture: Bool = false,
+        isDigitalId: Bool = false
     ) -> DocumentFileUploadViewController {
         return .init(
             requireLiveCapture: requireLiveCapture,
@@ -286,7 +298,8 @@ extension DocumentFileUploadViewControllerTest {
             documentUploader: mockDocumentUploader,
             cameraPermissionsManager: mockCameraPermissionsManager,
             appSettingsHelper: mockAppSettingsHelper,
-            availableIDTypes: ["driving_license", "passport"]
+            availableIDTypes: ["driving_license", "passport"],
+            isDigitalId: isDigitalId
         )
     }
 }

@@ -57,7 +57,15 @@ public extension PaymentSheet {
         /// The corner radius used for Mobile Payment Element sheets
         /// - Note: The behavior of this property is consistent with the behavior of corner radius on `CALayer`
         @_spi(AppearanceAPIAdditionsPreview)
-        public var sheetCornerRadius: CGFloat = 12.0
+        public var sheetCornerRadius: CGFloat {
+            // Only applyLiquidGlass() stores nil. Report the 34pt radius that non-native sheets use in its place.
+            get { preferredSheetCornerRadius ?? 34.0 }
+            set { preferredSheetCornerRadius = newValue }
+        }
+
+        /// Backs `sheetCornerRadius`. When nil, native sheets let UIKit draw the system sheet shape, whose bottom
+        /// corners follow the screen's rounded corners while the sheet floats above the bottom edge.
+        internal var preferredSheetCornerRadius: CGFloat? = 12.0
 
         /// The insets used for all input fields (e.g. textfields, dropdowns) in PaymentSheet.
         @_spi(AppearanceAPIAdditionsPreview)
@@ -330,7 +338,8 @@ public extension PaymentSheet.Appearance {
          }
         borderWidth = 0.0
         verticalModeRowPadding = 8.0
-        sheetCornerRadius = 34.0
+        // Match the system sheet shape in native sheets. Setting sheetCornerRadius later replaces this.
+        preferredSheetCornerRadius = nil
         textFieldInsets = .insets(top: 8, leading: 15, bottom: 8, trailing: 15)
         colors.background = UIColor.dynamic(light: UIColor(hex: 0xF2F2F7),
                                             dark: UIColor(hex: 0x1C1C1E))

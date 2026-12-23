@@ -13,6 +13,7 @@ extension StripeAPI {
 
     struct VerificationPageStaticContentDocumentCapturePage: Decodable, Equatable {
         let autocaptureTimeout: Int
+        let autocaptureTimeoutBack: Int?
         let filePurpose: String
         let highResImageCompressionQuality: CGFloat
         let highResImageCropPadding: CGFloat
@@ -25,6 +26,7 @@ extension StripeAPI {
         let motionBlurMinDuration: Int
         let motionBlurMinIou: Decimal
         let requireLiveCapture: Bool
+        let digitalIdUploadEnabled: Bool?
         let blurThreshold: Decimal?
     }
 

@@ -93,6 +93,14 @@ final class PaymentSheetLoader {
                 throw error
             }
 
+            if case .customerSession(let secret) = configuration.customer?.customerAccessProvider,
+               let message = CustomerSessionClientSecretValidator.errorMessage(
+                   for: secret,
+                   emptyMessage: "When a CustomerConfiguration is passed to PaymentSheet, the customerSessionClientSecret cannot be an empty string."
+               ) {
+                throw PaymentSheetError.integrationError(nonPIIDebugDescription: message)
+            }
+
             // Fetch ElementsSession
             // ⚠️ Note using `async let` instead of Tasks here triggered a crash when compiling with Xcode 26.4 / Swift 6.3
             let elementsSessionAndIntentTask = Task {
@@ -149,6 +157,10 @@ final class PaymentSheetLoader {
                 stripeBalanceFinancialAccounts: stripeBalanceFinancialAccounts,
                 logAvailability: true
             )
+            // Fire off any icon requests, hopefully caching them in time for FlowController.
+            for case .serverDriven(let serverDrivenPaymentMethod) in paymentMethodTypes {
+                serverDrivenPaymentMethod.prefetchIcons(appearance: configuration.appearance)
+            }
 
             // Assert if using konbini or blik with confirmation tokens
             if case .deferredIntent(let intentConfiguration) = mode,

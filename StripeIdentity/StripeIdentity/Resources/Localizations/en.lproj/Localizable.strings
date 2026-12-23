@@ -62,6 +62,9 @@
 /* When selected in an action sheet, opens the device's file system browser */
 "Choose File" = "Choose File";
 
+/* Title for document front warmup page when the user can upload a digital ID or scan a physical ID */
+"Choose how to verify your identity" = "Choose how to verify your identity";
+
 /* Back button title for returning to consent screen of Identity verification */
 "Consent" = "Consent";
 
@@ -78,6 +81,9 @@
    Instructional text when the document is too glarry
    Instructional text when user needs remove anything blocking the document */
 "Details not visible" = "Details not visible";
+
+/* Instructions for uploading a digital ID downloaded from a government app */
+"Download your digital ID from your government’s official app, then upload it below." = "Download your digital ID from your government’s official app, then upload it below.";
 
 /* driver's license */
 "driver's license" = "driver's license";
@@ -153,6 +159,9 @@
 
 /* Label for ID number section */
 "ID Number" = "ID Number";
+
+/* Text below the accepted types of ids, telling users with a digital ID that they can upload it instead of scanning a physical ID */
+"If you have a digital ID, you can upload it instead." = "If you have a digital ID, you can upload it instead.";
 
 /* Instructional text when the document is too blurry */
 "Image is blurry. Hold your phone steady and try again." = "Image is blurry. Hold your phone steady and try again.";
@@ -252,6 +261,9 @@
 /* Back button title for returning to the document scan screen */
 "Scan" = "Scan";
 
+/* Button on document warmup page that opens the camera to scan a physical ID */
+"Scan physical ID" = "Scan physical ID";
+
 /* State when identity document has been successfully scanned */
 "Scanned" = "Scanned";
 
@@ -324,6 +336,9 @@
 /* Button that opens file upload screen
    Button to upload a photo */
 "Upload a Photo" = "Upload a Photo";
+
+/* Button on document warmup page that opens the file upload screen for a digital ID */
+"Upload digital ID" = "Upload digital ID";
 
 /* Title of document upload screen */
 "Upload your %@" = "Upload your %@";

@@ -116,6 +116,9 @@ protocol VerificationSheetControllerProtocol: AnyObject {
 
     /// Transition to DocumentCaptureViewController without any API request
     func transitionToDocumentCapture()
+
+    /// Transition to DocumentFileUploadViewController for a digital ID without any API request
+    func transitionToDigitalIdUpload()
 }
 
 private enum VerificationSheetControllerError: String, AnalyticLoggableStringErrorV2 {
@@ -124,6 +127,7 @@ private enum VerificationSheetControllerError: String, AnalyticLoggableStringErr
     case missingVerificationPageResponseForIndividualTransition
     case missingVerificationPageResponseForSelfieCaptureTransition
     case missingVerificationPageResponseForDocumentCaptureTransition
+    case missingVerificationPageResponseForDigitalIdUploadTransition
     case missingVerificationPageResponseForPageDataTransition
     case missingVerificationPageResponseForClearDataCalculation
 }
@@ -568,6 +572,20 @@ final class VerificationSheetController: @MainActor VerificationSheetControllerP
         }
 
         flowController.transitionToDocumentCaptureScreen(
+            staticContentResult: verificationPageResponse,
+            sheetController: self
+        )
+    }
+
+    func transitionToDigitalIdUpload() {
+        guard let verificationPageResponse = verificationPageResponseOrLogMissing(
+            .missingVerificationPageResponseForDigitalIdUploadTransition,
+            assertionMessage: "verificationPageResponse is nil"
+        ) else {
+            return
+        }
+
+        flowController.transitionToDigitalIdUploadScreen(
             staticContentResult: verificationPageResponse,
             sheetController: self
         )

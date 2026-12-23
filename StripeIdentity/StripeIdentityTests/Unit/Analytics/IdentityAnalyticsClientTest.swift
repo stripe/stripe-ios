@@ -62,7 +62,7 @@ final class IdentityAnalyticsClientTest: XCTestCase {
     }
 
     func testLogScreenAppearedIncludesPreviousScreenNameIfProvided() throws {
-        sheetController.verificationPageResponse = .success(try VerificationPageMock.response200NoExp.make())
+        sheetController.verificationPageResponse = .success(try VerificationPageMock.response200NoExp.makeWithDigitalIdUploadEnabled())
 
         self.analyticsClient.logScreenAppeared(
             screenName: .documentWarmup,
@@ -73,6 +73,7 @@ final class IdentityAnalyticsClientTest: XCTestCase {
         let analytic = mockAnalyticsClient.loggedAnalyticsPayloads.first
         XCTAssert(analytic: analytic, hasMetadata: "screen_name", withValue: "document_warmup")
         XCTAssert(analytic: analytic, hasMetadata: "previous_screen_name", withValue: "consent")
+        XCTAssert(analytic: analytic, hasMetadata: "digital_id_upload_enabled", withValue: true)
     }
 
 }

@@ -67,6 +67,9 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
 
     let availableIDTypes: [String]
 
+    /// If the user chose to upload a digital ID on the document warmup screen
+    let isDigitalId: Bool
+
     private(set) var currentlySelectingSide: DocumentSide?
 
     /// If the front image file is loading from the file system
@@ -160,7 +163,9 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
 
         let instructionText: String
 
-        if let idType = (availableIDTypes.count == 1 ? availableIDTypes[0] : nil)?.uiIDType() {
+        if isDigitalId {
+            instructionText = .Localized.digitalIdFileUploadInstructionText
+        } else if let idType = (availableIDTypes.count == 1 ? availableIDTypes[0] : nil)?.uiIDType() {
             instructionText = String(format: .Localized.fileUploadInstructionTextSpecific, idType)
         } else {
             instructionText = .Localized.fileUploadInstructionText
@@ -189,9 +194,11 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
         cameraPermissionsManager: CameraPermissionsManagerProtocol = CameraPermissionsManager
             .shared,
         appSettingsHelper: AppSettingsHelperProtocol = AppSettingsHelper.shared,
-        availableIDTypes: [String]
+        availableIDTypes: [String],
+        isDigitalId: Bool = false
     ) {
         self.requireLiveCapture = requireLiveCapture
+        self.isDigitalId = isDigitalId
         self.documentUploader = documentUploader
         self.cameraPermissionsManager = cameraPermissionsManager
         self.appSettingsHelper = appSettingsHelper

@@ -292,6 +292,20 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         XCTAssertFalse(uploaders.selfie.isTestMode)
     }
 
+    func testSelfieUploaderUsesServerMediaPipeCropPadding() throws {
+        let page = try VerificationPageMock.response200.make()
+        let uploader = try makeImageUploaders(staticContent: page).selfie
+
+        XCTAssertEqual(uploader.mediaPipeCropPadding, .faceLandmarks(side: 0.3, top: 0.4, bottom: 0.2))
+    }
+
+    func testSelfieUploaderDefaultsWhenMediaPipeCropPaddingIsMissing() throws {
+        let page = try VerificationPageMock.response200NoExp.make()
+        let uploader = try makeImageUploaders(staticContent: page).selfie
+
+        XCTAssertEqual(uploader.mediaPipeCropPadding, .faceLandmarks(side: 0.5, top: 0.25, bottom: 0.35))
+    }
+
     func testNextViewControllerSuccess() async throws {
         let exp = expectation(description: "testNextViewControllerSuccess")
         try await nextViewController(
@@ -403,6 +417,22 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         // Then both routes complete without waiting for the models
         XCTAssertIs(try XCTUnwrap(frontViewController), DocumentWarmupViewController.self)
         XCTAssertIs(try XCTUnwrap(backViewController), DocumentWarmupViewController.self)
+    }
+
+    func testNextViewControllerDocumentWarmupOffersDigitalIdUpload() async throws {
+        // Given digital ID upload is enabled for the session
+        let staticContent = try VerificationPageMock.response200.makeWithDigitalIdUploadEnabled()
+        var warmupViewController: DocumentWarmupViewController?
+
+        // When the document is required
+        try await nextViewController(
+            missingRequirements: [.idDocumentFront],
+            staticContentResult: .success(staticContent),
+            completion: { warmupViewController = $0 as? DocumentWarmupViewController }
+        )
+
+        // Then the warmup offers both choices
+        XCTAssertEqual(try XCTUnwrap(warmupViewController).flowViewModel.buttons.count, 2)
     }
 
     func testNextViewControllerSelfie() async throws {

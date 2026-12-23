@@ -398,6 +398,7 @@ class MobileSessionTests: XCTestCase {
                 .filter { $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue }
                 .compactMap { $0["payment_method_type"] as? String }
             XCTAssertEqual(dropped, [unrenderableType])
+            XCTAssertEqual(droppedPaymentMethodEvents.map { $0["fell_back_to_native"] as? Bool }, [false])
         }
     }
 
@@ -460,6 +461,149 @@ class MobileSessionTests: XCTestCase {
             ["card", "klarna"]
         )
         XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue))
+    }
+
+    // MARK: - Server-driven payment methods
+
+    func testFilteredPaymentMethodTypes_mapsServerDrivenPaymentMethods() throws {
+        // Given the flag is on and the server offers a type the SDK doesn't know, with its description
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let configuration = makeConfiguration()
+        let elementsSession = makeElementsSession(
+            mobileSession: serverDrivenMobileSession(
+                types: ["demo_pay", "card"],
+                linkEnabled: localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration),
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json()]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: configuration)
+
+        // Then the type maps to a server-driven payment method, in the server's order
+        XCTAssertEqual(paymentMethodTypes, [.serverDriven(try ServerDrivenPaymentMethodFixtures.serverDrivenPaymentMethod()), .stripe(.card)])
+        XCTAssertEqual(paymentMethodTypes.first?.displayName, "Demo Pay")
+        // ...without a mismatch, since the local logic can't offer it
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue))
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue))
+    }
+
+    func testFilteredPaymentMethodTypes_describedPayPalWinsOverNativePayPal() throws {
+        // Given the flag is on and the server describes PayPal, which the SDK supports natively
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let configuration = makeConfiguration()
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card", "paypal"],
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "paypal"],
+                linkEnabled: localLinkEnabled(paymentMethodTypes: ["card", "paypal"], configuration: configuration),
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json(type: "paypal") { $0[jsonDict: "display"]?["label"] = "PayPal" }]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: configuration)
+
+        // Then the server's description is used instead of native `.payPal`
+        XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card", "paypal"])
+        guard case .serverDriven(let paymentMethod) = paymentMethodTypes.last else {
+            return XCTFail("Expected paypal to be server-driven, got \(String(describing: paymentMethodTypes.last))")
+        }
+        XCTAssertEqual(paymentMethod.label, "PayPal")
+        XCTAssertNotEqual(paymentMethodTypes.last, .stripe(.payPal))
+        // ...and there's no mismatch, since the local logic offers PayPal too
+        XCTAssertFalse(loggedEvents.contains(STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue))
+    }
+
+    func testFilteredPaymentMethodTypes_describedPayPalTheLocalLogicWouldntOfferIsAMismatch() throws {
+        // Given the flag is on and the server describes PayPal, which the SDK supports natively
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let configuration = makeConfiguration()
+        // ...but the intent doesn't allow PayPal, so the local logic wouldn't offer it
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card"],
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "paypal"],
+                linkEnabled: localLinkEnabled(paymentMethodTypes: ["card"], configuration: configuration),
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json(type: "paypal")]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: configuration)
+
+        // Then the server's list is used
+        XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card", "paypal"])
+        // ...and the disagreement about PayPal is logged
+        let mismatch = try XCTUnwrap(STPAnalyticsClient.sharedClient._testLogHistory.first {
+            $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionAvailabilityMismatch.rawValue
+        })
+        XCTAssertEqual(mismatch["server_payment_method_types"] as? [String], ["card", "paypal"])
+        XCTAssertEqual(mismatch["local_payment_method_types"] as? [String], ["card"])
+    }
+
+    func testFilteredPaymentMethodTypes_dropsUnrenderableEntriesWithoutAsserting() {
+        // Given the flag is on and an entry for an unknown type that this SDK can't render
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        STPAssertTestUtil.lastAssertMessage = ""
+        let elementsSession = makeElementsSession(
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "demo_pay"],
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json { $0[jsonDict: "display"]?[jsonDict: "icon"]?["rendering"] = "vector" }]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration())
+
+        // Then the entry is dropped
+        XCTAssertEqual(paymentMethodTypes.map { $0.identifier }, ["card"])
+        // ...without asserting, since an unsuppressed assertion would fail the test
+        XCTAssertEqual(STPAssertTestUtil.lastAssertMessage, "")
+        // ...and reported once, with the value it couldn't render
+        let dropped = droppedPaymentMethodEvents
+        XCTAssertEqual(dropped.map { $0["payment_method_type"] as? String }, ["demo_pay"])
+        XCTAssertEqual(dropped.map { $0["unsupported_value"] as? String }, ["icon_rendering:unparsable"])
+        // ...as not shown natively instead
+        XCTAssertEqual(dropped.map { $0["fell_back_to_native"] as? Bool }, [false])
+    }
+
+    func testFilteredPaymentMethodTypes_unrenderableEntryFallsBackToNativeType() {
+        // Given the flag is on and the server describes a native type in a way this SDK can't render
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card", "klarna"],
+            mobileSession: serverDrivenMobileSession(
+                types: ["card", "klarna"],
+                paymentMethods: [ServerDrivenPaymentMethodFixtures.json(type: "klarna") { $0[jsonDict: "display"]?[jsonDict: "icon"]?["rendering"] = "vector" }]
+            )
+        )
+
+        // When filtering
+        let paymentMethodTypes = filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration())
+
+        // Then the native type is used
+        XCTAssertEqual(paymentMethodTypes, [.stripe(.card), .stripe(.klarna)])
+        // ...and the entry is still reported, as shown natively instead
+        XCTAssertEqual(droppedPaymentMethodEvents.map { $0["unsupported_value"] as? String }, ["icon_rendering:unparsable"])
+        XCTAssertEqual(droppedPaymentMethodEvents.map { $0["fell_back_to_native"] as? Bool }, [true])
+    }
+
+    func testFilteredPaymentMethodTypes_flagOffIgnoresServerDrivenPaymentMethods() {
+        // Given a session that describes a server-driven payment method
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = true
+        let elementsSession = makeElementsSession(
+            paymentMethodTypes: ["card", "klarna"],
+            mobileSession: serverDrivenMobileSession(types: ["demo_pay", "klarna"], paymentMethods: [ServerDrivenPaymentMethodFixtures.json(), ServerDrivenPaymentMethodFixtures.json(type: "klarna")])
+        )
+
+        // When the flag is off at filtering time
+        PaymentSheet.MobileSessionFeatureFlags.serverPaymentMethodAvailabilityEnabled = false
+
+        // Then the local logic runs, with no server-driven payment methods
+        XCTAssertEqual(filteredPaymentMethodTypes(elementsSession: elementsSession, configuration: makeConfiguration()), [.stripe(.card), .stripe(.klarna)])
+        // ...and no header is sent
+        XCTAssertEqual(MobileSession.configHeaders(for: makeConfiguration()), [:])
     }
 
     // MARK: - Availability logs
@@ -590,9 +734,23 @@ class MobileSessionTests: XCTestCase {
         STPAnalyticsClient.sharedClient._testLogHistory.compactMap { $0["event"] as? String }
     }
 
+    private var droppedPaymentMethodEvents: [[String: Any]] {
+        STPAnalyticsClient.sharedClient._testLogHistory.filter {
+            $0["event"] as? String == STPAnalyticEvent.paymentSheetMobileSessionPaymentMethodDropped.rawValue
+        }
+    }
+
     /// Returns `payment_method_availability` with a native entry for each of `types`.
     private func availability(_ types: [String], linkEnabled: Bool) -> [String: Any] {
         return ["payment_methods": types.map { ["type": $0] }, "link_enabled": linkEnabled]
+    }
+
+    /// Returns a sidecar listing `types` in order, using the entry in `paymentMethods` for a described type.
+    private func serverDrivenMobileSession(types: [String], linkEnabled: Bool = true, paymentMethods: [[String: Any]]) -> [String: Any] {
+        let entries = types.map { type in
+            paymentMethods.first { $0["type"] as? String == type } ?? ["type": type]
+        }
+        return ["payment_method_availability": ["payment_methods": entries, "link_enabled": linkEnabled] as [String: Any]]
     }
 
     private func makeConfiguration() -> PaymentSheet.Configuration {

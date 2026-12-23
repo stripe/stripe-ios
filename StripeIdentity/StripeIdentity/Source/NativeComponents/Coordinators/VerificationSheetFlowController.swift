@@ -61,6 +61,11 @@ protocol VerificationSheetFlowControllerProtocol: AnyObject {
         sheetController: VerificationSheetControllerProtocol
     )
 
+    func transitionToDigitalIdUploadScreen(
+        staticContentResult: Result<StripeAPI.VerificationPage, Error>,
+        sheetController: VerificationSheetControllerProtocol
+    )
+
     @MainActor func transitionToErrorScreen(
         sheetController: VerificationSheetControllerProtocol,
         error: Error
@@ -158,7 +163,8 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
     func makeDocumentFileUploadViewController(
         staticContent: StripeAPI.VerificationPage,
         sheetController: VerificationSheetControllerProtocol,
-        documentUploader: DocumentUploaderProtocol? = nil
+        documentUploader: DocumentUploaderProtocol? = nil,
+        isDigitalId: Bool = false
     ) -> DocumentFileUploadViewController {
         let documentUploader = documentUploader
             ?? makeDocumentUploader(
@@ -170,7 +176,8 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
             requireLiveCapture: staticContent.documentCapture.requireLiveCapture,
             sheetController: sheetController,
             documentUploader: documentUploader,
-            availableIDTypes: staticContent.documentSelect.idDocumentTypeAllowlistKeys
+            availableIDTypes: staticContent.documentSelect.idDocumentTypeAllowlistKeys,
+            isDigitalId: isDigitalId
         )
     }
 
@@ -289,6 +296,26 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                 )
             }
         }
+    }
+
+    func transitionToDigitalIdUploadScreen(
+        staticContentResult: Result<StripeAPI.VerificationPage, Error>,
+        sheetController: VerificationSheetControllerProtocol
+    ) {
+        let nextViewController: UIViewController
+        do {
+            nextViewController = makeDocumentFileUploadViewController(
+                staticContent: try staticContentResult.get(),
+                sheetController: sheetController,
+                isDigitalId: true
+            )
+        } catch {
+            nextViewController = ErrorViewController(
+                sheetController: sheetController,
+                error: .error(error)
+            )
+        }
+        transitionWithoutWaiting(to: nextViewController, shouldAnimate: true)
     }
 
     @MainActor func transitionToErrorScreen(
@@ -677,7 +704,8 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         do {
             return try DocumentWarmupViewController(
                 sheetController: sheetController,
-                staticContent: staticContent.documentSelect
+                staticContent: staticContent.documentSelect,
+                offersDigitalIdUpload: staticContent.offersDigitalIdUpload
             )
         } catch let error {
             return ErrorViewController(
@@ -763,7 +791,10 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
                         configuration: .init(from: selfiePageConfig),
                         sheetController: sheetController
                     ),
-                    isTestMode: !staticContent.livemode
+                    isTestMode: !staticContent.livemode,
+                    mediaPipeCropSidePadding: selfiePageConfig.mediaPipeCropSidePadding,
+                    mediaPipeCropTopPadding: selfiePageConfig.mediaPipeCropTopPadding,
+                    mediaPipeCropBottomPadding: selfiePageConfig.mediaPipeCropBottomPadding
                 ),
                 anyFaceScanner: anyFaceScanner,
                 trainingConsent: trainingConsent

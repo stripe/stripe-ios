@@ -231,6 +231,38 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    // @iOS26
+    func testNativeSheetIgnoresKeyboardInPresentedSheet() async throws {
+        // Given a short native sheet presenting a second sheet, as in bank account collection
+        let content = MeasuredSheetContentViewController(contentHeight: 200)
+        let (window, sheet) = try await presentContentSizedSheet(content: content)
+        defer {
+            window.endEditing(true)
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+        }
+        let bank = UIViewController()
+        let phone = UITextField()
+        phone.keyboardType = .phonePad
+        bank.view.addSubview(phone)
+        let presented = expectation(description: "Bank sheet presented")
+        content.present(UINavigationController(rootViewController: bank), animated: true) { presented.fulfill() }
+        await fulfillment(of: [presented], timeout: 3)
+
+        // When the bank sheet opens its own keyboard
+        let shown = expectation(forNotification: UIResponder.keyboardDidShowNotification, object: nil)
+        XCTAssertTrue(phone.becomeFirstResponder())
+        await fulfillment(of: [shown], timeout: 5)
+
+        // Then the form is already visible as the bank sheet starts to dismiss, not just after the keyboard hides.
+        XCTAssertEqual(sheet.scrollView.frame.maxY, sheet.view.bounds.maxY, accuracy: 0.5)
+        let dismissed = expectation(description: "Bank sheet dismissed")
+        bank.dismiss(animated: true) { dismissed.fulfill() }
+        await fulfillment(of: [dismissed], timeout: 3)
+        try await NativeSheetLayoutTestHelper.waitForContentToFit(in: sheet, content: content.view)
+    }
+
+    @MainActor
     func testShortVerticalFlowControllerUsesFinalHeightDuringPresentation() async throws {
         guard #available(iOS 16.0, *) else { throw XCTSkip("Content-sized detents require iOS 16.") }
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("Native-sheet rollout requires a phone.") }
@@ -811,6 +843,31 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testNativeSheetKeepsBackButtonWhenNavigationStateIsUnchanged() throws {
+        // Given a native sheet showing the back button
+        let content = NativeSheetStubContentViewController()
+        let sheet = NativeSheetContainerViewController(
+            contentViewController: content,
+            appearance: .default,
+            didCancelNative3DS2: {}
+        )
+        content.navigationBar.setStyle(.back(showAdditionalButton: false))
+        let backButton = try XCTUnwrap(sheet.navigationItem.leftBarButtonItem)
+        XCTAssertEqual(backButton.accessibilityIdentifier, "UIButton.Back")
+
+        // When horizontal card entry reapplies the same navigation state on each keystroke
+        content.navigationBar.isUserInteractionEnabled = true
+        content.navigationBar.setStyle(.back(showAdditionalButton: false))
+
+        // Then UIKit keeps the same button instead of animating in a replacement
+        XCTAssertIdentical(sheet.navigationItem.leftBarButtonItem, backButton)
+
+        // A real interaction change must still disable the native back button.
+        content.navigationBar.isUserInteractionEnabled = false
+        XCTAssertEqual(sheet.navigationItem.leftBarButtonItem?.isEnabled, false)
+    }
+
+    @MainActor
     func testNativeSheetUpdatesNavigationItemWhenLoadingCompletes() async throws {
         // Given a native sheet showing its loading spinner
         let paymentSheet = PaymentSheet(paymentIntentClientSecret: "pi_test_secret_test", configuration: .init())
@@ -874,18 +931,63 @@ final class PaymentSheetPresentationTests: XCTestCase {
     }
 
     @MainActor
-    func testNativeSheetUsesOverriddenCornerRadius() throws {
-        let sheet = LinkCornerRadiusSheetViewController(
-            contentViewController: NativeSheetStubContentViewController(),
-            appearance: .default,
-            didCancelNative3DS2: {}
-        )
-
+    // @iOS26
+    func testNativeSheetUsesSystemCornerRadiusAfterApplyingLiquidGlass() throws {
+        guard #available(iOS 26.0, *) else { throw XCTSkip("Liquid Glass requires iOS 26.") }
+        // Given an appearance with Liquid Glass applied
+        var appearance = PaymentSheet.Appearance.default
+        appearance.applyLiquidGlass()
         var presentedViewController: UIViewController?
-        PresentationCapturingViewController { presentedViewController = $0 }.presentAsSheet(sheet)
+        let presenter = PresentationCapturingViewController { presentedViewController = $0 }
 
-        let expectedCornerRadius: CGFloat? = SheetImplementationResolver.isRequiredForDevice ? nil : LinkUI.largeCornerRadius
+        // When presenting a native sheet
+        presenter.presentAsSheet(NativeSheetContainerViewController(
+            contentViewController: NativeSheetStubContentViewController(),
+            appearance: appearance,
+            didCancelNative3DS2: {}
+        ))
+
+        // Then UIKit draws the system sheet shape, while the public radius still reports non-native sheets' 34pt
+        XCTAssertNil(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius)
+        XCTAssertEqual(appearance.sheetCornerRadius, 34)
+
+        // When the merchant sets a radius afterward and presents another native sheet
+        appearance.sheetCornerRadius = 20
+        presenter.presentAsSheet(NativeSheetContainerViewController(
+            contentViewController: NativeSheetStubContentViewController(),
+            appearance: appearance,
+            didCancelNative3DS2: {}
+        ))
+
+        // Then the merchant's radius replaces the system shape everywhere except Duo
+        let expectedCornerRadius: CGFloat? = SheetImplementationResolver.isRequiredForDevice ? nil : 20
         XCTAssertEqual(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius, expectedCornerRadius)
+    }
+
+    @MainActor
+    func testLinkNativeSheetUsesSystemCornerRadiusWithLiquidGlass() throws {
+        let previousUseLiquidGlass = LinkUI.useLiquidGlass
+        defer { LinkUI.useLiquidGlass = previousUseLiquidGlass }
+        var presentedViewController: UIViewController?
+        let presenter = PresentationCapturingViewController { presentedViewController = $0 }
+
+        for useLiquidGlass in [false, true] {
+            // Given Link with or without Liquid Glass
+            LinkUI.useLiquidGlass = useLiquidGlass
+            let sheet = LinkNativeSheetContainerViewController(
+                contentViewController: NativeSheetStubContentViewController(),
+                appearance: .default,
+                didCancelNative3DS2: {}
+            )
+
+            // When presenting Link's native sheet
+            presenter.presentAsSheet(sheet)
+
+            // Then Liquid Glass and Duo use UIKit's system shape, while other sheets use Link's radius
+            let usesSystemShape = useLiquidGlass || SheetImplementationResolver.isRequiredForDevice
+            let expectedCornerRadius: CGFloat? = usesSystemShape ? nil : LinkUI.largeCornerRadius
+            XCTAssertEqual(try XCTUnwrap(presentedViewController?.sheetPresentationController).preferredCornerRadius, expectedCornerRadius)
+        }
     }
 
     @MainActor
@@ -1393,13 +1495,6 @@ private final class DetentInvalidationSpyViewController: NativeSheetContainerVie
 
     override func invalidateContentDetent() {
         invalidationCount += 1
-    }
-}
-
-private final class LinkCornerRadiusSheetViewController: NativeSheetContainerViewController {
-
-    override var sheetCornerRadius: CGFloat? {
-        LinkUI.largeCornerRadius
     }
 }
 

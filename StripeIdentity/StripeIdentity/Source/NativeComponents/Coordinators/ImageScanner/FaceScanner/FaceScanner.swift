@@ -97,6 +97,7 @@ extension FaceScanner: ImageScanner {
         }
         return FaceScannerOutput(
             faceDetectorOutput: faceDetectorOutput,
+            isFromMediaPipe: faceGeometryDetector != nil,
             cameraProperties: cameraProperties,
             configuration: configuration,
             motionBlurResult: motionBlurResult(

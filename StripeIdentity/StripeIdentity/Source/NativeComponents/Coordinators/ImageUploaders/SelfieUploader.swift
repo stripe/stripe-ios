@@ -58,15 +58,24 @@ final class SelfieUploader: SelfieUploaderProtocol {
 
     let imageUploader: IdentityImageUploader
     let isTestMode: Bool
+    let mediaPipeCropPadding: CGImage.CropPaddingComputationMethod
 
     private var uploadTask: Task<SelfieUploader.FileData, Error>?
 
     init(
         imageUploader: IdentityImageUploader,
-        isTestMode: Bool = false
+        isTestMode: Bool = false,
+        mediaPipeCropSidePadding: CGFloat? = nil,
+        mediaPipeCropTopPadding: CGFloat? = nil,
+        mediaPipeCropBottomPadding: CGFloat? = nil
     ) {
         self.imageUploader = imageUploader
         self.isTestMode = isTestMode
+        self.mediaPipeCropPadding = .faceLandmarks(
+            side: mediaPipeCropSidePadding ?? 0.5,
+            top: mediaPipeCropTopPadding ?? 0.25,
+            bottom: mediaPipeCropBottomPadding ?? 0.35
+        )
     }
 
     @MainActor func uploadResult() async -> Result<SelfieUploader.FileData, Error>? {
@@ -138,10 +147,11 @@ final class SelfieUploader: SelfieUploaderProtocol {
             )
         }
 
+        let output = capturedImage.scannerOutput
         return try await imageUploader.uploadLowAndHighResImages(
             capturedImage.image,
-            highResRegionOfInterest: capturedImage.scannerOutput.faceRect,
-            cropPaddingComputationMethod: .regionWidth,
+            highResRegionOfInterest: output.faceRect,
+            cropPaddingComputationMethod: output.isFromMediaPipe ? mediaPipeCropPadding : .regionWidth,
             lowResFileName: lowResFileName,
             highResFileName: highResFileName
         )
