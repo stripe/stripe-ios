@@ -10,9 +10,13 @@ import XCTest
 
 extension XCUIApplication {
 
-    static func fc_launch(playgroundConfigurationString: String? = nil) -> XCUIApplication {
+    static func fc_launch(
+        playgroundConfigurationString: String? = nil,
+        instantMicrodepositsStubMode: String? = nil
+    ) -> XCUIApplication {
         var launchEnvironment: [String: String] = ["UITesting": "true"]
         launchEnvironment["UITesting_playground_configuration_string"] = playgroundConfigurationString
+        launchEnvironment["UITesting_instant_microdeposits_stub_mode"] = instantMicrodepositsStubMode
 
         let app = XCUIApplication()
         app.launchEnvironment = launchEnvironment
