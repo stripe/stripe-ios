@@ -241,7 +241,6 @@ extension STPAPIClient {
         clientSecret: String,
         parameters: [String: Any]
     ) async throws -> CheckoutClientAPIResponse {
-        // TODO(porter) promo codes: CheckoutClient update does not support promotion codes yet.
         var params = Self.checkoutClientParameters(clientSecret: clientSecret)
         params.merge(parameters) { _, value in value }
         return try await post(

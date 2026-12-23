@@ -397,7 +397,6 @@ final class CheckoutUnitTests: XCTestCase {
     // MARK: - Promotion Code Tests
 
     func testApplyPromotionCodeSendsCodeAndCommitsReturnedSession() async throws {
-        throw XCTSkip("TODO(porter) promo codes: CheckoutClient update does not support promotion codes yet.")
         // Given an open Checkout Session whose update response contains a promotion code
         let initialSessionJSON = CheckoutTestHelpers.openSessionJSON
         let updatedSessionJSON = sessionJSONWithPromotionCode("SAVE25")
@@ -407,19 +406,23 @@ final class CheckoutUnitTests: XCTestCase {
         )
         let emissionRecorder = CheckoutEmissionRecorder(checkout)
 
-        // When the merchant applies the promotion code
-        try await checkout.applyPromotionCode("SAVE25")
+        // When the merchant applies the promotion code with surrounding whitespace
+        try await checkout.applyPromotionCode("  SAVE25\n")
 
-        // Then Checkout sends the code and publishes the server-backed Session while loading
+        // Then Checkout sends the trimmed code and publishes the server-backed Session while loading
         XCTAssertEqual(requestRecorder.requests.map(\.kind), [.initSession, .updateSession])
-        XCTAssertEqual(requestRecorder.requests.last?.params["promotion_code"], "SAVE25")
+        let params = try XCTUnwrap(requestRecorder.requests.last?.params)
+        XCTAssertEqual(params["promotion_code[operation]"], "apply")
+        XCTAssertEqual(params["promotion_code[code]"], "SAVE25")
+        // ...and no captcha token, because this session has no passive captcha
+        XCTAssertNil(params["promotion_code[passive_captcha_token]"])
+        XCTAssertEqual(checkout.session.totals.discount.minorUnitsAmount, 250)
         XCTAssertEqual(checkout.session.discountAmounts.first?.promotionCode, "SAVE25")
         XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 750)
         XCTAssertEqual(emissionRecorder.loading, [true, false])
     }
 
-    func testRemovePromotionCodeSendsEmptyCodeAndCommitsReturnedSession() async throws {
-        throw XCTSkip("TODO(porter) promo codes: CheckoutClient update does not support promotion codes yet.")
+    func testRemovePromotionCodeSendsRemoveOperationAndCommitsReturnedSession() async throws {
         // Given a Checkout Session with an applied promotion code
         let initialSessionJSON = sessionJSONWithPromotionCode("SAVE25")
         let updatedSessionJSON = CheckoutTestHelpers.openSessionJSON
@@ -434,7 +437,10 @@ final class CheckoutUnitTests: XCTestCase {
 
         // Then Checkout clears the code on the server and publishes the returned Session
         XCTAssertEqual(requestRecorder.requests.map(\.kind), [.initSession, .updateSession])
-        XCTAssertEqual(requestRecorder.requests.last?.params["promotion_code"], "")
+        let params = try XCTUnwrap(requestRecorder.requests.last?.params)
+        XCTAssertEqual(params["promotion_code[operation]"], "remove")
+        XCTAssertNil(params["promotion_code[code]"])
+        XCTAssertNil(params["promotion_code[passive_captcha_token]"])
         XCTAssertTrue(checkout.session.discountAmounts.isEmpty)
         XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 1000)
     }
@@ -461,12 +467,38 @@ final class CheckoutUnitTests: XCTestCase {
         }
 
         // Then Checkout keeps the previous Session and exits its loading state
-        XCTAssertEqual(requestRecorder.requests.last?.params["promotion_code"], "SAVE25")
+        XCTAssertEqual(requestRecorder.requests.last?.params["promotion_code[code]"], "SAVE25")
         XCTAssertEqual(checkout.session.email, "customer@example.com")
         XCTAssertTrue(checkout.session.discountAmounts.isEmpty)
         XCTAssertEqual(checkout.session.totals.total.minorUnitsAmount, 1000)
         XCTAssertTrue(emissionRecorder.sessions.isEmpty)
         XCTAssertEqual(emissionRecorder.loading, [true, false])
+    }
+
+    func testApplyPromotionCodeSendsPassiveCaptchaTokenWhenSessionHasPassiveCaptcha() async throws {
+        // Given an open Checkout Session with passive captcha on
+        let window = CheckoutTestHelpers.makeKeyWindow()
+        defer { window.isHidden = true }
+        var initialSessionJSON = CheckoutTestHelpers.openSessionJSON
+        // OCS mobile test key from https://dashboard.hcaptcha.com/sites/edit/143aadb6-fb60-4ab6-b128-f7fe53426d4a
+        initialSessionJSON["flags"] = ["elements_enable_passive_captcha": true]
+        initialSessionJSON["passive_captcha"] = ["site_key": "143aadb6-fb60-4ab6-b128-f7fe53426d4a"]
+        let (checkout, requestRecorder) = try await makeCheckoutForPromotionCodeUpdate(
+            initialSessionJSON: initialSessionJSON,
+            updatedSessionJSON: sessionJSONWithPromotionCode("SAVE25")
+        )
+        XCTAssertNotNil(checkout.session.elementsSession.passiveCaptchaData)
+        // ...and a timeout long enough that the first hCaptcha run in the test process, which loads WebKit, still
+        // returns a token. This test checks that the token is sent, not how fast it is minted.
+        await checkout.confirmationChallenge?.setTimeout(timeout: 30)
+
+        // When the merchant applies a promotion code
+        try await checkout.applyPromotionCode("SAVE25")
+
+        // Then the apply request carries a passive captcha token
+        let params = try XCTUnwrap(requestRecorder.requests.last?.params)
+        XCTAssertEqual(params["promotion_code[operation]"], "apply")
+        XCTAssertFalse((params["promotion_code[passive_captcha_token]"] ?? "").isEmpty)
     }
 
     // MARK: - Email Updates
@@ -1554,21 +1586,18 @@ final class CheckoutUnitTests: XCTestCase {
 
     private func sessionJSONWithPromotionCode(_ promotionCode: String) -> [AnyHashable: Any] {
         var json = CheckoutTestHelpers.openSessionJSON
-        json["recurring_details"] = [
-            "total_summary": [
-                "total_discount_amounts": [
-                    [
-                        "amount": 250,
-                        "coupon": [
-                            "code": "coupon_save25",
-                            "name": "25% off",
-                            "percent_off": 25.0,
-                        ],
-                        "promotion_code": ["code": promotionCode],
-                    ],
+        json["total_summary"] = CheckoutTestHelpers.makeTotalSummaryJSON(
+            subtotal: 1000,
+            total: 750,
+            totalDiscountAmounts: [
+                [
+                    "amount": 250,
+                    "display_name": promotionCode,
+                    "promotion_code": promotionCode,
+                    "percent_off": 25.0,
                 ],
-            ],
-        ]
+            ]
+        )
         setOneTimePriceAmounts(
             in: &json,
             subtotal: 1000,
@@ -1606,6 +1635,30 @@ final class CheckoutUnitTests: XCTestCase {
     }
 
     // MARK: - SessionUpdate
+
+    func testPromotionCodeUpdateParameters() {
+        // Then apply sends the operation, the code, and the captcha token when there is one
+        XCTAssertEqual(
+            CheckoutElementsController.SessionUpdate
+                .applyPromotionCode(code: "SAVE25", passiveCaptchaToken: "captcha_token").parameters as? [String: String],
+            [
+                "promotion_code[operation]": "apply",
+                "promotion_code[code]": "SAVE25",
+                "promotion_code[passive_captcha_token]": "captcha_token",
+            ]
+        )
+        // ...omits the token when the session has no passive captcha or the token couldn't be minted
+        XCTAssertEqual(
+            CheckoutElementsController.SessionUpdate
+                .applyPromotionCode(code: "SAVE25", passiveCaptchaToken: nil).parameters as? [String: String],
+            ["promotion_code[operation]": "apply", "promotion_code[code]": "SAVE25"]
+        )
+        // ...and remove sends only the operation, because the server rejects a code or token on remove
+        XCTAssertEqual(
+            CheckoutElementsController.SessionUpdate.removePromotionCode.parameters as? [String: String],
+            ["promotion_code[operation]": "remove"]
+        )
+    }
 
     func testSetTaxRegionOmitsEmptyAndNilAddressFields() {
         // Given an address that mixes populated, empty-string, and nil optional fields,

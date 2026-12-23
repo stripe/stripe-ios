@@ -511,20 +511,34 @@ public final class CheckoutElementsController: ObservableObject {
 
 // MARK: - Promotion Codes
 
-// Not yet supported in CheckoutSessionPreview; exposed only to the React Native SDK.
+// Not yet supported in CheckoutSessionPreview; exposed only to other Stripe modules and the React Native SDK.
+@_spi(InternalOnlyAPI)
 @_spi(ReactNativeSDK)
 extension CheckoutElementsController {
+
     /// Use this method to apply a promotion code that your customer enters.
+    /// Leading and trailing whitespace is trimmed. Applying a code replaces any promotion code already applied.
     public func applyPromotionCode(_ promotionCode: String) async throws {
+        let code = promotionCode.trimmingCharacters(in: .whitespacesAndNewlines)
         try await analyticsHelper.track(.applyPromotionCode, checkout: self) {
-            try await performQueuedUpdate(.setPromotionCode(promotionCode))
+            try await enqueueSessionUpdate {
+                // Check this before minting, so a call that will be rejected doesn't run a captcha.
+                try self.requireSheetNotPresented()
+                // TODO: Temporary solution. Captcha for promotion codes will be reworked before launch (for example,
+                // to share confirmation's token or to prefetch its own). Until then, each apply mints a fresh token,
+                // inside the queue so it uses the latest session's captcha settings.
+                let passiveCaptchaToken = await self.confirmationChallenge?.mintPassiveCaptchaToken()
+                try await self.performUnqueuedUpdate(
+                    .applyPromotionCode(code: code, passiveCaptchaToken: passiveCaptchaToken)
+                )
+            }
         }
     }
 
     /// Use this method to remove the currently applied promotion code, if applicable.
     public func removePromotionCode() async throws {
         try await analyticsHelper.track(.removePromotionCode, checkout: self) {
-            try await performQueuedUpdate(.setPromotionCode(""))
+            try await performQueuedUpdate(.removePromotionCode)
         }
     }
 }
