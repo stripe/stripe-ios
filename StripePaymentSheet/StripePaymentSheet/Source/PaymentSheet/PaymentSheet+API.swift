@@ -305,16 +305,19 @@ extension PaymentSheet {
         case let .new(confirmParams):
             Task { @MainActor in
                 let radarOptions = await confirmationChallenge?.makeRadarOptions(for: confirmParams.paymentMethodParams.type)
-                let paymentMethodType: STPPaymentMethodType = {
-                    switch paymentOption.paymentMethodType {
-                    case .stripe(let paymentMethodType):
-                        return paymentMethodType
-                    default:
-                        return .unknown
-                    }
-                }()
                 // Set allow_redisplay on params
-                setAllowRedisplay(confirmParams, paymentMethodType)
+                switch confirmParams.paymentMethodType {
+                case .stripe(let paymentMethodType):
+                    setAllowRedisplay(confirmParams, paymentMethodType)
+                case .serverDriven:
+                    // TODO: Server-driven PMs don't support SFU/SI yet.
+                    confirmParams.setAllowRedisplay(
+                        mobilePaymentElementFeatures: elementsSession.customerSessionMobilePaymentElementFeatures,
+                        isSettingUp: false
+                    )
+                case .external, .instantDebits, .linkCardBrand:
+                    setAllowRedisplay(confirmParams, .unknown)
+                }
                 confirmParams.paymentMethodParams.radarOptions = radarOptions
                 confirmParams.paymentMethodParams.clientAttributionMetadata = clientAttributionMetadata
                 switch intent {
