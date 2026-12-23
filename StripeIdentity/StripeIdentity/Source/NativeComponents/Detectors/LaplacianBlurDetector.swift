@@ -33,6 +33,11 @@ final class LaplacianBlurDetector {
     /// Default non blurry result if error occurs.
     static let defaultOutput = Output(isBlurry: false, variance: 0)
 
+    /// Separate from the Metal pass so tests can replay recorded variances against this threshold.
+    func output(variance: Float) -> Output {
+        return Output(isBlurry: variance < blurThreshold, variance: variance)
+    }
+
     /// Calculate the blur output of an image. If error occurs, return defaultOutput with non blurry result.
     func calculateBlurOutput(inputImage: CGImage) -> Output {
         guard let mtlCommandQueue = self.mtlCommandQueue, let mtlDevice = self.mtlDevice
@@ -86,6 +91,6 @@ final class LaplacianBlurDetector {
         let rgbVariantsSum = Float(variants[0]) + Float(variants[1]) + Float(variants[2])
         let variantsAvg = rgbVariantsSum / 3.0
 
-        return Output(isBlurry: variantsAvg < blurThreshold, variance: variantsAvg)
+        return output(variance: variantsAvg)
     }
 }
