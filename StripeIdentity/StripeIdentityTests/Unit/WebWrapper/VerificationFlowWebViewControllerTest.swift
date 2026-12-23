@@ -10,6 +10,7 @@ import XCTest
 
 @testable import StripeIdentity
 
+@MainActor
 final class VerificationFlowWebViewControllerTest: XCTestCase {
     let mockSecret = VerificationClientSecret(verificationSessionId: "", urlToken: "123")
 
@@ -17,9 +18,7 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
     private var result: IdentityVerificationSheet.VerificationFlowResult?
     private var resultCount = 0
 
-    override func setUp() {
-        super.setUp()
-
+    override func setUp() async throws {
         // Reset result
         result = nil
 
@@ -39,6 +38,7 @@ final class VerificationFlowWebViewControllerTest: XCTestCase {
         // Mock lifecycle
         viewController.viewDidLoad()
         viewController.viewWillAppear(false)
+        await viewController.webViewSetupTask?.value
         viewController.viewDidAppear(false)
     }
 

@@ -26,14 +26,14 @@ final class SelfieUploaderTest: XCTestCase {
         uploader = makeUploader(isTestMode: true)
     }
 
-    func testUploadImagesInTestModeUsesPlaceholderImage() throws {
+    func testUploadImagesInTestModeUsesPlaceholderImage() async throws {
         // Given a captured selfie
         let capturedImage = try makeCapturedImage()
         let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
 
         // When the image is uploaded in test mode
-        _ = uploader.uploadImages(capturedImage, ofType: .best)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        _ = Task { try await uploader.uploadImages(capturedImage, ofType: .best) }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then both requests use the bundled selfie placeholder
         let placeholder = try TestModeImage.selfie.makeCGImage()
@@ -54,15 +54,15 @@ final class SelfieUploaderTest: XCTestCase {
         )
     }
 
-    func testUploadImagesInLiveModeUsesCapturedImage() throws {
+    func testUploadImagesInLiveModeUsesCapturedImage() async throws {
         // Given a live mode uploader and captured selfie
         uploader = makeUploader(isTestMode: false)
         let capturedImage = try makeCapturedImage()
         let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
 
         // When the image is uploaded
-        _ = uploader.uploadImages(capturedImage, ofType: .best)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        _ = Task { try await uploader.uploadImages(capturedImage, ofType: .best) }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the upload requests use the captured image instead of the placeholder
         let highResRequest = uploadRequest(named: "VS_123_face")
@@ -93,7 +93,7 @@ final class SelfieUploaderTest: XCTestCase {
         )
     }
 
-    func testMediaPipeDefaultsExpandAllFrontCropsAndPreserveFullFrames() throws {
+    func testMediaPipeDefaultsExpandAllFrontCropsAndPreserveFullFrames() async throws {
         // Given distinct front and side images with an 80-by-160-pixel face at (120, 200)
         // ...and a legacy crop padding that MediaPipe crops don't use
         uploader = makeUploader(isTestMode: false, legacyCropPadding: 0.125)
@@ -109,7 +109,7 @@ final class SelfieUploaderTest: XCTestCase {
 
         // When all captures are uploaded with the default MediaPipe padding
         uploader.uploadImages(captures)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then each front crop expands the face box and pads it as web does
         let expectedCrop = CGRect(x: 74, y: 65, width: 173, height: 420)
@@ -134,7 +134,7 @@ final class SelfieUploaderTest: XCTestCase {
         XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 8)
     }
 
-    func testMediaPipeOverridesDoNotChangeLegacyCropForTheSameImage() throws {
+    func testMediaPipeOverridesDoNotChangeLegacyCropForTheSameImage() async throws {
         // Given the same image and face rect from each detector, with distinct padding settings
         uploader = makeUploader(
             isTestMode: false,
@@ -148,9 +148,9 @@ final class SelfieUploaderTest: XCTestCase {
         let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 4)
 
         // When both are uploaded by the same uploader
-        _ = uploader.uploadImages(mediaPipeCapture, ofType: .best)
-        _ = uploader.uploadImages(legacyCapture, ofType: .first)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        _ = Task { try await uploader.uploadImages(mediaPipeCapture, ofType: .best) }
+        _ = Task { try await uploader.uploadImages(legacyCapture, ofType: .first) }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then MediaPipe pads the expanded face box with the configured fractions
         try assertUploadedImage(
@@ -170,7 +170,7 @@ final class SelfieUploaderTest: XCTestCase {
         XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 4)
     }
 
-    func testMediaPipeZeroPaddingCropsToTheExpandedFaceBox() throws {
+    func testMediaPipeZeroPaddingCropsToTheExpandedFaceBox() async throws {
         // Given explicit zero MediaPipe padding and nonzero legacy padding
         uploader = makeUploader(
             isTestMode: false,
@@ -183,8 +183,8 @@ final class SelfieUploaderTest: XCTestCase {
         let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
 
         // When the MediaPipe image is uploaded
-        _ = uploader.uploadImages(capture, ofType: .best)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        _ = Task { try await uploader.uploadImages(capture, ofType: .best) }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the crop still contains the fixed face box expansion
         try assertUploadedImage(
@@ -194,7 +194,7 @@ final class SelfieUploaderTest: XCTestCase {
         )
     }
 
-    func testMediaPipeCropsStayInsideImageEdges() throws {
+    func testMediaPipeCropsStayInsideImageEdges() async throws {
         // Given faces whose padded crops extend beyond opposite image corners
         uploader = makeUploader(isTestMode: false)
         let topLeft = makePatternedCapture(
@@ -206,9 +206,9 @@ final class SelfieUploaderTest: XCTestCase {
         let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 4)
 
         // When both images are uploaded
-        _ = uploader.uploadImages(topLeft, ofType: .first)
-        _ = uploader.uploadImages(bottomRight, ofType: .last)
-        wait(for: uploadRequestExpectations, timeout: 1)
+        _ = Task { try await uploader.uploadImages(topLeft, ofType: .first) }
+        _ = Task { try await uploader.uploadImages(bottomRight, ofType: .last) }
+        await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the crops contain only image pixels, without a border
         try assertUploadedImage(

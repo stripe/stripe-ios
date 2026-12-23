@@ -96,22 +96,15 @@ final class FaceScannerOutputTest: XCTestCase {
         )
         let sampleBuffer = try XCTUnwrap(CapturedImageMock.frontDriversLicense.image.convertToSampleBuffer())
         let pixelBuffer = try XCTUnwrap(CMSampleBufferGetImageBuffer(sampleBuffer))
-        let completion = expectation(description: "Face scan completed")
-        var scanResult: Result<FaceScannerOutput, Error>?
 
         // When the scanner processes the frame
-        scanner.scanImage(
+        let output = try scanner.scanImage(
             pixelBuffer: pixelBuffer,
             sampleBuffer: sampleBuffer,
             cameraProperties: nil
-        ).observe { result in
-            scanResult = result
-            completion.fulfill()
-        }
-        wait(for: [completion], timeout: 1)
+        )
 
         // Then the output preserves its source, original bounds, and first-frame motion blur gate
-        let output = try XCTUnwrap(scanResult).get()
         XCTAssertTrue(output.isFromMediaPipe)
         XCTAssertNil(output.facePose)
         XCTAssertEqual(output.faceRect, faceRect)
