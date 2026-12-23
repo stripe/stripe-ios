@@ -27,6 +27,32 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         case success
     }
 
+    /// A tax region update made while the sheet is up. A session's tax comes from either its shipping or its billing address,
+    /// so only one kind of update runs.
+    private enum TaxRegionUpdate {
+        /// Never throws: it catches its own failure and shows it in the Apple Pay sheet through the shipping contact update's
+        /// handler, so the customer can't pay the stale total.
+        case shipping(Task<Void, Never>)
+        /// Throws if it failed. Apple Pay doesn't display errors returned from a payment method update, so authorization
+        /// awaits this and handles the failure instead of letting the customer pay stale totals.
+        case billing(Task<Void, Error>)
+
+        /// The billing update, whose failure authorization handles. Shipping failures are already shown in the sheet.
+        var billingTask: Task<Void, Error>? {
+            guard case .billing(let task) = self else { return nil }
+            return task
+        }
+
+        func waitUntilFinished() async {
+            switch self {
+            case .shipping(let task):
+                await task.value
+            case .billing(let task):
+                _ = await task.result
+            }
+        }
+    }
+
     private var session: CheckoutElementsController.Session
     private let merchantLabel: String
     private let apiClient: STPAPIClient
@@ -47,11 +73,8 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
     var didCancelOrTimeoutWhilePending = false
     /// Whether or not we fully completed the flow - if didFinish is `true`, that means `_end()` was called and this class is unusable.
     private var didFinish = false
-    private var shippingContactUpdateTask: Task<Void, Never>?
-    /// The most recent billing tax update, which throws if the update failed.
-    /// Apple Pay doesn't display errors returned from a payment method update, so authorization awaits this and handles
-    /// the failure instead of letting the customer pay stale totals.
-    private var paymentMethodUpdateTask: Task<Void, Error>?
+    /// The most recent tax region update made while the sheet is up. Set only by `startShippingTaxUpdate` and `startBillingTaxUpdate`.
+    private var taxRegionUpdate: TaxRegionUpdate?
 
     init(
         checkoutSession: CheckoutElementsController.Session,
@@ -87,7 +110,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             // A billing tax update may still be in flight, or may have failed. Apple Pay doesn't display errors returned from
             // a payment method update, so surface the failure here, where it is shown, and let the customer try again.
             do {
-                try await self.paymentMethodUpdateTask?.value
+                try await self.taxRegionUpdate?.billingTask?.value
             } catch {
                 if let failureResult = await self.retryFailedBillingTaxUpdate(payment: payment) {
                     completion(failureResult)
@@ -229,8 +252,10 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
               let postalAddress = paymentMethod.billingAddress?.postalAddresses.first?.value,
               let address = Self.makeCheckoutAddress(from: postalAddress),
               let checkoutWalletUpdater else {
-            // No tax update is needed for this payment method, so there's no failure to report.
-            paymentMethodUpdateTask = nil
+            // No tax update is needed for this payment method, so there's no billing failure to report.
+            if case .billing = taxRegionUpdate {
+                taxRegionUpdate = nil
+            }
             handler(PKPaymentRequestPaymentMethodUpdate(paymentSummaryItems: summaryItems()))
             return
         }
@@ -265,26 +290,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
             handler(PKPaymentRequestShippingContactUpdate(paymentSummaryItems: summaryItems()))
             return
         }
-        shippingContactUpdateTask = Task { @MainActor in
-            do {
-                try await updateTaxRegion(to: address, using: checkoutWalletUpdater)
-                handler(PKPaymentRequestShippingContactUpdate(paymentSummaryItems: summaryItems()))
-            } catch {
-                // Surface the failure in the Apple Pay sheet. The totals are stale, so the customer must not authorize them.
-                // Saving the address again retries the update. This doesn't mark a field, since the failure is rarely the
-                // address. Apple Pay ignores a generic PassKit error here, and an unserviceable error says the merchant
-                // doesn't ship to the address.
-                let shippingError = PKPaymentRequest.paymentContactInvalidError(
-                    withContactField: .postalAddress,
-                    localizedDescription: NSError.stp_unexpectedErrorMessage()
-                )
-                handler(PKPaymentRequestShippingContactUpdate(
-                    errors: [shippingError],
-                    paymentSummaryItems: summaryItems(),
-                    shippingMethods: []
-                ))
-            }
-        }
+        startShippingTaxUpdate(to: address, using: checkoutWalletUpdater, handler: handler)
     }
 
     func paymentAuthorizationController(
@@ -380,7 +386,37 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         )
     }
 
-    /// Starts a billing tax update and tracks it as `paymentMethodUpdateTask`.
+    /// Starts a shipping tax update and tracks it as `taxRegionUpdate`. A failure is shown in the Apple Pay sheet through
+    /// `handler` instead of being thrown.
+    private func startShippingTaxUpdate(
+        to address: CheckoutElementsController.Address,
+        using checkoutWalletUpdater: CheckoutSessionWalletUpdater,
+        handler: @escaping (PKPaymentRequestShippingContactUpdate) -> Void
+    ) {
+        let task = Task { @MainActor in
+            do {
+                try await updateTaxRegion(to: address, using: checkoutWalletUpdater)
+                handler(PKPaymentRequestShippingContactUpdate(paymentSummaryItems: summaryItems()))
+            } catch {
+                // Surface the failure in the Apple Pay sheet. The totals are stale, so the customer must not authorize them.
+                // Saving the address again retries the update. This doesn't mark a field, since the failure is rarely the
+                // address. Apple Pay ignores a generic PassKit error here, and an unserviceable error says the merchant
+                // doesn't ship to the address.
+                let shippingError = PKPaymentRequest.paymentContactInvalidError(
+                    withContactField: .postalAddress,
+                    localizedDescription: NSError.stp_unexpectedErrorMessage()
+                )
+                handler(PKPaymentRequestShippingContactUpdate(
+                    errors: [shippingError],
+                    paymentSummaryItems: summaryItems(),
+                    shippingMethods: []
+                ))
+            }
+        }
+        taxRegionUpdate = .shipping(task)
+    }
+
+    /// Starts a billing tax update and tracks it as `taxRegionUpdate`.
     /// Authorization awaits it, and cancelling waits for it before restoring the initial tax region.
     private func startBillingTaxUpdate(
         to address: CheckoutElementsController.Address,
@@ -389,7 +425,7 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
         let task = Task { @MainActor in
             try await updateTaxRegion(to: address, using: checkoutWalletUpdater)
         }
-        paymentMethodUpdateTask = task
+        taxRegionUpdate = .billing(task)
         return task
     }
 
@@ -628,18 +664,14 @@ final class CheckoutApplePayContext: NSObject, PKPaymentAuthorizationControllerD
 
     private func _end() {
         authorizationController.delegate = nil
-        shippingContactUpdateTask = nil
-        paymentMethodUpdateTask = nil
+        taxRegionUpdate = nil
         didFinish = true
     }
 
     /// Restores the tax region the session had before Apple Pay changed it, once any in-flight wallet update finishes.
     /// Call this whenever Apple Pay ends without a completed payment, so the session's tax matches its own addresses again.
     private func restoreInitialTaxRegionAfterPendingUpdates() async {
-        // Warning: Await every tax region update that can be in flight while the sheet is up. If you add another one,
-        // await it here too, or it can finish after the restore and put the wallet's address back.
-        await shippingContactUpdateTask?.value
-        try? await paymentMethodUpdateTask?.value
+        await taxRegionUpdate?.waitUntilFinished()
         await restoreInitialTaxRegionIfNecessary()
     }
 
