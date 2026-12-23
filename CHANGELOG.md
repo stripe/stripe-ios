@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Changed] Document capture now checks each camera frame for blur 4–6 times faster, and uses about half the CPU time and peak memory while scanning.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect
