@@ -2,6 +2,8 @@ The next release's version bump will so far be:
 MINOR
 
 ## X.Y.Z - changes pending release
+### Payments
+* [Fixed] Fixed an issue where `STPPaymentHandler` could retry indefinitely without calling its completion if fetching the PaymentIntent or SetupIntent failed after a next action, causing later calls to fail with `noConcurrentActionsErrorCode`.
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.

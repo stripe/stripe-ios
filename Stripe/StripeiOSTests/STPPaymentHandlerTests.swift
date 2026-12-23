@@ -571,6 +571,195 @@ class STPPaymentHandlerStubbedTests: STPNetworkStubbingTestCase {
         XCTAssertGreaterThan(finalCallDelay, 1.1, "Final call should happen after polling budget expires")
         XCTAssertLessThan(finalCallDelay, 1.3, "Final call should happen after polling budget expires but within a reasonable time")
     }
+
+    // Regression test for https://github.com/stripe/stripe-ios/issues/6335
+    func testPaymentIntentFetchFailureRetriesUntilBudgetExpiresThenFails() {
+        // Given a PaymentIntent fetch that always fails with a network error
+        let mockAPIClient = STPAPIClientPollingMock()
+        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
+        let networkError = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
+        var callCount = 0
+        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
+            callCount += 1
+            completion(nil, networkError)
+        }
+        let paymentIntent = STPFixtures.paymentIntent(
+            paymentMethodTypes: ["card"],
+            status: .requiresAction,
+            paymentMethod: ["id": "pm_test", "type": "card"]
+        )
+        let completionExpectation = expectation(description: "Action completes")
+        var completionStatus: STPPaymentHandlerActionStatus?
+        var completionError: NSError?
+        let currentAction = STPPaymentHandlerPaymentIntentActionParams(
+            apiClient: mockAPIClient,
+            authenticationContext: self,
+            threeDSCustomizationSettings: STPThreeDSCustomizationSettings(),
+            paymentIntent: paymentIntent,
+            returnURL: nil
+        ) { status, _, error in
+            completionStatus = status
+            completionError = error
+            completionExpectation.fulfill()
+        }
+        paymentHandler.currentAction = currentAction
+
+        // When the intent is checked for the first time (no polling budget yet)
+        paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: currentAction)
+
+        // Then the action fails with the network error once the retry budget runs out
+        wait(for: [completionExpectation], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
+        XCTAssertEqual(completionStatus, .failed)
+        XCTAssertEqual(completionError, networkError)
+        // ...after retrying about once a second
+        let callsAtCompletion = callCount
+        XCTAssertGreaterThan(callsAtCompletion, 2)
+        XCTAssertLessThanOrEqual(callsAtCompletion, Int(STPPaymentHandler.fetchErrorRetryDuration) + 2)
+        // ...and no further fetches happen afterwards
+        let noMoreCalls = expectation(description: "No further fetches")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { noMoreCalls.fulfill() }
+        wait(for: [noMoreCalls], timeout: 3.0)
+        XCTAssertEqual(callCount, callsAtCompletion)
+    }
+
+    func testPaymentIntentFetchFailureRetrySuccessStillPollsProcessingIntent() {
+        // Given a fetch that fails once, then returns a processing intent, then a succeeded intent
+        let mockAPIClient = STPAPIClientPollingMock()
+        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
+        let paymentIntent = STPFixtures.paymentIntent(
+            paymentMethodTypes: ["amazon_pay"],
+            status: .processing,
+            paymentMethod: ["id": "pm_test", "type": "amazon_pay", "created": Date().timeIntervalSince1970]
+        )
+        var callCount = 0
+        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
+            callCount += 1
+            if callCount == 1 {
+                completion(nil, NSError(domain: NSURLErrorDomain, code: NSURLErrorTimedOut))
+                return
+            }
+            let status: STPPaymentIntentStatus = callCount >= 3 ? .succeeded : .processing
+            let responseDict = paymentIntent.allResponseFields.merging([
+                "status": STPPaymentIntentStatus.string(from: status),
+            ]) { _, new in new }
+            completion(STPPaymentIntent.decodedObject(fromAPIResponse: responseDict), nil)
+        }
+        let completionExpectation = expectation(description: "Action completes")
+        var completionStatus: STPPaymentHandlerActionStatus?
+        let currentAction = STPPaymentHandlerPaymentIntentActionParams(
+            apiClient: mockAPIClient,
+            authenticationContext: self,
+            threeDSCustomizationSettings: STPThreeDSCustomizationSettings(),
+            paymentIntent: paymentIntent,
+            returnURL: nil
+        ) { status, _, _ in
+            completionStatus = status
+            completionExpectation.fulfill()
+        }
+        paymentHandler.currentAction = currentAction
+
+        // When the intent is checked for the first time (no polling budget yet)
+        paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: currentAction)
+
+        // Then the expired retry budget doesn't stop processing polling, and the action succeeds
+        wait(for: [completionExpectation], timeout: 10.0)
+        XCTAssertEqual(completionStatus, .succeeded)
+        XCTAssertEqual(callCount, 3)
+    }
+
+    func testPendingFetchRetryDoesNotTouchAReplacementAction() {
+        // Given a PaymentIntent fetch that fails, so a retry is scheduled
+        let mockAPIClient = STPAPIClientPollingMock()
+        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
+        var callCount = 0
+        mockAPIClient.retrievePaymentIntentHandler = { _, _, completion in
+            callCount += 1
+            completion(nil, NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet))
+        }
+        let paymentIntent = STPFixtures.paymentIntent(
+            paymentMethodTypes: ["card"],
+            status: .requiresAction,
+            paymentMethod: ["id": "pm_test", "type": "card"]
+        )
+        let makeAction: (@escaping STPPaymentHandlerActionPaymentIntentCompletionBlock) -> STPPaymentHandlerPaymentIntentActionParams = { completion in
+            STPPaymentHandlerPaymentIntentActionParams(
+                apiClient: mockAPIClient,
+                authenticationContext: self,
+                threeDSCustomizationSettings: STPThreeDSCustomizationSettings(),
+                paymentIntent: paymentIntent,
+                returnURL: nil,
+                completion: completion
+            )
+        }
+        let firstAction = makeAction { _, _, _ in }
+        paymentHandler.currentAction = firstAction
+        paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: firstAction)
+        XCTAssertEqual(callCount, 1)
+
+        // When the first action is completed elsewhere and a new action starts before the retry fires
+        firstAction.complete(with: .canceled, error: nil)
+        let secondAction = makeAction { _, _, _ in
+            XCTFail("The pending retry for the first action shouldn't complete the second action")
+        }
+        paymentHandler.currentAction = secondAction
+
+        // Then the pending retry doesn't fetch or complete anything for the new action
+        let retryWindowPassed = expectation(description: "Retry window passed")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { retryWindowPassed.fulfill() }
+        wait(for: [retryWindowPassed], timeout: 4.0)
+        XCTAssertEqual(callCount, 1)
+        XCTAssertTrue(paymentHandler.currentAction === secondAction)
+    }
+
+    // Regression test for https://github.com/stripe/stripe-ios/issues/6335
+    func testSetupIntentFetchFailureRetriesUntilBudgetExpiresThenFails() {
+        // Given a SetupIntent fetch that always fails with a network error
+        let mockAPIClient = STPAPIClientPollingMock()
+        let paymentHandler = STPPaymentHandler(apiClient: mockAPIClient)
+        let networkError = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
+        var callCount = 0
+        mockAPIClient.retrieveSetupIntentHandler = { _, _, completion in
+            callCount += 1
+            completion(nil, networkError)
+        }
+        let setupIntent = STPFixtures.setupIntent(
+            paymentMethodTypes: ["card"],
+            status: .requiresAction,
+            paymentMethod: ["id": "pm_test", "type": "card"]
+        )
+        let completionExpectation = expectation(description: "Action completes")
+        var completionStatus: STPPaymentHandlerActionStatus?
+        var completionError: NSError?
+        let currentAction = STPPaymentHandlerSetupIntentActionParams(
+            apiClient: mockAPIClient,
+            authenticationContext: self,
+            threeDSCustomizationSettings: STPThreeDSCustomizationSettings(),
+            setupIntent: setupIntent,
+            returnURL: nil
+        ) { status, _, error in
+            completionStatus = status
+            completionError = error
+            completionExpectation.fulfill()
+        }
+        paymentHandler.currentAction = currentAction
+
+        // When the intent is checked for the first time (no polling budget yet)
+        paymentHandler._retrieveAndCheckIntentForCurrentAction(currentAction: currentAction)
+
+        // Then the action fails with the network error once the retry budget runs out
+        wait(for: [completionExpectation], timeout: STPPaymentHandler.fetchErrorRetryDuration + 5)
+        XCTAssertEqual(completionStatus, .failed)
+        XCTAssertEqual(completionError, networkError)
+        // ...after retrying about once a second
+        let callsAtCompletion = callCount
+        XCTAssertGreaterThan(callsAtCompletion, 2)
+        XCTAssertLessThanOrEqual(callsAtCompletion, Int(STPPaymentHandler.fetchErrorRetryDuration) + 2)
+        // ...and no further fetches happen afterwards
+        let noMoreCalls = expectation(description: "No further fetches")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { noMoreCalls.fulfill() }
+        wait(for: [noMoreCalls], timeout: 3.0)
+        XCTAssertEqual(callCount, callsAtCompletion)
+    }
 }
 
 class STPPaymentHandlerTests: APIStubbedTestCase {

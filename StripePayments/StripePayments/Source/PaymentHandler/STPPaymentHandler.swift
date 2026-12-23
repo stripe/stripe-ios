@@ -1613,6 +1613,9 @@ public class STPPaymentHandler: NSObject {
         return resultingUrl
     }
 
+    /// How long to keep retrying a failed intent fetch when there is no polling budget yet.
+    static let fetchErrorRetryDuration: TimeInterval = 10
+
     func _retryAfterDelay(retryCount: Int, delayTime: TimeInterval = 3, block: @escaping STPVoidBlock) {
         DispatchQueue.main.asyncAfter(deadline: .now() + delayTime) {
             block()
@@ -1624,7 +1627,13 @@ public class STPPaymentHandler: NSObject {
     /// - Parameters:
     ///   - currentAction: Action parameters to process, defaults to self.currentAction
     ///   - pollingBudget: Existing polling budget, or nil for first attempt
-    func _retrieveAndCheckIntentForCurrentAction(currentAction: STPPaymentHandlerActionParams? = nil, pollingBudget: PollingBudget? = nil) {
+    ///   - fetchErrorRetryBudget: Budget for retrying a failed fetch when there is no polling budget yet.
+    ///     Kept separate from `pollingBudget` so a successful retry can still start status polling with a fresh budget.
+    func _retrieveAndCheckIntentForCurrentAction(
+        currentAction: STPPaymentHandlerActionParams? = nil,
+        pollingBudget: PollingBudget? = nil,
+        fetchErrorRetryBudget: PollingBudget? = nil
+    ) {
         // Alipay requires us to hit an endpoint before retrieving the PI, to ensure the status is up to date.
         let pingMarlinIfNecessary: ((STPPaymentHandlerPaymentIntentActionParams, @escaping STPVoidBlock) -> Void) = {
             currentAction,
@@ -1665,13 +1674,18 @@ public class STPPaymentHandler: NSObject {
                         timeout: pollingBudget?.networkTimeout
                     ) { [self] paymentIntent, error in
                         guard let paymentIntent, error == nil else {
-                            // Retry if polling budget allows. For the first call (no polling budget), create a minimal
-                            // budget to allow one retry. This handles transient network errors.
-                            let effectivePollingBudget = pollingBudget ?? PollingBudget(startDate: Date(), duration: 1)
+                            // Retry if polling budget allows. For the first call (no polling budget), retry about once a second
+                            // for `fetchErrorRetryDuration` to ride out a brief network outage, e.g. while the radio reconnects.
+                            // Pass the retry budget along so repeated failures exhaust it instead of retrying forever.
+                            let effectivePollingBudget = pollingBudget ?? fetchErrorRetryBudget ?? PollingBudget(startDate: Date(), duration: Self.fetchErrorRetryDuration)
                             if effectivePollingBudget.canPoll {
                                 effectivePollingBudget.pollAfter {
+                                    // Stop if the action completed or was replaced while waiting to retry
+                                    guard self.currentAction === currentAction else { return }
                                     self._retrieveAndCheckIntentForCurrentAction(
-                                        pollingBudget: pollingBudget
+                                        currentAction: currentAction,
+                                        pollingBudget: pollingBudget,
+                                        fetchErrorRetryBudget: effectivePollingBudget
                                     )
                                 }
                             } else {
@@ -1766,13 +1780,18 @@ public class STPPaymentHandler: NSObject {
                 timeout: pollingBudget?.networkTimeout
             ) { [self] setupIntent, error in
                 guard let setupIntent, error == nil else {
-                    // Retry if polling budget allows. For the first call (no polling budget), create a minimal
-                    // budget to allow one retry. This handles transient network errors.
-                    let effectivePollingBudget = pollingBudget ?? PollingBudget(startDate: Date(), duration: 1)
+                    // Retry if polling budget allows. For the first call (no polling budget), retry about once a second
+                    // for `fetchErrorRetryDuration` to ride out a brief network outage, e.g. while the radio reconnects.
+                    // Pass the retry budget along so repeated failures exhaust it instead of retrying forever.
+                    let effectivePollingBudget = pollingBudget ?? fetchErrorRetryBudget ?? PollingBudget(startDate: Date(), duration: Self.fetchErrorRetryDuration)
                     if effectivePollingBudget.canPoll {
                         effectivePollingBudget.pollAfter {
+                            // Stop if the action completed or was replaced while waiting to retry
+                            guard self.currentAction === currentAction else { return }
                             self._retrieveAndCheckIntentForCurrentAction(
-                                pollingBudget: pollingBudget
+                                currentAction: currentAction,
+                                pollingBudget: pollingBudget,
+                                fetchErrorRetryBudget: effectivePollingBudget
                             )
                         }
                     } else {
