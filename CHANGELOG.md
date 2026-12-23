@@ -6,6 +6,7 @@ MINOR
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 * [Changed] Reduced memory use when users upload a document image from Files or the photo library. StripeIdentity now decodes the image directly at the size it uploads.
+* [Fixed] Fixed an issue where document photos that users uploaded from Files, the photo library or the camera could reach Stripe sideways.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect

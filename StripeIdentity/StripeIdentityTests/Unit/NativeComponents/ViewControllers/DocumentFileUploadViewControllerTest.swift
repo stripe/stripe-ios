@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import ImageIO
 @_spi(InternalOnlyAPI) import StripeCameraCoreTestUtils
 @_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripeCoreTestUtils
@@ -148,6 +149,30 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
     }
 
+    func testPhotoWithoutFileUploadsUpright() throws {
+        // Given a portrait photo the way the camera returns it: only a UIImage, whose pixels are
+        // landscape and whose imageOrientation rotates them to portrait
+        let photo = try XCTUnwrap(UIImage(data: makeRotatedPortraitJPEG()))
+        let vc = makeViewController()
+        vc.didTapSelect(for: .front, from: UIButton())
+        // The simulator has no camera; the library picker takes the same path when it gives no file
+        vc.selectPhotoFromLibrary()
+        guard let pickerController = vc.test_presentedViewController as? UIImagePickerController
+        else {
+            return XCTFail("Expected UIImagePickerController")
+        }
+
+        // When the user picks the photo
+        vc.imagePickerController(
+            pickerController,
+            didFinishPickingMediaWithInfo: [.originalImage: photo]
+        )
+
+        // Then the uploader gets it upright, scaled to its 1000px max
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.width, 750)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
+    }
+
     func testTakePhotoCameraPermissions() {
         // NOTE: The `camera` source type is not available on the simulator
         // which means the UIImagePickerController cannot be instantiated
@@ -233,6 +258,29 @@ final class DocumentFileUploadViewControllerTest: XCTestCase {
         XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
     }
 
+    func testSelectFileFromSystemUploadsUpright() throws {
+        // Given a portrait photo file whose pixels are landscape and whose EXIF orientation rotates them
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rotated_portrait.jpg")
+        try makeRotatedPortraitJPEG().write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        let vc = makeViewController()
+        vc.didTapSelect(for: .front, from: UIButton())
+        vc.selectFileFromSystem()
+        guard
+            let documentPicker = vc.test_presentedViewController as? UIDocumentPickerViewController
+        else {
+            return XCTFail("Expected UIDocumentPickerViewController")
+        }
+
+        // When the user picks the file
+        vc.documentPicker(documentPicker, didPickDocumentsAt: [url])
+
+        // Then the uploader gets it upright, scaled to its 1000px max
+        wait(for: [mockDocumentUploader.uploadImagesExp], timeout: 1)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.width, 750)
+        XCTAssertEqual(mockDocumentUploader.uploadedImage?.height, 1000)
+    }
+
     func testContinueButton() {
         let vc = makeViewController()
 
@@ -291,5 +339,28 @@ extension DocumentFileUploadViewControllerTest {
             availableIDTypes: ["driving_license", "passport"],
             isDigitalId: isDigitalId
         )
+    }
+
+    /// A 1600x1200 JPEG with EXIF orientation 6, so it displays as 1200x1600,
+    /// the way an iPhone saves a portrait photo.
+    fileprivate func makeRotatedPortraitJPEG() -> Data {
+        let context = CGContext(
+            data: nil,
+            width: 1600,
+            height: 1200,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        )!
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil)!
+        CGImageDestinationAddImage(
+            destination,
+            context.makeImage()!,
+            [kCGImagePropertyOrientation: CGImagePropertyOrientation.right.rawValue] as CFDictionary
+        )
+        CGImageDestinationFinalize(destination)
+        return data as Data
     }
 }
