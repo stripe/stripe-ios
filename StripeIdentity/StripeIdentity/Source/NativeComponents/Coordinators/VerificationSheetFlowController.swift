@@ -249,6 +249,9 @@ extension VerificationSheetFlowController: VerificationSheetFlowControllerProtoc
         return sheetController.mlModelLoader.faceModelsFuture.observe(on: .main) {
             [weak self] result in
             guard let self = self else { return }
+            // The face model can download for a while. Open nothing if the user left the warmup
+            // screen meanwhile, or if an earlier wait already opened the selfie screen.
+            guard self.navigationController.topViewController is SelfieWarmupViewController else { return }
 
             let staticContent: StripeAPI.VerificationPage
             do {

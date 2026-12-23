@@ -462,6 +462,41 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(warmupViewController).flowViewModel.buttons.count, 2)
     }
 
+    func testSelfieScreenOpensFromWarmupWhenFaceModelsLoad() throws {
+        // Given the user is on the selfie warmup screen
+        let warmupViewController = try SelfieWarmupViewController(sheetController: mockSheetController)
+        let navigationController = flowController.navigationController
+        navigationController.setViewControllers([warmupViewController], animated: false)
+        // Use a window, as in the app: UIKit can defer animated transitions outside one.
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = navigationController
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        // When the face models finish loading
+        try transitionToSelfieCaptureScreenAndWaitForFaceModels()
+
+        // Then the next screen opens on top of the warmup screen
+        let nextScreenOpened = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in navigationController.viewControllers.count == 2 },
+            object: nil
+        )
+        wait(for: [nextScreenOpened], timeout: 5)
+        XCTAssertIdentical(flowController.navigationController.viewControllers.first, warmupViewController)
+    }
+
+    func testSelfieScreenDoesNotOpenWhenUserLeftWarmup() throws {
+        // Given the user went back from the selfie warmup screen while the face models were loading
+        let previousViewController = UIViewController()
+        flowController.navigationController.setViewControllers([previousViewController], animated: false)
+
+        // When the face models finish loading
+        try transitionToSelfieCaptureScreenAndWaitForFaceModels()
+
+        // Then the user stays on the screen they went back to
+        XCTAssertEqual(flowController.navigationController.viewControllers, [previousViewController])
+    }
+
     func testNextViewControllerSelfie() throws {
         // Given the face models have not loaded
         var nextViewController: UIViewController?
@@ -568,6 +603,18 @@ private extension VerificationSheetFlowControllerTest {
         )
         let selfieUploader = try XCTUnwrap(selfieViewController.selfieUploader as? SelfieUploader)
         return (documentUploader, selfieUploader)
+    }
+
+    func transitionToSelfieCaptureScreenAndWaitForFaceModels() throws {
+        flowController.transitionToSelfieCaptureScreen(
+            staticContentResult: .success(try VerificationPageMock.response200.make()),
+            sheetController: mockSheetController,
+            trainingConsent: nil
+        )
+        // Future callbacks run in the order they were added, so this one runs after the flow controller's.
+        let faceModelsLoaded = expectation(description: "face models loaded")
+        mockMLModelLoader.faceModelsFuture.observe(on: .main) { _ in faceModelsLoaded.fulfill() }
+        wait(for: [faceModelsLoaded], timeout: 1)
     }
 
     func nextViewController(

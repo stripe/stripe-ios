@@ -57,13 +57,19 @@ final class IdentityMLModelLoader: IdentityMLModelLoaderProtocol {
 
     private static let cacheDirectoryName = "com.stripe.stripe-identity"
 
+    // shortcut: demo copy of the model on GitHub, pinned to a commit, used when the server sends no
+    // `face_landmarker_url`. Replace it with the Stripe CDN URL before release: apps must not contact GitHub.
+    private static let fallbackFaceLandmarkerURL = URL(
+        string: "https://raw.githubusercontent.com/stripe/stripe-ios/0021804d83ff4123aa34717703072b8fb84c8792/StripeIdentity/StripeIdentity/Resources/face_landmarker.task"
+    )!
+
     // MARK: Instance Properties
 
     let mlModelLoader: MLModelLoader
     private let documentMLModelsPromise = Promise<AnyDocumentScanner>(
         error: IdentityMLModelLoaderError.mlModelNeverLoaded
     )
-    private let faceMLModelsPromise = Promise<AnyFaceScanner>(
+    private var faceMLModelsPromise = Promise<AnyFaceScanner>(
         error: IdentityMLModelLoaderError.mlModelNeverLoaded
     )
 
@@ -179,34 +185,44 @@ final class IdentityMLModelLoader: IdentityMLModelLoaderProtocol {
         guard let selfiePageConfig = verificationPage.selfie else {
             return
         }
+        // Replace the failed placeholder, so that the selfie screen waits for the download.
+        faceMLModelsPromise = Promise()
 
         if verificationPage.enable3DFaceCapture {
-            let faceGeometryDetector: FaceGeometryDetector
-            do {
-                faceGeometryDetector = try FaceGeometryDetectorFactory.makeDefaultDetector()
-            } catch {
-                let error = IdentityMLModelLoaderError.mediaPipeFaceDetectorUnavailable(
-                    String(describing: error)
-                )
-                Self.logModelLoadingError(
-                    error,
-                    modelType: "face",
-                    stage: "media_pipe_detector"
-                )
-                faceMLModelsPromise.reject(with: error)
-                return
-            }
-
-            faceMLModelsPromise.fullfill(
-                with: .success(
-                    AnyFaceScanner(
+            let faceLandmarkerURL = selfiePageConfig.models.faceLandmarkerUrl.flatMap(URL.init(string:))
+                ?? Self.fallbackFaceLandmarkerURL
+            mlModelLoader.loadFile(fromRemote: faceLandmarkerURL).transformed { modelFileURL in
+                do {
+                    return AnyFaceScanner(
                         FaceScanner(
-                            faceGeometryDetector: faceGeometryDetector,
+                            faceGeometryDetector: try FaceGeometryDetectorFactory.makeDetector(
+                                modelPath: modelFileURL.path
+                            ),
                             configuration: .init(from: selfiePageConfig)
                         )
                     )
-                )
-            )
+                } catch {
+                    // Delete a bad download, so that the next session downloads the model again.
+                    try? FileManager.default.removeItem(at: modelFileURL)
+                    throw IdentityMLModelLoaderError.mediaPipeFaceDetectorUnavailable(String(describing: error))
+                }
+            }.observe { [weak self] result in
+                switch result {
+                case .success(let faceScanner):
+                    self?.faceMLModelsPromise.resolve(with: faceScanner)
+                case .failure(let error):
+                    // Only the detector step throws IdentityMLModelLoaderError; other errors come from the download.
+                    let stage = error is IdentityMLModelLoaderError ? "media_pipe_detector" : "download"
+                    let error = error as? IdentityMLModelLoaderError
+                        ?? .mediaPipeFaceDetectorUnavailable(String(describing: error))
+                    Self.logModelLoadingError(
+                        error,
+                        modelType: "face",
+                        stage: stage
+                    )
+                    self?.faceMLModelsPromise.reject(with: error)
+                }
+            }
             return
         }
 

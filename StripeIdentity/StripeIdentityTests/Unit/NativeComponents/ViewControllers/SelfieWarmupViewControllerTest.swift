@@ -32,6 +32,23 @@ final class SelfieWarmupViewControllerTest: XCTestCase {
         XCTAssertNil(mockSheetController.transitionedToSelfieCaptureTrainingConsent)
     }
 
+    func testTapsWhileWaitingForSelfieCaptureAreIgnored() {
+        // Given the user tapped continue, and the selfie screen is not open yet
+        vc.flowViewModel.buttons.first?.didTap()
+        mockSheetController.transitionedToSelfieCapture = false
+
+        // When they tap again
+        vc.flowViewModel.buttons.first?.didTap()
+
+        // Then the flow does not open a second selfie screen
+        XCTAssertFalse(mockSheetController.transitionedToSelfieCapture)
+
+        // ...and when they come back to this screen, a tap works again
+        vc.viewWillAppear(false)
+        vc.flowViewModel.buttons.first?.didTap()
+        XCTAssertTrue(mockSheetController.transitionedToSelfieCapture)
+    }
+
     func testTapAllowCapturesTrainingConsent() {
         let vc = try! SelfieWarmupViewController(
             sheetController: mockSheetController,

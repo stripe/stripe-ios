@@ -12,6 +12,7 @@ import UIKit
 
 final class SelfieWarmupViewController: IdentityFlowViewController {
     let flowViewModel: IdentityFlowView.ViewModel
+    private var isStartingSelfieCapture = false
 
     init(
         sheetController: VerificationSheetControllerProtocol,
@@ -20,6 +21,7 @@ final class SelfieWarmupViewController: IdentityFlowViewController {
         declineAndContinueButtonText: String? = nil
     ) throws {
         var didOpenURLHandler: ((URL) -> Void)?
+        var didTapButtonHandler: ((_ buttonIndex: Int, _ trainingConsent: Bool?) -> Void)?
         let warmupView = SelfieWarmupView(
             layout: usesBiometricConsentLayout ? .biometricConsent : .standard
         )
@@ -34,31 +36,19 @@ final class SelfieWarmupViewController: IdentityFlowViewController {
                     .init(
                         text: String.Localized.allow,
                         state: .enabled,
-                        didTap: {
-                            sheetController.transitionToSelfieCapture(
-                                trainingConsent: true
-                            )
-                        }
+                        didTap: { didTapButtonHandler?(0, true) }
                     ),
                     .init(
                         text: declineButtonText,
                         state: .enabled,
                         isPrimary: false,
-                        didTap: {
-                            sheetController.transitionToSelfieCapture(
-                                trainingConsent: false
-                            )
-                        }
+                        didTap: { didTapButtonHandler?(1, false) }
                     ),
                 ]
             }
 
             return [
-                .continueButton {
-                    sheetController.transitionToSelfieCapture(
-                        trainingConsent: nil
-                    )
-                },
+                .continueButton { didTapButtonHandler?(0, nil) },
             ]
         }()
         let buttonTopContentViewModel: HTMLTextView.ViewModel? = {
@@ -89,6 +79,9 @@ final class SelfieWarmupViewController: IdentityFlowViewController {
         didOpenURLHandler = { [weak self] url in
             self?.openInSafariViewController(url: url)
         }
+        didTapButtonHandler = { [weak self] buttonIndex, trainingConsent in
+            self?.startSelfieCapture(tappedButtonIndex: buttonIndex, trainingConsent: trainingConsent)
+        }
         configure(
             backButtonTitle: nil,
             viewModel: flowViewModel
@@ -100,9 +93,41 @@ final class SelfieWarmupViewController: IdentityFlowViewController {
     ) {
         fatalError("init(coder:) has not been implemented")
     }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        // The user came back from the selfie screen, so enable the buttons again.
+        guard isStartingSelfieCapture else { return }
+        isStartingSelfieCapture = false
+        configure(backButtonTitle: nil, viewModel: flowViewModel)
+    }
 }
 
 private extension SelfieWarmupViewController {
+    func startSelfieCapture(tappedButtonIndex: Int, trainingConsent: Bool?) {
+        // The face model can still be downloading. Show a spinner, and ignore more taps:
+        // each tap would open one more selfie screen when the model is ready.
+        guard !isStartingSelfieCapture else { return }
+        isStartingSelfieCapture = true
+        configure(
+            backButtonTitle: nil,
+            viewModel: .init(
+                headerViewModel: flowViewModel.headerViewModel,
+                contentViewModel: flowViewModel.contentViewModel,
+                buttons: flowViewModel.buttons.enumerated().map { index, button in
+                    .init(
+                        text: button.text,
+                        state: index == tappedButtonIndex ? .loading : .disabled,
+                        isPrimary: button.isPrimary,
+                        didTap: {}
+                    )
+                },
+                buttonTopContentViewModel: flowViewModel.buttonTopContentViewModel
+            )
+        )
+        sheetController?.transitionToSelfieCapture(trainingConsent: trainingConsent)
+    }
+
     static func trainingConsentHTMLText(_ trainingConsentText: String) -> String {
         return """
             <b>\(String.Localized.selfieWarmupTrainingConsentTitle)</b><br/><br/>\(trainingConsentText)
