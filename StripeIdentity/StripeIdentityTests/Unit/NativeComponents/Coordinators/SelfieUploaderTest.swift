@@ -16,6 +16,7 @@ import XCTest
 final class SelfieUploaderTest: XCTestCase {
     private var mockAPIClient: IdentityAPIClientTestMock!
     private var uploader: SelfieUploader!
+    private let mockUploadMetrics = STPAPIClient.ImageUploadMetrics(timeToUpload: 0, fileSizeBytes: 0)
 
     override func setUp() {
         super.setUp()
@@ -28,16 +29,16 @@ final class SelfieUploaderTest: XCTestCase {
 
     func testUploadImagesInTestModeUsesPlaceholderImage() async throws {
         // Given a captured selfie
-        let capturedImage = try makeCapturedImage()
-        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        let capturedImages = try makeFaceCaptureData()
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
 
-        // When the image is uploaded in test mode
-        _ = Task { try await uploader.uploadImages(capturedImage, ofType: .best) }
+        // When the images are uploaded in test mode
+        uploader.uploadImages(capturedImages)
         await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
-        // Then both requests use the bundled selfie placeholder
+        // Then the requests use the bundled selfie placeholder
         let placeholder = try TestModeImage.selfie.makeCGImage()
-        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 2)
+        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 6)
         XCTAssertEqual(
             uploadRequest(named: "VS_123_face")?.image.pngData(),
             try resizedPNGData(
@@ -57,11 +58,11 @@ final class SelfieUploaderTest: XCTestCase {
     func testUploadImagesInLiveModeUsesCapturedImage() async throws {
         // Given a live mode uploader and captured selfie
         uploader = makeUploader(isTestMode: false)
-        let capturedImage = try makeCapturedImage()
-        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        let capturedImages = try makeFaceCaptureData()
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
 
-        // When the image is uploaded
-        _ = Task { try await uploader.uploadImages(capturedImage, ofType: .best) }
+        // When the images are uploaded
+        uploader.uploadImages(capturedImages)
         await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the upload requests use the captured image instead of the placeholder
@@ -69,11 +70,11 @@ final class SelfieUploaderTest: XCTestCase {
         let lowResRequest = uploadRequest(named: "VS_123_face_full_frame")
         let placeholder = try TestModeImage.selfie.makeCGImage()
 
-        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 2)
+        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 6)
         XCTAssertEqual(
             lowResRequest?.image.pngData(),
             try resizedPNGData(
-                for: capturedImage.image,
+                for: capturedImages.bestMiddle.image,
                 maxDimension: IdentityImageUploaderTest.mockConfig.lowResImageMaxDimension
             )
         )
@@ -145,11 +146,10 @@ final class SelfieUploaderTest: XCTestCase {
         )
         let mediaPipeCapture = makePatternedCapture()
         let legacyCapture = makePatternedCapture(isFromMediaPipe: false)
-        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 4)
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
 
         // When both are uploaded by the same uploader
-        _ = Task { try await uploader.uploadImages(mediaPipeCapture, ofType: .best) }
-        _ = Task { try await uploader.uploadImages(legacyCapture, ofType: .first) }
+        uploader.uploadImages(try XCTUnwrap(FaceCaptureData(samples: [legacyCapture, mediaPipeCapture, mediaPipeCapture])))
         await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then MediaPipe pads the expanded face box with the configured fractions
@@ -167,7 +167,7 @@ final class SelfieUploaderTest: XCTestCase {
         )
         try assertUploadedImage(named: "VS_123_face_full_frame", matches: mediaPipeCapture.image)
         try assertUploadedImage(named: "VS_123_face_first_full_frame", matches: legacyCapture.image)
-        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 4)
+        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 6)
     }
 
     func testMediaPipeZeroPaddingCropsToTheExpandedFaceBox() async throws {
@@ -180,10 +180,10 @@ final class SelfieUploaderTest: XCTestCase {
             mediaPipeCropBottomPadding: 0
         )
         let capture = makePatternedCapture()
-        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 2)
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
 
         // When the MediaPipe image is uploaded
-        _ = Task { try await uploader.uploadImages(capture, ofType: .best) }
+        uploader.uploadImages(try XCTUnwrap(FaceCaptureData(samples: [capture, capture, capture])))
         await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the crop still contains the fixed face box expansion
@@ -203,11 +203,10 @@ final class SelfieUploaderTest: XCTestCase {
         let bottomRight = makePatternedCapture(
             faceRect: CGRect(x: 0.6875, y: 0.6875, width: 0.25, height: 0.25)
         )
-        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 4)
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 6)
 
         // When both images are uploaded
-        _ = Task { try await uploader.uploadImages(topLeft, ofType: .first) }
-        _ = Task { try await uploader.uploadImages(bottomRight, ofType: .last) }
+        uploader.uploadImages(try XCTUnwrap(FaceCaptureData(samples: [topLeft, topLeft, bottomRight])))
         await fulfillment(of: uploadRequestExpectations, timeout: 1)
 
         // Then the crops contain only image pixels, without a border
@@ -221,7 +220,42 @@ final class SelfieUploaderTest: XCTestCase {
             matches: bottomRight.image,
             croppedTo: CGRect(x: 170, y: 241, width: 150, height: 399)
         )
-        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 4)
+        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.count, 6)
+    }
+
+    func testRetryFailedUploadsUploadsOnlyFailedFile() async throws {
+        // Given a selfie upload where one file failed and the others succeeded
+        let mockError = NSError(domain: "", code: 0, userInfo: nil)
+        let failedFileName = "VS_123_face_first_crop_frame"
+        let uploadRequestExpectations = mockAPIClient.makeUploadRequestExpectations(count: 7)
+        uploader.uploadImages(try makeFaceCaptureData())
+        await fulfillment(of: Array(uploadRequestExpectations.prefix(6)), timeout: 1)
+        mockAPIClient.imageUpload.respondToRequests { request in
+            guard request.fileName != failedFileName,
+                let file = try? StripeFile.mock(id: request.fileName)
+            else {
+                return .failure(mockError)
+            }
+            return .success((file: file, metrics: mockUploadMetrics))
+        }
+        let failedResult = await uploader.uploadResult()
+        XCTAssertThrowsError(try XCTUnwrap(failedResult).get())
+
+        // When the failed uploads are retried
+        await uploader.retryFailedUploads()
+        await fulfillment(of: [uploadRequestExpectations[6]], timeout: 1)
+        let retriedFile = try StripeFile.mock(id: "retried")
+        mockAPIClient.imageUpload.respondToRequests(
+            with: .success((file: retriedFile, metrics: mockUploadMetrics))
+        )
+
+        // Then only the failed file is uploaded again, and the other files are kept
+        let result = await uploader.uploadResult()
+        let fileData = try XCTUnwrap(result).get()
+        XCTAssertEqual(mockAPIClient.imageUpload.requestHistory.last?.fileName, failedFileName)
+        XCTAssertEqual(fileData.firstHighResFile.id, "retried")
+        XCTAssertEqual(fileData.bestHighResFile.id, "VS_123_face")
+        XCTAssertEqual(fileData.firstLowResFile.id, "VS_123_face_first_full_frame")
     }
 }
 
@@ -321,24 +355,28 @@ private extension SelfieUploaderTest {
         )
     }
 
-    func makeCapturedImage() throws -> FaceScannerInputOutput {
-        return FaceScannerInputOutput(
-            image: try XCTUnwrap(CapturedImageMock.frontDriversLicense.image.cgImage),
-            scannerOutput: FaceScannerOutput(
-                faceDetectorOutput: .init(
-                    predictions: [
-                        .init(
-                            rect: CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5),
-                            score: 1
-                        ),
-                    ]
+    func makeFaceCaptureData() throws -> FaceCaptureData {
+        let image = try XCTUnwrap(CapturedImageMock.frontDriversLicense.image.cgImage)
+        let samples = [0.7, 0.8, 0.9].map { score in
+            FaceScannerInputOutput(
+                image: image,
+                scannerOutput: FaceScannerOutput(
+                    faceDetectorOutput: .init(
+                        predictions: [
+                            .init(
+                                rect: CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5),
+                                score: score
+                            ),
+                        ]
+                    ),
+                    cameraProperties: nil,
+                    motionBlurResult: nil,
+                    isValid: true
                 ),
-                cameraProperties: nil,
-                motionBlurResult: nil,
-                isValid: true
-            ),
-            cameraExifMetadata: nil
-        )
+                cameraExifMetadata: nil
+            )
+        }
+        return try XCTUnwrap(FaceCaptureData(samples: samples))
     }
 
     func resizedPNGData(for image: CGImage, maxDimension: Int) throws -> Data {
