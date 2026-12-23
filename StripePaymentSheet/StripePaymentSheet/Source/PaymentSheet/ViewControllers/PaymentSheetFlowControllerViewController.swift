@@ -634,6 +634,10 @@ class PaymentSheetFlowControllerViewController: UIViewController, FlowController
 // MARK: - BottomSheetContentViewController
 /// :nodoc:
 extension PaymentSheetFlowControllerViewController: BottomSheetContentViewController {
+    var primaryActionView: UIView? {
+        return confirmButton
+    }
+
     var allowsDragToDismiss: Bool {
         return isDismissable
     }

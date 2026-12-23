@@ -844,6 +844,10 @@ class CustomerSavedPaymentMethodsViewController: UIViewController {
 }
 
 extension CustomerSavedPaymentMethodsViewController: BottomSheetContentViewController {
+    var primaryActionView: UIView? {
+        return actionButton
+    }
+
     var allowsDragToDismiss: Bool {
         return isDismissable
     }

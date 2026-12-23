@@ -87,6 +87,8 @@ public class AddressViewController: UIViewController {
             errorLabel.isHidden = latestError == nil
         }
     }
+    /// Whether the keyboard is showing. Used to tell a first focus (handled by the keyboard frame change) from moving between fields.
+    private var isKeyboardShown = false
     lazy var scrollViewBottomConstraint: NSLayoutConstraint = {
         return scrollView.frameLayoutGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
     }()
@@ -309,6 +311,30 @@ extension AddressViewController {
     private func registerForKeyboardNotifications() {
         NotificationCenter.default.addObserver(self, selector: #selector(adjustForKeyboard), name: UIResponder.keyboardWillHideNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(adjustForKeyboard), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        // Moving between fields while the keyboard is already up doesn't change the keyboard frame, so observe focus changes too.
+        NotificationCenter.default.addObserver(self, selector: #selector(textFieldDidBeginEditing), name: UITextField.textDidBeginEditingNotification, object: nil)
+    }
+
+    @objc private func textFieldDidBeginEditing(notification: Notification) {
+        guard isKeyboardShown, let textField = notification.object as? UITextField, textField.isDescendant(of: view) else {
+            return
+        }
+        scrollFocusedFieldIntoView()
+    }
+
+    /// Scrolls the focused field above the keyboard. If it is the last editable field, also scrolls the button into view when both fit.
+    private func scrollFocusedFieldIntoView() {
+        guard let firstResponder = view.firstResponder() else {
+            return
+        }
+        PrimaryActionReveal.scroll(
+            scrollView,
+            toReveal: firstResponder,
+            primaryActionView: button,
+            in: scrollView,
+            padding: PaymentSheetUI.defaultPadding,
+            obscuredBottomHeight: PrimaryActionReveal.obscuredBottomHeight(for: firstResponder)
+        )
     }
 
     @objc private func adjustForKeyboard(notification: Notification) {
@@ -320,8 +346,10 @@ extension AddressViewController {
 
         let keyboardViewEndFrame = view.convert(keyboardScreenEndFrame, from: view.window)
         var keyboardInViewHeight = view.safeAreaLayoutGuide.layoutFrame.intersection(keyboardViewEndFrame).height
+        isKeyboardShown = notification.name != UIResponder.keyboardWillHideNotification
         if notification.name == UIResponder.keyboardWillHideNotification {
             scrollViewBottomConstraint.constant = 0
+            scrollView.contentInset.bottom = 0
         } else {
             #if !os(visionOS)
             if #available(iOS 26.0, visionOS 26.0, *), let inputAccessoryView = self.view.firstResponder()?.inputAccessoryView {
@@ -336,6 +364,9 @@ extension AddressViewController {
         view.setNeedsLayout()
         UIView.animateAlongsideKeyboard(notification) {
             self.view.layoutIfNeeded()
+            if self.isKeyboardShown {
+                self.scrollFocusedFieldIntoView()
+            }
         }
     }
 }
