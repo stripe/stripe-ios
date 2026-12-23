@@ -186,6 +186,21 @@ class AutoCompleteViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// Billing forms present search as a separate sheet, so there's no Back button to return to the form.
+    func presentForBillingAddress(from presenter: UIViewController & AutoCompleteViewControllerDelegate) {
+        delegate = presenter
+        navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(didTapCloseButton))
+        presenter.present(UINavigationController(rootViewController: self), animated: true)
+    }
+
+    @objc private func didTapCloseButton() {
+        // A pending address lookup must not update the form after the customer closes search.
+        delegate = nil
+        fetchTask?.cancel()
+        debounceTask?.cancel()
+        dismiss(animated: true)
+    }
+
     // MARK: - Overrides
     var stackViewBottomConstraint: NSLayoutConstraint!
     override func viewDidLoad() {

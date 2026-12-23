@@ -305,10 +305,7 @@ class CustomerAddPaymentMethodViewController: UIViewController {
             verticalOffset: PaymentSheetUI.navBarPadding(appearance: configuration.appearance),
             useAutocompleteEndpoints: useAutocompleteEndpoints
         )
-        autoCompleteViewController.delegate = self
-
-        let navigationController = UINavigationController(rootViewController: autoCompleteViewController)
-        present(navigationController, animated: true)
+        autoCompleteViewController.presentForBillingAddress(from: self)
     }
 }
 

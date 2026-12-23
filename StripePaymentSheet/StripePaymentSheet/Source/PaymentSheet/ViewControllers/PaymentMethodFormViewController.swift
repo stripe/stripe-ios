@@ -230,9 +230,7 @@ class PaymentMethodFormViewController: UIViewController {
             useAutocompleteEndpoints: elementsSession.shouldUseAutocompleteProxyEndpoints,
             checkoutSessionID: analyticsHelper.checkoutSessionID
         )
-        autoCompleteViewController.delegate = self
-
-        present(autoCompleteViewController, animated: true)
+        autoCompleteViewController.presentForBillingAddress(from: self)
     }
 }
 
