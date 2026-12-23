@@ -117,15 +117,18 @@ class PaymentSheetFormFactory {
             let isAccountNotRegisteredOrMissing = linkAccount.flatMap({ !$0.isRegistered }) ?? true
             return isAccountNotRegisteredOrMissing
         }()
-        let paymentMethodType: STPPaymentMethodType = {
+        let isSettingUp: Bool = {
             if linkAccount != nil, configuration.linkPaymentMethodsOnly, !elementsSession.linkPassthroughModeEnabled {
-                return .link
+                return intent.isSetupFutureUsageSet(for: .link)
             }
             switch paymentMethod {
             case .stripe(let paymentMethodType):
-                return paymentMethodType
-            default:
-                return .unknown
+                return intent.isSetupFutureUsageSet(for: paymentMethodType)
+            case .serverDriven:
+                // TODO: Server-driven PMs don't support SFU/SI yet.
+                return false
+            case .external, .instantDebits, .linkCardBrand:
+                return intent.isSetupFutureUsageSet(for: .unknown)
             }
         }()
         let linkBrand: LinkBrand = {
@@ -147,7 +150,7 @@ class PaymentSheetFormFactory {
                   cardBrandChoiceEligible: elementsSession.isCardBrandChoiceEligible,
                   isPaymentIntent: intent.isPaymentIntent,
                   collectsTaxFromBillingAddress: intent.collectsTaxFromBillingAddress,
-                  isSettingUp: intent.isSetupFutureUsageSet(for: paymentMethodType),
+                  isSettingUp: isSettingUp,
                   countryCode: elementsSession.countryCode,
                   currency: intent.currency,
                   savePaymentMethodConsentBehavior: Self.makeSavePaymentMethodConsentBehavior(
