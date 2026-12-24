@@ -45,6 +45,7 @@ final class CaptureTickMarksView: UIView {
         static let centeredShadowFadeInDuration: TimeInterval = SelfieScanningView.Styling.captureGuideShadowFadeInDuration
     }
 
+    var isReduceMotionEnabled = { UIAccessibility.isReduceMotionEnabled }
     private var uses3DCaptureAnimations = false
     private var captureGuideHighlight: SelfieScanningView.ViewModel.CaptureGuideHighlight = .none
     private var captureGuideTarget: SelfieScanningView.ViewModel.CaptureGuideTarget = .none
@@ -73,6 +74,7 @@ final class CaptureTickMarksView: UIView {
             setNeedsDisplay()
         }
     }
+    private var highlightedTickGrowth: CGFloat { isReduceMotionEnabled() ? 1 : highlightedTickProgress }
     private var highlightedTickOpacity: CGFloat = 0 {
         didSet {
             setNeedsDisplay()
@@ -156,7 +158,7 @@ final class CaptureTickMarksView: UIView {
             directionalPulseAnimationStartTime = CACurrentMediaTime()
         }
 
-        guard animated, window != nil else {
+        guard animated, !isReduceMotionEnabled(), window != nil else {
             displayedTargetProgress = clampedProgress
             baseTickFadeProgress = 1
             baseTickFadeAnimationStartTime = nil
@@ -269,7 +271,7 @@ final class CaptureTickMarksView: UIView {
                 highlightedTickOpacity = 1 - fadeOutProgress
             }
             configureSuccessCheckmark(
-                progress: highlightedTickProgress,
+                progress: highlightedTickGrowth,
                 opacity: highlightedTickOpacity
             )
 
@@ -568,7 +570,7 @@ final class CaptureTickMarksView: UIView {
         {
             let highlightedTickLength = Styling.tickLength
                 + ((Styling.highlightedTickLength - Styling.tickLength)
-                    * highlightedTickProgress)
+                    * highlightedTickGrowth)
             drawAcceptedTicks(
                 in: context,
                 center: center,

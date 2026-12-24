@@ -32,6 +32,8 @@ final class AnimatedBorderView: UIView {
 
     // MARK: Instance Properties
 
+    var isReduceMotionEnabled = { UIAccessibility.isReduceMotionEnabled }
+
     private var gradientLayer: CAGradientLayer = {
         let layer = CAGradientLayer()
         layer.type = .conic
@@ -86,18 +88,20 @@ final class AnimatedBorderView: UIView {
     }
 
     func configure(with viewModel: ViewModel) {
+        // A still gradient looks as if only one side of the document matched
+        let color2 = isReduceMotionEnabled() ? viewModel.color1 : viewModel.color2
         gradientLayer.colors = [
             viewModel.color1.cgColor,
-            viewModel.color2.withAlphaComponent(0).cgColor,
-            viewModel.color2.withAlphaComponent(0).cgColor,
+            color2.withAlphaComponent(0).cgColor,
+            color2.withAlphaComponent(0).cgColor,
             viewModel.color1.cgColor,
             viewModel.color1.cgColor,
         ]
-        backgroundColor = viewModel.color2
+        backgroundColor = color2
         layer.cornerRadius = viewModel.cornerRadius
         borderWidth = viewModel.borderWidth
         updateLayerBounds()
-        isAnimating = viewModel.isAnimating
+        isAnimating = viewModel.isAnimating && !isReduceMotionEnabled()
     }
 
     override func layoutSubviews() {
