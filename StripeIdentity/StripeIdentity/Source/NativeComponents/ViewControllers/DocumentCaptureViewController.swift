@@ -179,9 +179,8 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                             imageScanningSession.cameraSession,
                             animateBorder: false
                         ),
-                        instructionalText: scanningTextWithNoInput(
-                            availableIDTypes: availableIDTypes,
-                            for: documentSide
+                        instructionalText: addingCleanLensHint(
+                            to: scanningTextWithNoInput(availableIDTypes: availableIDTypes, for: documentSide)
                         )
                     )
                 )
@@ -190,7 +189,9 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
             let now = Date()
             // update instruction text, at most once a second
             if now.timeIntervalSince(lastScanningInstructionTextUpdate) > 1 {
-                newScanningInstructionText = scanningInstructionText(for: documentSide, documentScannerOutput: documentScannerOutput, availableIDTypes: availableIDTypes)
+                newScanningInstructionText = addingCleanLensHint(
+                    to: scanningInstructionText(for: documentSide, documentScannerOutput: documentScannerOutput, availableIDTypes: availableIDTypes)
+                )
                 lastScanningInstructionText = newScanningInstructionText
                 lastScanningInstructionTextUpdate = now
 

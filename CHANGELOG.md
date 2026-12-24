@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Added] Document capture in StripeIdentity now tells users to clean their camera lens when it is smudged. This requires iOS 26 or later and an iPhone that supports lens smudge detection.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect

@@ -68,6 +68,17 @@ final class ImageScanningSession<
         }
     }
 
+    /// Whether the camera found a smudge on its lens
+    private(set) var isLensSmudged = false {
+        didSet {
+            guard isLensSmudged != oldValue else {
+                return
+            }
+
+            delegate?.imageScanningSessionDidUpdate(self)
+        }
+    }
+
     // MARK: Configuration Properties
 
     let initialCameraPosition: CameraSession.CameraPosition
@@ -181,6 +192,9 @@ final class ImageScanningSession<
     }
 
     func startScanning(expectedClassification: ExpectedClassificationType) {
+        // The user can clean the lens while the camera is off
+        self.isLensSmudged = false
+
         // Update the state of the PreviewView before starting the camera session,
         // otherwise the PreviewView may not update due to the DocumentScanner
         // hogging the CameraSession's sessionQueue.
@@ -322,6 +336,7 @@ final class ImageScanningSession<
         }
 
         let exifMetadata = CameraExifMetadata(sampleBuffer: sampleBuffer)
+        let isLensSmudged = cameraSession.isLensSmudged
 
         concurrencyManager.scanImage(
             with: scanner,
@@ -339,6 +354,7 @@ final class ImageScanningSession<
             else {
                 return
             }
+            self.isLensSmudged = isLensSmudged
             self.delegate?.imageScanningSessionDidScanImage(
                 self,
                 image: cgImage,

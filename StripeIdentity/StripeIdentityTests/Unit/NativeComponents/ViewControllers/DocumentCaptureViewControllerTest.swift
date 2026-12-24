@@ -88,6 +88,83 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
         )
     }
 
+    func testSmudgedLensShowsHintWithoutMovingCamera() throws {
+        // Given a scan on the smallest supported screen
+        let vc = makeViewController(state: .scanning(.front, nil))
+        try switchToManualCapture(vc)
+        let view = try scanningView(vc)
+        func scan(isLensSmudged: Bool) -> (text: String?, height: CGFloat) {
+            mockCameraSession.isLensSmudged = isLensSmudged
+            mockCameraFrameCaptured(vc)
+            mockConcurrencyManager.respondToScan(output: nil)
+            let size = view.systemLayoutSizeFitting(
+                CGSize(width: 288, height: 0),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+            return (view.accessibilityLabel, size.height)
+        }
+        let clean = scan(isLensSmudged: false)
+
+        // When the camera finds a smudge on its lens
+        let smudged = scan(isLensSmudged: true)
+
+        // Then the hint is below the guidance, and the camera does not move
+        XCTAssertEqual(
+            smudged.text,
+            "Position your identity document in the center of the frame\nClean your camera lens"
+        )
+        XCTAssertEqual(smudged.height, clean.height)
+
+        // When the user cleans the lens
+        let cleaned = scan(isLensSmudged: false)
+
+        // Then the hint goes away
+        XCTAssertEqual(cleaned.text, clean.text)
+    }
+
+    func testNewScanStartsWithoutSmudgeHint() throws {
+        // Given a scan of the front with a smudged lens
+        let vc = makeViewController(state: .scanning(.front, nil))
+        try switchToManualCapture(vc)
+        let view = try scanningView(vc)
+        mockCameraSession.isLensSmudged = true
+        mockCameraFrameCaptured(vc)
+        mockConcurrencyManager.respondToScan(output: nil)
+
+        // When the scan of the back starts
+        vc.imageScanningSession.startScanning(expectedClassification: .back)
+
+        // Then there is no hint before the camera checks the lens again
+        let guidance = "Flip your driver's license or government-issued photo ID over to the other side"
+        XCTAssertEqual(view.accessibilityLabel, guidance)
+
+        // When the lens is still smudged
+        mockCameraFrameCaptured(vc)
+        mockConcurrencyManager.respondToScan(output: nil)
+
+        // Then the hint shows, and the guidance still names the accepted documents
+        XCTAssertEqual(view.accessibilityLabel, guidance + "\nClean your camera lens")
+    }
+
+    func testSmudgedLensShowsHintInAutoCapture() throws {
+        // Given
+        let vc = makeViewController(state: .scanning(.front, nil))
+
+        // When
+        mockCameraSession.isLensSmudged = true
+        mockCameraFrameCaptured(vc)
+        mockConcurrencyManager.respondToScan(output: nil)
+
+        // Then the hint shows with the next update of the guidance, at most one second later
+        let view = try scanningView(vc)
+        let didShowHint = expectation(
+            for: .init { _, _ in view.accessibilityLabel?.hasSuffix("\nClean your camera lens") == true },
+            evaluatedWith: nil
+        )
+        wait(for: [didShowHint], timeout: 5)
+    }
+
     func testTransitionFromScanningCardFrontLegacy() {
         let vc = makeViewController(
             state: .scanning(.front, nil)
@@ -1124,6 +1201,12 @@ extension DocumentCaptureViewControllerTest {
             mockVideoOutput,
             didOutput: DocumentCaptureViewControllerTest.mockSampleBuffer,
             from: mockCaptureConnection
+        )
+    }
+
+    fileprivate func scanningView(_ vc: DocumentCaptureViewController) throws -> UIView {
+        return try XCTUnwrap(
+            vc.documentCaptureView.subviews.first?.subviews.first { $0 is InstructionalDocumentScanningView }
         )
     }
 

@@ -122,6 +122,10 @@ import Foundation
         )
     }
 
+    public var isLensSmudged: Bool {
+        return false
+    }
+
     public func toggleTorch() {
         // no-op
     }
