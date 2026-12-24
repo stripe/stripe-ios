@@ -4,6 +4,7 @@
 //
 //  Created by Chen Cen on 6/14/23.
 //
+@_spi(InternalOnlyAPI) import StripeCore
 @_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
@@ -74,6 +75,8 @@ class PhoneOtpView: UIView {
         )
         otpBodyLabel.text = body
         otpErrorLabel.text = errorString
+        submittingIndicator.isAccessibilityElement = true
+        submittingIndicator.accessibilityLabel = String.Localized.loading
 
         super.init(frame: .zero)
         otpTextField.addTarget(self, action: #selector(otpTextFieldDidChange), for: .valueChanged)
@@ -118,11 +121,14 @@ class PhoneOtpView: UIView {
             otpErrorField.isHidden = true
             submittingIndicator.isHidden = false
             submittingIndicator.startAnimating()
+            VoiceOver.focus(submittingIndicator)
         case .ErrorOTP:
-            otpTextField.performInvalidCodeAnimation()
+            // The keyboard would take the VoiceOver focus away from the error
+            otpTextField.performInvalidCodeAnimation(refocusesWhenFinished: !UIAccessibility.isVoiceOverRunning)
             otpTextField.resignFirstResponder()
             otpTextField.isEnabled = true
             otpErrorField.isHidden = false
+            VoiceOver.focus(otpErrorLabel)
             submittingIndicator.isHidden = true
             submittingIndicator.stopAnimating()
         case .RequestingOTP:

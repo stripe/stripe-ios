@@ -351,6 +351,7 @@ final class SelfieScanningView: UIView {
 
     private let trailingTurnPromptArrowLabel: UILabel = {
         let label = UILabel()
+        label.isAccessibilityElement = false
         label.font = Styling.statusLabelFont
         label.textColor = .white
         label.adjustsFontForContentSizeCategory = true
@@ -402,6 +403,7 @@ final class SelfieScanningView: UIView {
 
     private let leadingTurnPromptArrowLabel: UILabel = {
         let label = UILabel()
+        label.isAccessibilityElement = false
         label.font = Styling.statusLabelFont
         label.textColor = .white
         label.adjustsFontForContentSizeCategory = true
@@ -542,7 +544,6 @@ final class SelfieScanningView: UIView {
 
     init() {
         super.init(frame: .zero)
-        accessibilityTraits = .updatesFrequently
         installViews()
         installConstraints()
     }
@@ -927,7 +928,9 @@ extension SelfieScanningView {
     }
 
     fileprivate func configureStatusLabel(_ statusText: ViewModel.StatusText, animated: Bool) {
-        statusLabel.attributedText = Styling.statusLabelAttributedString(statusText.text)
+        let text = statusText.text
+        statusLabel.setAccessibilityLabelAnnouncingChange(text)
+        statusLabel.attributedText = Styling.statusLabelAttributedString(text)
         configureTurnPromptArrow(for: statusText)
         statusLabelBottomConstraint.isActive = !statusText.isCenteredInViewfinder
         statusLabelCenterYConstraint.isActive = statusText.isCenteredInViewfinder

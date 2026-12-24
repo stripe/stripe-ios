@@ -78,10 +78,7 @@ final class InstructionalDocumentScanningView: UIView {
     func configure(with viewModel: ViewModel) {
         label.configure(from: viewModel.labelViewModel)
         scanningView.configure(with: viewModel.scanningViewModel)
-        accessibilityLabel = viewModel.instructionalText
-
-        // Notify the accessibility VoiceOver that layout has changed
-        UIAccessibility.post(notification: .layoutChanged, argument: nil)
+        setAccessibilityLabelAnnouncingChange(viewModel.instructionalText)
     }
 }
 

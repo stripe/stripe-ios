@@ -148,7 +148,7 @@ final class ListItemView: UIView {
                 accessibilityTraits = .none
             }
         }
-        self.accessibilityLabel = viewModel.accessibilityLabel ?? viewModel.text
+        setAccessibilityLabelAnnouncingChange(viewModel.accessibilityLabel ?? viewModel.text)
     }
 
     func configureAccessory(with accessoryViewModel: ViewModel.Accessory?) {
@@ -188,9 +188,6 @@ final class ListItemView: UIView {
         stackView.axis = isVertical ? .vertical : .horizontal
         stackView.alignment = isVertical ? .leading : .center
         buttonSpacerHeightConstraint.isActive = isVertical
-
-        // Notify the accessibility VoiceOver that layout has changed
-        UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
 
     // MARK: - Overrides

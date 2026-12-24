@@ -67,7 +67,12 @@ final class ListView: UIView {
 
     func configure(with viewModel: ViewModel) {
         if viewModel.items.count != itemViews.count {
+            let isFirstBuild = itemViews.isEmpty
             rebuildViews(from: viewModel)
+            // The row that had the focus is gone
+            if !isFirstBuild, let lastItemView = itemViews.last {
+                VoiceOver.focus(lastItemView)
+            }
         }
         separatorViews.first?.isHidden = !viewModel.showsOuterSeparators
         separatorViews.last?.isHidden = !viewModel.showsOuterSeparators
@@ -89,7 +94,7 @@ final class ListView: UIView {
         guard let itemView = itemViews.stp_boundSafeObject(at: index) else {
             return
         }
-        UIAccessibility.post(notification: .layoutChanged, argument: itemView)
+        VoiceOver.focus(itemView)
     }
 
     // MARK: Private
