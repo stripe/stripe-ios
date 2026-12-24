@@ -13,11 +13,12 @@ extension StripeAPI {
     /// A VerificationPage contains the static content and initial state that is required for Stripe Identity's native mobile SDKs to render the verification flow.
 
     struct VerificationPage: Decodable, Equatable {
-        enum Status: String, Codable, Equatable {
+        enum Status: String, SafeEnumCodable, Equatable {
             case canceled = "canceled"
             case processing = "processing"
             case requiresInput = "requires_input"
             case verified = "verified"
+            case unparsable
         }
         let biometricConsent: VerificationPageStaticContentConsentPage
         let documentCapture: VerificationPageStaticContentDocumentCapturePage

@@ -917,7 +917,10 @@ extension VerificationSheetFlowController: SFSafariViewControllerDelegate {
 
 extension Set<StripeAPI.VerificationPageFieldType> {
     func nextDestination(collectedData: StripeAPI.VerificationPageCollectedData) -> IdentityTopLevelDestination {
-        if self.contains(.biometricConsent) {
+        if self.contains(.unparsable) {
+            // The user can't finish natively, so don't collect any more data first.
+            return .errorDestination
+        } else if self.contains(.biometricConsent) {
             return .consentDestination
         } else if !self.isDisjoint(with: [.idDocumentFront, .idDocumentBack]) {
             return .documentWarmupDestination

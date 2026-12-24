@@ -491,6 +491,15 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         wait(for: [exp], timeout: 1)
     }
 
+    func testUnknownStatusAndRequirementOpenWebFallbackForUnsupportedClient() throws {
+        XCTAssertIs(try firstScreenForUnknownValues(unsupportedClient: true), VerificationFlowWebViewController.self)
+    }
+
+    func testUnknownRequirementShowsGenericErrorForSupportedClient() throws {
+        let errorScreen = try firstScreenForUnknownValues(unsupportedClient: false) as? ErrorViewController
+        XCTAssertEqual(errorScreen?.model.body, NSError.stp_unexpectedErrorMessage())
+    }
+
     func testDelegateChain() {
         let mockNavigationController = IdentityFlowNavigationController(
             rootViewController: UIViewController(nibName: nil, bundle: nil)
@@ -552,6 +561,25 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
 }
 
 private extension VerificationSheetFlowControllerTest {
+    /// Decodes a page with a status and a requirement that this SDK version does not know, next to a known requirement.
+    func firstScreenForUnknownValues(unsupportedClient: Bool) throws -> UIViewController {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: VerificationPageMock.response200.data()) as? [String: Any])
+        json["status"] = "future_status"
+        json["requirements"] = ["missing": ["id_document_front", "future_requirement"]]
+        json["unsupported_client"] = unsupportedClient
+        let page = try StripeJSONDecoder().decode(StripeAPI.VerificationPage.self, from: JSONSerialization.data(withJSONObject: json))
+
+        var firstScreen: UIViewController?
+        flowController.nextViewController(
+            skipTestMode: false,
+            staticContentResult: .success(page),
+            updateDataResult: nil,
+            sheetController: mockSheetController,
+            completion: { firstScreen = $0 }
+        )
+        return try XCTUnwrap(firstScreen)
+    }
+
     func makeImageUploaders(
         staticContent: StripeAPI.VerificationPage
     ) throws -> (document: DocumentUploader, selfie: SelfieUploader) {

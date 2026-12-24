@@ -15,3 +15,17 @@ extension StripeAPI {
     }
 
 }
+
+extension StripeAPI.VerificationPageRequirements {
+    private enum CodingKeys: CodingKey {
+        case missing
+    }
+
+    /// Accepts unknown requirements, so that they don't block the web fallback of an unsupported client.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        missing = Set(
+            try container.decode([String].self, forKey: .missing).map { .init(rawValue: $0) ?? .unparsable }
+        )
+    }
+}
