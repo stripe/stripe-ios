@@ -65,6 +65,9 @@ class IdentityFlowViewController: UIViewController {
         // Set flowView as this view controller's view
         flowView.frame = self.view.frame
         self.view = flowView
+        if showsSensitiveContent {
+            flowView.addAndPinSubview(ScreenCaptureCoverView())
+        }
 
         observeNotifications()
     }

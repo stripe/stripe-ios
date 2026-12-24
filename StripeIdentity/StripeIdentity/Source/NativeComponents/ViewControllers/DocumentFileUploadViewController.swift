@@ -206,6 +206,12 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
         super.init(sheetController: sheetController, analyticsScreenName: .documentFileUpload)
 
         documentUploader.delegate = self
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screenCaptureDidChange),
+            name: UIScreen.capturedDidChangeNotification,
+            object: nil
+        )
 
         updateUI()
     }
@@ -400,7 +406,7 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
         imagePicker.delegate = self
         imagePicker.sourceType = .photoLibrary
         imagePicker.allowsEditing = false
-        present(imagePicker, animated: true, completion: nil)
+        presentPicker(imagePicker)
     }
 
     func takePhoto() {
@@ -425,7 +431,7 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
             imagePicker.delegate = self
             imagePicker.sourceType = .camera
             imagePicker.allowsEditing = false
-            self.present(imagePicker, animated: true, completion: nil)
+            self.presentPicker(imagePicker)
         }
     }
 
@@ -438,7 +444,20 @@ final class DocumentFileUploadViewController: IdentityFlowViewController {
         )
         documentPicker.allowsMultipleSelection = false
         documentPicker.delegate = self
-        present(documentPicker, animated: true, completion: nil)
+        presentPicker(documentPicker)
+    }
+
+    /// The pickers are above the `ScreenCaptureCoverView`, so they do not open or stay open during a screen capture
+    private func presentPicker(_ picker: UIViewController) {
+        guard !UIScreen.main.isCaptured else { return }
+        present(picker, animated: true)
+    }
+
+    @objc private func screenCaptureDidChange() {
+        let picker = presentedViewController
+        if UIScreen.main.isCaptured, picker is UIImagePickerController || picker is UIDocumentPickerViewController {
+            picker?.dismiss(animated: false)
+        }
     }
 
     func upload(

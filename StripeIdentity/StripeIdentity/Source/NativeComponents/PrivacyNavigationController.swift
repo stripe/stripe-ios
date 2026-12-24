@@ -84,7 +84,7 @@ private final class CoverView: UIView {
 
 extension UIViewController {
     /// True for screens that show the camera, ID photos, selfies or personal data
-    fileprivate var showsSensitiveContent: Bool {
+    var showsSensitiveContent: Bool {
         switch self {
         case is DocumentCaptureViewController,
             // Its camera and photo pickers open inside the app

@@ -117,6 +117,39 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
         )
     }
 
+    func testScanStopsDuringScreenCapture() {
+        // Given a running scan
+        let vc = makeViewController(state: .scanning(.front, nil))
+        mockTimeoutTimer(vc)
+        mockCameraFrameCaptured(vc)
+
+        // When a screen capture starts
+        mockScreenCapture(true)
+
+        // Then the camera and the timeout stop
+        waitForCameraSessionToStop()
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, false)
+
+        // ...and the result of the last frame is ignored
+        mockConcurrencyManager.respondToScan(output: makeDocumentScannerOutputLegacy(with: .idCardFront))
+        XCTAssertStateEqual(vc.imageScanningSession.state, .scanning(.front, nil))
+
+        // ...and nothing can start the camera or the timeout
+        mockCameraSession.startSessionCompletionExp.assertForOverFulfill = true
+        vc.imageScanningSession.startScanning(expectedClassification: .front)
+        mockCameraSession.respondToStartSession()
+        mockTimeoutTimer(vc)
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, false)
+        XCTAssertEqual(mockSheetController.analyticsClient.numDocumentFrontScanAttempts, 0)
+
+        // When the screen capture ends
+        mockScreenCapture(false)
+
+        // Then the scan starts again
+        waitForCameraSessionToStart()
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, true)
+    }
+
     func testTransitionFromScanningCardFrontLegacyPicksBestFrameWithinBestFrameWindow() {
         let vc = DocumentCaptureViewController(
             apiConfig: DocumentCaptureViewControllerTest.mockVerificationPage.documentCapture,
