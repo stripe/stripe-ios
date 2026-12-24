@@ -94,7 +94,7 @@ extension SuccessViewController: IdentityFlowViewDelegate {
         let availableHeight = scrollView.bounds.height - scrollView.adjustedContentInset.bottom
         let centeredTopInset = max(0, (availableHeight - scrollView.contentSize.height) / 2)
 
-        guard scrollView.contentInset.top != centeredTopInset else {
+        guard scrollView.contentSize.height > 0, scrollView.contentInset.top != centeredTopInset else {
             return
         }
 

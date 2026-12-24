@@ -73,6 +73,7 @@ final class ListItemView: UIView {
         let button = UIButton(type: .system)
         button.titleLabel?.font = Styling.font
         button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.titleLabel?.adjustsFontSizeToFitWidth = true
         button.addTarget(self, action: #selector(didTapButton), for: .touchUpInside)
         return button
     }()
@@ -87,6 +88,8 @@ final class ListItemView: UIView {
     // consistent padding and maintain the button's intrinsic height to ensure a
     // the tap target is big enough.
     private let buttonSpacer = UIView()
+
+    private lazy var buttonSpacerHeightConstraint = buttonSpacer.heightAnchor.constraint(equalTo: button.heightAnchor)
 
     private var buttonIsHidden: Bool {
         get {
@@ -180,6 +183,12 @@ final class ListItemView: UIView {
             break
         }
 
+        // At the accessibility text sizes, the text and the button do not fit next to each other
+        let isVertical = !buttonIsHidden && traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        stackView.axis = isVertical ? .vertical : .horizontal
+        stackView.alignment = isVertical ? .leading : .center
+        buttonSpacerHeightConstraint.isActive = isVertical
+
         // Notify the accessibility VoiceOver that layout has changed
         UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
@@ -217,6 +226,8 @@ final class ListItemView: UIView {
 
     private func installConstraints() {
         button.setContentHuggingPriority(.required, for: .horizontal)
+        // The text wraps, the button title cannot
+        button.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
         activityIndicator.setContentHuggingPriority(.required, for: .horizontal)
         iconView.setContentHuggingPriority(.required, for: .horizontal)
         leadingIconView.setContentHuggingPriority(.required, for: .horizontal)

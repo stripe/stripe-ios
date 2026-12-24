@@ -14,7 +14,6 @@ final class BottomSheetView: UIView {
 
     private static let bottomSheetLinePadding: CGFloat = 16
     private static let bottomSheetLineContentPadding: CGFloat = 4
-    private static let bottomSheetLineLabelTextStyle = UIFont.TextStyle.body
     private static let bottomSheetCloseButtonInsets = NSDirectionalEdgeInsets(
         top: 8,
         leading: 16,
@@ -117,10 +116,15 @@ final class BottomSheetView: UIView {
         ])
     }
 
-    /// Calculates the height of the content and close button.
+    /// Calculates the height of the content and close button at the current width.
     func calculateContentHeight() -> CGFloat {
-        return verticalStack.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height
-            + closeButtonBackground.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height
+        return [verticalStack, closeButtonBackground].reduce(0) { height, view in
+            height + view.systemLayoutSizeFitting(
+                CGSize(width: bounds.width, height: UIView.layoutFittingCompressedSize.height),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            ).height
+        }
     }
 
     private func configureVStack(
@@ -133,6 +137,7 @@ final class BottomSheetView: UIView {
             titleLabel.textColor = IdentityUI.textColor
             titleLabel.accessibilityTraits = [.header]
             titleLabel.text = title
+            titleLabel.numberOfLines = 0
             verticalStack.addArrangedSubview(titleLabel)
             verticalStack.setCustomSpacing(BottomSheetView.bottomSheetLinePadding, after: titleLabel)
 
@@ -170,14 +175,16 @@ final class BottomSheetView: UIView {
 
             if let icon = line.icon {
                 let lineTitleIcon = icon.makeImageView()
+                lineTitleIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
                 individualItemStackView.addArrangedSubview(lineTitleIcon)
                 individualItemStackView.setCustomSpacing(8, after: lineTitleIcon)
             }
 
             let lineTitleContent = UILabel()
-            lineTitleContent.font = IdentityUI.identityElementsUITheme.fonts.subheadlineBold.withSize(BottomSheetView.bottomSheetLineTitleSize)
+            lineTitleContent.font = IdentityUI.bodyFont(withWeight: .bold, size: BottomSheetView.bottomSheetLineTitleSize)
             lineTitleContent.textColor = IdentityUI.textColor
             lineTitleContent.text = line.title
+            lineTitleContent.numberOfLines = 0
 
             let lineContentHTMLTextView = HTMLTextView()
             try lineContentHTMLTextView.configure(
@@ -218,10 +225,10 @@ final class BottomSheetView: UIView {
     }
 
     private static func bottomSheetLineContentStyle() -> HTMLStyle {
-        let boldFont = IdentityUI.preferredFont(forTextStyle: BottomSheetView.bottomSheetLineLabelTextStyle, weight: .bold).withSize(bottomSheetLineContentSize)
+        let boldFont = IdentityUI.bodyFont(withWeight: .bold, size: bottomSheetLineContentSize)
         let contentColor = IdentityUI.textColor
         return .init(
-            bodyFont: IdentityUI.preferredFont(forTextStyle: BottomSheetView.bottomSheetLineLabelTextStyle).withSize(bottomSheetLineContentSize),
+            bodyFont: IdentityUI.bodyFont(withWeight: .regular, size: bottomSheetLineContentSize),
             bodyColor: contentColor,
             h1Font: boldFont,
             h2Font: boldFont,

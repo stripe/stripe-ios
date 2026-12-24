@@ -49,4 +49,27 @@ final class BottomSheetViewControllerTest: XCTestCase {
             )
         }
     }
+
+    func testDetentHeightFitsWrappedTitles() throws {
+        // Given titles that do not fit on one line
+        let longTitle = String(repeating: "Long title ", count: 20)
+        let viewController = try BottomSheetViewController(
+            content: .init(
+                bottomsheetId: "test",
+                title: longTitle,
+                lines: [.init(icon: .camera, title: longTitle, content: "Content")]
+            )
+        )
+
+        // When the sheet has its preferred height
+        viewController.view.frame.size.height = viewController.preferredDetentHeight
+        viewController.view.layoutIfNeeded()
+
+        // Then all of the content is visible
+        let scrollView = try XCTUnwrap(
+            viewController.view.subviews.first?.subviews.compactMap { $0 as? UIScrollView }.first
+        )
+        XCTAssertGreaterThan(scrollView.contentSize.height, 200)
+        XCTAssertEqual(scrollView.contentSize.height, scrollView.bounds.height, accuracy: 1)
+    }
 }
