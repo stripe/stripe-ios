@@ -17,7 +17,6 @@ struct FaceCaptureScanningState: Equatable, ScanningState {
     var frontSamples: [FaceScannerInputOutput]
     var leftSide: FaceScannerInputOutput?
     var rightSide: FaceScannerInputOutput?
-    var supportsPoseCapture: Bool?
 
     static func initialValue() -> FaceCaptureScanningState {
         return .init()
@@ -27,13 +26,11 @@ struct FaceCaptureScanningState: Equatable, ScanningState {
         phase: Phase = .front,
         frontSamples: [FaceScannerInputOutput] = [],
         leftSide: FaceScannerInputOutput? = nil,
-        rightSide: FaceScannerInputOutput? = nil,
-        supportsPoseCapture: Bool? = nil
+        rightSide: FaceScannerInputOutput? = nil
     ) {
         self.phase = phase
         self.frontSamples = frontSamples
         self.leftSide = leftSide
         self.rightSide = rightSide
-        self.supportsPoseCapture = supportsPoseCapture
     }
 }
