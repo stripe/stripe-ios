@@ -187,7 +187,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                 )
             }
             let newScanningInstructionText: String
-            let now = Date()
+            let now = imageScanningSession.clock.now
             // update instruction text, at most once a second
             if now.timeIntervalSince(lastScanningInstructionTextUpdate) > 1 {
                 newScanningInstructionText = scanningInstructionText(for: documentSide, documentScannerOutput: documentScannerOutput, availableIDTypes: availableIDTypes)
@@ -195,7 +195,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                 lastScanningInstructionTextUpdate = now
 
                 resetScanningInstructionTextTimer?.invalidate()
-                resetScanningInstructionTextTimer  = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
+                resetScanningInstructionTextTimer = imageScanningSession.clock.scheduleTimer(after: 1) { [weak self] in
                     self?.updateUI()
                 }
             } else {
@@ -435,7 +435,8 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         concurrencyManager: ImageScanningConcurrencyManagerProtocol? = nil,
         appSettingsHelper: AppSettingsHelperProtocol = AppSettingsHelper.shared,
         avaialableIDTypes: [String],
-        bestFramePicker: BestFramePicker = .init(window: 1.0)
+        bestFramePicker: BestFramePicker = .init(window: 1.0),
+        clock: ImageScanningClock = ImageScanningClock()
     ) {
         self.init(
             apiConfig: apiConfig,
@@ -456,7 +457,8 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
                         screenName: .documentCapture
                     ),
                 cameraPermissionsManager: cameraPermissionsManager,
-                appSettingsHelper: appSettingsHelper
+                appSettingsHelper: appSettingsHelper,
+                clock: clock
             ),
             sheetController: sheetController,
             avaialableIDTypes: avaialableIDTypes,

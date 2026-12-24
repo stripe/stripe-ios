@@ -26,6 +26,7 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
     var mockDocumentUploader: DocumentUploaderMock!
     var mockDocumentScanner: ImageScannerMock<DocumentScannerOutput?>!
     var mockAnalyticsClient: MockAnalyticsClientV2!
+    let mockClock = ImageScanningClockMock()
     let mockConcurrencyManager = ImageScanningConcurrencyManagerMock()
     let mockCameraPermissionsManager = MockCameraPermissionsManager()
     let mockAppSettingsHelper = MockAppSettingsHelper()
@@ -844,27 +845,17 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
         mockSheetController.collectedData = VerificationPageDataUpdateMock.default.collectedData!
 
         let vc = makeViewController(
-            state: .scanning(.front, nil)
+            state: .scanning(.front, nil),
+            clock: mockClock
         )
-        let startedScanningDate = Date()
         // Mock that scanner is scanning
         vc.imageScanningSession.startScanning(expectedClassification: .front)
         waitForCameraSessionToStart()
 
-        guard let timer = vc.imageScanningSession.timeoutTimer else {
-            return XCTFail("Expected timeout timer to be set")
-        }
-
-        // `autocapture_timeout` in mock API response is 1000ms.
-        // We want to test that the timer will fire 10s after `startScanning()` is
-        // called. Since `Timer.timeInterval` is always 0 for non-repeating timers,
-        // we'll check the delta between the timer's firing date and when
-        // `startScanning` was called. Using an accuracy of 0.2s to account for
-        // processing time of calling `startScanning`.
-        XCTAssertEqual(timer.fireDate.timeIntervalSince(startedScanningDate), 10, accuracy: 0.2)
-
-        // Simulate time out
-        timer.fire()
+        // `autocapture_timeout` in mock API response is 10000ms
+        mockClock.advance(by: 9.999)
+        XCTAssertStateEqual(vc.imageScanningSession.state, .scanning(.front, nil))
+        mockClock.advance(by: 0.001)
 
         verify(
             vc,
@@ -884,27 +875,56 @@ final class DocumentCaptureViewControllerTest: XCTestCase {
 
     func testScanningTimeoutBackUsesBackTimeout() throws {
         // Given a config with `autocapture_timeout_back` of 5000ms
-        let vc = makeViewController(state: .scanning(.back, nil))
-        let startedScanningDate = Date()
+        let vc = makeViewController(state: .scanning(.back, nil), clock: mockClock)
 
         vc.imageScanningSession.startScanning(expectedClassification: .back)
         waitForCameraSessionToStart()
 
-        let timer = try XCTUnwrap(vc.imageScanningSession.timeoutTimer)
-        XCTAssertEqual(timer.fireDate.timeIntervalSince(startedScanningDate), 5, accuracy: 0.2)
+        mockClock.advance(by: 4.999)
+        XCTAssertStateEqual(vc.imageScanningSession.state, .scanning(.back, nil))
+        mockClock.advance(by: 0.001)
+        XCTAssertStateEqual(vc.imageScanningSession.state, .timeout(.back))
     }
 
     func testScanningTimeoutBackDefaultsToAutocaptureTimeout() throws {
         // Given a config with no `autocapture_timeout_back` and `autocapture_timeout` of 10000ms
         let apiConfig = try VerificationPageMock.requireLiveCapture.make().documentCapture
-        let vc = makeViewController(state: .scanning(.back, nil), apiConfig: apiConfig)
-        let startedScanningDate = Date()
+        let vc = makeViewController(state: .scanning(.back, nil), apiConfig: apiConfig, clock: mockClock)
 
         vc.imageScanningSession.startScanning(expectedClassification: .back)
         waitForCameraSessionToStart()
 
-        let timer = try XCTUnwrap(vc.imageScanningSession.timeoutTimer)
-        XCTAssertEqual(timer.fireDate.timeIntervalSince(startedScanningDate), 10, accuracy: 0.2)
+        mockClock.advance(by: 9.999)
+        XCTAssertStateEqual(vc.imageScanningSession.state, .scanning(.back, nil))
+        mockClock.advance(by: 0.001)
+        XCTAssertStateEqual(vc.imageScanningSession.state, .timeout(.back))
+    }
+
+    func testInstructionTextChangesAtMostOncePerSecond() throws {
+        // Given a scan that shows the initial instruction
+        let vc = makeViewController(state: .scanning(.front, nil), clock: mockClock)
+        let scanningView = try XCTUnwrap(
+            vc.documentCaptureView.subviews.flatMap(\.subviews)
+                .first { $0 is InstructionalDocumentScanningView }
+        )
+        let initialText = scanningView.accessibilityLabel
+
+        // When frames need a different instruction in the same second
+        mockCameraFrameCaptured(vc)
+        mockConcurrencyManager.respondToScan(output: makeDocumentScannerOutputLegacy(with: .idCardBack))
+        mockClock.advance(by: 0.999)
+        mockConcurrencyManager.respondToScan(
+            output: makeDocumentScannerOutputLegacy(with: .idCardBack, isBlurry: false)
+        )
+
+        // Then the instruction stays
+        XCTAssertEqual(scanningView.accessibilityLabel, initialText)
+
+        // When the second ends without another frame
+        mockClock.advance(by: 0.001)
+
+        // Then the new instruction appears
+        XCTAssertNotEqual(scanningView.accessibilityLabel, initialText)
     }
 
     func testScanAttemptsFront() {
@@ -1201,7 +1221,8 @@ extension DocumentCaptureViewControllerTest {
     fileprivate func makeViewController(
         state: DocumentCaptureViewController.State,
         apiConfig: StripeAPI.VerificationPageStaticContentDocumentCapturePage =
-            DocumentCaptureViewControllerTest.mockVerificationPage.documentCapture
+            DocumentCaptureViewControllerTest.mockVerificationPage.documentCapture,
+        clock: ImageScanningClock = ImageScanningClock()
     ) -> DocumentCaptureViewController {
         return .init(
             apiConfig: apiConfig,
@@ -1214,7 +1235,8 @@ extension DocumentCaptureViewControllerTest {
             concurrencyManager: mockConcurrencyManager,
             appSettingsHelper: mockAppSettingsHelper,
             avaialableIDTypes: DocumentCaptureViewControllerTest.mockVerificationPage.documentSelect.idDocumentTypeAllowlistKeys,
-            bestFramePicker: .init(window: 0)
+            bestFramePicker: .init(window: 0),
+            clock: clock
         )
     }
 
