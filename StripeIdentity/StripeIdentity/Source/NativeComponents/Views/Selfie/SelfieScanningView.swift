@@ -953,6 +953,8 @@ extension SelfieScanningView {
         }
 
         currentTurnPromptArrowConfiguration = configuration
+        // The arrows point to a physical side, so they must stay on that side in right-to-left layouts.
+        statusContentStackView.semanticContentAttribute = configuration == nil ? .unspecified : .forceLeftToRight
         stopTurnPromptArrowAnimation(on: leadingTurnPromptArrowLabel)
         stopTurnPromptArrowAnimation(on: trailingTurnPromptArrowLabel)
 

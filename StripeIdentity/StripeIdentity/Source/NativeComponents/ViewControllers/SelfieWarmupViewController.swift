@@ -104,8 +104,9 @@ final class SelfieWarmupViewController: IdentityFlowViewController {
 
 private extension SelfieWarmupViewController {
     static func trainingConsentHTMLText(_ trainingConsentText: String) -> String {
+        // The backend text can be in another language than the heading, so each one gets its own direction.
         return """
-            <b>\(String.Localized.selfieWarmupTrainingConsentTitle)</b><br/><br/>\(trainingConsentText)
+            <div dir="auto"><b>\(String.Localized.selfieWarmupTrainingConsentTitle)</b></div><br/>\(trainingConsentText)
             """
     }
 
