@@ -12,7 +12,7 @@ import Foundation
 extension PaymentSheetFormFactory {
     func makePix() -> PaymentMethodElement {
         // Domestic Pix does not require any Pix-specific fields or disclosure.
-        guard countryCode != "BR" else {
+        guard (merchantCountryCode ?? countryCode) != "BR" else {
             return makeContactInformationAndBillingAddressForm()
         }
 
