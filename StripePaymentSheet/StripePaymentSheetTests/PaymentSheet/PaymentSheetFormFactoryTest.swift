@@ -1364,15 +1364,15 @@ class PaymentSheetFormFactoryTest: XCTestCase {
         // Given a cross-border Pix form
         let internationalForm = PaymentSheetFormFactory(
             intent: ._testPaymentIntent(paymentMethodTypes: [.pix]),
-            elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: "US"),
+            elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: "BR", merchantCountryCode: "US"),
             configuration: .paymentElement(PaymentSheet.Configuration(), customerProvider: CustomerProvider(customer: nil)),
             paymentMethod: .stripe(.pix)
         ).make()
 
         // When the required buyer details are entered
-        internationalForm.getTextFieldElement("Full name").setText("Jane Doe")
-        internationalForm.getTextFieldElement("Email").setText("jane@example.com")
-        internationalForm.getTextFieldElement("CPF/CPNJ").setText("52998224725")
+        try XCTUnwrap(internationalForm.getTextFieldElement("Full name") as TextFieldElement?).setText("Jane Doe")
+        try XCTUnwrap(internationalForm.getTextFieldElement("Email") as TextFieldElement?).setText("jane@example.com")
+        try XCTUnwrap(internationalForm.getTextFieldElement("CPF/CPNJ") as TextFieldElement?).setText("52998224725")
         sendEventToSubviews(.viewDidAppear, from: internationalForm.view)
         let params = try XCTUnwrap(
             internationalForm.updateParams(params: .init(type: .stripe(.pix)))
@@ -1390,7 +1390,7 @@ class PaymentSheetFormFactoryTest: XCTestCase {
         // Given a domestic Pix form
         let domesticForm = PaymentSheetFormFactory(
             intent: ._testPaymentIntent(paymentMethodTypes: [.pix]),
-            elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: "BR"),
+            elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: "BR", merchantCountryCode: "BR"),
             configuration: .paymentElement(PaymentSheet.Configuration(), customerProvider: CustomerProvider(customer: nil)),
             paymentMethod: .stripe(.pix)
         ).make()
@@ -1400,6 +1400,21 @@ class PaymentSheetFormFactoryTest: XCTestCase {
         XCTAssertNil(domesticForm.getTextFieldElement("Email"))
         XCTAssertNil(domesticForm.getTextFieldElement("CPF/CPNJ"))
         XCTAssertFalse(domesticForm.updateParams(params: .init(type: .stripe(.pix)))?.didDisplayMandate ?? true)
+    }
+
+    func testPixMerchantCountryPrecedence() {
+        func form(buyer: String, merchant: String?) -> PaymentMethodElement {
+            return PaymentSheetFormFactory(
+                intent: ._testPaymentIntent(paymentMethodTypes: [.pix]),
+                elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: buyer, merchantCountryCode: merchant),
+                configuration: .paymentElement(PaymentSheet.Configuration(), customerProvider: CustomerProvider(customer: nil)),
+                paymentMethod: .stripe(.pix)
+            ).make()
+        }
+
+        XCTAssertNil(form(buyer: "US", merchant: "BR").getTextFieldElement("CPF/CPNJ"))
+        XCTAssertNil(form(buyer: "BR", merchant: nil).getTextFieldElement("CPF/CPNJ"))
+        XCTAssertNotNil(form(buyer: "US", merchant: nil).getTextFieldElement("CPF/CPNJ"))
     }
 
     func testNaverPayFundingSelector() {
