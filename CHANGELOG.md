@@ -6,6 +6,9 @@ MINOR
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 
+### PaymentSheet
+* [Fixed] Fixed an issue where the Pix form depended on the customer's country instead of the merchant's. Customers in Brazil now see the fields and disclosure needed to pay merchants outside Brazil.
+
 ## 27.2.0 2026-12-19
 ### StripeConnect
 * [Fixed] Fixed an issue where scrolling a screen could open a dialog from an inline component, such as the notification banner, when the scroll started on one of its buttons or rows.
