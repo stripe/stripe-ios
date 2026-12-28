@@ -519,6 +519,10 @@ extension EmbeddedFormViewController {
 
 // MARK: - BottomSheetContentViewController
 extension EmbeddedFormViewController: BottomSheetContentViewController {
+    var primaryActionView: UIView? {
+        return primaryButton
+    }
+
     var allowsDragToDismiss: Bool {
         return isPaymentInFlight
     }
