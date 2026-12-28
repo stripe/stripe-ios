@@ -639,11 +639,8 @@ extension STPAPIClient {
         )
 
         let identifier = paymentIntentConfirmParams.stripeId ?? ""
-        let type =
-            paymentIntentConfirmParams.paymentMethodParams?.rawTypeString
-            ?? paymentIntentConfirmParams.sourceParams?.rawTypeString
         STPAnalyticsClient.sharedClient.logPaymentIntentConfirmationAttempt(
-            paymentMethodType: type,
+            paymentMethodType: paymentIntentConfirmParams.analyticsPaymentMethodType,
             apiClient: self
         )
 
@@ -897,7 +894,7 @@ extension STPAPIClient {
         )
 
         STPAnalyticsClient.sharedClient.logSetupIntentConfirmationAttempt(
-                        paymentMethodType: setupIntentParams.paymentMethodParams?.rawTypeString,
+            paymentMethodType: setupIntentParams.analyticsPaymentMethodType,
             apiClient: self
         )
 

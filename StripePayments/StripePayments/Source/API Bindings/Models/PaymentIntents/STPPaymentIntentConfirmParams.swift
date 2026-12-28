@@ -175,6 +175,17 @@ public class STPPaymentIntentConfirmParams: NSObject {
     /// ID of an existing ConfirmationToken to use for this PaymentIntent confirmation.
     @objc @_spi(InternalOnlyAPI) public var confirmationToken: String?
 
+    /// The raw payment method type of the ConfirmationToken in `confirmationToken`, e.g. from its `payment_method_preview`.
+    /// Only used for analytics; it is not sent to the API.
+    @_spi(InternalOnlyAPI) public var confirmationTokenPaymentMethodType: String?
+
+    /// The payment method type to report in analytics, falling back to the ConfirmationToken's type when confirming with one.
+    var analyticsPaymentMethodType: String? {
+        return _paymentMethodType?.identifier
+            ?? paymentMethodParams?.rawTypeString ?? sourceParams?.rawTypeString
+            ?? confirmationTokenPaymentMethodType
+    }
+
     /// The URL to redirect your customer back to after they authenticate or cancel
     /// their payment on the payment method’s app or site.
     /// This property has been renamed to `returnURL` and deprecated.
@@ -306,6 +317,7 @@ extension STPPaymentIntentConfirmParams: NSCopying {
         copy.radarOptions = radarOptions
         copy.clientAttributionMetadata = clientAttributionMetadata
         copy.confirmationToken = confirmationToken
+        copy.confirmationTokenPaymentMethodType = confirmationTokenPaymentMethodType
         copy.additionalAPIParameters = additionalAPIParameters
 
         return copy

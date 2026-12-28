@@ -112,6 +112,17 @@ public class STPSetupIntentConfirmParams: NSObject, NSCopying, STPFormEncodable 
     /// ID of an existing ConfirmationToken to use for this SetupIntent confirmation.
     @objc @_spi(InternalOnlyAPI) public var confirmationToken: String?
 
+    /// The raw payment method type of the ConfirmationToken in `confirmationToken`, e.g. from its `payment_method_preview`.
+    /// Only used for analytics; it is not sent to the API.
+    @_spi(InternalOnlyAPI) public var confirmationTokenPaymentMethodType: String?
+
+    /// The payment method type to report in analytics, falling back to the ConfirmationToken's type when confirming with one.
+    var analyticsPaymentMethodType: String? {
+        return _paymentMethodType?.identifier
+            ?? paymentMethodParams?.rawTypeString
+            ?? confirmationTokenPaymentMethodType
+    }
+
     override convenience init() {
         // Not a valid clientSecret, but at least it'll be non-null
         self.init(clientSecret: "")
@@ -164,6 +175,7 @@ public class STPSetupIntentConfirmParams: NSObject, NSCopying, STPFormEncodable 
         copy.radarOptions = radarOptions
         copy.clientAttributionMetadata = clientAttributionMetadata
         copy.confirmationToken = confirmationToken
+        copy.confirmationTokenPaymentMethodType = confirmationTokenPaymentMethodType
         copy.additionalAPIParameters = additionalAPIParameters
 
         return copy
