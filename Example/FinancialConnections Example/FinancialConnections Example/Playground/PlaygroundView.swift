@@ -205,6 +205,28 @@ struct PlaygroundView: View {
                             .accessibility(identifier: "playground-transactions-permission")
                     }
 
+                    if viewModel.integrationType.wrappedValue == .standalone,
+                       viewModel.experience.wrappedValue == .financialConnections,
+                       viewModel.sdkType.wrappedValue == .native,
+                       viewModel.useCase.wrappedValue != .paymentIntent {
+                        // Payment intents attach the bank account to a real intent, so they can't use stubbed accounts.
+                        Section(header: Text("Stub instant microdeposits")) {
+                            Picker("Stub instant microdeposits", selection: viewModel.instantMicrodepositsStubMode) {
+                                ForEach(InstantMicrodepositsStub.Mode.allCases) {
+                                    Text($0.displayName)
+                                        .tag($0)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .accessibility(identifier: "playground-instant-microdeposits-stub")
+
+                            if viewModel.instantMicrodepositsStubMode.wrappedValue != .off {
+                                Text("Manual entry uses stubbed responses instead of the backend. Verify with $0.32 and $0.45; other amounts use 1 of 3 attempts.")
+                                    .font(.caption)
+                            }
+                        }
+                    }
+
                     Section(header: Text("Other")) {
                         Toggle("Show Live Events", isOn: viewModel.liveEvents)
 

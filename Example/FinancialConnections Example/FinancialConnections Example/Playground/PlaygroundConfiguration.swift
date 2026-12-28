@@ -637,6 +637,15 @@ final class PlaygroundConfiguration {
         }
 
         if
+            let integrationTypeString = dictionary[Self.integrationTypeKey] as? String,
+            let integrationType = IntegrationType(rawValue: integrationTypeString)
+        {
+            self.integrationType = integrationType
+        } else {
+            self.integrationType = .standalone
+        }
+
+        if
             let sdkTypeString = dictionary[Self.sdkTypeKey] as? String,
             let sdkType = SDKType(rawValue: sdkTypeString)
         {

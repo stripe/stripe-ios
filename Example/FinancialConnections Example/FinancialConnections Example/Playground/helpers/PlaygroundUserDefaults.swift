@@ -21,4 +21,10 @@ final class PlaygroundUserDefaults {
         defaultValue: nil
     )
     static var enableFCLiteSecureWebview: Bool?
+
+    @UserDefault(
+        key: "FINANCIAL_CONNECTIONS_EXAMPLE_APP_INSTANT_MICRODEPOSITS_STUB_MODE",
+        defaultValue: nil
+    )
+    static var instantMicrodepositsStubMode: String?
 }
