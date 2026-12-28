@@ -43,4 +43,18 @@ extension String.Localized {
             "Label for button to enter card details manually instead of scanning"
         )
     }
+
+    static var move_card_into_view: String {
+        return STPLocalizedString(
+            "Move card into view",
+            "Title telling the customer to place their card inside the frame while scanning"
+        )
+    }
+
+    static var scan_card_instructions: String {
+        return STPLocalizedString(
+            "Hold your card in front of your camera in a well-lit area and we'll take the photo automatically.",
+            "Instructions explaining how to scan a card with the camera"
+        )
+    }
 }

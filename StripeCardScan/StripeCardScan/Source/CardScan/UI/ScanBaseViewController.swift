@@ -37,6 +37,8 @@ class ScanBaseViewController: UIViewController, AVCaptureVideoDataOutputSampleBu
     private weak var cornerView: CornerView?
     private var regionOfInterestLabelFrame: CGRect?
     private var previewViewFrame: CGRect?
+    /// Only accessed on the capture output queue.
+    private var hasReceivedCameraFrame = false
 
     var videoFeed = VideoFeed()
     var initialVideoOrientation: AVCaptureVideoOrientation {
@@ -207,6 +209,9 @@ class ScanBaseViewController: UIViewController, AVCaptureVideoDataOutputSampleBu
     func startCameraPreview() {
         self.videoFeed.requestCameraAccess(permissionDelegate: self)
     }
+
+    /// Called on the main queue once the camera delivers its first frame. Subclasses can override this.
+    func onFirstCameraFrame() {}
 
     internal func invokeFakeLoop() {
         guard let dataSource = testingImageDataSource else {
@@ -412,6 +417,13 @@ class ScanBaseViewController: UIViewController, AVCaptureVideoDataOutputSampleBu
         didOutput sampleBuffer: CMSampleBuffer,
         from connection: AVCaptureConnection
     ) {
+        if !hasReceivedCameraFrame {
+            hasReceivedCameraFrame = true
+            DispatchQueue.main.async { [weak self] in
+                self?.onFirstCameraFrame()
+            }
+        }
+
         if self.machineLearningSemaphore.wait(timeout: .now()) == .success {
             guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer),
                   let fullCameraImage = pixelBuffer.cgImage() else {
