@@ -48,6 +48,9 @@
    The placeholder is a Stripe brand name and should not be translated. */
 "Continue with %@" = "Continue with %@";
 
+/* The title of a user-input-field where the user enters the amount of a small deposit that Stripe sent to their bank account to verify it. */
+"Deposit amount" = "Deposit amount";
+
 /* The title of a user-input-field that appears when a user is signing up to Link (a payment service). It instructs user to type an email address. */
 "Email address" = "Email address";
 

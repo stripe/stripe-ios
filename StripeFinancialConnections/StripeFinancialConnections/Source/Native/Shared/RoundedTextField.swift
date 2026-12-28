@@ -131,6 +131,15 @@ final class RoundedTextField: UIView {
             didUpdateFooterText()
         }
     }
+    /// A hint, like "$0.00", that is shown in place of the text while the field is focused and empty.
+    var editingPlaceholder: String? {
+        get {
+            (textField as? FloatingPlaceholderTextField)?.editingPlaceholder
+        }
+        set {
+            (textField as? FloatingPlaceholderTextField)?.editingPlaceholder = newValue
+        }
+    }
     weak var delegate: RoundedTextFieldDelegate?
 
     init(
@@ -306,6 +315,29 @@ private class FloatingPlaceholderTextField: UITextField {
     }()
     private var lastAnimator: UIViewPropertyAnimator?
     private var changingFirstResponderStatus = false
+    private lazy var editingPlaceholderLabel: UILabel = {
+        let label = UILabel()
+        label.textColor = defaultPlaceholderColor
+        label.adjustsFontForContentSizeCategory = true
+        label.isHidden = true
+        label.isAccessibilityElement = false
+        return label
+    }()
+    var editingPlaceholder: String? {
+        didSet {
+            editingPlaceholderLabel.text = editingPlaceholder
+            if editingPlaceholder != nil, editingPlaceholderLabel.superview == nil {
+                addSubview(editingPlaceholderLabel)
+            }
+            setNeedsLayout()
+        }
+    }
+    override var text: String? {
+        didSet {
+            // Programmatic changes don't trigger a layout, but they change whether the hint shows.
+            setNeedsLayout()
+        }
+    }
     var defaultPlaceholderColor: UIColor = FinancialConnectionsAppearance.Colors.textSubdued
     var floatingPlaceholderColor: UIColor = FinancialConnectionsAppearance.Colors.textSubdued
     private var placeholderColor: UIColor {
@@ -578,6 +610,15 @@ private class FloatingPlaceholderTextField: UITextField {
         if !changingFirstResponderStatus {
             layoutPlaceholder(animated: false)
         }
+        layoutEditingPlaceholder()
+    }
+
+    private func layoutEditingPlaceholder() {
+        guard editingPlaceholder != nil else { return }
+        editingPlaceholderLabel.font = font
+        editingPlaceholderLabel.textAlignment = textAlignment
+        editingPlaceholderLabel.frame = textEntryFrame()
+        editingPlaceholderLabel.isHidden = !(isEditing && (text?.isEmpty ?? true))
     }
 
     override func becomeFirstResponder() -> Bool {
@@ -585,6 +626,7 @@ private class FloatingPlaceholderTextField: UITextField {
         let ret = super.becomeFirstResponder()
         layoutPlaceholder(animated: true)
         changingFirstResponderStatus = false
+        setNeedsLayout()
         return ret
     }
 
@@ -593,6 +635,7 @@ private class FloatingPlaceholderTextField: UITextField {
         let ret = super.resignFirstResponder()
         layoutPlaceholder(animated: true)
         changingFirstResponderStatus = false
+        setNeedsLayout()
         return ret
     }
 
