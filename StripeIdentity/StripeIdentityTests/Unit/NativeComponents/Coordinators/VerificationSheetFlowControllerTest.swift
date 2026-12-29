@@ -501,6 +501,42 @@ final class VerificationSheetFlowControllerTest: XCTestCase {
         XCTAssertTrue(mockDelegate.didDismissCalled)
     }
 
+    func testDismissReleasesScreens() throws {
+        // Given
+        let navigationController = try XCTUnwrap(
+            flowController.navigationController as? IdentityFlowNavigationController
+        )
+        weak var screen: UIViewController?
+        autoreleasepool {
+            let viewController = UIViewController()
+            navigationController.setViewControllers([viewController], animated: false)
+            screen = viewController
+        }
+
+        // When
+        flowController.identityFlowNavigationControllerDidDismiss(navigationController)
+
+        // Then
+        XCTAssertNil(screen)
+        XCTAssertIs(navigationController.topViewController as Any, LoadingViewController.self)
+    }
+
+    func testEmbeddedFlowKeepsScreenAfterItFinishes() throws {
+        // Given
+        let navigationController = try XCTUnwrap(
+            flowController.navigationController as? IdentityFlowNavigationController
+        )
+        let screen = UIViewController()
+        navigationController.setViewControllers([screen], animated: false)
+        navigationController.configureForEmbedding()
+
+        // When
+        flowController.identityFlowNavigationControllerDidDismiss(navigationController)
+
+        // Then
+        XCTAssertEqual(navigationController.viewControllers, [screen])
+    }
+
     func testCanPopToScreen() {
         let mockViewController = MockIdentityDataCollectingViewController(
             fields: Set(StripeAPI.VerificationPageFieldType.allCases).subtracting([

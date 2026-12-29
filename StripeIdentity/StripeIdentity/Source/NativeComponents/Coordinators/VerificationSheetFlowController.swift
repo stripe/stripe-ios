@@ -891,6 +891,14 @@ extension VerificationSheetFlowController: IdentityFlowNavigationControllerDeleg
         }
 
         delegate?.verificationSheetFlowControllerDidDismissNativeView(self)
+
+        // The app can keep the closed sheet. Release its screens, or a scan starts
+        // again when the app returns to the foreground. An embedded flow can still
+        // be visible here, and its host releases it.
+        if !navigationController.isEmbedded {
+            navigationController.setViewControllers([LoadingViewController()], animated: false)
+            navigationController.configureBorderlessNavigationBar()
+        }
     }
 }
 

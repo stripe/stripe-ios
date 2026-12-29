@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Fixed] Fixed an issue where the camera could start again after the user closed the verification sheet.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect
