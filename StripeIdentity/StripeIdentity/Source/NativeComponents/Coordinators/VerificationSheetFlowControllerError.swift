@@ -29,7 +29,7 @@ enum VerificationSheetFlowControllerError: Error {
 
 extension VerificationSheetFlowControllerError: LocalizedError {
     /// Localized description of the error that displays to the user inside `ErrorViewController`
-    var localizedDescription: String {
+    var errorDescription: String? {
         // Note: Since this displays to end-users, these are all errors that
         // occur as a result of a bad server-side configuration that the user
         // cannot action on, only display a generic error message.

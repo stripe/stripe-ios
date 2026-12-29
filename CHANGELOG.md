@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Fixed] Fixed an issue where StripeIdentity could show an error instead of the web fallback when the backend sent a status or requirement that the SDK version doesn't know.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect

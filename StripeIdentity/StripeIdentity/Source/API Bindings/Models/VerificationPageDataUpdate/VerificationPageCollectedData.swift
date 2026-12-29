@@ -97,6 +97,8 @@ extension StripeAPI.VerificationPageCollectedData {
             self.phone = nil
         case .phoneOtp:
             self.phoneOtp = nil
+        case .unparsable:
+            break
         }
     }
 

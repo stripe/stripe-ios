@@ -20,6 +20,8 @@ extension StripeAPI {
         case address = "address"
         case phoneNumber = "phone_number"
         case phoneOtp = "phone_otp"
+        /// An unknown requirement of a `VerificationPage`. `VerificationPageData` does not accept unknown requirements.
+        case unparsable
     }
 }
 
