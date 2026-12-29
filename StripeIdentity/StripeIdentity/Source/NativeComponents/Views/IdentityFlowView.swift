@@ -137,6 +137,10 @@ class IdentityFlowView: UIView {
     private let buttonTopContentView = HTMLTextView()
     private let buttonBottomContentContainer = UIView()
 
+    private var areButtonsPinned: Bool {
+        buttonBackgroundView.superview === self
+    }
+
     private var flowViewDelegate: IdentityFlowViewDelegate?
 
     // MARK: Configured properties
@@ -205,14 +209,13 @@ class IdentityFlowView: UIView {
         // Update the scrollView's inset based on the height of the button
         // container so that the content displays above the container plus
         // buttonSpacing when scrolled all the way to the bottom
-        let bottomInset = buttonBackgroundView.frame.height + Style.buttonSpacing + buttonTopBackgroundView.frame.height
+        let buttonHeight = areButtonsPinned ? buttonBackgroundView.frame.height + buttonTopBackgroundView.frame.height : 0
+        let bottomInset = buttonHeight + Style.buttonSpacing
 
         scrollView.verticalScrollIndicatorInsets.bottom = bottomInset
         scrollView.contentInset.bottom = bottomInset
 
-        if scrollView.contentSize.height > 0 {
-            flowViewDelegate?.scrollViewFullyLaidOut(scrollView)
-        }
+        flowViewDelegate?.scrollViewFullyLaidOut(scrollView)
 
         initialScrollViewBottomInsect = scrollView.contentInset.bottom
     }
@@ -280,9 +283,9 @@ extension IdentityFlowView {
             buttonTopBackgroundView.trailingAnchor.constraint(equalTo: trailingAnchor),
             buttonTopBackgroundView.bottomAnchor.constraint(equalTo: buttonBackgroundView.topAnchor),
 
-            buttonTopContentView.centerXAnchor.constraint(equalTo: safeAreaLayoutGuide.centerXAnchor),
+            buttonTopContentView.centerXAnchor.constraint(equalTo: buttonTopBackgroundView.centerXAnchor),
             // Limit width without pinning
-            buttonTopContentView.widthAnchor.constraint(lessThanOrEqualTo: safeAreaLayoutGuide.widthAnchor, constant: -(Style.buttonInsets.leading + Style.buttonInsets.trailing)),
+            buttonTopContentView.widthAnchor.constraint(lessThanOrEqualTo: buttonTopBackgroundView.safeAreaLayoutGuide.widthAnchor, constant: -(Style.buttonInsets.leading + Style.buttonInsets.trailing)),
             buttonTopContentView.topAnchor.constraint(equalTo: buttonTopBackgroundView.topAnchor, constant: Style.buttontopInsets.top),
             buttonTopContentView.bottomAnchor.constraint(equalTo: buttonTopBackgroundView.bottomAnchor, constant: Style.buttontopInsets.bottom),
 
@@ -314,12 +317,12 @@ extension IdentityFlowView {
         primaryButtonStyle: IdentityVerificationSheet.Configuration.PrimaryButtonStyle,
         secondaryButtonStyle: IdentityVerificationSheet.Configuration.SecondaryButtonStyle
     ) {
-        // If there are no buttons to display, hide the container view
-        guard buttonViewModels.count > 0 else {
-            buttonBackgroundView.isHidden = true
+        // If there are no buttons to display, hide the container views
+        buttonBackgroundView.isHidden = buttonViewModels.isEmpty
+        buttonTopBackgroundView.isHidden = buttonViewModels.isEmpty
+        guard !buttonViewModels.isEmpty else {
             return
         }
-        buttonBackgroundView.isHidden = false
 
         // Configure buttons and tapActions based from models after we ensure
         // there are the right number of buttons
@@ -380,6 +383,15 @@ extension IdentityFlowView {
     }
 
     fileprivate func configureButtonTop(with viewModel: HTMLTextView.ViewModel?) throws {
+        if viewModel != nil, areButtonsPinned, traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+            // Large text above the buttons could fill the screen, so let it scroll with the content. The buttons stay
+            // below it, because the text can explain what the user agrees to.
+            for view in [buttonTopBackgroundView, buttonBackgroundView] {
+                view.removeFromSuperview() // Also removes the constraints that pin it
+                scrollContainerStackView.addArrangedSubview(view)
+            }
+        }
+
         buttonTopContentView.isHidden = true
         if let viewModel = viewModel {
             do {
@@ -495,6 +507,7 @@ extension StripeUICore.Button {
         self.init()
         self.tag = index
         addTarget(target, action: action, for: .touchUpInside)
+        growToFitTitle()
     }
 
     fileprivate var index: Int {
@@ -540,10 +553,24 @@ extension StripeUICore.Button {
 
 // MARK: - Button.Configuration
 extension StripeUICore.Button {
+    /// `Button` is as high as one line of its title. This lets it grow when the title wraps.
+    func growToFitTitle() {
+        guard let titleLabel = subviews.lazy.compactMap({ $0 as? UILabel }).first else {
+            return
+        }
+        titleLabel.textAlignment = .center
+        titleLabel.topAnchor.constraint(greaterThanOrEqualTo: layoutMarginsGuide.topAnchor).isActive = true
+    }
+
     func applyIdentityButtonShape(minimumHeight: CGFloat?) {
         updateMinimumHeightConstraint(to: minimumHeight)
         if LiquidGlassDetector.isEnabledInMerchantApp {
-            ios26_applyCapsuleCornerConfiguration()
+            if traitCollection.preferredContentSizeCategory.isAccessibilityCategory {
+                // A capsule around more than one line would cut the title
+                ios26_applyDefaultCornerConfiguration()
+            } else {
+                ios26_applyCapsuleCornerConfiguration()
+            }
         }
     }
 }

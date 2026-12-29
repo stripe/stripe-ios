@@ -36,14 +36,14 @@ class PhoneOtpView: UIView {
         let label = UILabel()
         label.font = IdentityUI.instructionsFont
         label.textColor = IdentityUI.identityElementsUITheme.colors.danger
-        label.numberOfLines = 1
+        label.numberOfLines = 0
         return label
     }()
 
     private let otpErrorField = {
         let stackView = UIStackView()
         stackView.axis = .horizontal
-        stackView.alignment = .fill
+        stackView.alignment = .center
         stackView.distribution = .fill
         stackView.spacing = 8
         return stackView

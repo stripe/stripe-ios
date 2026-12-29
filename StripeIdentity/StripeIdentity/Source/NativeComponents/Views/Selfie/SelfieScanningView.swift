@@ -40,9 +40,12 @@ final class SelfieScanningView: UIView {
         static let turnPromptArrowAnimationDuration: TimeInterval = 0.45
         static let turnPromptArrowAnimationOffset: CGFloat = 5
         static var statusLabelFont: UIFont {
-            .systemFont(ofSize: 14, weight: .medium)
+            // Larger text would cover the face
+            UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 14, weight: .medium), maximumPointSize: 17)
         }
-        static let statusLabelLineHeight: CGFloat = 18
+        static var statusLabelLineHeight: CGFloat {
+            statusLabelFont.pointSize * 18 / 14
+        }
         static func statusLabelAttributedString(_ text: String) -> NSAttributedString {
             let paragraphStyle = NSMutableParagraphStyle()
             paragraphStyle.minimumLineHeight = statusLabelLineHeight
@@ -352,6 +355,7 @@ final class SelfieScanningView: UIView {
         label.textColor = .white
         label.adjustsFontForContentSizeCategory = true
         label.isHidden = true
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
         label.layer.shadowColor = UIColor.black.cgColor
         label.layer.shadowOffset = CGSize(width: 0, height: 1)
         label.layer.shadowRadius = 4
@@ -402,6 +406,7 @@ final class SelfieScanningView: UIView {
         label.textColor = .white
         label.adjustsFontForContentSizeCategory = true
         label.isHidden = true
+        label.setContentCompressionResistancePriority(.required, for: .horizontal)
         label.layer.shadowColor = UIColor.black.cgColor
         label.layer.shadowOffset = CGSize(width: 0, height: 1)
         label.layer.shadowRadius = 4
@@ -414,6 +419,7 @@ final class SelfieScanningView: UIView {
         label.font = Styling.statusLabelFont
         label.textColor = .white
         label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
         label.layer.shadowColor = UIColor.black.cgColor
         label.layer.shadowOffset = CGSize(width: 0, height: 1)
         label.layer.shadowRadius = 4
@@ -457,9 +463,10 @@ final class SelfieScanningView: UIView {
         return view
     }()
 
-    private lazy var statusLabelBottomConstraint = statusLabelContainerView.bottomAnchor.constraint(
+    /// Positions the top, so that a prompt with more than one line does not cover the capture guide above it.
+    private lazy var statusLabelBottomConstraint = statusLabelContainerView.topAnchor.constraint(
         equalTo: previewContainerView.contentView.bottomAnchor,
-        constant: -40
+        constant: -70
     )
 
     private lazy var statusLabelCenterYConstraint = statusLabelContainerView.centerYAnchor.constraint(
@@ -493,6 +500,7 @@ final class SelfieScanningView: UIView {
             "Retake Photos",
             "Button text displayed to the user to retake photo"
         ))
+        retakeSelfieButton.growToFitTitle()
         retakeSelfieButton.addTarget(self, action: #selector(didTapRetakeSelfie), for: .touchUpInside)
         return retakeSelfieButton
     }()

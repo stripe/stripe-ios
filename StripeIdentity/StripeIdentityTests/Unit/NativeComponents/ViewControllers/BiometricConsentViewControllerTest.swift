@@ -226,6 +226,30 @@ final class BiometricConsentViewControllerTest: XCTestCase {
         XCTAssertEqual(mockSheetController.savedData?.biometricConsent, true)
     }
 
+    func testScrollingExactlyToEndEnablesContinueButton() throws {
+        // Given consent content that is higher than the screen
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 480))
+        window.rootViewController = vc
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        let content = vc.flowViewModel.contentViewModel.view
+        let scrollView = try XCTUnwrap(sequence(first: content, next: \.superview).lazy.compactMap { $0 as? UIScrollView }.first)
+        let end = scrollView.contentSize.height - scrollView.frame.height + scrollView.contentInset.bottom
+
+        // When the user scrolls almost to the end
+        scrollView.contentOffset.y = end - 10
+
+        // Then the user cannot continue
+        XCTAssertFalse(vc.scrolledToBottom)
+
+        // When the user scrolls to the end, which UIKit rounds to a pixel
+        scrollView.contentOffset.y = end - 0.33
+
+        // Then the user can continue
+        XCTAssertTrue(vc.scrolledToBottom)
+    }
+
     func testSubtitle() throws {
         // Given the verification page has a biometric consent subtitle
         let expectedSubtitle = "Complete a one-time identity check to enable withdrawals."

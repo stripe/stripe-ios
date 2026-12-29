@@ -79,6 +79,7 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
         var configuration = Button.Configuration.plain()
         configuration.font = IdentityUI.preferredFont(forTextStyle: .body)
         let button = Button(configuration: configuration, title: .Localized.havingTrouble)
+        button.growToFitTitle()
         button.addTarget(self, action: #selector(didTapHavingTrouble), for: .touchUpInside)
         return button
     }()

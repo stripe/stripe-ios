@@ -10,6 +10,7 @@ import Foundation
 import iOSSnapshotTestCase
 @_spi(InternalOnlyAPI) import StripeCameraCore
 @_spi(InternalOnlyAPI) import StripeCameraCoreTestUtils
+@_spi(InternalOnlyAPI) @testable import StripeCore
 @_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 
@@ -143,6 +144,15 @@ final class SelfieScanningViewSnapshotTest: STPSnapshotTestCase {
             captureGuideHighlight: .right,
             captureGuideTarget: .right,
             captureGuideProgress: 1
+        )
+    }
+
+    func test3DFaceCaptureLongTranslation() {
+        STPLocalizationUtils.overrideLanguage(to: "de")
+        defer { STPLocalizationUtils.overrideLanguage(to: nil) }
+        verify3DFaceCaptureVideoPreview(
+            statusText: .placeFace,
+            captureGuideHighlight: .front
         )
     }
 

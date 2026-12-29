@@ -25,15 +25,15 @@ struct IdentityUI {
         bodyFont(withWeight: .regular)
     }
 
-    static func bodyFont(withWeight weight: UIFont.Weight) -> UIFont {
+    static func bodyFont(withWeight weight: UIFont.Weight, size: CGFloat = bodyFontSize) -> UIFont {
         let font: UIFont
         if let customFont = UILabel.appearance().font {
             let descriptor = customFont.fontDescriptor.addingAttributes([
                 .traits: [UIFontDescriptor.TraitKey.weight: weight],
             ])
-            font = UIFont(descriptor: descriptor, size: bodyFontSize)
+            font = UIFont(descriptor: descriptor, size: size)
         } else {
-            font = UIFont.systemFont(ofSize: bodyFontSize, weight: weight)
+            font = UIFont.systemFont(ofSize: size, weight: weight)
         }
 
         return UIFontMetrics(forTextStyle: .body).scaledFont(for: font)
@@ -50,7 +50,8 @@ struct IdentityUI {
         // If app has font set using UIAppearance, use that
         guard let font = UILabel.appearance().font else {
             if let weight = weight {
-                return UIFont.preferredFont(forTextStyle: style, weight: weight)
+                // Not `UIFont.preferredFont(forTextStyle:weight:)`: it scales a size that is already scaled
+                return UIFont.systemFont(ofSize: UIFont.systemFontSize).withPreferredSize(forTextStyle: style, weight: weight)
             } else {
                 return UIFont.preferredFont(forTextStyle: style)
             }

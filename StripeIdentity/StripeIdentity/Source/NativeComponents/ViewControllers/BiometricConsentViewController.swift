@@ -15,6 +15,17 @@ final class BiometricConsentViewController: IdentityFlowViewController {
     private let multilineContent = MultilineIconLabelHTMLView()
     private let privacyPolicyView = HTMLTextView()
 
+    /// At the accessibility text sizes, a privacy policy below the buttons would leave almost no room for the
+    /// consent text, so it scrolls with the text.
+    private lazy var privacyPolicyScrolls = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+
+    private lazy var contentStackView: UIStackView = {
+        let stackView = UIStackView(arrangedSubviews: privacyPolicyScrolls ? [multilineContent, privacyPolicyView] : [multilineContent])
+        stackView.axis = .vertical
+        stackView.spacing = Style.contentTopPadding
+        return stackView
+    }()
+
     let brandLogo: UIImage
     let showsStripeLogo: Bool
     let consentContent: StripeAPI.VerificationPageStaticContentConsentPage
@@ -40,7 +51,7 @@ final class BiometricConsentViewController: IdentityFlowViewController {
         }
     }
 
-    private var scrolledToBottomYOffset: CGFloat?
+    private var contentSizeObservation: NSKeyValueObservation?
 
     private var privacyPolicyViewModel: HTMLTextView.ViewModel {
         return .init(
@@ -127,11 +138,11 @@ final class BiometricConsentViewController: IdentityFlowViewController {
                 subtitleText: consentContent.subtitle
             ),
             contentViewModel: .init(
-                view: multilineContent,
+                view: contentStackView,
                 inset: .init(top: Style.contentTopPadding, leading: Style.contentHorizontalPadding, bottom: Style.contentBottomPadding, trailing: Style.contentHorizontalPadding)
             ),
             buttons: buttons,
-            buttonBottomContentView: privacyPolicyView,
+            buttonBottomContentView: privacyPolicyScrolls ? nil : privacyPolicyView,
             scrollViewDelegate: self,
             flowViewDelegate: self
         )
@@ -163,7 +174,7 @@ final class BiometricConsentViewController: IdentityFlowViewController {
             }
         )
 
-        // Validate and configure the privacy policy displayed below the consent buttons.
+        // Validate and configure the privacy policy.
         try privacyPolicyView.configure(with: privacyPolicyViewModel)
 
         updateUI()
@@ -216,9 +227,9 @@ extension BiometricConsentViewController: IdentityDataCollecting {
 // MARK: - UIScrollViewDelegate
 extension BiometricConsentViewController: UIScrollViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        if let scrolledToBottomYOffset = scrolledToBottomYOffset,
-            scrollView.contentOffset.y > scrolledToBottomYOffset
-        {
+        let endOffset = scrollView.contentSize.height - scrollView.frame.height + scrollView.contentInset.bottom
+        // UIKit rounds the offset to pixels
+        if !scrolledToBottom, scrollView.contentSize.height > 0, scrollView.contentOffset.y >= endOffset - 1 {
             scrolledToBottom = true
         }
     }
@@ -227,20 +238,12 @@ extension BiometricConsentViewController: UIScrollViewDelegate {
 // MARK: - IdentityFlowViewDelegate
 extension BiometricConsentViewController: IdentityFlowViewDelegate {
     func scrollViewFullyLaidOut(_ scrollView: UIScrollView) {
-        guard scrolledToBottomYOffset == nil else {
-            return
-        }
+        // If all of the content is visible, the user cannot scroll
+        scrollViewDidScroll(scrollView)
 
-        let initialContentYOffset = scrollView.contentOffset.y
-        let contentSizeHeight = scrollView.contentSize.height
-        let visibleContentHeight =
-            scrollView.frame.size.height + initialContentYOffset - scrollView.contentInset.bottom
-        let nonVisibleContentHeight = contentSizeHeight - visibleContentHeight
-        scrolledToBottomYOffset = initialContentYOffset + nonVisibleContentHeight
-
-        // all content is visible, not scrollable
-        if visibleContentHeight > contentSizeHeight {
-            scrolledToBottom = true
+        // The content gets its size after this, and the size changes when the text wraps
+        contentSizeObservation = contentSizeObservation ?? scrollView.observe(\.contentSize) { [weak self] scrollView, _ in
+            self?.scrollViewDidScroll(scrollView)
         }
     }
 }
