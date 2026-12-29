@@ -382,6 +382,7 @@ final class SelfieScanningView: UIView {
         return blurView
     }()
 
+    var isReduceMotionEnabled = { UIAccessibility.isReduceMotionEnabled }
     private var isPreviewBlurVisible = false
     private var previewBlurAnimator: UIViewPropertyAnimator?
     private var isStatusLabelVisible = false
@@ -944,7 +945,8 @@ extension SelfieScanningView {
                 let arrowLabel = configuration.placesAfterText
                     ? trailingTurnPromptArrowLabel
                     : leadingTurnPromptArrowLabel
-                if arrowLabel.layer.animation(forKey: turnPromptArrowAnimationKey) != nil {
+                let isMoving = arrowLabel.layer.animation(forKey: turnPromptArrowAnimationKey) != nil
+                if isMoving != isReduceMotionEnabled() {
                     return
                 }
             } else {
@@ -979,6 +981,8 @@ extension SelfieScanningView {
     }
 
     private func startTurnPromptArrowAnimation(on label: UILabel, offset: CGFloat) {
+        guard !isReduceMotionEnabled() else { return }
+
         let animation = CABasicAnimation(keyPath: "transform.translation.x")
         animation.fromValue = 0
         animation.toValue = offset

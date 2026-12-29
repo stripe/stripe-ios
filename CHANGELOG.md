@@ -5,6 +5,7 @@ MINOR
 
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
+* [Changed] Document and selfie capture in StripeIdentity now respect the Reduce Motion setting.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect
