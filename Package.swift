@@ -130,7 +130,8 @@ let package = Package(
             resources: [
                 .process("Resources/Audio"),
                 .process("Resources/Images"),
-                .copy("Resources/face_landmarker.task")
+                .copy("Resources/face_landmarker.task"),
+                .process("PrivacyInfo.xcprivacy")
             ]
         ),
         .target(
