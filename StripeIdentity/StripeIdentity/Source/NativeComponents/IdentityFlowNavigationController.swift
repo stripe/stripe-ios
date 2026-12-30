@@ -25,7 +25,7 @@ protocol IdentityFlowNavigationControllerDelegate: AnyObject {
     )
 }
 
-final class IdentityFlowNavigationController: UINavigationController {
+final class IdentityFlowNavigationController: PrivacyNavigationController {
 
     weak var identityDelegate: IdentityFlowNavigationControllerDelegate?
     private(set) var isEmbedded = false

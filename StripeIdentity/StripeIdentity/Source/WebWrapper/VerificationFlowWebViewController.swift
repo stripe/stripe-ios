@@ -89,7 +89,7 @@ final class VerificationFlowWebViewController: UIViewController {
             clientSecret: clientSecret,
             delegate: delegate
         )
-        let navigationController = UINavigationController(rootViewController: viewController)
+        let navigationController = PrivacyNavigationController(rootViewController: viewController)
         return navigationController
     }
 
