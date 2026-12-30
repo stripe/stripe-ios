@@ -74,6 +74,24 @@ final class SelfieWarmupViewControllerTest: XCTestCase {
         )
     }
 
+    func testTrainingConsentDirectionIsIndependentOfHeading() throws {
+        // Given consent text in a right-to-left language, below the English heading
+        let vc = try SelfieWarmupViewController(
+            sheetController: mockSheetController,
+            trainingConsentText: "اسمح لنا"
+        )
+
+        // When it is rendered
+        let html = try XCTUnwrap(vc.flowViewModel.buttonTopContentViewModel?.text)
+        let string = try NSAttributedString.createHtmlString(htmlText: html, style: .default)
+
+        // Then each part has the direction of its own language
+        let directions = [0, string.length - 1].map {
+            (string.attribute(.paragraphStyle, at: $0, effectiveRange: nil) as? NSParagraphStyle)?.baseWritingDirection
+        }
+        XCTAssertEqual(directions, [.leftToRight, .rightToLeft])
+    }
+
     func testBiometricConsentLayoutUsesServerCopy() throws {
         let trainingConsentText = try XCTUnwrap(
             SelfieWarmupViewControllerTest.mockVerificationPage.selfie?

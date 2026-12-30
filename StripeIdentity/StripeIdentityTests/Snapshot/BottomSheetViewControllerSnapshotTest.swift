@@ -86,6 +86,23 @@ final class BottomSheetViewControllerSnapshotTest: STPSnapshotTestCase {
         )
     }
 
+    func testTappableRowRightToLeft() throws {
+        let view = try BottomSheetView(
+            content: .init(
+                bottomsheetId: "row",
+                title: nil,
+                lines: [.init(icon: .document, title: "Tappable row", content: "")]
+            ),
+            didTapClose: {},
+            didTapRow: { _ in },
+            didOpenURL: { _ in }
+        )
+        view.forceRightToLeftLayout()
+        view.frame = CGRect(x: 0, y: 0, width: 375, height: 200)
+
+        STPSnapshotVerifyView(view)
+    }
+
     private func verify(
         _ content: StripeAPI.VerificationPageStaticContentBottomSheetContent,
         file: StaticString = #filePath,

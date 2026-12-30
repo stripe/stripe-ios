@@ -147,7 +147,7 @@ final class BottomSheetView: UIView {
                         .init(
                             text: line.title,
                             accessibilityLabel: nil,
-                            accessory: UIImage(systemName: "chevron.right").map {
+                            accessory: UIImage(systemName: "chevron.forward").map {
                                 .icon($0.withTintColor(.tertiaryLabel, renderingMode: .alwaysOriginal))
                             },
                             onTap: { didTapRow(index) },

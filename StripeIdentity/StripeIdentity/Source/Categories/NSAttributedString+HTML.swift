@@ -240,7 +240,7 @@ private extension NSMutableAttributedString {
         let htmlTemplate = """
             <html>
                 <head>\(style.styleElementText)</head>
-                <body>\(htmlText)</body>
+                <body dir="auto">\(htmlText)</body>
             </html>
             """
         let data = Data(htmlTemplate.utf8)
