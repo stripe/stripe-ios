@@ -16,7 +16,10 @@ extension DocumentCaptureViewController {
     }
 
     func scanningTextWithNoInput(availableIDTypes: [String], for side: DocumentSide) -> String {
-        let localizedTypes = availableIDTypes.compactMap { $0.uiIDType() }
+        // On the front, use the short text to leave one of the three reserved lines for the hint, so that the camera
+        // doesn't move. The short text for the back is wrong for a driver's license: it says "identity card".
+        let localizedTypes = side == .front && imageScanningSession.isLensSmudged
+            ? [] : availableIDTypes.compactMap { $0.uiIDType() }
 
         func fallback() -> String {
             switch side {
@@ -97,6 +100,17 @@ extension DocumentCaptureViewController {
                 return String.Localized.move_closer
             }
         }
+    }
+
+    /// Adds a line below the guidance, so the hint never hides what the user must do next
+    func addingCleanLensHint(to guidance: String) -> String {
+        guard imageScanningSession.isLensSmudged else {
+            return guidance
+        }
+        return guidance + "\n" + STPLocalizedString(
+            "Clean your camera lens",
+            "Instructional text when the camera lens is smudged"
+        )
     }
 
     static var scannedInstructionalText: String {

@@ -41,6 +41,8 @@ import AVKit
 
     func getCameraProperties() -> CameraSession.DeviceProperties?
 
+    var isLensSmudged: Bool { get }
+
     func startSession(
         completeOn queue: DispatchQueue,
         completion: @escaping () -> Void
@@ -248,6 +250,20 @@ import AVKit
         )
     }
 
+    /// Whether the back camera found a smudge on its lens. Always false on devices that can't detect this.
+    ///
+    /// - Note: Like `getCameraProperties`, this can only be called on the camera session thread.
+    public var isLensSmudged: Bool {
+        dispatchPrecondition(condition: .onQueue(sessionQueue))
+
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            return videoDeviceInput?.device.cameraLensSmudgeDetectionStatus == .smudged
+        }
+        #endif
+        return false
+    }
+
     /// Attempts to switch camera input to a new camera position.
     /// - Parameters:
     ///   - position: The camera position to toggle to
@@ -291,6 +307,7 @@ import AVKit
                 return
             }
 
+            self.enableLensSmudgeDetectionIfSupported()
             self.session.startRunning()
         }
     }
@@ -470,6 +487,40 @@ extension CameraSession {
             device.automaticallyEnablesLowLightBoostWhenAvailable = true
         }
         device.unlockForConfiguration()
+    }
+
+    /// Call this after the session is configured, because support depends on the final format,
+    /// and before it runs, because enabling is slow while it runs.
+    fileprivate func enableLensSmudgeDetectionIfSupported() {
+        dispatchPrecondition(condition: .onQueue(sessionQueue))
+
+        #if compiler(>=6.2)
+        guard #available(iOS 26.0, *),
+            let device = videoDeviceInput?.device,
+            // Nothing shows the result for the front camera
+            device.position == .back,
+            (try? device.lockForConfiguration()) != nil
+        else {
+            return
+        }
+        defer {
+            device.unlockForConfiguration()
+        }
+
+        // Enabling throws an Objective-C exception if the format doesn't support it.
+        // Only the lock keeps the app from changing the format after this check.
+        guard device.activeFormat.isCameraLensSmudgeDetectionSupported,
+            !device.isCameraLensSmudgeDetectionEnabled
+        else {
+            return
+        }
+
+        // Check again every few seconds, so the result changes after the user cleans the lens
+        device.setCameraLensSmudgeDetectionEnabled(
+            true,
+            detectionInterval: CMTime(seconds: 5, preferredTimescale: 1)
+        )
+        #endif
     }
 }
 

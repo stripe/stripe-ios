@@ -65,6 +65,9 @@
 /* Title for document front warmup page when the user can upload a digital ID or scan a physical ID */
 "Choose how to verify your identity" = "Choose how to verify your identity";
 
+/* Instructional text when the camera lens is smudged */
+"Clean your camera lens" = "Clean your camera lens";
+
 /* Back button title for returning to consent screen of Identity verification */
 "Consent" = "Consent";
 

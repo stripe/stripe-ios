@@ -47,6 +47,7 @@ import XCTest
 
     public private(set) var sessionPreset: AVCaptureSession.Preset?
     public private(set) var outputSettings: [String: Any]?
+    public var isLensSmudged = false
 
     public func configureSession(
         configuration: CameraSession.Configuration,
