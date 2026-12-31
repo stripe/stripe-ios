@@ -5,6 +5,7 @@
 //  Created by Mel Ludowise on 8/27/21.
 //
 
+import SwiftUI
 import UIKit
 
 class MainViewController: UIViewController {
@@ -20,10 +21,19 @@ class MainViewController: UIViewController {
         buildVersionLabel.text = "v\(version) build \(build)"
     }
 
+    func addSwiftUIExampleButton() {
+        let action = UIAction(title: "IdentityVerificationSheet (SwiftUI)") { [weak self] _ in
+            self?.show(UIHostingController(rootView: ExampleSwiftUIVerificationView()), sender: nil)
+        }
+        let button = UIButton(type: .system, primaryAction: action)
+        (verificationSheetButton.superview as? UIStackView)?.addArrangedSubview(button)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
         setupBuildVersionLabel()
+        addSwiftUIExampleButton()
 
         verificationSheetButton.isEnabled = true
     }
