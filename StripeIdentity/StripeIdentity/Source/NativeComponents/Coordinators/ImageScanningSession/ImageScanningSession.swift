@@ -84,6 +84,7 @@ final class ImageScanningSession<
     let permissionsManager: CameraPermissionsManagerProtocol
     let cameraSession: CameraSessionProtocol
     let appSettingsHelper: AppSettingsHelperProtocol
+    let clock: ImageScanningClock
 
     // MARK: Init
 
@@ -95,7 +96,8 @@ final class ImageScanningSession<
         scanner: ScannerType,
         concurrencyManager: ImageScanningConcurrencyManagerProtocol,
         cameraPermissionsManager: CameraPermissionsManagerProtocol,
-        appSettingsHelper: AppSettingsHelperProtocol
+        appSettingsHelper: AppSettingsHelperProtocol,
+        clock: ImageScanningClock
     ) {
         self.state = initialState
         self.initialCameraPosition = initialCameraPosition
@@ -105,6 +107,7 @@ final class ImageScanningSession<
         self.concurrencyManager = concurrencyManager
         self.permissionsManager = cameraPermissionsManager
         self.appSettingsHelper = appSettingsHelper
+        self.clock = clock
 
         super.init()
 
@@ -217,10 +220,7 @@ final class ImageScanningSession<
         // The camera can still start or finish a scan after the screen capture began
         guard !UIScreen.main.isCaptured else { return }
 
-        timeoutTimer = Timer.scheduledTimer(
-            withTimeInterval: autocaptureTimeout(expectedClassification),
-            repeats: false
-        ) { [weak self] _ in
+        timeoutTimer = clock.scheduleTimer(after: autocaptureTimeout(expectedClassification)) { [weak self] in
             self?.handleTimeout(expectedClassification: expectedClassification)
         }
     }

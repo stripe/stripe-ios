@@ -108,12 +108,9 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
                 return
             }
             poseInstructionPhase = scanningState.phase
-            poseInstructionStartTime = CACurrentMediaTime()
+            poseInstructionStartTime = clock.mediaTime
             stopPoseInstructionTimer()
-            poseInstructionTimer = Timer.scheduledTimer(
-                withTimeInterval: Constants.poseInstructionDuration,
-                repeats: false
-            ) { [weak self] _ in
+            poseInstructionTimer = clock.scheduleTimer(after: Constants.poseInstructionDuration) { [weak self] in
                 self?.poseInstructionTimer = nil
                 self?.updateUI()
             }
@@ -133,7 +130,7 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
             return false
         }
 
-        return CACurrentMediaTime() - poseInstructionStartTime < Constants.poseInstructionDuration
+        return clock.mediaTime - poseInstructionStartTime < Constants.poseInstructionDuration
     }
 
     func clearPoseInstructionState() {
@@ -300,9 +297,8 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
     private var captureAcknowledgementTimer: Timer?
     private var poseInstructionTimer: Timer?
     private var poseCaptureFallbackTimer: Timer?
-    private let poseBestFramePicker = FaceCapturePoseBestFramePicker(
-        window: Constants.poseBestFrameCaptureDuration
-    )
+    private let poseBestFramePicker: FaceCapturePoseBestFramePicker
+    private var clock: ImageScanningClock { imageScanningSession.clock }
 
     private var currentCaptureGuideHighlight: SelfieScanningView.ViewModel.CaptureGuideHighlight = .none
     private var currentCaptureGuideProgress: CGFloat = 0
@@ -331,6 +327,10 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
         self.imageScanningSession = imageScanningSession
         self.selfieUploader = selfieUploader
         self.captureAcceptanceFeedbackGenerator = captureAcceptanceFeedbackGenerator
+        self.poseBestFramePicker = FaceCapturePoseBestFramePicker(
+            window: Constants.poseBestFrameCaptureDuration,
+            clock: imageScanningSession.clock
+        )
         super.init(sheetController: sheetController, analyticsScreenName: .selfieCapture)
         imageScanningSession.setDelegate(delegate: self)
     }
@@ -349,7 +349,8 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
         cameraPermissionsManager: CameraPermissionsManagerProtocol = CameraPermissionsManager
             .shared,
         appSettingsHelper: AppSettingsHelperProtocol = AppSettingsHelper.shared,
-        notificationCenter: NotificationCenter = .default
+        notificationCenter: NotificationCenter = .default,
+        clock: ImageScanningClock = ImageScanningClock()
     ) {
         self.init(
             apiConfig: apiConfig,
@@ -368,7 +369,8 @@ final class SelfieCaptureViewController: IdentityFlowViewController {
                         screenName: .selfieCapture
                     ),
                 cameraPermissionsManager: cameraPermissionsManager,
-                appSettingsHelper: appSettingsHelper
+                appSettingsHelper: appSettingsHelper,
+                clock: clock
             ),
             selfieUploader: selfieUploader,
             captureAcceptanceFeedbackGenerator: captureAcceptanceFeedbackGenerator,
@@ -428,13 +430,9 @@ private extension SelfieCaptureViewController {
         // image from the camera feed in
         // `imageScanningSessionShouldScanCameraOutput`
         sampleTimer?.invalidate()
-        sampleTimer = Timer.scheduledTimer(
-            withTimeInterval: TimeInterval(milliseconds: apiConfig.sampleInterval),
-            repeats: false,
-            block: { [weak self] _ in
-                self?.sampleTimer = nil
-            }
-        )
+        sampleTimer = clock.scheduleTimer(after: TimeInterval(milliseconds: apiConfig.sampleInterval)) { [weak self] in
+            self?.sampleTimer = nil
+        }
     }
 
     func stopSampleTimer() {
@@ -482,10 +480,7 @@ private extension SelfieCaptureViewController {
         poseCaptureFallbackPhase = phase
         poseCaptureFallbackDidExpire = false
         latestPoseCaptureFallbackSample = nil
-        poseCaptureFallbackTimer = Timer.scheduledTimer(
-            withTimeInterval: Constants.poseCaptureFallbackDuration,
-            repeats: false
-        ) { [weak self] _ in
+        poseCaptureFallbackTimer = clock.scheduleTimer(after: Constants.poseCaptureFallbackDuration) { [weak self] in
             self?.poseCaptureFallbackTimer = nil
             self?.poseCaptureFallbackDidExpire = true
             self?.capturePoseFallbackIfPossible()
@@ -1141,10 +1136,7 @@ private extension SelfieCaptureViewController {
         let duration = duration ?? (enable3DFaceCapture
             ? Constants.threeDCaptureAcknowledgementDuration
             : Constants.legacyCaptureAcknowledgementDuration)
-        captureAcknowledgementTimer = Timer.scheduledTimer(
-            withTimeInterval: duration,
-            repeats: false
-        ) { [weak self] _ in
+        captureAcknowledgementTimer = clock.scheduleTimer(after: duration) { [weak self] in
             self?.captureAcknowledgementTimer = nil
             block()
         }
@@ -1188,13 +1180,15 @@ private final class FaceCapturePoseBestFramePicker {
     }
 
     private let window: TimeInterval
+    private let clock: ImageScanningClock
     private var timer: Timer?
     private var expectedPose: FaceCapturePose?
     private var bestSample: FaceScannerInputOutput?
     private var didPick: ((Pick) -> Void)?
 
-    init(window: TimeInterval) {
+    init(window: TimeInterval, clock: ImageScanningClock) {
         self.window = window
+        self.clock = clock
     }
 
     func start(
@@ -1206,7 +1200,7 @@ private final class FaceCapturePoseBestFramePicker {
         self.expectedPose = expectedPose
         bestSample = initialSample
         self.didPick = didPick
-        timer = Timer.scheduledTimer(withTimeInterval: window, repeats: false) { [weak self] _ in
+        timer = clock.scheduleTimer(after: window) { [weak self] in
             self?.pickBestSample()
         }
     }
