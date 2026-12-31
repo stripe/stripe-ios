@@ -186,6 +186,9 @@ final class ImageScanningSession<
         // hogging the CameraSession's sessionQueue.
         self.state = .scanning(expectedClassification, .initialValue())
 
+        // The scan starts when the user can see the camera again
+        guard !UIScreen.main.isCaptured else { return }
+
         delegate?.imageScanningSession(
             self,
             willStartScanningForClassification: expectedClassification
@@ -211,6 +214,9 @@ final class ImageScanningSession<
     func startTimeoutTimer(expectedClassification: ExpectedClassificationType) {
         timeoutTimer?.invalidate()
 
+        // The camera can still start or finish a scan after the screen capture began
+        guard !UIScreen.main.isCaptured else { return }
+
         timeoutTimer = Timer.scheduledTimer(
             withTimeInterval: autocaptureTimeout(expectedClassification),
             repeats: false
@@ -234,6 +240,12 @@ final class ImageScanningSession<
             name: UIApplication.willEnterForegroundNotification,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screenCaptureDidChange),
+            name: UIScreen.capturedDidChangeNotification,
+            object: nil
+        )
     }
 
     // MARK: - App Backgrounding
@@ -245,6 +257,17 @@ final class ImageScanningSession<
     @objc func appDidEnterForeground() {
         if case .scanning(let expectedClassification, _) = state {
             startScanning(expectedClassification: expectedClassification)
+        }
+    }
+
+    // MARK: - Screen Capture
+
+    /// `ScreenCaptureCoverView` hides the camera from the user too, so the scan stops like in the background
+    @objc func screenCaptureDidChange() {
+        if UIScreen.main.isCaptured {
+            appDidEnterBackground()
+        } else if UIApplication.shared.applicationState != .background {
+            appDidEnterForeground()
         }
     }
 
@@ -331,10 +354,11 @@ final class ImageScanningSession<
             completeOn: .main
         ) { [weak self] scannerOutput in
             // The completion block could get called after we've already found
-            // a high quality image for this document side or timed out, so
-            // verify that we're still scanning for the same document side
-            // before handling the image.
+            // a high quality image for this document side or timed out, or
+            // after a screen capture began, so verify that we're still
+            // scanning for the same document side before handling the image.
             guard let self = self,
+                !UIScreen.main.isCaptured,
                 case .scanning(expectedClassification, _) = self.state
             else {
                 return

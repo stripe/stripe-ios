@@ -8,6 +8,7 @@
 
 import AVKit
 @_spi(InternalOnlyAPI) import StripeCore
+@_spi(InternalOnlyAPI) import StripeUICore
 import UIKit
 import WebKit
 
@@ -122,6 +123,7 @@ final class VerificationFlowWebViewController: UIViewController {
             if self.verificationWebView !== self.view {
                 self.verificationWebView?.frame = self.view.frame
                 self.view = self.verificationWebView
+                self.view.addAndPinSubview(ScreenCaptureCoverView())
             }
 
             // Set delegate

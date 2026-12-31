@@ -6,6 +6,7 @@ MINOR
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 * [Changed] Screens in StripeIdentity that show the camera, ID photos, selfies or personal data are now hidden in the app switcher.
+* [Changed] Screens in StripeIdentity that show the camera, ID photos, selfies or personal data are now hidden while the screen is recorded, mirrored or shared.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect
