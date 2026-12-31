@@ -37,6 +37,7 @@ class PaymentSheetFormFactory {
     let collectsTaxFromBillingAddress: Bool
     let isSettingUp: Bool
     let countryCode: String?
+    let merchantCountryCode: String?
     let currency: String?
     let cardBrandChoiceEligible: Bool
     let savePaymentMethodConsentBehavior: SavePaymentMethodConsentBehavior
@@ -152,6 +153,7 @@ class PaymentSheetFormFactory {
                   collectsTaxFromBillingAddress: intent.collectsTaxFromBillingAddress,
                   isSettingUp: isSettingUp,
                   countryCode: elementsSession.countryCode,
+                  merchantCountryCode: elementsSession.merchantCountryCode,
                   currency: intent.currency,
                   savePaymentMethodConsentBehavior: Self.makeSavePaymentMethodConsentBehavior(
                     configuration: configuration,
@@ -191,6 +193,7 @@ class PaymentSheetFormFactory {
         collectsTaxFromBillingAddress: Bool,
         isSettingUp: Bool,
         countryCode: String?,
+        merchantCountryCode: String? = nil,
         currency: String? = nil,
         savePaymentMethodConsentBehavior: SavePaymentMethodConsentBehavior,
         allowsSetAsDefaultPM: Bool = false,
@@ -226,6 +229,7 @@ class PaymentSheetFormFactory {
         self.collectsTaxFromBillingAddress = collectsTaxFromBillingAddress
         self.isSettingUp = isSettingUp
         self.countryCode = countryCode
+        self.merchantCountryCode = merchantCountryCode
         self.currency = currency
         self.cardBrandChoiceEligible = cardBrandChoiceEligible
         self.savePaymentMethodConsentBehavior = savePaymentMethodConsentBehavior

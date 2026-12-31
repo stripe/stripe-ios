@@ -11,8 +11,10 @@ import Foundation
 
 extension PaymentSheetFormFactory {
     func makePix() -> PaymentMethodElement {
-        // Domestic Pix does not require any Pix-specific fields or disclosure.
-        guard countryCode != "BR" else {
+        let isDomestic = (merchantCountryCode ?? countryCode) == "BR"
+        // Domestic Pix does not require any Pix-specific fields or disclosure. Buyers abroad still enter their tax ID
+        // if Pix is saved for later.
+        guard !isDomestic || (isSettingUp && countryCode != "BR") else {
             return makeContactInformationAndBillingAddressForm()
         }
 
@@ -44,7 +46,7 @@ extension PaymentSheetFormFactory {
             ]
         ))
 
-        let elements: [Element?] = [contactInformation, taxIDSection, billingAddress, disclosure]
+        let elements: [Element?] = [contactInformation, taxIDSection, billingAddress, isDomestic ? nil : disclosure]
         return FormElement(autoSectioningElements: elements.compactMap { $0 }, theme: theme)
     }
 }
