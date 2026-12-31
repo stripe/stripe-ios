@@ -62,6 +62,8 @@ final class DocumentCaptureViewController: IdentityFlowViewController {
     // MARK: Views
 
     let documentCaptureView = DocumentCaptureView()
+    /// The guidance or the error, because the camera can start or fail before the screen appears.
+    override var voiceOverStartView: UIView { documentCaptureView.visibleContentView }
     private lazy var captureModeControl: UISegmentedControl = {
         let control = UISegmentedControl(items: [
             String.Localized.liveCaptureMode,
@@ -752,8 +754,14 @@ extension DocumentCaptureViewController: ImageScanningSessionDelegate {
 
     func imageScanningSessionDidUpdate(_ scanningSession: DocumentImageScanningSession) {
         updateUI()
-        // Notify accessibility engine that the layout has changed
-        UIAccessibility.post(notification: .layoutChanged, argument: nil)
+        switch scanningSession.state {
+        case .scanning:
+            break // Changes with every frame, and the view announces new guidance
+        case .noCameraAccess, .cameraError, .timeout:
+            VoiceOver.focus(voiceOverStartView)
+        case .initial, .scanned, .saving:
+            VoiceOver.post(.layoutChanged, nil)
+        }
     }
 
     func imageScanningSessionDidReset(_ scanningSession: DocumentImageScanningSession) {
@@ -781,7 +789,7 @@ extension DocumentCaptureViewController: ImageScanningSessionDelegate {
         bestFramePicker.reset()
         latestCapturedCameraFrame = nil
         // Focus the accessibility VoiceOver back onto the capture view
-        UIAccessibility.post(notification: .layoutChanged, argument: self.documentCaptureView)
+        VoiceOver.focus(voiceOverStartView)
 
         // Prepare feedback generators
         self.feedbackGenerator = UINotificationFeedbackGenerator()

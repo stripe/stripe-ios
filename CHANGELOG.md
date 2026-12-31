@@ -6,6 +6,7 @@ MINOR
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 * [Fixed] Fixed cut text, overlapping buttons and a consent button that could stay disabled in StripeIdentity, with large text sizes and long translations.
+* [Fixed] StripeIdentity now works with VoiceOver: new screens start at their title, and camera guidance, upload status and errors are spoken.
 
 ## 27.2.0 2026-12-19
 ### StripeConnect

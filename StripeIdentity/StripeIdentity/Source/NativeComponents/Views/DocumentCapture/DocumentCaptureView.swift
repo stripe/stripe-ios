@@ -25,6 +25,8 @@ final class DocumentCaptureView: UIView {
 
     private let errorView = ErrorView()
 
+    var visibleContentView: UIView { scanningView.isHidden ? errorView : scanningView }
+
     private lazy var stackView: UIStackView = {
         let stackView = UIStackView()
         stackView.axis = .vertical

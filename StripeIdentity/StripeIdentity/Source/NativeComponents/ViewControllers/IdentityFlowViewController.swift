@@ -57,6 +57,10 @@ class IdentityFlowViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    /// Where VoiceOver starts on a new screen: at the title, not at the navigation bar.
+    var voiceOverStartView: UIView { view }
+    private var hasAppeared = false
+
     // MARK: UIView Overrides
 
     override func viewDidLoad() {
@@ -79,6 +83,11 @@ class IdentityFlowViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // When the user comes back, keep the place, but a camera screen scans again
+        if !hasAppeared || voiceOverStartView !== view {
+            VoiceOver.focus(voiceOverStartView, notification: .screenChanged)
+        }
+        hasAppeared = true
         guard let sheetController = sheetController else {
             return
         }
