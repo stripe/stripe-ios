@@ -1417,6 +1417,30 @@ class PaymentSheetFormFactoryTest: XCTestCase {
         XCTAssertNotNil(form(buyer: "US", merchant: nil).getTextFieldElement("CPF/CPNJ"))
     }
 
+    func testPixSavedForLaterWithBrazilianMerchant() {
+        func makeForm(intent: Intent, buyer: String) -> PaymentMethodElement {
+            PaymentSheetFormFactory(
+                intent: intent,
+                elementsSession: ._testValue(orderedPaymentMethodTypes: [.pix], countryCode: buyer, merchantCountryCode: "BR"),
+                configuration: .paymentElement(PaymentSheet.Configuration(), customerProvider: CustomerProvider(customer: nil)),
+                paymentMethod: .stripe(.pix)
+            ).make()
+        }
+
+        let savingIntents: [Intent] = [
+            ._testPaymentIntent(paymentMethodTypes: [.pix], setupFutureUsage: .offSession),
+            ._testSetupIntent(paymentMethodTypes: [.pix]),
+        ]
+        for intent in savingIntents {
+            // A buyer abroad enters their tax ID, without the international purchase disclosure
+            let abroad = makeForm(intent: intent, buyer: "US")
+            XCTAssertNotNil(abroad.getTextFieldElement("CPF/CPNJ"))
+            XCTAssertNil(abroad.getMandateElement())
+            // A buyer in Brazil sees the domestic form
+            XCTAssertNil(makeForm(intent: intent, buyer: "BR").getTextFieldElement("CPF/CPNJ"))
+        }
+    }
+
     func testNaverPayFundingSelector() {
         // Given
         let form = PaymentSheetFormFactory(
