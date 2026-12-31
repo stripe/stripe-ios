@@ -30,7 +30,8 @@ final class SelfieCaptureViewControllerTest: XCTestCase {
     private var mockAnalyticsClient: MockAnalyticsClientV2!
     private var mockSheetController: VerificationSheetControllerMock!
     private var mockFaceScanner: FaceScannerMock!
-    private var mockSelfieUploader: SelfieUploaderProtocol!
+    private var mockSelfieUploader: SelfieUploaderMock!
+    private var mockFeedbackGenerator: SelfieCaptureFeedbackGeneratorMock!
 
     override func setUp() {
         super.setUp()
@@ -43,7 +44,8 @@ final class SelfieCaptureViewControllerTest: XCTestCase {
             )
         )
         mockFaceScanner = .init()
-        mockSelfieUploader = SelfieUploaderMock()
+        mockSelfieUploader = .init()
+        mockFeedbackGenerator = .init()
     }
 
     func testRequestCameraAccessDeniedLogsAnalytics() {
@@ -230,6 +232,189 @@ final class SelfieCaptureViewControllerTest: XCTestCase {
         XCTAssertEqual(vc.imageScanningSession.state, .scanning(.empty, .initialValue()))
     }
 
+    func test2DSelfie() throws {
+        let vc = makeViewController()
+        startScanning(vc)
+
+        for score: Float in [0.1, 0.5, 0.9, 0.4, 0.3, 0.2, 0.6] {
+            scan(vc, yaw: 0, score: score)
+            XCTAssertEqual(videoPreview(vc)?.highlight, .front)
+        }
+        XCTAssertTrue(mockSelfieUploader.uploads.isEmpty)
+        scan(vc, yaw: 0, score: 0.7)
+
+        let upload = try XCTUnwrap(mockSelfieUploader.uploads.first)
+        XCTAssertEqual(mockSelfieUploader.uploads.count, 1)
+        XCTAssertEqual(upload.toArray.map(\.scannerOutput.faceScore), [0.1, 0.9, 0.7])
+        XCTAssertEqual(vc.imageScanningSession.state, .saving(.empty, upload))
+        XCTAssertEqual(mockFeedbackGenerator.acceptedCaptureCount, 1)
+    }
+
+    func test3DSelfie() throws {
+        // Given front samples and the right side
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+        XCTAssertEqual(videoPreview(vc)?.highlight, .front)
+        mockClock.advance(by: 1.4)
+        scan(vc, yaw: 20, score: 0.7)
+        mockClock.advance(by: 2.5)
+        XCTAssertEqual(scanningState(vc)?.phase, .left)
+
+        // When the left side is accepted
+        scan(vc, yaw: -20, score: 0.8)
+        mockClock.advance(by: 1)
+
+        // Then the upload starts when its acknowledgement ends
+        mockClock.advance(by: 1.499)
+        XCTAssertTrue(mockSelfieUploader.uploads.isEmpty)
+        XCTAssertEqual(statusText(vc), .capturedLeft)
+        mockClock.advance(by: 0.001)
+        let upload = try XCTUnwrap(mockSelfieUploader.uploads.first)
+        XCTAssertEqual(upload.toArray.map(\.capturePose), [.front, .front, .front, .left, .right])
+        XCTAssertEqual(upload.leftSide?.scannerOutput.faceScore, 0.8)
+        XCTAssertEqual(upload.rightSide?.scannerOutput.faceScore, 0.7)
+        XCTAssertEqual(vc.imageScanningSession.state, .saving(.empty, upload))
+        XCTAssertEqual(mockFeedbackGenerator.acceptedCaptureCount, 3)
+    }
+
+    func testSidesFollowOrderOfAPI() throws {
+        let apiConfig = try makeAPIConfig(poseSequence: ["left", "front", "unknown", "right"])
+        let vc = makeViewController(apiConfig: apiConfig, enable3DFaceCapture: true)
+        startScanning(vc)
+
+        scanFrontSamples(vc)
+        mockClock.advance(by: 1.4)
+        XCTAssertEqual(scanningState(vc)?.phase, .left)
+        scan(vc, yaw: -20)
+        mockClock.advance(by: 2.5)
+        XCTAssertEqual(scanningState(vc)?.phase, .right)
+    }
+
+    func testAPICanAskForOneSide() throws {
+        let vc = makeViewController(apiConfig: try makeAPIConfig(poseSequence: ["left"]), enable3DFaceCapture: true)
+        startScanning(vc)
+
+        scanFrontSamples(vc)
+        mockClock.advance(by: 1.4)
+        scan(vc, yaw: -20)
+        mockClock.advance(by: 2.5)
+
+        XCTAssertEqual(mockSelfieUploader.uploads.map { $0.toArray.map(\.capturePose) }, [[.front, .front, .front, .left]])
+    }
+
+    func testFramesDuringAcknowledgementAreIgnored() throws {
+        // Given
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+        XCTAssertFalse(vc.imageScanningSessionShouldScanCameraOutput(vc.imageScanningSession))
+        let state = vc.imageScanningSession.state
+
+        // When a frame arrives that was already in the scanner
+        scan(vc, yaw: 0)
+
+        // Then
+        XCTAssertEqual(vc.imageScanningSession.state, state)
+        XCTAssertEqual(mockFeedbackGenerator.acceptedCaptureCount, 1)
+    }
+
+    func testMarksFollowHeadToSide() throws {
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+        mockClock.advance(by: 1.4)
+
+        // The right side needs more than 15 degrees
+        for (yaw, progress) in [(7.5, 0.5), (-20, 0), (15, 1)] as [(Float, CGFloat)] {
+            scan(vc, yaw: yaw)
+            XCTAssertEqual(videoPreview(vc)?.progress, progress)
+            XCTAssertEqual(statusText(vc), .lookRight)
+        }
+        scan(vc, yaw: 16)
+        XCTAssertEqual(statusText(vc), .holdStill)
+    }
+
+    func testHoldWindowOnlyCountsValidFramesOfSide() throws {
+        // Given an open hold window, which stops the timeout
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+        mockClock.advance(by: 1.4)
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, true)
+        scan(vc, yaw: 20, score: 0.5)
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, false)
+
+        // When the better frames are not usable
+        scan(vc, yaw: 0, score: 0.8)
+        scan(vc, yaw: 20, score: 0.9, isValid: false)
+        XCTAssertEqual(videoPreview(vc)?.progress, 1)
+        mockClock.advance(by: 1)
+
+        // Then
+        XCTAssertEqual(scanningState(vc)?.rightSide?.scannerOutput.faceScore, 0.5)
+
+        // ...and the next side gets its own timeout
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, false)
+        mockClock.advance(by: 1.5)
+        XCTAssertEqual(vc.imageScanningSession.timeoutTimer?.isValid, true)
+    }
+
+    func testFallbackAcceptsNextFrameIfThereWasNone() throws {
+        // Given no valid frame for 8 seconds
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+        mockClock.advance(by: 1.4)
+        scan(vc, yaw: 0, isValid: false)
+        mockClock.advance(by: 8)
+        XCTAssertNil(scanningState(vc)?.rightSide)
+
+        // When
+        scan(vc, yaw: 0, score: 0.6)
+
+        // Then
+        XCTAssertEqual(scanningState(vc)?.rightSide?.scannerOutput.faceScore, 0.6)
+        XCTAssertEqual(statusText(vc), .capturedRight)
+    }
+
+    func testMoveCloserNeedsThreeFramesInARow() {
+        let vc = makeViewController()
+        startScanning(vc)
+
+        for issue: FaceScannerOutput.ValidationIssue in [.tooFar, .tooFar, .motionBlur, .tooFar, .tooFar] {
+            scan(vc, yaw: 0, isValid: false, validationIssue: issue)
+            XCTAssertEqual(statusText(vc), .placeFace)
+        }
+        scan(vc, yaw: 0, isValid: false, validationIssue: .tooFar)
+        XCTAssertEqual(statusText(vc), .moveCloser)
+
+        vc.reset()
+        XCTAssertEqual(statusText(vc), .placeFace)
+    }
+
+    func testBackgroundDuringAcknowledgementStartsNewScan() throws {
+        // Given accepted front samples
+        let vc = makeViewController(apiConfig: try makeAPIConfig(), enable3DFaceCapture: true)
+        startScanning(vc)
+        scanFrontSamples(vc)
+
+        // When the app goes to the background
+        vc.imageScanningSession.appDidEnterBackground()
+        mockCameraSession.respondToStopSession()
+        wait(for: [mockCameraSession.stopSessionCompletionExp], timeout: 1)
+
+        // Then nothing waits any more
+        XCTAssertTrue(vc.imageScanningSessionShouldScanCameraOutput(vc.imageScanningSession))
+        mockClock.advance(by: 1.4)
+        XCTAssertEqual(scanningState(vc)?.phase, .front)
+
+        // ...and the user starts from the beginning after the return to the app
+        vc.imageScanningSession.appDidEnterForeground()
+        XCTAssertEqual(vc.imageScanningSession.state, .scanning(.empty, .initialValue()))
+        XCTAssertEqual(statusText(vc), .placeFace)
+    }
+
     func testAutoCaptureStatesDoNotShowBottomButton() {
         XCTAssertTrue(
             makeViewController(initialState: .initial).buttonViewModels.isEmpty
@@ -259,11 +444,22 @@ private extension SelfieCaptureViewControllerTest {
         }
     }
 
-    func scan(_ vc: SelfieCaptureViewController, yaw: Float, score: Float = 0.9) {
+    func scan(
+        _ vc: SelfieCaptureViewController,
+        yaw: Float,
+        score: Float = 0.9,
+        isValid: Bool = true,
+        validationIssue: FaceScannerOutput.ValidationIssue? = nil
+    ) {
         vc.imageScanningSessionDidScanImage(
             vc.imageScanningSession,
             image: CapturedImageMock.frontDriversLicense.image.cgImage!,
-            scannerOutput: makeScannerOutput(score: score, facePose: .init(yaw: yaw, pitch: 0, roll: 0)),
+            scannerOutput: makeScannerOutput(
+                score: score,
+                facePose: .init(yaw: yaw, pitch: 0, roll: 0),
+                isValid: isValid,
+                validationIssue: validationIssue
+            ),
             exifMetadata: nil,
             expectedClassification: .empty
         )
@@ -277,12 +473,20 @@ private extension SelfieCaptureViewControllerTest {
     }
 
     func statusText(_ vc: SelfieCaptureViewController) -> SelfieScanningView.ViewModel.StatusText? {
+        return videoPreview(vc)?.statusText
+    }
+
+    func videoPreview(_ vc: SelfieCaptureViewController) -> (
+        statusText: SelfieScanningView.ViewModel.StatusText?,
+        highlight: SelfieScanningView.ViewModel.CaptureGuideHighlight,
+        progress: CGFloat
+    )? {
         guard case .scan(let viewModel) = vc.selfieCaptureViewModel,
-            case .videoPreview(_, _, let statusText, _, _, _, _) = viewModel.state
+            case .videoPreview(_, _, let statusText, let highlight, _, _, let progress) = viewModel.state
         else {
             return nil
         }
-        return statusText
+        return (statusText, highlight, progress)
     }
 
     /// Reads the view, because `statusText` calculates the text again instead of what is on screen.
@@ -294,17 +498,18 @@ private extension SelfieCaptureViewControllerTest {
 
     func makeViewController(
         initialState: SelfieCaptureViewController.State = .initial,
+        apiConfig: StripeAPI.VerificationPageStaticContentSelfiePage = SelfieCaptureViewControllerTest.mockVerificationPage.selfie!,
         enable3DFaceCapture: Bool = false
     ) -> SelfieCaptureViewController {
         return SelfieCaptureViewController(
             initialState: initialState,
-            apiConfig: Self.mockVerificationPage.selfie!,
+            apiConfig: apiConfig,
             enable3DFaceCapture: enable3DFaceCapture,
             sheetController: mockSheetController,
             cameraSession: mockCameraSession,
             selfieUploader: mockSelfieUploader,
             anyFaceScanner: .init(mockFaceScanner),
-            captureAcceptanceFeedbackGenerator: SelfieCaptureFeedbackGeneratorMock(),
+            captureAcceptanceFeedbackGenerator: mockFeedbackGenerator,
             concurrencyManager: mockConcurrencyManager,
             cameraPermissionsManager: mockCameraPermissionsManager,
             appSettingsHelper: mockAppSettingsHelper,
@@ -312,7 +517,27 @@ private extension SelfieCaptureViewControllerTest {
         )
     }
 
-    func makeScannerOutput(score: Float, facePose: FacePose? = nil) -> FaceScannerOutput {
+    /// Needs only 3 front samples, and has a timeout that is longer than the fallback of a side.
+    func makeAPIConfig(
+        poseSequence: [String]? = nil
+    ) throws -> StripeAPI.VerificationPageStaticContentSelfiePage {
+        let page = try XCTUnwrap(JSONSerialization.jsonObject(with: VerificationPageMock.response200.data()) as? [String: Any])
+        var selfie = try XCTUnwrap(page["selfie"] as? [String: Any])
+        selfie["num_samples"] = 3
+        selfie["autocapture_timeout"] = 20000
+        selfie["pose_sequence"] = poseSequence
+        return try StripeJSONDecoder().decode(
+            StripeAPI.VerificationPageStaticContentSelfiePage.self,
+            from: JSONSerialization.data(withJSONObject: selfie)
+        )
+    }
+
+    func makeScannerOutput(
+        score: Float,
+        facePose: FacePose? = nil,
+        isValid: Bool = true,
+        validationIssue: FaceScannerOutput.ValidationIssue? = nil
+    ) -> FaceScannerOutput {
         return .init(
             faceDetectorOutput: .init(
                 predictions: [
@@ -325,7 +550,8 @@ private extension SelfieCaptureViewControllerTest {
             cameraProperties: nil,
             motionBlurResult: nil,
             facePose: facePose,
-            isValid: true
+            validationIssue: validationIssue,
+            isValid: isValid
         )
     }
 
@@ -342,17 +568,20 @@ private extension SelfieCaptureViewControllerTest {
     }
 }
 
-private final class SelfieCaptureFeedbackGeneratorMock: SelfieCaptureFeedbackGeneratorProtocol {
+final class SelfieCaptureFeedbackGeneratorMock: SelfieCaptureFeedbackGeneratorProtocol {
+    private(set) var acceptedCaptureCount = 0
+
     func notifyCaptureAccepted() {
-        // no-op
+        acceptedCaptureCount += 1
     }
 }
 
 private final class SelfieUploaderMock: SelfieUploaderProtocol {
     var uploadFuture: Future<SelfieUploader.FileData>?
+    private(set) var uploads: [FaceCaptureData] = []
 
     func uploadImages(_ capturedImages: FaceCaptureData) {
-        // no-op
+        uploads.append(capturedImages)
     }
 
     func reset() {
