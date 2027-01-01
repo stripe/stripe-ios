@@ -30,6 +30,9 @@ import UIKit
     /// collected by the merchant's own UI.
     @_spi(InternalOnlyAPI) public var preCollectedConsent: FinancialConnectionsPreCollectedConsent?
 
+    /// The APIClient instance used to make requests to Stripe
+    @_spi(InternalOnlyAPI) public var apiClient: STPAPIClient = .shared
+
     private var navigationController: UINavigationController?
     private var wrapperViewController: FCLiteModalPresentationWrapper?
     private var completionHandler: ((FinancialConnectionsSDKResult) -> Void)?
@@ -60,10 +63,7 @@ import UIKit
         Self.activeInstance = self
         self.completionHandler = completion
 
-        var apiClient: FCLiteAPIClient = FCLiteAPIClient(backingAPIClient: .shared)
-        if !hasRequestedDataPermissions {
-            apiClient.consumerPublishableKey = existingConsumer?.publishableKey
-        }
+        let apiClient = makeAPIClient()
 
         let containerVC = FCLiteContainerViewController(
             clientSecret: clientSecret,
@@ -98,6 +98,14 @@ import UIKit
         }
 
         viewController.present(toPresent, animated: animated)
+    }
+
+    func makeAPIClient() -> FCLiteAPIClient {
+        var apiClient: FCLiteAPIClient = FCLiteAPIClient(backingAPIClient: self.apiClient)
+        if !hasRequestedDataPermissions {
+            apiClient.consumerPublishableKey = existingConsumer?.publishableKey
+        }
+        return apiClient
     }
 
     private func handleFlowCompletion(result: FinancialConnectionsSDKResult) {

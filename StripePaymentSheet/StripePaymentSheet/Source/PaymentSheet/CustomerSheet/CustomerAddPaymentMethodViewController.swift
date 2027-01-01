@@ -347,7 +347,7 @@ extension CustomerAddPaymentMethodViewController {
             case .alwaysDark: return .alwaysDark
             }
         }()
-        let client = STPBankAccountCollector(style: bankAccountCollectorStyle)
+        let client = STPBankAccountCollector(apiClient: configuration.apiClient, style: bankAccountCollectorStyle)
         let errorText = STPLocalizedString(
             "Something went wrong when linking your account.\nPlease try again later.",
             "Error message when an error case happens when linking your account"
