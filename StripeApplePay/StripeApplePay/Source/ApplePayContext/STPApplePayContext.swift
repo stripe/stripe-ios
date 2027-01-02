@@ -161,12 +161,19 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
     enum Error: Swift.Error, CustomDebugStringConvertible {
         case confirmationFailure
         case invalidIntentState(status: String)
+        case presentationFailed
         var debugDescription: String {
             switch self {
             case .confirmationFailure:
                 return "STPApplePayContext failed to confirm the Intent."
             case let .invalidIntentState(status: status):
                 return "STPApplePayContext received a PaymentIntent or SetupIntent with an unexpected status: \(status)."
+            case .presentationFailed:
+                return """
+                    STPApplePayContext could not present Apple Pay. Check Apple Pay setup in Wallet and that the merchant ID \
+                    matches an ID in the app's Apple Pay entitlements and provisioning profile. Ensure the app is active, \
+                    the presenting window is visible, and no other presentation or dismissal is in progress.
+                    """
             }
         }
     }
@@ -269,9 +276,13 @@ public class STPApplePayContext: NSObject, PKPaymentAuthorizationControllerDeleg
             .OBJC_ASSOCIATION_RETAIN_NONATOMIC
         )
 
-        authorizationController.present { (_) in
+        authorizationController.present { [weak self] presented in
             DispatchQueue.main.async {
                 completion?()
+                // If the sheet wasn't presented, PassKit never calls `paymentAuthorizationControllerDidFinish`, so finish here.
+                guard !presented, let self, !self.didFinish else { return }
+                self.callDidCompleteDelegate(status: .error, error: Error.presentationFailed)
+                self._end()
             }
         }
     }

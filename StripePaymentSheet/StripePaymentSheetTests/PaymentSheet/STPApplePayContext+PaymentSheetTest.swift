@@ -494,6 +494,7 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
     private func makeApplePayContext(
         for intent: Intent,
         configuration: PaymentSheet.Configuration? = nil,
+        completion: @escaping PaymentSheetResultCompletionBlock = { _, _ in },
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> STPApplePayContext {
@@ -507,7 +508,7 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
             elementsSession: elementsSession,
             configuration: configuration ?? self.configuration,
             clientAttributionMetadata: clientAttributionMetadata,
-            completion: { _, _ in }
+            completion: completion
         ) else {
             XCTFail("Failed to create Apple Pay context", file: file, line: line)
             fatalError("Unreachable")
@@ -581,6 +582,29 @@ final class STPApplePayContext_PaymentSheetTest: XCTestCase {
         XCTAssertNil(applePayContext.fallbackBillingDetails)
     }
 
+    // MARK: - Presentation
+
+    func testFailedPresentationFailsPaymentSheet() {
+        // Given PaymentSheet's Apple Pay context, whose sheet can't be presented
+        let completed = expectation(description: "PaymentSheet completes")
+        let context = makeApplePayContext(for: ._testValue()) { result, _ in
+            guard case .failed(let error) = result,
+                  case .presentationFailed = error as? STPApplePayContext.Error else {
+                XCTFail("Expected a presentation error, got \(result)")
+                return
+            }
+            completed.fulfill()
+        }
+        let controller = MockPKPaymentAuthorizationController()
+        controller.presentationSucceeds = false
+        context.authorizationController = controller
+
+        // When presenting it
+        context.presentApplePay(from: nil)
+
+        // Then PaymentSheet's completion is called with the error
+        wait(for: [completed], timeout: 2)
+    }
 }
 
 #if compiler(>=5.9)

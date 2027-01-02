@@ -67,6 +67,39 @@ class STPApplePayTestDelegateiOS11: NSObject, STPApplePayContextDelegate {
     }
 }
 
+private class PresentationTestDelegate: NSObject, ApplePayContextDelegate {
+    var didComplete: ((STPApplePayContext.PaymentStatus, Error?) -> Void)?
+
+    func applePayContext(
+        _ context: STPApplePayContext,
+        didCreatePaymentMethod paymentMethod: StripeAPI.PaymentMethod,
+        paymentInformation: PKPayment
+    ) async throws -> String {
+        XCTFail("No payment method should be created")
+        return ""
+    }
+
+    func applePayContext(
+        _ context: STPApplePayContext,
+        didCompleteWith status: STPApplePayContext.PaymentStatus,
+        error: Error?
+    ) {
+        didComplete?(status, error)
+    }
+}
+
+private class PresentationTestAuthorizationController: PKPaymentAuthorizationController {
+    var presentationSucceeds = true
+
+    override func present(completion: (@Sendable (Bool) -> Void)? = nil) {
+        // PassKit doesn't document which queue it calls back on
+        let presentationSucceeds = presentationSucceeds
+        DispatchQueue.global().async {
+            completion?(presentationSucceeds)
+        }
+    }
+}
+
 class STPApplePayContextTest: XCTestCase {
     func testInvalidPaymentRequest() {
         // An invalid request (missing payment summary items)...
@@ -222,5 +255,85 @@ class STPApplePayContextTest: XCTestCase {
         XCTAssertNotNil(applePayDict["pk_token"])
         XCTAssertEqual((applePayDict["card"] as! NSDictionary)["name"] as! String, "Test Testerson")
         XCTAssertEqual(applePayDict["pk_token_instrument_name"] as! String, "Master Charge")
+    }
+
+    // MARK: - Presentation
+
+    func testFailedPresentationCompletesWithErrorAndReleasesContext() {
+        // Given a context whose Apple Pay sheet can't be presented
+        let delegate = PresentationTestDelegate()
+        let analyticsClient = STPAnalyticsClient()
+        weak var weakContext: STPApplePayContext?
+        let presentCompletionCalled = expectation(description: "Present completion is called")
+        let delegateCalled = expectation(description: "Delegate is told that the payment failed")
+        delegate.didComplete = { status, error in
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertEqual(status, .error)
+            guard case .presentationFailed = error as? STPApplePayContext.Error else {
+                XCTFail("Expected a presentation error, got \(String(describing: error))")
+                return
+            }
+            delegateCalled.fulfill()
+        }
+
+        // When presenting it
+        autoreleasepool {
+            let context = makePresentationTestContext(delegate: delegate, presentationSucceeds: false)
+            context.analyticsClient = analyticsClient
+            weakContext = context
+            context.presentApplePay(from: nil) {
+                XCTAssertTrue(Thread.isMainThread)
+                presentCompletionCalled.fulfill()
+            }
+        }
+
+        // Then the present completion is called, followed by exactly one delegate callback
+        wait(for: [presentCompletionCalled, delegateCalled], timeout: 2, enforceOrder: true)
+
+        // ...and the context no longer retains itself
+        XCTAssertNil(weakContext)
+
+        // ...and the failure is logged
+        XCTAssertEqual(analyticsClient._testLogHistory.last?["event"] as? String, "stripeios.applepaycontext.confirm.finished")
+        XCTAssertEqual(analyticsClient._testLogHistory.last?["status"] as? String, "error")
+    }
+
+    func testSuccessfulPresentationDoesNotComplete() {
+        // Given a context whose Apple Pay sheet can be presented
+        let delegate = PresentationTestDelegate()
+        delegate.didComplete = { status, _ in
+            XCTFail("Delegate should not be called while the sheet is presented, got \(status)")
+        }
+        let context = makePresentationTestContext(delegate: delegate, presentationSucceeds: true)
+        let presentCompletionCalled = expectation(description: "Present completion is called")
+
+        // When presenting it
+        context.presentApplePay(from: nil) {
+            presentCompletionCalled.fulfill()
+        }
+
+        // Then only the present completion is called, and the context stays usable
+        wait(for: [presentCompletionCalled], timeout: 2)
+        XCTAssertFalse(context.didFinish)
+        context._end()
+    }
+
+    private func makePresentationTestContext(
+        delegate: ApplePayContextDelegate,
+        presentationSucceeds: Bool
+    ) -> STPApplePayContext {
+        let request = StripeAPI.paymentRequest(
+            withMerchantIdentifier: "foo",
+            country: "US",
+            currency: "USD"
+        )
+        request.paymentSummaryItems = [
+            PKPaymentSummaryItem(label: "bar", amount: NSDecimalNumber(string: "1.00")),
+        ]
+        let context = STPApplePayContext(paymentRequest: request, delegate: delegate)!
+        let controller = PresentationTestAuthorizationController()
+        controller.presentationSucceeds = presentationSucceeds
+        context.authorizationController = controller
+        return context
     }
 }

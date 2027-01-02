@@ -3,6 +3,9 @@ MINOR
 
 ## X.Y.Z - changes pending release
 
+### Apple Pay
+* [Fixed] Fixed an issue where `STPApplePayContext` and PaymentSheet never reported a result if the Apple Pay sheet couldn't be presented. They now complete with an error.
+
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 
