@@ -3,6 +3,9 @@ MINOR
 
 ## X.Y.Z - changes pending release
 
+### PaymentSheet
+* [Fixed] Fixed an issue where Link SetupIntent confirmation and Link auth token lookup could fail when the configured API client used a different publishable key from `STPAPIClient.shared`.
+
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 

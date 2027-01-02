@@ -141,7 +141,7 @@ import UIKit
         }
     }
 
-    private var lastCreatedPaymentMethod: STPPaymentMethod?
+    var lastCreatedPaymentMethod: STPPaymentMethod?
 
     /// Details on the current Link account.
     @Published @_spi(InternalOnlyAPI) public private(set) var linkAccount: PaymentSheetLinkAccount?
@@ -1077,22 +1077,28 @@ import UIKit
         confirmParams.mandateData = mandateData
 
         let authContext = ViewControllerAuthenticationContext(viewController: viewController)
-        STPPaymentHandler.shared().confirmSetupIntent(
+        let paymentHandler = STPPaymentHandler(
+            apiClient: apiClient,
+            threeDSCustomizationSettings: STPPaymentHandler.shared().threeDSCustomizationSettings
+        )
+        paymentHandler.confirmSetupIntent(
             params: confirmParams,
             authenticationContext: authContext
         ) { status, setupIntent, error in
-            switch status {
-            case .succeeded:
-                let confirmedPM = setupIntent?.paymentMethod ?? paymentMethod
-                completion(.success(.completed(confirmedPM)))
-            case .canceled:
-                completion(.success(.canceled))
-            case .failed:
-                completion(.failure(error ?? PaymentSheetError.unknown(debugDescription:
-                    "SetupIntent confirmation failed without an error.")))
-            @unknown default:
-                completion(.failure(PaymentSheetError.unknown(debugDescription:
-                    "Unexpected STPPaymentHandlerActionStatus.")))
+            withExtendedLifetime(paymentHandler) {
+                switch status {
+                case .succeeded:
+                    let confirmedPM = setupIntent?.paymentMethod ?? paymentMethod
+                    completion(.success(.completed(confirmedPM)))
+                case .canceled:
+                    completion(.success(.canceled))
+                case .failed:
+                    completion(.failure(error ?? PaymentSheetError.unknown(debugDescription:
+                        "SetupIntent confirmation failed without an error.")))
+                @unknown default:
+                    completion(.failure(PaymentSheetError.unknown(debugDescription:
+                        "Unexpected STPPaymentHandlerActionStatus.")))
+                }
             }
         }
     }

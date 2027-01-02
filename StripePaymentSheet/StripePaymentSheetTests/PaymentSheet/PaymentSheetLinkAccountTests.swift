@@ -13,7 +13,7 @@ import OHHTTPStubsSwift
 @testable@_spi(InternalOnlyAPI) import StripeCore
 @testable@_spi(InternalOnlyAPI) import StripeCoreTestUtils
 @testable@_spi(InternalOnlyAPI) import StripePayments
-@testable@_spi(InternalOnlyAPI) import StripePaymentSheet
+@testable@_spi(InternalOnlyAPI) @_spi(LinkControllerPreview) import StripePaymentSheet
 @testable@_spi(InternalOnlyAPI) import StripePaymentsTestUtils
 @testable@_spi(InternalOnlyAPI) import StripePaymentsUI
 
@@ -593,6 +593,107 @@ final class PaymentSheetLinkAccountTests: APIStubbedTestCase {
         )
 
         XCTAssertEqual(verifiedAccount.linkBrand, .onelink)
+    }
+
+    @MainActor
+    func testLinkControllerConfirmSetupIntentUsesConfiguredClient() async {
+        let apiClient = APIStubbedTestCase.stubbedAPIClient()
+        apiClient.publishableKey = "pk_test_link_controller"
+
+        let originalSharedKey = STPAPIClient.shared.publishableKey
+        let originalSharedSession = STPAPIClient.shared.urlSession
+        STPAPIClient.shared.publishableKey = "pk_test_shared" // swiftlint:disable:this no_shared_api_client_mutation_in_tests
+        STPAPIClient.shared.urlSession = URLSession(configuration: APIStubbedTestCase.stubbedURLSessionConfig())
+        defer {
+            STPAPIClient.shared.publishableKey = originalSharedKey // swiftlint:disable:this no_shared_api_client_mutation_in_tests
+            STPAPIClient.shared.urlSession = originalSharedSession
+        }
+
+        let controller = LinkStubs.makeLinkController(with: apiClient)
+        controller.lastCreatedPaymentMethod = STPPaymentMethod._testCard()
+
+        let responseExpectation = expectation(description: "The stubbed request was provided and checked.")
+        stub { $0.url?.path == "/v1/setup_intents/seti_123/confirm" } response: { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer pk_test_link_controller")
+            responseExpectation.fulfill()
+            return HTTPStubsResponse(jsonObject: [
+                "error": ["type": "invalid_request_error", "code": "test_error"],
+            ], statusCode: 400, headers: nil)
+        }
+
+        let completionExpectation = expectation(description: "SetupIntent confirmation completed.")
+        controller.confirmSetupIntent(
+            clientSecret: "seti_123_secret_abc",
+            from: UIViewController()
+        ) { _ in
+            completionExpectation.fulfill()
+        }
+
+        await fulfillment(of: [responseExpectation, completionExpectation], timeout: 2)
+    }
+
+    @MainActor
+    func testLinkControllerConfirmSetupIntentCompletesAfterControllerRelease() async {
+        let apiClient = APIStubbedTestCase.stubbedAPIClient()
+        apiClient.publishableKey = "pk_test_link_controller"
+
+        var controller: LinkController? = LinkStubs.makeLinkController(with: apiClient)
+        controller?.lastCreatedPaymentMethod = STPPaymentMethod._testCard()
+
+        stub { $0.url?.path == "/v1/setup_intents/seti_123/confirm" } response: { _ in
+            let response = HTTPStubsResponse(jsonObject: [
+                "error": ["type": "invalid_request_error", "code": "test_error"],
+            ], statusCode: 400, headers: nil)
+            response.responseTime = 0.5
+            return response
+        }
+
+        let completionExpectation = expectation(description: "SetupIntent confirmation completed.")
+        controller?.confirmSetupIntent(
+            clientSecret: "seti_123_secret_abc",
+            from: UIViewController()
+        ) { _ in
+            completionExpectation.fulfill()
+        }
+        controller = nil
+
+        await fulfillment(of: [completionExpectation], timeout: 2)
+    }
+
+    func testLookupLinkAuthTokenUsesConfiguredClient() async {
+        let apiClient = APIStubbedTestCase.stubbedAPIClient()
+        apiClient.publishableKey = "pk_test_link_auth_token"
+
+        let originalSharedKey = STPAPIClient.shared.publishableKey
+        let originalSharedSession = STPAPIClient.shared.urlSession
+        STPAPIClient.shared.publishableKey = "pk_test_shared" // swiftlint:disable:this no_shared_api_client_mutation_in_tests
+        STPAPIClient.shared.urlSession = URLSession(configuration: APIStubbedTestCase.stubbedURLSessionConfig())
+        defer {
+            STPAPIClient.shared.publishableKey = originalSharedKey // swiftlint:disable:this no_shared_api_client_mutation_in_tests
+            STPAPIClient.shared.urlSession = originalSharedSession
+        }
+
+        let service = LinkAccountService(
+            apiClient: apiClient,
+            elementsSession: ._testValue(),
+            analyticsHelper: .init()
+        )
+
+        let responseExpectation = expectation(description: "The stubbed request was provided and checked.")
+        stub { $0.url?.path == "/v1/consumers/sessions/lookup" } response: { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer pk_test_link_auth_token")
+            responseExpectation.fulfill()
+            return HTTPStubsResponse(jsonObject: [
+                "error": ["type": "invalid_request_error", "code": "test_error"],
+            ], statusCode: 400, headers: nil)
+        }
+
+        service.lookupLinkAuthToken(
+            "link_auth_token_secret",
+            requestSurface: .default
+        ) { _ in }
+
+        await fulfillment(of: [responseExpectation], timeout: 2)
     }
 }
 
