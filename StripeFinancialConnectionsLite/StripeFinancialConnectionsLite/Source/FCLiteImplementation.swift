@@ -32,6 +32,7 @@ import UIKit
             clientSecret: clientSecret,
             returnUrl: returnUrl
         )
+        fcLite.apiClient = apiClient
         fcLite.elementsSessionContext = elementsSessionContext
         fcLite.existingConsumer = existingConsumer
         fcLite.hasRequestedDataPermissions = hasRequestedDataPermissions

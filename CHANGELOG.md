@@ -3,6 +3,15 @@ MINOR
 
 ## X.Y.Z - changes pending release
 
+### PaymentSheet
+* [Fixed] Fixed an issue where linking a US bank account or Instant Debits account could fail when the configured API client used a different publishable key from `STPAPIClient.shared`.
+
+### CustomerSheet
+* [Fixed] Fixed an issue where linking a US bank account could fail when the configured API client used a different publishable key from `STPAPIClient.shared`.
+
+### Financial Connections
+* [Fixed] Fixed an issue where Financial Connections Lite could make requests with `STPAPIClient.shared` instead of the API client passed by the caller.
+
 ### Identity
 * [Added] For eligible verification sessions, StripeIdentity now asks users before document capture whether to upload a digital ID or scan a physical ID.
 
